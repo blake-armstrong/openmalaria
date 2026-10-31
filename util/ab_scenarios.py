@@ -855,6 +855,12 @@ GROUPS = {
         Variant("vector_change_eir_exact_days", VECTOR_FORCED, vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS)),
         *(Variant(f"availability_{name}", AF, lambda s, old=old, new=new: rep(s, old, new))
           for name, old, new in AVAILABILITY_VARIANTS),
+        *(Variant(f"annual_eir_missing_{name}", scenario, lambda s, eir=eir: rep(s, f'annualEIR="{eir}" ', ""),
+                  ["--print-EIR"])
+          for name, scenario, eir in (("first_of_three", AF, "24.826144381650714"),
+                                      ("second_of_three", AF, "77.00628873180102"),
+                                      ("last_of_three", AF, "223.38512656454782"),
+                                      ("single", "scenarioVecTest.xml", "178.60558666831946"))),
         Variant("mosq_prob_biting_variance", AF,
                 lambda s: rep_first(s, '<mosqProbBiting mean="0.95" variance="0"/>',
                                     '<mosqProbBiting mean="0.9" variance="0.005"/>')),
