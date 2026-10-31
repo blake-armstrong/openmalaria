@@ -28,10 +28,7 @@
 #include "Transmission/Anopheles/AnophelesModel.h"
 #include "Transmission/Anopheles/EmergenceRateEstimator.h"
 #include "Host/Human.h"
-
-namespace scnXml {
-class Vector;
-}
+#include "config/vector_intervention.h"
 
 namespace OM {
 class Population;
@@ -59,11 +56,9 @@ public:
      * information from the human population structure. */
     void init2(const vector<Host::Human>& population) override;
 
-    virtual void init_vector_interv(const scnXml::Description::AnophelesSequence& list, size_t instance,
-                                    const string& name, const Clock& clock,
+    virtual void init_vector_interv(const config::VectorIntervention& intervention, size_t instance, const Clock& clock,
                                     const util::CommandLineOptions& command_line);
-    virtual void init_vector_trap(const scnXml::VectorTrap::DescriptionSequence& list, size_t instance,
-                                  const scnXml::VectorTrap::NameOptional& name_opt, const Clock& clock,
+    virtual void init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock,
                                   const util::CommandLineOptions& command_line);
 
     void scale_eir(double factor) override;

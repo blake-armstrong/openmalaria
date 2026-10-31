@@ -37,6 +37,7 @@
 #include "Host/WithinHost/WithinHostModel.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/vector_intervention.h"
 
 #include <algorithm>
 #include <memory>
@@ -352,8 +353,7 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
             size_t instance = 0;
             for (const auto& elt : seq) {
                 if (elt.getTimed().present()) {
-                    vector_model->init_vector_interv(elt.getDescription().getAnopheles(), instance, elt.getName(),
-                                                     clock, command_line);
+                    vector_model->init_vector_interv(io::xml::to_config(elt), instance, clock, command_line);
 
                     const scnXml::TimedBaseList::DeploySequence& seq = elt.getTimed().get().getDeploy();
                     for (const auto& it : seq) {
@@ -421,7 +421,7 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
         if (vector_model) {
             size_t instance = 0;
             for (const scnXml::VectorTrap& trap : interv_elt.getVectorTrap().get().getIntervention()) {
-                vector_model->init_vector_trap(trap.getDescription(), instance, trap.getName(), clock, command_line);
+                vector_model->init_vector_trap(io::xml::to_config(trap), instance, clock, command_line);
                 if (trap.getTimed().present()) {
                     for (const scnXml::Deploy1& deploy : trap.getTimed().get().getDeploy()) {
                         const SimTime date =

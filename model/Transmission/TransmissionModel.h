@@ -28,7 +28,6 @@
 
 #include "Global.h"
 #include "config/entomology.h"
-#include "schema/interventions.h"
 #include "util/errors.h"
 
 #include "Transmission/PerHost.h"

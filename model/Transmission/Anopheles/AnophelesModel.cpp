@@ -31,7 +31,6 @@
 #include "util/logging.h"
 #include "util/ModelOptions.h"
 #include "util/StreamValidator.h"
-#include "io/xml/decay_function.h"
 
 #include <cmath>
 #include <utility>
@@ -384,17 +383,16 @@ void AnophelesModel::init2(int n_humans, double mean_pop_avail, double sum_avail
 bool AnophelesModel::init_iterate() { return true; }
 //@}
 
-void AnophelesModel::init_vector_interv(const scnXml::VectorSpeciesIntervention& elt, size_t instance,
+void AnophelesModel::init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance,
                                         const Clock& clock, const util::CommandLineOptions& command_line) {
     if (emergence_reduction.size() <= instance)
         emergence_reduction.resize(instance + 1);
 
-    if (elt.getEmergenceReduction().present()) {
-        const scnXml::EmergenceReduction& elt2 = elt.getEmergenceReduction().get();
-        if (elt2.getInitial() > 1.0)
+    if (elt.emergence_reduction.has_value()) {
+        const config::VectorEffect& elt2 = *elt.emergence_reduction;
+        if (elt2.initial > 1.0)
             throw util::xml_scenario_error("emergenceReduction intervention: initial effect must be ≤ 1");
-        emergence_reduction[instance].set(elt2.getInitial(), io::xml::to_config(elt2.getDecay()), "emergenceReduction",
-                                          clock, command_line);
+        emergence_reduction[instance].set(elt2.initial, elt2.decay, "emergenceReduction", clock, command_line);
     }
     if (prob_additional_death_sugar_feeding_intervs.size() <= instance)
         prob_additional_death_sugar_feeding_intervs.resize(instance + 1);
@@ -403,35 +401,35 @@ void AnophelesModel::init_vector_interv(const scnXml::VectorSpeciesIntervention&
     if (prob_death_ovipositing_intervs.size() <= instance)
         prob_death_ovipositing_intervs.resize(instance + 1);
 
-    if (elt.getProbAdditionalDeathSugarFeeding().present()) {
-        const scnXml::ProbAdditionalDeathSugarFeeding& elt2 = elt.getProbAdditionalDeathSugarFeeding().get();
-        if (elt2.getInitial() < -1.0)
+    if (elt.prob_additional_death_sugar_feeding.has_value()) {
+        const config::VectorEffect& elt2 = *elt.prob_additional_death_sugar_feeding;
+        if (elt2.initial < -1.0)
             throw util::xml_scenario_error("probAdditionalDeathSugarFeeding intervention: initial effect must be ≥ -1");
-        prob_additional_death_sugar_feeding_intervs[instance].set(
-            elt2.getInitial(), io::xml::to_config(elt2.getDecay()), "seekingDeathRateIncrease", clock, command_line);
+        prob_additional_death_sugar_feeding_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease",
+                                                                  clock, command_line);
     }
-    if (elt.getSeekingDeathRateIncrease().present()) {
-        const scnXml::SeekingDeathRateIncrease& elt2 = elt.getSeekingDeathRateIncrease().get();
-        if (elt2.getInitial() < -1.0)
+    if (elt.seeking_death_rate_increase.has_value()) {
+        const config::VectorEffect& elt2 = *elt.seeking_death_rate_increase;
+        if (elt2.initial < -1.0)
             throw util::xml_scenario_error("seekingDeathRateIncrease intervention: initial effect must be ≥ -1");
-        seeking_death_rate_intervs[instance].set(elt2.getInitial(), io::xml::to_config(elt2.getDecay()),
-                                                 "seekingDeathRateIncrease", clock, command_line);
+        seeking_death_rate_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease", clock,
+                                                 command_line);
     }
-    if (elt.getProbDeathOvipositing().present()) {
-        const scnXml::ProbDeathOvipositing& elt2 = elt.getProbDeathOvipositing().get();
-        if (elt2.getInitial() < 0.0 || elt2.getInitial() > 1.0)
+    if (elt.prob_death_ovipositing.has_value()) {
+        const config::VectorEffect& elt2 = *elt.prob_death_ovipositing;
+        if (elt2.initial < 0.0 || elt2.initial > 1.0)
             throw util::xml_scenario_error("probDeathOvipositing intrevention: initial effect must be in range [0,1]");
-        prob_death_ovipositing_intervs[instance].set(elt2.getInitial(), io::xml::to_config(elt2.getDecay()),
-                                                     "probDeathOvipositing", clock, command_line);
+        prob_death_ovipositing_intervs[instance].set(elt2.initial, elt2.decay, "probDeathOvipositing", clock,
+                                                     command_line);
     }
 }
-void AnophelesModel::init_vector_trap(const scnXml::Description1& desc, size_t instance, const Clock& clock,
+void AnophelesModel::init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock,
                                       const util::CommandLineOptions& command_line) {
     assert(trap_params.size() == instance); // if triggered, this is a code error not XML
     TrapParams params;
-    params.rel_avail = desc.getRelativeAvailability().getValue();
-    params.avail_decay = DecayFunction::make_object(io::xml::to_config(desc.getDecayOfAvailability()),
-                                                    "decayOfAvailability", clock, command_line);
+    params.rel_avail = desc.relative_availability;
+    params.avail_decay =
+        DecayFunction::make_object(desc.decay_of_availability, "decayOfAvailability", clock, command_line);
     trap_params.push_back(std::move(params));
 }
 

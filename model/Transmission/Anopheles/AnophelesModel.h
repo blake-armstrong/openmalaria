@@ -25,6 +25,7 @@
 
 #include "Global.h"
 #include "config/entomology.h"
+#include "config/vector_intervention.h"
 #include "Host/WithinHost/Genotypes.h"
 #include "Transmission/PerHost.h"
 #include "util/SimpleDecayingValue.h"
@@ -260,11 +261,11 @@ public:
                        double sigma_dff);
 
     /** Set up the non-host-specific interventions. */
-    void init_vector_interv(const scnXml::VectorSpeciesIntervention& elt, size_t instance, const Clock& clock,
+    void init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance, const Clock& clock,
                             const util::CommandLineOptions& command_line);
 
     /** Set up trap parameters. */
-    void init_vector_trap(const scnXml::Description1& desc, size_t instance, const Clock& clock,
+    void init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock,
                           const util::CommandLineOptions& command_line);
 
     /** Work out whether another interation is needed for initialisation and if

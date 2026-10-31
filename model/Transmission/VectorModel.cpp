@@ -271,29 +271,25 @@ void VectorModel::init2(const vector<Host::Human>& population) {
     simulation_mode = ForcedEir; // now we should be ready to start
 }
 
-void VectorModel::init_vector_interv(const scnXml::Description::AnophelesSequence& list, size_t instance,
-                                     const string& name, const Clock& clock,
-                                     const util::CommandLineOptions& command_line) {
-    SpeciesIndexChecker checker(name, species_index);
-    for (const scnXml::VectorSpeciesIntervention& anoph : list) {
-        const string& mosq = anoph.getMosquito();
-        species[checker.getIndex(mosq)]->init_vector_interv(anoph, instance, clock, command_line);
+void VectorModel::init_vector_interv(const config::VectorIntervention& intervention, size_t instance,
+                                     const Clock& clock, const util::CommandLineOptions& command_line) {
+    SpeciesIndexChecker checker(intervention.name, species_index);
+    for (const config::VectorSpeciesIntervention& anoph : intervention.anopheles) {
+        species[checker.getIndex(anoph.mosquito)]->init_vector_interv(anoph, instance, clock, command_line);
     }
     checker.checkNoneMissed();
 }
-void VectorModel::init_vector_trap(const scnXml::VectorTrap::DescriptionSequence& list, size_t instance,
-                                   const scnXml::VectorTrap::NameOptional& name_opt, const Clock& clock,
+void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock,
                                    const util::CommandLineOptions& command_line) {
     stringstream name_ss;
-    if (name_opt.present())
-        name_ss << name_opt.get();
+    if (trap.name.has_value())
+        name_ss << *trap.name;
     else
         name_ss << "vector trap intervention " << (instance + 1);
     const string name = name_ss.str();
     SpeciesIndexChecker checker(name, species_index);
-    for (const scnXml::Description1& anoph : list) {
-        const string& mosq = anoph.getMosquito();
-        species[checker.getIndex(mosq)]->init_vector_trap(anoph, instance, clock, command_line);
+    for (const config::VectorTrapSpecies& anoph : trap.description) {
+        species[checker.getIndex(anoph.mosquito)]->init_vector_trap(anoph, instance, clock, command_line);
     }
     checker.checkNoneMissed();
 }
