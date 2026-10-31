@@ -57,7 +57,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | D9e5 | done | 2aca6412, 56dfb444, 914138d2, 4c8495d1, 00af5174, c11e899e, 78e6c26e, 6328c63b, (this log entry) |
 | D9f | done | 34e001f1, 27f83ed8, 7401694e, 221a6c30, 7c533a6a, (this log entry) |
 | E1 | split | E1a, E1b |
-| E1a | todo | |
+| E1a | done | df690ea1, 6781391d, 8c31dafe, c196bd0f, 8494ed5e, 5ba8d9f5, 6c9e0e4b, (this log entry) |
 | E1b | todo | |
 | E2 | todo | |
 | E3 | todo | |
@@ -2168,3 +2168,34 @@ The user asked for F99 to be fixed after M7a found it. The A/B and G-cli base is
   - G-style (since 21ac4dbf): clean; `unittest/ErrorsTests.cpp`, new and untracked when the check ran, by hand: clean after naming the constant `Prefix` (`constexpr std::string_view`, as `GlobalConstantCase` asks, which also avoids a throwing static initialiser).
   - G-perf: the first run's base spread was 999.91% (one base run stalled; load 5.12), ratio 0.9997. Rerun: median per-pair ratio 0.9868 (-1.32%), spreads 3.26% / 1.79%, load 9.25 at the start. Only the throw path changed.
 - Next: E1 (ask Decision 3 first). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E1a: decision trees on config (done, 2026-10-31)
+- Base: 00ca835b (the F99 follow-up). The base worktree `../om-bench-base` was moved to 00ca835b and rebuilt.
+- Decision 3 (asked at the start): **XML stays the only format.** E keeps the config structs plain so a Python-built or JSON front end can later be one more translator beside `io/xml`.
+- Split: E1 is about 30 files, so it was split at its start into E1a (decision trees) and E1b (the rest of the health system and changeHS).
+- Commits:
+  - df690ea1: PLAN (Decision 3 answered; E1 split into E1a/E1b with the stage's design rules: `OM::config` in `model/config/`, `OM::io::xml` in `model/io/xml/`, translators structural only) and the PROGRESS status rows.
+  - 6781391d: `config::DecisionTree` (`config/decision_tree.h`): a `std::variant` over the node kinds, `std::monostate` for an empty tree, `std::vector`s for the list actions (`report`, `treatPKPD`, `treatSimple`, `deploy`), recursive children in `config::Box<T>` (`config/box.h`, a deep-copying `unique_ptr`, so configs copy as values for changeHS and tests). `dt::Multiple` keeps one list per child kind, because the model builds a `multiple`'s children kind by kind (caseType … cohort, then treatPKPD, treatSimple, report, deploy), not in document order. Durations (`memory`, `durationLiver`, `durationBlood`) stay strings. `io::xml::to_config(const scnXml::DecisionTree&)` (`io/xml/decision_tree.cpp`) checks the alternatives in the order `DecisionTreeLibrary::create` did; it never throws, warns or reads the clock. Catch2 `unittest/XmlConfigTests.cpp` (`[config][xml]`): every node kind, the attribute defaults (`memory` "1", `outputNumber` 0, `delay_h` 0), a `multiple` with every child kind, the empty tree, and deep copy.
+  - 8c31dafe: `DecisionTreeLibrary::create`, the `CMDT*::create` factories and the leaf constructors take config; the expressions that build children are unchanged, so children are built, and errors raised, in the old order. An empty list alternative is still "unterminated decision tree". `HumanIntervention`'s `DTDeploy` constructor (its only caller is `CMDTDeploy`) now takes `std::vector<config::dt::Deploy>`. Three callers translate in place: `set_decision_tree_5day`, `EventSchedulerParams::set_health_system` (until E1b) and the MDA `DecisionTreeComponent` (until E5; not in the plan, found by the build). `CMDecisionTree.h` no longer includes the schema. `CMDecisionTreeSuite` builds trees as config with designated initialisers and gains `test_empty_tree_is_unterminated`.
+  - c196bd0f: G-style: `NOLINT(readability-identifier-naming)` on the `OM::` and `scnXml` namespace lines, as elsewhere; the suite's two changed helpers renamed to snake_case, `static_cast` for the C-style casts on the changed line.
+  - 8494ed5e: `ab_scenarios.py` decision-trees group: `unterminated` (an empty tree), `multiple_mixed_order` (reports, a treatSimple and an uncomplicated node interleaved inside DIELMO's `multiple`), `treat_pkpd_delay_dedupe` (MSAT with one `delay_h` removed, so two nodes merge).
+  - 5ba8d9f5: FINDINGS F100.
+  - 6c9e0e4b: PLAN (E1a as built), README (E-stage bridges, the `[config]` tests, the new A/B variants).
+- Gates (logged at 5ba8d9f5; code as at 8494ed5e):
+  - G-exact / G-unit / G-two-sims: 68/68 on `build-rework/` and `build-debug/`. CxxTest 74 tests; Catch2 `[config]` 20 assertions in 5 cases.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 00ca835b): 0 of 327 variants differ (3 new). G-cli: 0 of 34. G-stat: 53 of 53 (12 disabled).
+  - G-style (since 00ca835b): clean.
+  - G-perf: median per-pair ratio 0.9992 (-0.08%), spreads 1.53% / 0.58%, load 4.70 at the start (a read-only session in a second worktree, no build). Trees are built once at init; `exec` is untouched.
+  - Planted bugs in the translator (`util/plant.py`, ctest plus A/B `decision-trees clinical`, each restored and rebuilt):
+    - `caseType` first and second line swapped: ctest 6 of 68 fail (`unittest-catch2`, Cohort, Empirical, MSAT, MSAT_HRP2, `two_sims_parallel`); A/B 7 of 68 differ.
+    - a `multiple`'s `treatPKPD` list dropped: ctest 4 of 68 fail (`unittest-catch2`, ESTS, ESChangeHS, `two_sims_parallel`); A/B 5 of 68 differ.
+    - `uncomplicated` memory always "0": ctest 4 of 68 fail (`unittest-catch2`, DecisionTree5DayDielmo, DecisionTreeLibrary, `two_sims_parallel`); A/B 17 of 68 differ.
+- Findings: F100 (a decision tree's `treatPKPD delay_h` is read but never applied, only used to tell nodes apart; MSAT and MSAT_HRP2 set it; fixing it changes their outputs, so it waits for the user).
+- Surprises:
+  - A `multiple` cannot contain a `multiple`; the first `multiple_mixed_order` variant nested one and only exercised the XSD error. Fixed before commit.
+  - The XSD keeps a `multiple`'s children in lists by kind, so document order inside a `multiple` was never significant; the config keeps that shape rather than inventing an order.
+- Follow-ups:
+  - The user: whether to fix F100.
+  - E1b (design read in the worktree `../om-e1b`, branch `e1b`, no code yet): `TreatmentOption` extends `TriggeredDeployments`, so its config carries the triggered-deploy lists, and `HumanIntervention` gets a component-id-list sibling for `SubList`; `AgeGroupInterpolator::set` takes config only, its three non-HS callers (`CommonWithinHost`, `PathogenesisModel`, `PerHost`) translate in place; `UnittestUtil.h`'s dummy `scnXml::HealthSystem` and the disabled `ESCaseManagementSuite.h` stay. Record the changeHS-validated-only-at-deploy design finding there.
+- Next: E1b. Its base is the commit of this entry; move `../om-bench-base` to it. Rebase `e1b` onto it first.
