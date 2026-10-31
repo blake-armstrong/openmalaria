@@ -400,6 +400,34 @@ def vector_change_eir(n):
                          + days + "</timedDeployment></changeEIR></interventions>")
 
 
+def keep_daily_values(n):
+    def transform(s):
+        start = s.index("<dailyValues>")
+        values = list(re.finditer(r"\s*<value>[0-9.e-]+</value>", s[start:s.index("</dailyValues>", start)]))
+        assert len(values) > n
+        return s[:start + values[n].start()] + s[start + values[-1].end():]
+    return transform
+
+
+def second_daily_species(s):
+    i = s.index('<anopheles mosquito="dummy_vector">')
+    j = s.index("</anopheles>", i) + len("</anopheles>")
+    block = rep(rep(s[i:j], 'mosquito="dummy_vector"', 'mosquito="dummy_vector_2"'), 'annualEIR="1"', 'annualEIR="2"')
+    return s[:j] + block + s[j:]
+
+
+def sugar_feeding(initial):
+    return lambda s: rep(s, "</probDeathOvipositing>",
+                         f'</probDeathOvipositing><probAdditionalDeathSugarFeeding initial="{initial}">'
+                         '<decay function="exponential" L="0.1"/></probAdditionalDeathSugarFeeding>')
+
+
+VEC_MONTHLY = "scenarioVecMonthly.xml"
+SIMPLE_MPD = "scenarioSimpleMPDLarviciding.xml"
+TRAP = "scenarioTrapTest.xml"
+TRAP_ARABIENSIS = ('<description mosquito="arabiensis">', "</description>")
+
+
 MA = "scenarioMonitoringAll.xml"
 ITNS = "scenario2ITNs.xml"
 MDA_TREE = ('<decisionTree>\n          <diagnostic diagnostic="RDT">',
@@ -868,6 +896,51 @@ GROUPS = {
             'CV="0.946826741968"', 'variance="0.5"'))),
         Variant("itn_hole_rate_gamma", IRS30, lambda s: rep(s, IRS30_HOLE_RATE, IRS30_HOLE_RATE.replace(
             'distr="lognormal"', 'distr="gamma"'))),
+        Variant("annual_eir_tie", AF, lambda s: rep(s, 'annualEIR="77.00628873180102"', 'annualEIR="24.826144381650714"'),
+                ["--print-EIR"]),
+        Variant("non_human_host_fecundity", AF,
+                lambda s: rep_first(s, '<mosqProbResting value="0.99"/>',
+                                    '<mosqProbResting value="0.99"/><hostFecundityFactor value="0.5"/>')),
+        Variant("simple_mpd_missing", SIMPLE_MPD, lambda s: drop_element(s, "<simpleMPD>", "</simpleMPD>")),
+        *(Variant(f"simple_mpd_{name}", SIMPLE_MPD, lambda s, old=old, new=new: rep_first(s, old, new))
+          for name, old, new in (("duration_zero", '<developmentDuration value="11"/>', '<developmentDuration value="0"/>'),
+                                 ("survival_above_one", '<developmentSurvival value="0.6"/>',
+                                  '<developmentSurvival value="1.5"/>'),
+                                 ("eggs_zero", '<femaleEggsLaidByOviposit value="50"/>',
+                                  '<femaleEggsLaidByOviposit value="0"/>'))),
+        Variant("monthly_no_smoothing_dynamic", VEC_MONTHLY,
+                lambda s: rep(s, '<monthlyValues smoothing="fourier">', '<monthlyValues smoothing="none">')),
+        Variant("rest_duration_too_long", VEC_MONTHLY,
+                lambda s: rep(s, '<mosqRestDuration value="3"/>', '<mosqRestDuration value="6"/>')),
+        Variant("daily_values_dynamic", VECTOR_FORCED,
+                lambda s: rep(s, '<entomology mode="forced"', '<entomology mode="dynamic"')),
+        Variant("daily_values_short", VECTOR_FORCED, keep_daily_values(300)),
+        Variant("daily_values_two_species", VECTOR_FORCED, second_daily_species, ["--print-EIR"]),
+        Variant("vector_pop_sugar_feeding", VEC_MONTHLY, sugar_feeding("0.3")),
+        Variant("vector_pop_sugar_feeding_below_minus_one", VEC_MONTHLY, sugar_feeding("-1.5")),
+        *(Variant(f"vector_pop_{name}", VEC_MONTHLY, lambda s, old=old, new=new: rep(s, old, new))
+          for name, old, new in (("emergence_above_one", '<emergenceReduction initial="0.6">',
+                                  '<emergenceReduction initial="1.5">'),
+                                 ("seeking_below_minus_one", '<seekingDeathRateIncrease initial="-1">',
+                                  '<seekingDeathRateIncrease initial="-1.5">'),
+                                 ("death_ovipositing_above_one", '<probDeathOvipositing initial="0.8">',
+                                  '<probDeathOvipositing initial="1.2">'),
+                                 ("unknown_species", '<anopheles mosquito="gambiae_ss">\n            <emergenceReduction initial="-3">',
+                                  '<anopheles mosquito="nosuch">\n            <emergenceReduction initial="-3">'))),
+        Variant("trap_unknown_species", TRAP,
+                lambda s: rep(s, '<description mosquito="funestus">', '<description mosquito="nosuch">')),
+        Variant("trap_species_missing", TRAP, lambda s: drop_element(s, *TRAP_ARABIENSIS)),
+        Variant("trap_unnamed_species_missing", TRAP,
+                lambda s: drop_element(rep(s, '<intervention name="Odour baited traps">', "<intervention>"),
+                                       *TRAP_ARABIENSIS)),
+        Variant("change_eir_eip_changed", "scenario12.xml",
+                lambda s: rep(s, 'eipDuration="10" time="0t"', 'eipDuration="12" time="0t"')),
+        Variant("change_eir_one_day_short", "scenario12.xml",
+                keep_change_eir_days(NON_VECTOR_CHANGE_EIR_REQUIRED_DAYS - 1)),
+        Variant("vector_change_eir_one_day_short", VECTOR_FORCED,
+                vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS - 1)),
+        Variant("vector_change_eir_two_species", VECTOR_FORCED,
+                lambda s: vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS)(second_daily_species(s))),
     ],
     "host": [
         *(Variant(f"het_workaround_{o.lower()}", "scenario5.xml", model_option(o))
