@@ -352,6 +352,35 @@ VECTOR_CHANGE_EIR_REQUIRED_DAYS = 1276
 NON_VECTOR_CHANGE_EIR_REQUIRED_DAYS = 561
 
 
+IRS_DECAY = '<insecticideDecay L="0.15y" function="exponential"/>'
+DECAY_VARIANTS = (
+    ("hill", '<insecticideDecay L="0.15y" function="hill" k="2"/>'),
+    ("weibull_increasing_cv",
+     '<insecticideDecay L="0.15y" function="weibull" k="1.5" increasing="true" CV="0.5" initialEfficacy="0.8"/>'),
+    ("emax", '<insecticideDecay function="emax" Emax="0.8" IC50="1.5" slope="2" initialConcentration="3">'
+             '<decay L="0.15y" function="exponential"/></insecticideDecay>'),
+    ("plus", '<insecticideDecay function="plus"><decay L="0.15y" function="linear"/>'
+             '<decay L="0.1y" function="step"/></insecticideDecay>'),
+    ("multiplies", '<insecticideDecay function="multiplies"><decay L="0.15y" function="smooth-compact" k="2"/>'
+                   '<decay L="0.3y" function="exponential"/></insecticideDecay>'),
+    ("operator_one_child", '<insecticideDecay function="minus"><decay L="0.15y" function="linear"/></insecticideDecay>'),
+    ("emax_no_ic50", '<insecticideDecay function="emax" Emax="0.8" slope="2" initialConcentration="3">'
+                     '<decay L="0.15y" function="exponential"/></insecticideDecay>'),
+    ("emax_bad_slope", '<insecticideDecay function="emax" Emax="0.8" IC50="1.5" slope="0" initialConcentration="3">'
+                       '<decay L="0.15y" function="exponential"/></insecticideDecay>'),
+    ("no_l", '<insecticideDecay function="exponential"/>'),
+)
+AVAILABILITY_VARIANTS = (
+    ("gamma_variance", '<availability distr="gamma" CV="2"/>', '<availability distr="gamma" variance="3"/>'),
+    ("gamma_truncate", '<availability distr="gamma" CV="2"/>', '<availability distr="gamma" CV="2" truncate="5"/>'),
+    ("cv_and_variance", '<availability distr="gamma" CV="2"/>', '<availability distr="gamma" CV="2" variance="3"/>'),
+    ("neither_cv_nor_variance", '<availability distr="gamma" CV="2"/>', '<availability distr="gamma"/>'),
+    ("const_nonzero_cv", '<availability distr="gamma" CV="2"/>', '<availability distr="const" CV="2"/>'),
+)
+IRS30 = "scenarioIRS30.xml"
+IRS30_HOLE_RATE = '<holeRate mean="0.9" CV="0.946826741968" distr="lognormal"/>'
+
+
 def keep_change_eir_days(n):
     def transform(s):
         start = s.index("<changeEIR>")
@@ -822,6 +851,15 @@ GROUPS = {
         Variant("copula_two_species_not_deployed", COPULA, second_species),
         Variant("vector_change_eir", VECTOR_FORCED, vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS + 124)),
         Variant("vector_change_eir_exact_days", VECTOR_FORCED, vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS)),
+        *(Variant(f"availability_{name}", AF, lambda s, old=old, new=new: rep(s, old, new))
+          for name, old, new in AVAILABILITY_VARIANTS),
+        Variant("mosq_prob_biting_variance", AF,
+                lambda s: rep_first(s, '<mosqProbBiting mean="0.95" variance="0"/>',
+                                    '<mosqProbBiting mean="0.9" variance="0.005"/>')),
+        Variant("itn_hole_rate_variance", IRS30, lambda s: rep(s, IRS30_HOLE_RATE, IRS30_HOLE_RATE.replace(
+            'CV="0.946826741968"', 'variance="0.5"'))),
+        Variant("itn_hole_rate_gamma", IRS30, lambda s: rep(s, IRS30_HOLE_RATE, IRS30_HOLE_RATE.replace(
+            'distr="lognormal"', 'distr="gamma"'))),
     ],
     "host": [
         *(Variant(f"het_workaround_{o.lower()}", "scenario5.xml", model_option(o))
@@ -1006,6 +1044,7 @@ GROUPS = {
                                                    '<decay L="292t" function="exponential"/>')),
         Variant("decay_nodeprec", ITNS, args=["--no-deprecation-warnings"]),
         Variant("decay_checkpoint", ITNS, args=["--checkpoint"], runs=2),
+        *(Variant(f"decay_{name}", IRS30, lambda s, d=decay: rep(s, IRS_DECAY, d)) for name, decay in DECAY_VARIANTS),
     ],
     "logging": [
         Variant("genotypes_print_eir", G, args=["--print-genotypes", "--print-EIR"]),
