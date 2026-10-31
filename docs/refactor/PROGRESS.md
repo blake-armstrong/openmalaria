@@ -60,7 +60,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E1a | done | df690ea1, 6781391d, 8c31dafe, c196bd0f, 8494ed5e, 5ba8d9f5, 6c9e0e4b, (this log entry) |
 | E1b | done | 53ac1ee4, c4ad9249, 43ba4f8c, 8047e3b0, 6fc35a17, 89154371, 5dc35d38, (this log entry) |
 | E2 | split | E2a, E2b |
-| E2a | todo | |
+| E2a | done | e41b460d, 03b1bc7d, 268dd9a0, b57725b0, 96224b6f, 22945766, (this log entry) |
 | E2b | todo | |
 | E3 | todo | |
 | E4 | todo | |
@@ -2232,3 +2232,35 @@ The user asked for F99 to be fixed after M7a found it. The A/B and G-cli base is
   - E-stage bridges now: `io::xml::to_config` outside `model/io` in `CommonWithinHost`, `PathogenesisModel`, `PerHost` (E3/E4), `HumanInterventionComponents.h` (the MDA decision tree) and `InterventionManager.cpp` (changeHS) (E5), and `Simulation.cpp` (the loader; stays until io loads the scenario).
   - E3/E4: `config::Clinical` already carries the neonatal diagnostic and NMF incidence for `NeonatalMortality` and `PathogenesisModel`.
 - Next: E2 (transmission and vectors, including `changeEIRIntervention`). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E2a: the shared util types transmission reads, on config (done, 2026-10-31)
+- Base: f1ef7484 (E1b's log entry). `../om-bench-base` was moved to it and rebuilt.
+- Split: E2 was split at its start into E2a and E2b. The transmission code reads the samplers and `DecayFunction` from `util`, which within-host, PK/PD and interventions share; taking them with transmission would have made E2 about 30 files.
+- Commits:
+  - e41b460d: PLAN (E2 split, with E2a's and E2b's scope) and the PROGRESS status rows.
+  - 03b1bc7d: `config::DecayFunction` (`config/decay_function.h`; children in a `std::vector`, which allows the incomplete type, so no `Box`; `function` and `L` stay strings), `config::SampledValueCV`, `SampledValueLN` (extends `SampledValueCV`, as the schema does) and `BetaMeanSample` (`config/sampled_value.h`). Translators in `io/xml/decay_function.cpp` and `io/xml/sampled_value.cpp`, sharing `io/xml/optional_attribute.h` (xsd optional attribute to `std::optional`). Catch2 `[config]`: the schema defaults, the Emax parameters with nested functions in order, each sampled-value type (38 assertions in 15 cases with E1's).
+  - 268dd9a0: `DecayFunction::make_object`, `SimpleDecayingValue::set`, the three `createSampler` overloads and `BetaSampler::setParams` take config only, with the same checks, messages and order, so `util` does not depend on `io/xml` (E1b's rule for `AgeGroupInterpolator`). Callers translate in place: `PerHost` and `AnophelesModel` (E2b), `WHVivax` and `LSTMDrugType` (E3), `GVI`, `IRS`, `ITN`, `Vaccine` and `TimedNonHumanHostsDeployment` (E5; it translates its decay once before the species loop, which is pure). `DecayFunctionSuite` builds config. G-style: `NOLINT(readability-identifier-naming)` on the legacy `createSampler`/`setParams` names (util's own rename, as `isSet`), the two touched locals and the suite's member renamed to snake_case.
+  - b57725b0: A/B variants. `units`: IRS30's IRS insecticide decay as hill, an increasing Weibull with CV and initial efficacy, emax, plus and multiplies, and the errors (an operator with one child, emax without IC50 or with a zero slope, no `L`). `transmission`: ento-availability with a gamma variance, a truncation, both or neither of CV and variance, `const` with a non-zero CV; a mosquito biting-probability variance; IRS30's ITN hole rate with a variance, and as gamma (rejected).
+  - 96224b6f: a `minus` decay variant (see the planted bugs).
+  - 22945766: FINDINGS F102, F103; PLAN (E2a as built); README (the new A/B variants).
+- Gates (logged at b57725b0, code as at 268dd9a0; the `units` group again with the minus variant):
+  - G-exact / G-unit / G-two-sims: 68/68 on `build-rework/` and `build-debug/`. Catch2 `[config]` 38 assertions in 15 cases.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base f1ef7484): 0 of 349 variants differ (17 new; the `minus` variant 0 of 17 in `units`). G-cli: 0 of 34. G-stat: 53 of 53 (12 disabled).
+  - G-style (since f1ef7484): clean.
+  - G-perf: median per-pair ratio 0.9940 (-0.60%), spreads 3.95% / 1.33%, load 6.02 at the start (high, but the ratio is far from the limit). Only init code changed.
+  - Planted bugs in the translators (`util/plant.py`, ctest plus A/B `units transmission interventions`, each restored and rebuilt):
+    - decay `k` ignored (always 1): ctest 19 of 68 fail; A/B 37 of 106 differ.
+    - sampler `variance` read from `CV`: ctest 30 of 68; A/B 76 of 106.
+    - decay `increasing` dropped: ctest 1 (`unittest-catch2`); A/B 1 (`units/decay_weibull_increasing_cv`). No scenario uses `increasing`.
+    - nested decay functions reversed: ctest 1 (`unittest-catch2`); A/B 0 of 106, because plus and multiplies are commutative. The `minus` variant (96224b6f) was added; with it A/B catches the plant (`units/decay_minus`).
+- Findings: F102 (`MosquitoParams` holds P_E twice, `prob_ovipositing` and `prob_mosq_survival_ovipositing`, both from `mosqProbOvipositing`); F103 (two or more species are sorted by `annualEIR` before its presence is checked, reading an indeterminate value from an absent xsd optional). Both in E2b's code; neither changes a valid scenario's output.
+- Surprises:
+  - Several first-draft decay variants on `scenario2ITNs` did not change outputs (its ITN2's insecticide is saturated and its GVI's deterrency is 0), and neither did a lognormal-availability variance on the AvailabilityFilter scenario's second species; each success variant was then checked against the unmodified scenario, moved to IRS30 where needed, or dropped.
+  - `NormalSampler::setParams` (IRS, ITN) and `WeibullSampler::setParams` (vivax) are not read by transmission and stay on XML until E3/E5.
+- Follow-ups:
+  - The user: F100, F101, F103.
+  - E-stage bridges now, besides E1b's: `PerHost.cpp` and `AnophelesModel.cpp` (E2b); `WHVivax.cpp`, `LSTMDrugType.cpp` (E3); `GVI.cpp`, `IRS.cpp`, `ITN.cpp`, `Vaccine.cpp`, `Deployments.h` (E5).
+  - E2b: `config::Entomology` uses `config::SampledValueCV`, `BetaMeanSample` and `DecayFunction` for the mosquito parameters, vector-population interventions and traps. Keep the sort before the presence check (F103) unless the user agrees to change it; carry P_E once (F102).
+- Next: E2b (transmission on config). Its base is the commit of this entry; move `../om-bench-base` to it.
+
