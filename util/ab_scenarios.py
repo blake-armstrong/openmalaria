@@ -233,6 +233,11 @@ def replace_element(start, end, new):
     return transform
 
 
+def changehs_cfr_first_bound(s):
+    i = s.index('lowerbound="0"', s.index("<CFR>"))
+    return s[:i] + 'lowerbound="1"' + s[i + len('lowerbound="0"'):]
+
+
 def dt5_section():
     return section("scenario1.xml", "<DecisionTree5Day", "</DecisionTree5Day>")
 
@@ -724,6 +729,10 @@ GROUPS = {
         Variant("io_bad_drug", "scenario5.xml", lambda s: rep_first(s, 'firstLine="', 'firstLine="XX')),
         Variant("dt5_uncomplicated_memory", "scenarioDecisionTree5DayDielmo.xml",
                 lambda s: rep_first(s, "<uncomplicated>", '<uncomplicated memory="2t">')),
+        Variant("io_changehs_bad_timesteps", "scenario4.xml",
+                lambda s: rep_first(s, 'stage="blood" timesteps="1"', 'stage="blood" timesteps="0"')),
+        Variant("io_changehs_bad_cfr", "scenario4.xml", changehs_cfr_first_bound),
+        Variant("io_missing_treatment_action", "scenario5.xml", lambda s: rep(s, 'inpatient="QN"', 'inpatient="SP"')),
         Variant("hs_memory_bad", "scenario5.xml", lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="abc"')),
         Variant("hs_memory_bad_no_param_17", "scenario5.xml",
                 lambda s: drop_parameter(rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="abc"'), 17)),
@@ -914,6 +923,9 @@ GROUPS = {
                              *PEV_TWO_LOCI_SPLIT[2:])),
         Variant("vector_component_non_vector", "scenario5.xml", gvi_in_non_vector),
         Variant("triggered_unknown_component", "scenario5.xml", triggered_by_treatment("nosuch")),
+        Variant("triggered_age_order", "scenario5.xml", triggered_by_treatment("PEV", limits=' minAge="5" maxAge="1"')),
+        Variant("triggered_coverage", "scenario5.xml",
+                lambda s: rep(triggered_by_treatment("PEV")(s), '<deploy p="0.5">', '<deploy p="1.5">')),
         Variant("dt_cohort_later_component", MA, mda_tree_cohort("PEV")),
         Variant("dt_deploy_self", MA, mda_tree_negative('<deploy component="MDA"/>')),
         Variant("dt_deploy_later_component", MA, mda_tree_negative('<deploy component="PEV"/>')),
