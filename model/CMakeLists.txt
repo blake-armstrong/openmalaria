@@ -107,8 +107,10 @@ set (Model_CPP
   interventions/Vaccine.cpp
   
   io/xml/age_group_values.cpp
+  io/xml/decay_function.cpp
   io/xml/decision_tree.cpp
   io/xml/health_system.cpp
+  io/xml/sampled_value.cpp
 )
 
 if (${OM_STREAM_VALIDATOR})

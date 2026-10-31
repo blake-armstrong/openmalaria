@@ -21,11 +21,15 @@
  */
 
 #include "config/age_group_values.h"
+#include "config/decay_function.h"
 #include "config/decision_tree.h"
 #include "config/health_system.h"
+#include "config/sampled_value.h"
 #include "io/xml/age_group_values.h"
+#include "io/xml/decay_function.h"
 #include "io/xml/decision_tree.h"
 #include "io/xml/health_system.h"
+#include "io/xml/sampled_value.h"
 #include "schema/healthSystem.h"
 #include "schema/util.h"
 
@@ -380,4 +384,63 @@ TEST_CASE("XML model/clinical translates with its optional parts", "[config][xml
                                                           .incidence = age_groups(0.5),
                                                           .pr_need_treatment_nmf = std::nullopt,
                                                           .pr_need_treatment_mf = age_groups(0.25)}});
+}
+
+TEST_CASE("an XML decay function translates with the schema defaults", "[config][xml]") {
+    CHECK(to_config(scnXml::DecayFunction("exponential")) == OM::config::DecayFunction{.function = "exponential"});
+
+    scnXml::DecayFunction weibull("weibull");
+    weibull.setL("2.5y");
+    weibull.setK(0.7);
+    weibull.setCV(0.3);
+    weibull.setIncreasing(true);
+    weibull.setInitialEfficacy(0.9);
+    CHECK(to_config(weibull) ==
+          OM::config::DecayFunction{
+              .function = "weibull", .l = "2.5y", .k = 0.7, .cv = 0.3, .increasing = true, .initial_efficacy = 0.9});
+}
+
+TEST_CASE("an XML decay function translates its Emax parameters and nested functions in order", "[config][xml]") {
+    scnXml::DecayFunction linear("linear");
+    linear.setL("10");
+    scnXml::DecayFunction plus("plus");
+    plus.getDecay().push_back(linear);
+    plus.getDecay().push_back(scnXml::DecayFunction("constant"));
+    scnXml::DecayFunction emax("emax");
+    emax.setEmax(0.8);
+    emax.setIC50(1.5);
+    emax.setSlope(2.0);
+    emax.setInitialConcentration(3.0);
+    emax.getDecay().push_back(plus);
+
+    const OM::config::DecayFunction expected{
+        .function = "emax",
+        .initial_concentration = 3.0,
+        .emax = 0.8,
+        .slope = 2.0,
+        .ic50 = 1.5,
+        .decay = {{.function = "plus", .decay = {{.function = "linear", .l = "10"}, {.function = "constant"}}}},
+    };
+    CHECK(to_config(emax) == expected);
+}
+
+TEST_CASE("XML sampled values translate with their optional attributes", "[config][xml]") {
+    CHECK(to_config(scnXml::SampledValueCV()) == OM::config::SampledValueCV{});
+
+    scnXml::SampledValueCV gamma;
+    gamma.setDistr("gamma");
+    gamma.setVariance(2.0);
+    gamma.setTruncate(25.0);
+    CHECK(to_config(gamma) == OM::config::SampledValueCV{.distr = "gamma", .variance = 2.0, .truncate = 25.0});
+
+    scnXml::SampledValueLN lognormal(7.1);
+    lognormal.setDistr("lognormal");
+    lognormal.setCV(0.3);
+    OM::config::SampledValueLN expected;
+    expected.distr = "lognormal";
+    expected.cv = 0.3;
+    expected.mean = 7.1;
+    CHECK(to_config(lognormal) == expected);
+
+    CHECK(to_config(scnXml::BetaMeanSample(0.95, 0.01)) == OM::config::BetaMeanSample{.mean = 0.95, .variance = 0.01});
 }
