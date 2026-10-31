@@ -22,6 +22,7 @@
 
 #include "Transmission/PerHost.h"
 #include "io/xml/age_group_values.h"
+#include "io/xml/sampled_value.h"
 
 #include <algorithm>
 #include "Transmission/VectorModel.h"
@@ -41,10 +42,10 @@ PerHostAnophParams::PerHostAnophParams(const scnXml::Mosq& mosq, const util::Mod
             "LOGNORMAL_MASS_ACTION, COMORB_TRANS_HET are not compatible with ento-availability heterogeneity "
             "distributions other than \"const\"");
 
-    ento_availability = util::createSampler(1.0, mosq.getAvailability());
-    prob_mosq_biting.setParams(mosq.getMosqProbBiting());
-    prob_mosq_find_rest_site.setParams(mosq.getMosqProbFindRestSite());
-    prob_mosq_survival_resting.setParams(mosq.getMosqProbResting());
+    ento_availability = util::createSampler(1.0, io::xml::to_config(mosq.getAvailability()));
+    prob_mosq_biting.setParams(io::xml::to_config(mosq.getMosqProbBiting()));
+    prob_mosq_find_rest_site.setParams(io::xml::to_config(mosq.getMosqProbFindRestSite()));
+    prob_mosq_survival_resting.setParams(io::xml::to_config(mosq.getMosqProbResting()));
 }
 
 PerHostParams::PerHostParams(const scnXml::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,

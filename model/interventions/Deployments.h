@@ -29,6 +29,7 @@
 #include "Clinical/ClinicalModel.h"
 #include "Clinical/CMDecisionTree.h"
 #include "config/health_system.h"
+#include "io/xml/decay_function.h"
 #include "Population.h"
 #include "Transmission/TransmissionModel.h"
 #include "Transmission/VectorModel.h"
@@ -441,6 +442,7 @@ public:
         : TimedDeployment(date, clock), instance(instance), interv_name(interv_name) {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
+            const config::DecayFunction decay_config = io::xml::to_config(decay);
             util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
             for (const scnXml::NonHumanHostsSpeciesIntervention& anoph : list) {
                 const string& mosq_name = anoph.getMosquito();
@@ -465,38 +467,38 @@ public:
                         throw util::xml_scenario_error(
                             "availabilityReduction intervention: initial effect must be <= 1");
                     anoph_model->reduce_nhh_availability[interv_name][instance].set(
-                        decay_func.getInitial(), decay, "availabilityReduction", clock, command_line);
+                        decay_func.getInitial(), decay_config, "availabilityReduction", clock, command_line);
                 }
                 if (anoph.getPreprandialKillingEffect().present()) {
                     const scnXml::PreprandialKillingEffect& decay_func = anoph.getPreprandialKillingEffect().get();
                     if (decay_func.getInitial() < 0 || decay_func.getInitial() > 1)
                         throw util::xml_scenario_error(
                             "PreprandialKillingEffect intervention: initial effect must be between 0 and 1");
-                    anoph_model->reduce_p_b_i[interv_name][instance].set(decay_func.getInitial(), decay, "reduceP_B_I",
-                                                                         clock, command_line);
+                    anoph_model->reduce_p_b_i[interv_name][instance].set(decay_func.getInitial(), decay_config,
+                                                                         "reduceP_B_I", clock, command_line);
                 }
                 if (anoph.getPostprandialKillingEffect().present()) {
                     const scnXml::PostprandialKillingEffect& decay_func = anoph.getPostprandialKillingEffect().get();
                     if (decay_func.getInitial() < 0 || decay_func.getInitial() > 1)
                         throw util::xml_scenario_error(
                             "PostprandialKillingEffect intervention: initial effect must be between 0 and 1");
-                    anoph_model->reduce_p_c_i[interv_name][instance].set(decay_func.getInitial(), decay, "reduceP_C_I",
-                                                                         clock, command_line);
+                    anoph_model->reduce_p_c_i[interv_name][instance].set(decay_func.getInitial(), decay_config,
+                                                                         "reduceP_C_I", clock, command_line);
                 }
                 if (anoph.getRestingKillingEffect().present()) {
                     const scnXml::RestingKillingEffect& decay_func = anoph.getRestingKillingEffect().get();
                     if (decay_func.getInitial() < 0 || decay_func.getInitial() > 1)
                         throw util::xml_scenario_error(
                             "RestingKillingEffect intervention: initial effect must be be between 0 and 1");
-                    anoph_model->reduce_p_d_i[interv_name][instance].set(decay_func.getInitial(), decay, "reduceP_D_I",
-                                                                         clock, command_line);
+                    anoph_model->reduce_p_d_i[interv_name][instance].set(decay_func.getInitial(), decay_config,
+                                                                         "reduceP_D_I", clock, command_line);
                 }
                 if (anoph.getFecundityReduction().present()) {
                     const scnXml::FecundityReduction& decay_func = anoph.getFecundityReduction().get();
                     if (decay_func.getInitial() < 0 || decay_func.getInitial() > 1)
                         throw util::xml_scenario_error(
                             "FecundityReduction intervention: initial effect must be be between 0 and 1");
-                    anoph_model->reduce_fecundity[interv_name][instance].set(decay_func.getInitial(), decay,
+                    anoph_model->reduce_fecundity[interv_name][instance].set(decay_func.getInitial(), decay_config,
                                                                              "reduceFecundity", clock, command_line);
                 }
             }

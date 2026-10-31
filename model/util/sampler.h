@@ -27,6 +27,7 @@
 #include <optional>
 
 #include "Global.h"
+#include "config/sampled_value.h"
 #include "util/random.h"
 #include "schema/util.h"
 
@@ -265,24 +266,26 @@ private:
     std::optional<double> truncate = std::nullopt;
 };
 
-/** Create a new <SamplerT> from a xml snippet. */
-template <typename SamplerT> inline unique_ptr<SamplerT> createSampler(double mean, const scnXml::SampledValueCV& elt) {
+/** Create a new <SamplerT> from a sampled value's configuration. */
+template <typename SamplerT>
+inline unique_ptr<SamplerT> createSampler(double mean, // NOLINT(readability-identifier-naming)
+                                          const config::SampledValueCV& elt) {
     // 1.  Compile‑time identify which concrete sampler we are handling ─────
     constexpr bool isLognormal = std::is_same_v<SamplerT, LognormalSampler>;
     constexpr bool isGamma = std::is_same_v<SamplerT, GammaSampler>;
     constexpr const char* expectedDistr = isLognormal ? "lognormal" : isGamma ? "gamma" : nullptr;
 
-    const std::string& d = elt.getDistr();
+    const std::string& d = elt.distr;
 
     // 2. Special handling for the “const” alias (lognormal with CV = 0)
     if (d == "const") {
         if constexpr (!isLognormal) // only allowed for lognormal
             throw util::xml_scenario_error("\"distr=\"const\": expected \"lognormal\"");
 
-        if (elt.getCV().present() && elt.getCV().get() != 0.0)
+        if (elt.cv.has_value() && *elt.cv != 0.0)
             throw util::xml_scenario_error(
                 "\"distr=" + d + "\": attribute \"CV\" must be zero or omitted when distr=\"const\" or is omitted");
-        if (elt.getVariance().present() && elt.getVariance().get() != 0.0)
+        if (elt.variance.has_value() && *elt.variance != 0.0)
             throw util::xml_scenario_error(
                 "\"distr=" + d +
                 "\": attribute \"variance\" must be zero or omitted when distr=\"const\" or is omitted");
@@ -298,27 +301,27 @@ template <typename SamplerT> inline unique_ptr<SamplerT> createSampler(double me
         throw util::xml_scenario_error("\"distr=" + d + "\": expected \"" + expectedDistr + "\" or \"const\"");
 
     // 4. Exactly one of CV / variance must be supplied
-    const bool hasCV = elt.getCV().present();
-    const bool hasVar = elt.getVariance().present();
+    const bool has_cv = elt.cv.has_value();
+    const bool has_var = elt.variance.has_value();
 
-    if (hasCV == hasVar) // both present or both absent
+    if (has_cv == has_var) // both present or both absent
         throw util::xml_scenario_error("\"distr=" + d +
                                        "\": exactly one of attributes \"CV\" or \"variance\" must be specified");
 
     // 5. Check for the optional truncation parameter
-    std::optional<double> truncate =
-        elt.getTruncate().present() ? std::optional<double>{elt.getTruncate().get()} : std::nullopt;
+    const std::optional<double> truncate = elt.truncate;
 
     // 6. Build the sampler
-    if (hasCV)
-        return SamplerT::fromMeanCV(mean, elt.getCV().get(), truncate);
+    if (has_cv)
+        return SamplerT::fromMeanCV(mean, *elt.cv, truncate);
     else
-        return SamplerT::fromMeanVariance(mean, elt.getVariance().get(), truncate);
+        return SamplerT::fromMeanVariance(mean, *elt.variance, truncate);
 }
 
-/** Create a Sampler from a SampledValueCV xml snippet. */
-inline std::unique_ptr<util::Sampler> createSampler(double mean, const scnXml::SampledValueCV& elt) {
-    const std::string& d = elt.getDistr();
+/** Create a Sampler from a SampledValueCV configuration. */
+inline std::unique_ptr<util::Sampler> createSampler(double mean, // NOLINT(readability-identifier-naming)
+                                                    const config::SampledValueCV& elt) {
+    const std::string& d = elt.distr;
 
     if (d == "const" || d == "lognormal")
         return createSampler<util::LognormalSampler>(mean, elt);
@@ -328,9 +331,10 @@ inline std::unique_ptr<util::Sampler> createSampler(double mean, const scnXml::S
         throw util::xml_scenario_error("\"distr=" + d + "\": expected \"const\", \"lognormal\" or \"gamma\"");
 }
 
-/** Create a LognormalSampler from a SampledValueLN xml snippet. */
-inline std::unique_ptr<LognormalSampler> createSampler(const scnXml::SampledValueLN& elt) {
-    return createSampler<LognormalSampler>(elt.getMean(), static_cast<const scnXml::SampledValueCV&>(elt));
+/** Create a LognormalSampler from a SampledValueLN configuration. */
+inline std::unique_ptr<LognormalSampler> createSampler( // NOLINT(readability-identifier-naming)
+    const config::SampledValueLN& elt) {
+    return createSampler<LognormalSampler>(elt.mean, elt);
 }
 
 /** Sampler for the Beta distribution.
@@ -355,8 +359,10 @@ public:
          * mean is returned directly without sampling. */
     void setParamsMV(double mean, double variance);
 
-    /** Set parameters from an XML element. */
-    void setParams(const scnXml::BetaMeanSample& elt) { setParamsMV(elt.getMean(), elt.getVariance()); }
+    /** Set parameters from a BetaMeanSample configuration. */
+    void setParams(const config::BetaMeanSample& elt) { // NOLINT(readability-identifier-naming)
+        setParamsMV(elt.mean, elt.variance);
+    }
 
     /** Sample a value. */
     double sample(LocalRng& rng) const;

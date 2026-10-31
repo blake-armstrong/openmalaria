@@ -30,6 +30,7 @@
 #include "util/StreamValidator.h"
 #include "Host/WithinHost/Genotypes.h"
 #include "interventions/InterventionManager.h"
+#include "io/xml/decay_function.h"
 
 #include <algorithm>
 #include <cmath>
@@ -147,7 +148,7 @@ VaccineComponent::VaccineComponent(ComponentId component, const scnXml::VaccineD
                                    const WithinHost::GenotypeRegistry& genotypes, const Clock& clock,
                                    const util::CommandLineOptions& command_line)
     : HumanInterventionComponent(component), type(type),
-      decay_func(DecayFunction::make_object(vd.getDecay(), "decay", clock, command_line)),
+      decay_func(DecayFunction::make_object(io::xml::to_config(vd.getDecay()), "decay", clock, command_line)),
       n_genotypes(genotypes.count()), efficacy_b(vd.getEfficacyB().getValue()), report_deployments(report_deployments),
       sim_clock(&clock) {
     if (type == vaccines::BSV && options.option(util::VivaxSimpleModel))

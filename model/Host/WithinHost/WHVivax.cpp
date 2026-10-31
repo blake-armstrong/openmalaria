@@ -33,6 +33,7 @@
 #include "util/checkpoint_containers.h"
 #include "util/UnitParse.h"
 #include "util/sampler.h"
+#include "io/xml/sampled_value.h"
 #include <schema/scenario.h>
 #include <algorithm>
 #include <limits>
@@ -43,7 +44,7 @@ namespace OM::WithinHost {
 using namespace OM::util;
 
 HypnozoiteReleaseDistribution::HypnozoiteReleaseDistribution(const scnXml::HypnozoiteReleaseDistribution& elt)
-    : sampler(createSampler(elt)), latent_relapse(elt.getLatentRelapse()) {}
+    : sampler(createSampler(io::xml::to_config(elt))), latent_relapse(elt.getLatentRelapse()) {}
 
 SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const Clock& clock) const {
     const double liver_stage_maximum_days = 16.0 * 30.0; // maximum of about 16 months in liver stage

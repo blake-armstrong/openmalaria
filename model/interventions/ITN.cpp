@@ -28,6 +28,8 @@
 #include "Host/Human.h"
 #include "R_nmath/qnorm.h"
 #include "util/CommandLine.h"
+#include "io/xml/sampled_value.h"
+#include "io/xml/decay_function.h"
 #include <cmath>
 
 namespace OM::interventions {
@@ -471,15 +473,15 @@ ITNComponent::ITNComponent(ComponentId id, const scnXml::ITNDescription& elt,
     initial_insecticide.setParams(elt.getInitialInsecticide());
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
-    hole_rate = util::createSampler(elt.getHoleRate()); // per year
-    hole_rate->scaleMean(clock.years_per_step());       // convert to per step
-    rip_rate = util::createSampler(elt.getRipRate());
+    hole_rate = util::createSampler(io::xml::to_config(elt.getHoleRate())); // per year
+    hole_rate->scaleMean(clock.years_per_step());                           // convert to per step
+    rip_rate = util::createSampler(io::xml::to_config(elt.getRipRate()));
     rip_rate->scaleMean(clock.years_per_step());
 
-    insecticide_decay =
-        DecayFunction::make_object(elt.getInsecticideDecay(), "ITNDescription.insecticideDecay", clock, command_line);
-    attrition_of_nets =
-        DecayFunction::make_object(elt.getAttritionOfNets(), "ITNDescription.attritionOfNets", clock, command_line);
+    insecticide_decay = DecayFunction::make_object(io::xml::to_config(elt.getInsecticideDecay()),
+                                                   "ITNDescription.insecticideDecay", clock, command_line);
+    attrition_of_nets = DecayFunction::make_object(io::xml::to_config(elt.getAttritionOfNets()),
+                                                   "ITNDescription.attritionOfNets", clock, command_line);
     // assume usage modifier is 100% if none is specified
     double prop_use = NAN;
     if (elt.getUsage().present()) {

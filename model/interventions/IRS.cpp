@@ -27,6 +27,7 @@
 #include "util/SpeciesIndexChecker.h"
 #include "util/CommandLine.h"
 #include "R_nmath/qnorm.h"
+#include "io/xml/decay_function.h"
 #include <cmath>
 
 namespace OM::interventions {
@@ -38,8 +39,9 @@ IRSComponent::IRSComponent(ComponentId id, const scnXml::IRSDescription& elt,
     initial_insecticide.setParams(elt.getInitialInsecticide());
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
-    insecticide_decay = DecayFunction::make_object(
-        elt.getInsecticideDecay(), "interventions.human.IRS.description.insecticideDecay", clock, command_line);
+    insecticide_decay =
+        DecayFunction::make_object(io::xml::to_config(elt.getInsecticideDecay()),
+                                   "interventions.human.IRS.description.insecticideDecay", clock, command_line);
     // assume usage modifier is 100% if none is specified
     double prop_use = NAN;
     if (elt.getUsage().present()) {

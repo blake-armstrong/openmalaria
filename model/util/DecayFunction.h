@@ -27,6 +27,7 @@
 #include <memory>
 
 #include "Global.h"
+#include "config/decay_function.h"
 #include "util/sampler.h"
 #include "util/UnitParse.h"
 
@@ -53,12 +54,12 @@ public:
 
     virtual ~DecayFunction() = default;
 
-    /** Return a new decay function, constructed from an XML element.
+    /** Return a new decay function, constructed from its configuration.
      * 
-     * @param elt XML element specifying which function to use and parameters
-     * @param eltName Name of XML element (for reasonable error reporting)
+     * @param elt configuration specifying which function to use and parameters
+     * @param eltName Name of the XML element (for reasonable error reporting)
      */
-    static unique_ptr<DecayFunction> make_object(const scnXml::DecayFunction& elt, const char* elt_name,
+    static unique_ptr<DecayFunction> make_object(const config::DecayFunction& elt, const char* elt_name,
                                                  const Clock& clock, const CommandLineOptions& command_line);
 
     /** Sample a DecayFunction value (should be stored per individual).
