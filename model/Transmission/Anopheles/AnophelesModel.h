@@ -24,6 +24,7 @@
 #define HMOD_ANOPHELES_MODEL
 
 #include "Global.h"
+#include "config/entomology.h"
 #include "Host/WithinHost/Genotypes.h"
 #include "Transmission/PerHost.h"
 #include "util/SimpleDecayingValue.h"
@@ -343,7 +344,7 @@ public:
     }
     //@}
 
-    void change_eir_intervention(const scnXml::NonVector& non_vector_data);
+    void change_eir_intervention(const config::NonVector& non_vector_data);
 
     ///@brief Interventions and reporting
     //@{

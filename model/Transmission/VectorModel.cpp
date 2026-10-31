@@ -492,7 +492,7 @@ void VectorModel::deploy_vector_trap(size_t instance, double number, SimTime lif
     }
 }
 
-void VectorModel::change_eir_intervention(const scnXml::NonVector& non_vector_data) {
+void VectorModel::change_eir_intervention(const config::NonVector& non_vector_data) {
     if ((simulation_mode != ForcedEir) && (simulation_mode != TransientEirKnown))
         throw util::xml_scenario_error("changeEIR intervention can only be used in forced EIR mode");
 

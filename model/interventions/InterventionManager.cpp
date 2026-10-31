@@ -35,6 +35,7 @@
 #include "Transmission/VectorModel.h"
 #include "Clinical/ClinicalParams.h"
 #include "Host/WithinHost/WithinHostModel.h"
+#include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
 
 #include <algorithm>
@@ -100,7 +101,7 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
                     const SimTime date = unit_parse::read_date(
                         it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
                         command_line);
-                    timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, it, clock));
+                    timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, io::xml::to_config(it), clock));
                 } catch (const util::format_error& e) {
                     throw util::xml_scenario_error(
                         string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));

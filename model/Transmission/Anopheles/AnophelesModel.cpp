@@ -805,12 +805,8 @@ void AnophelesModel::update(SimTime d0, double ts_p_a, double ts_p_amu, double t
 }
 
 // -----  Summary and intervention functions  -----
-void AnophelesModel::change_eir_intervention(const scnXml::NonVector& non_vector_data) {
-    // assert(nonVectorData.getEIRDaily().present()); // XML loading code should enforce this
-    const scnXml::NonVector::EIRDailySequence& daily = non_vector_data.getEIRDaily();
-
-    // const scnXml::DailyValues &seasM = seasonality.getDailyValues().get();
-    // const scnXml::DailyValues::ValueSequence &daily = seasM.getValue();
+void AnophelesModel::change_eir_intervention(const config::NonVector& non_vector_data) {
+    const vector<double>& daily = non_vector_data.eir_daily;
 
     // The minimum EIR allowed in the array. The product of the average EIR and a constant.
     const double min_eir = 0.01 * average_eir(non_vector_data);

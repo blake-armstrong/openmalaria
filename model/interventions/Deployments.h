@@ -28,6 +28,7 @@
 #include "util/errors.h"
 #include "Clinical/ClinicalModel.h"
 #include "Clinical/CMDecisionTree.h"
+#include "config/entomology.h"
 #include "config/health_system.h"
 #include "io/xml/decay_function.h"
 #include "Population.h"
@@ -119,8 +120,8 @@ private:
 
 class TimedChangeEIRDeployment : public TimedDeployment {
 public:
-    TimedChangeEIRDeployment(SimTime date, const scnXml::ChangeEIR::TimedDeploymentType& nv, const Clock& clock)
-        : TimedDeployment(date, clock), new_eir(nv._clone()) {}
+    TimedChangeEIRDeployment(SimTime date, config::NonVector nv, const Clock& clock)
+        : TimedDeployment(date, clock), new_eir(std::make_unique<config::NonVector>(std::move(nv))) {}
     void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
         transmission.change_eir_intervention(*new_eir);
         new_eir.reset();
@@ -128,7 +129,7 @@ public:
     void print_details(std::ostream& out) const override { out << "ChangeEIR"; }
 
 private:
-    unique_ptr<scnXml::NonVector> new_eir;
+    unique_ptr<config::NonVector> new_eir;
 };
 
 class TimedUninfectVectorsDeployment : public TimedDeployment {

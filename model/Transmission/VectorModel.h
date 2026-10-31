@@ -80,7 +80,7 @@ public:
     virtual void deploy_vector_pop_interv(size_t instance);
     virtual void deploy_vector_trap(size_t instance, double pop_size, SimTime lifespan);
 
-    void change_eir_intervention(const scnXml::NonVector& non_vector_data) override;
+    void change_eir_intervention(const config::NonVector& non_vector_data) override;
 
     void uninfect_vectors() override;
 

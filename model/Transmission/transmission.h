@@ -28,6 +28,7 @@
 #include "Transmission/Anopheles/AnophelesModel.h"
 #include "Transmission/Anopheles/SimpleMPDAnophelesModel.h"
 #include "Transmission/Anopheles/EmergenceRateEstimator.h"
+#include "io/xml/entomology.h"
 #include "util/CommandLine.h"
 #include "util/logging.h"
 #include "util/ModelOptions.h"
@@ -56,13 +57,12 @@ inline std::unique_ptr<NonVectorModel> create_non_vector_model(const scnXml::Ent
     const scnXml::NonVector& non_vector_data = ento_data.getNonVector().get();
 
     const int intervention_mode = read_mode(ento_data.getMode());
-    const int eip_duration = non_vector_data.getEipDuration();
 
     vector<double> initialisation_eir;
     initialisation_eir.assign(clock.steps_per_year(), 0.0);
 
-    return std::make_unique<NonVectorModel>(initialisation_eir, intervention_mode, ento_data, non_vector_data,
-                                            eip_duration, n_genotypes, adult_age, vaccine_genotype, clock, continuous);
+    return std::make_unique<NonVectorModel>(initialisation_eir, intervention_mode, io::xml::to_config(non_vector_data),
+                                            n_genotypes, adult_age, vaccine_genotype, clock, continuous);
 }
 
 inline bool anopheles_compare(const scnXml::AnophelesParams& a1, const scnXml::AnophelesParams& a2) {

@@ -29,28 +29,24 @@
 #include "Host/Human.h"
 #include "mon/Monitoring.h"
 
-namespace scnXml {
-class NonVector;
-}
-
 namespace OM::Transmission {
 
 //! Base transmission model, as used in Phase A
 class NonVectorModel : public TransmissionModel {
 public:
-    NonVectorModel(vector<double> init_eir, int intervention_mode, const scnXml::Entomology& ento_data,
-                   const scnXml::NonVector& non_vector_data, int eip_duration, size_t n_genotypes, SimTime adult_age,
-                   bool vaccine_genotype, const Clock& clock, mon::Continuous& continuous)
+    NonVectorModel(vector<double> init_eir, int intervention_mode, const config::NonVector& non_vector_data,
+                   size_t n_genotypes, SimTime adult_age, bool vaccine_genotype, const Clock& clock,
+                   mon::Continuous& continuous)
         : TransmissionModel(std::move(init_eir), intervention_mode, n_genotypes, adult_age, vaccine_genotype, clock,
                             continuous),
-          n_spore(Sim::from_days(eip_duration)) {
+          n_spore(Sim::from_days(non_vector_data.eip_duration)) {
         lagged_kappa.resize(clock.in_steps(n_spore) + 1, 0.0);
 
         vector<int> n_days(clock.steps_per_year(), 0);
         // The minimum EIR allowed in the array. The product of the average EIR and a constant.
         const double min_eir = min_eir_mult * average_eir(non_vector_data);
 
-        const scnXml::NonVector::EIRDailySequence& daily = non_vector_data.getEIRDaily();
+        const vector<double>& daily = non_vector_data.eir_daily;
         if (daily.size() < static_cast<size_t>(Sim::one_year()))
             throw util::xml_scenario_error("insufficient EIRDaily data for a year");
 
@@ -112,15 +108,15 @@ public:
         return Sim::zero(); // nothing to do
     }
 
-    void change_eir_intervention(const scnXml::NonVector& non_vector_data) override {
+    void change_eir_intervention(const config::NonVector& non_vector_data) override {
         // Note: requires sim::intervTime() >= sim::zero(), but this can only be
         // called in intervention period anyway.
         simulation_mode = TransientEirKnown;
 
-        if (n_spore != Sim::from_days(non_vector_data.getEipDuration()))
+        if (n_spore != Sim::from_days(non_vector_data.eip_duration))
             throw util::xml_scenario_error("change-of-EIR intervention cannot change EIP duration");
 
-        const scnXml::NonVector::EIRDailySequence& daily = non_vector_data.getEIRDaily();
+        const vector<double>& daily = non_vector_data.eir_daily;
         vector<int> n_days(clock().in_steps(Sim::from_days(static_cast<int>(daily.size()) - 1)) + 1, 0);
         intervention_eir.assign(n_days.size(), 0.0);
         const auto required_days = static_cast<size_t>(clock().end_date() - clock().start_date()) + 1;
