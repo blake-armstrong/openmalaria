@@ -2262,5 +2262,21 @@ The user asked for F99 to be fixed after M7a found it. The A/B and G-cli base is
   - The user: F100, F101, F103.
   - E-stage bridges now, besides E1b's: `PerHost.cpp` and `AnophelesModel.cpp` (E2b); `WHVivax.cpp`, `LSTMDrugType.cpp` (E3); `GVI.cpp`, `IRS.cpp`, `ITN.cpp`, `Vaccine.cpp`, `Deployments.h` (E5).
   - E2b: `config::Entomology` uses `config::SampledValueCV`, `BetaMeanSample` and `DecayFunction` for the mosquito parameters, vector-population interventions and traps. Keep the sort before the presence check (F103) unless the user agrees to change it; carry P_E once (F102).
-- Next: E2b (transmission on config). Its base is the commit of this entry; move `../om-bench-base` to it.
+- Next: E2b (transmission on config). Its base is the commit of this entry; move `../om-bench-base` to it. (Now the F103 follow-up's entry, below.)
 
+### E2a follow-up: F103 fixed (2026-10-31, after E2a)
+The user asked for F103 to be fixed after E2a found it. The A/B and G-cli base is still f1ef7484 (`../om-bench-base`); E2a differs from it in no variant, so the A/B shows the fix's change and nothing else.
+- Commits:
+  - 91091033: A/B variants `transmission/annual_eir_missing_first_of_three`, `_second_of_three`, `_last_of_three` (the AvailabilityFilter scenario's three species) and `_single` (VecTest), each with `--print-EIR`. On the base build the three-species variants print the other two species' `Annual EIR for …` lines, then the error: the absent attribute sorted last on this platform.
+  - 4af06dee: **fix.** `create_vector_model` checks every species' `annualEIR` before sorting by it, with the same message; the check in `create_anopheles_model`, after the sort and unreachable since, is removed.
+  - 27e12193: `util/ab_expected.py` transform `f103`: in a run that ends with the `annualEIR` error, the base's `Annual EIR for …` lines are dropped from stdout.
+  - 1e4ad288: FINDINGS (F103 to § Closed), README (the new variants).
+- How outputs change: a scenario missing `annualEIR` fails before any species is initialised, so with `--print-EIR` it prints no species' annual EIR, and an error in another species' parameters is no longer reported before it. The message, exit code and every valid scenario are unchanged.
+- Checks of correctness: `python3 util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f103 transmission`: 0 of 28 differ from the expected change, 3 changed as expected. The same command with the base build as the candidate: 3 of 28 fail, so the check sees the old behaviour.
+- Gates (at 91091033 plus the fix, before its commit; G-stat and ThreadSanitizer at 1e4ad288):
+  - G-exact / G-unit / G-two-sims: 68/68 on `build-rework/` and `build-debug/`.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base f1ef7484): 3 of 354 differ, exactly the three-species `annual_eir_missing_*` variants. G-cli: 0 of 34. G-stat: 53 of 53 (12 disabled).
+  - G-style (since 8873a069): clean.
+  - G-perf: not run; only an init-time check on the error path changed.
+- Next: E2b (transmission on config). Its base is the commit of this entry; move `../om-bench-base` to it. E2b's config keeps the presence check before the sort.
