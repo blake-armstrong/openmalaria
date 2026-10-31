@@ -23,6 +23,7 @@
 #include "Clinical/DecisionTree5Day.h"
 #include "Clinical/CMDecisionTree.h"
 #include "io/xml/decision_tree.h"
+#include "io/xml/health_system.h"
 #include "schema/healthSystem.h"
 #include "Host/WithinHost/WithinHostModel.h"
 #include "util/ModelOptions.h"
@@ -64,12 +65,15 @@ void ClinicalParams::set_decision_tree_5day(const scnXml::HSDT5Day& hs_descripti
         &decision_trees.create(io::xml::to_config(hs_description.getTreeUCSelfTreat()), true);
 
     five_day.cure_rate_severe = hs_description.getCureRateSevere().getValue();
-    five_day.treatment_severe =
-        within_host.treatments.add(hs_description.getTreatmentSevere(), interventions, clock, command_line);
+    five_day.treatment_severe = within_host.treatments.add(io::xml::to_config(hs_description.getTreatmentSevere()),
+                                                           interventions, clock, command_line);
 
     if (vivax_simple_model) {
-        within_host.vivax.set_health_system(
-            hs_description.getLiverStageDrug().present() ? &hs_description.getLiverStageDrug().get() : nullptr);
+        const std::optional<config::LiverStageDrug> liver_stage_drug =
+            hs_description.getLiverStageDrug().present()
+                ? std::optional(io::xml::to_config(hs_description.getLiverStageDrug().get()))
+                : std::nullopt;
+        within_host.vivax.set_health_system(liver_stage_drug ? &*liver_stage_drug : nullptr);
     } else if (hs_description.getLiverStageDrug().present()) {
         throw util::xml_scenario_error("health-system's liverStageDrug element only supported by vivax");
     }

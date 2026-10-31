@@ -24,13 +24,13 @@
 #include "interventions/InterventionManager.h"
 #include "util/errors.h"
 #include "util/UnitParse.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 
 namespace OM::WithinHost {
 
 // ———  TreatmentRegistry  ———
 
-TreatmentId TreatmentRegistry::add(const scnXml::TreatmentOption& desc,
+TreatmentId TreatmentRegistry::add(const config::TreatmentOption& desc,
                                    const interventions::InterventionManager& interventions, const Clock& clock,
                                    const util::CommandLineOptions& command_line) {
     Treatments treatment(desc, interventions, clock, command_line);
@@ -50,18 +50,17 @@ Treatments::Stages stage_from_string(const std::string& str) {
         return Treatments::BOTH;
     throw util::format_error(std::string("stage must be liver, blood or both, not ").append(str));
 }
-Treatments::Treatments(const scnXml::TreatmentOption& elt, const interventions::InterventionManager& interventions,
+Treatments::Treatments(const config::TreatmentOption& elt, const interventions::InterventionManager& interventions,
                        const Clock& clock, const util::CommandLineOptions& command_line)
-    : TriggeredDeployments(elt, interventions, clock), time_liver(Sim::zero()), time_blood(Sim::zero()) {
-    for (const auto& it : elt.getClearInfections()) {
+    : TriggeredDeployments(elt.deploy, interventions, clock), time_liver(Sim::zero()), time_blood(Sim::zero()) {
+    for (const auto& it : elt.clear_infections) {
         try {
             //NOTE: if changing XSD, this should not be called "timesteps" or have a default unit
-            const SimTime len =
-                unit_parse::read_short_duration(it.getTimesteps(), unit_parse::STEPS, clock, command_line);
+            const SimTime len = unit_parse::read_short_duration(it.timesteps, unit_parse::STEPS, clock, command_line);
             if (len < -clock.one_ts() || len == Sim::zero()) {
                 throw util::format_error("timesteps must be ≥ 1 or have special value -1");
             }
-            const Stages stage = stage_from_string(it.getStage());
+            const Stages stage = stage_from_string(it.stage);
             if (stage & LIVER) {
                 if (time_liver != Sim::zero()) // existing treatment configuration
                     throw util::format_error("multiple specification of liver stage effect");

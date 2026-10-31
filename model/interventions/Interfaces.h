@@ -25,6 +25,7 @@
 
 #include "Global.h"
 #include "config/decision_tree.h"
+#include "config/health_system.h"
 #include "mon/Monitoring.h"
 #include <schema/interventions.h>
 #include <limits>
@@ -163,6 +164,7 @@ public:
     /** Create from a list of XML elements: list of intervention components
      * with unconditional deployment (for triggered deployments). **/
     HumanIntervention(const std::vector<config::dt::Deploy>& component_list, const InterventionManager& manager);
+    HumanIntervention(const std::vector<std::string>& component_ids, const InterventionManager& manager);
 
     /** Deploy all components to a pre-selected human. */
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;
@@ -180,15 +182,14 @@ protected:
 // could just store ComponentId instead of inheriting HumanIntervention)
 class TriggeredDeployments {
 public:
-    TriggeredDeployments(const scnXml::TriggeredDeployments& elt, const InterventionManager& manager,
+    TriggeredDeployments(const std::vector<config::TriggeredDeploy>& deploy, const InterventionManager& manager,
                          const Clock& clock);
 
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;
 
 private:
     struct SubList : protected HumanIntervention {
-        SubList(const scnXml::TriggeredDeployments::DeployType& elt, const InterventionManager& manager,
-                const Clock& clock);
+        SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager, const Clock& clock);
 
         // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
         void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;

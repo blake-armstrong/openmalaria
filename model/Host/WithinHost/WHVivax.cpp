@@ -21,6 +21,7 @@
  */
 
 #include "Host/WithinHost/WHVivax.h"
+#include "config/health_system.h"
 #include "Host/WithinHost/Pathogenesis/PathogenesisModel.h"
 #include "Host/WithinHost/Treatments.h"
 #include "Host/WithinHost/Infection/Infection.h"
@@ -125,7 +126,7 @@ VivaxParams::VivaxParams(const scnXml::Model& model, SimTime latent_p, bool depr
     }
 }
 
-void VivaxParams::set_health_system(const scnXml::LiverStageDrug* elt) {
+void VivaxParams::set_health_system(const config::LiverStageDrug* elt) {
     VivaxHealthSystemParams& hs = health_system;
     const double old_p_het_no_pq = hs.p_het_no_pq;
     if (elt == nullptr) {
@@ -134,17 +135,16 @@ void VivaxParams::set_health_system(const scnXml::LiverStageDrug* elt) {
         hs.p_receive_pq = 0.0;
         hs.effectiveness_pq = 1.0; // sensible default: does not affect simple liver stage treatment option
     } else {
-        hs.ignore_no_pq =
-            elt->getIgnoreCannotReceive().present() ? elt->getIgnoreCannotReceive().get().getValue() : false;
-        hs.p_het_no_pq = elt->getPHumanCannotReceive().getValue();
-        hs.p_receive_pq = elt->getPUseUncomplicated().present() ? elt->getPUseUncomplicated().get().getValue() : 0.0;
+        hs.ignore_no_pq = elt->ignore_cannot_receive.value_or(false);
+        hs.p_het_no_pq = elt->p_human_cannot_receive;
+        hs.p_receive_pq = elt->p_use_uncomplicated.value_or(0.0);
         if (hs.p_receive_pq > 0.0) {
             if (deprecation_warnings) {
                 logging::warn("Deprecation warning: pUseUncomplicated is deprecated; it is "
                               "suggested to use the liver stage simple treatment option instead.");
             }
         }
-        hs.effectiveness_pq = elt->getEffectivenessOnUse().getValue();
+        hs.effectiveness_pq = elt->effectiveness_on_use;
     }
 
     if (!std::isnan(old_p_het_no_pq) && old_p_het_no_pq != hs.p_het_no_pq) {

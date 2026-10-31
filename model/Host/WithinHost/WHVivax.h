@@ -39,10 +39,12 @@ class UnittestUtil;
 
 namespace scnXml {
 class HypnozoiteReleaseDistribution;
-class LiverStageDrug;
 class Model;
 }
 namespace OM {
+namespace config {
+struct LiverStageDrug;
+}
 namespace WithinHost {
 namespace Pathogenesis {
 struct PathogenesisParams;
@@ -91,7 +93,7 @@ struct VivaxParams {
     VivaxParams() = default;
     VivaxParams(const scnXml::Model& model, SimTime latent_p, bool deprecation_warnings, const Clock& clock);
 
-    void set_health_system(const scnXml::LiverStageDrug* elt);
+    void set_health_system(const config::LiverStageDrug* elt);
 
     int sample_n_hypnozoites(LocalRng& rng) const;
     /// Time to hypnozoite release after initial release

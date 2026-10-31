@@ -21,6 +21,8 @@
  */
 
 #include "Clinical/ImmediateOutcomes.h"
+#include "io/xml/health_system.h"
+#include "schema/healthSystem.h"
 
 #include <cmath>
 #include "Host/WithinHost/WithinHostModel.h"
@@ -87,7 +89,7 @@ WithinHost::TreatmentId get_health_system_treatment_by_name(const scnXml::Treatm
     const scnXml::TreatmentActions::CQOptional& elt = get_health_system_treatment_optional(treat_acts, drug);
     if (!elt.present())
         throw util::xml_scenario_error(string("healthSystem.treatmentActions: description required for ").append(drug));
-    return within_host.treatments.add(elt.get(), interventions, clock, command_line);
+    return within_host.treatments.add(io::xml::to_config(elt.get()), interventions, clock, command_line);
 }
 
 // ———  static, init  ———
@@ -175,8 +177,11 @@ void ClinicalParams::set_immediate_outcomes(const scnXml::HSImmediateOutcomes& h
     immediate_outcomes.use_diagnostic_uc = hs_description.getUseDiagnosticUC();
 
     if (vivax_simple_model) {
-        within_host.vivax.set_health_system(
-            hs_description.getLiverStageDrug().present() ? &hs_description.getLiverStageDrug().get() : nullptr);
+        const std::optional<config::LiverStageDrug> liver_stage_drug =
+            hs_description.getLiverStageDrug().present()
+                ? std::optional(io::xml::to_config(hs_description.getLiverStageDrug().get()))
+                : std::nullopt;
+        within_host.vivax.set_health_system(liver_stage_drug ? &*liver_stage_drug : nullptr);
     } else if (hs_description.getLiverStageDrug().present()) {
         throw util::xml_scenario_error("health-system's liverStageDrug element only supported by vivax");
     }

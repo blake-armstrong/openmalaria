@@ -121,6 +121,16 @@ HumanIntervention::HumanIntervention(const std::vector<config::dt::Deploy>& comp
     std::ranges::stable_sort(components, component_cmp);
 }
 
+HumanIntervention::HumanIntervention(const std::vector<std::string>& component_ids,
+                                     const InterventionManager& manager) {
+    components.reserve(component_ids.size());
+    for (const std::string& component_id : component_ids) {
+        const ComponentId id = manager.get_component_id(component_id);
+        components.push_back(&manager.get_component(id));
+    }
+    std::ranges::stable_sort(components, component_cmp);
+}
+
 void HumanIntervention::deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const {
     for (size_t cond : conditions) {
         // Abort deployment if any condition is false.
@@ -146,10 +156,10 @@ void HumanIntervention::print_details(std::ostream& out) const {
 
 // ———  Utilities  ———
 
-TriggeredDeployments::TriggeredDeployments(const scnXml::TriggeredDeployments& elt, const InterventionManager& manager,
-                                           const Clock& clock) {
-    lists.reserve(elt.getDeploy().size());
-    for (const auto& it : elt.getDeploy()) {
+TriggeredDeployments::TriggeredDeployments(const std::vector<config::TriggeredDeploy>& deploy,
+                                           const InterventionManager& manager, const Clock& clock) {
+    lists.reserve(deploy.size());
+    for (const auto& it : deploy) {
         lists.emplace_back(it, manager, clock);
     }
 }
@@ -159,12 +169,12 @@ void TriggeredDeployments::deploy(Human& human, mon::DeployMethod method, Vaccin
     }
 }
 
-TriggeredDeployments::SubList::SubList(const scnXml::TriggeredDeployments::DeployType& elt,
-                                       const InterventionManager& manager, const Clock& clock)
-    : HumanIntervention(elt.getComponent(), manager), min_age(clock.from_years_n(elt.getMinAge())),
-      max_age(Sim::future()), coverage(elt.getP()) {
-    if (elt.getMaxAge().present())
-        max_age = clock.from_years_n(elt.getMaxAge().get());
+TriggeredDeployments::SubList::SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager,
+                                       const Clock& clock)
+    : HumanIntervention(elt.components, manager), min_age(clock.from_years_n(elt.min_age)), max_age(Sim::future()),
+      coverage(elt.p) {
+    if (elt.max_age.has_value())
+        max_age = clock.from_years_n(*elt.max_age);
 
     if (min_age < Sim::zero() || max_age < min_age) {
         throw util::xml_scenario_error("triggered intervention must have 0 <= minAge <= maxAge");
