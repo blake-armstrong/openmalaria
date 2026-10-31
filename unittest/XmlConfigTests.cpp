@@ -22,8 +22,10 @@
 
 #include "config/age_group_values.h"
 #include "config/decision_tree.h"
+#include "config/health_system.h"
 #include "io/xml/age_group_values.h"
 #include "io/xml/decision_tree.h"
+#include "io/xml/health_system.h"
 #include "schema/healthSystem.h"
 #include "schema/util.h"
 
@@ -224,4 +226,158 @@ TEST_CASE("XML age-group values translate with their interpolation, if given", "
 
     values.setInterpolation("none");
     CHECK(OM::io::xml::to_config(values).interpolation == std::optional<std::string>("none"));
+}
+
+namespace {
+
+using OM::config::AgeGroupValues;
+
+scnXml::AgeGroupValues xml_age_groups(double value) {
+    scnXml::AgeGroupValues values;
+    values.getGroup().push_back(scnXml::Group(value, 0.0));
+    return values;
+}
+
+AgeGroupValues age_groups(double value) { return {.groups = {{.lower_bound = 0.0, .value = value}}}; }
+
+scnXml::TreatmentOption xml_treatment(const std::string& stage) {
+    scnXml::TreatmentOption option;
+    option.getClearInfections().push_back(scnXml::TreatmentOption::ClearInfectionsType("1t", stage));
+    return option;
+}
+
+OM::config::TreatmentOption treatment(const std::string& stage) {
+    return {.clear_infections = {{.timesteps = "1t", .stage = stage}}};
+}
+
+}
+
+TEST_CASE("an XML treatment option translates its triggered deployments and clearances", "[config][xml]") {
+    scnXml::TreatmentOption option = xml_treatment("blood");
+    scnXml::TriggeredDeployments::DeployType defaults;
+    defaults.getComponent().push_back(scnXml::Component("a"));
+    defaults.getComponent().push_back(scnXml::Component("b"));
+    option.getDeploy().push_back(defaults);
+    scnXml::TriggeredDeployments::DeployType limited;
+    limited.getComponent().push_back(scnXml::Component("c"));
+    limited.setMinAge(1.5);
+    limited.setMaxAge(10.0);
+    limited.setP(0.25);
+    option.getDeploy().push_back(limited);
+
+    CHECK(to_config(option) ==
+          OM::config::TreatmentOption{
+              .deploy = {{.components = {"a", "b"}, .min_age = 0.0, .max_age = std::nullopt, .p = 1.0},
+                         {.components = {"c"}, .min_age = 1.5, .max_age = 10.0, .p = 0.25}},
+              .clear_infections = {{.timesteps = "1t", .stage = "blood"}}});
+}
+
+TEST_CASE("an XML liver-stage drug keeps its optional values optional", "[config][xml]") {
+    scnXml::LiverStageDrug drug(scnXml::DoubleValue(0.3), scnXml::DoubleValue(0.8));
+    CHECK(to_config(drug) == OM::config::LiverStageDrug{.p_human_cannot_receive = 0.3, .effectiveness_on_use = 0.8});
+
+    drug.setIgnoreCannotReceive(scnXml::BooleanValue(true));
+    drug.setPUseUncomplicated(scnXml::DoubleValue(0.5));
+    CHECK(to_config(drug) == OM::config::LiverStageDrug{.p_human_cannot_receive = 0.3,
+                                                        .ignore_cannot_receive = true,
+                                                        .p_use_uncomplicated = 0.5,
+                                                        .effectiveness_on_use = 0.8});
+}
+
+TEST_CASE("an XML ImmediateOutcomes health system translates field by field", "[config][xml]") {
+    scnXml::TreatmentDetails acr(scnXml::DoubleValue(0.9));
+    acr.setSP(scnXml::DoubleValue(0.7));
+    acr.setACT(scnXml::DoubleValue(0.95));
+    scnXml::HSImmediateOutcomes::TreatmentActionsType actions;
+    actions.setSP(xml_treatment("blood"));
+    actions.setACT(xml_treatment("both"));
+    scnXml::HSImmediateOutcomes io(
+        scnXml::HSImmediateOutcomes::DrugRegimenType("SP", "ACT", "QN"), acr,
+        scnXml::TreatmentDetails(scnXml::DoubleValue(0.8)), scnXml::TreatmentDetails(scnXml::DoubleValue(0.1)), actions,
+        scnXml::DoubleValue(0.04), scnXml::DoubleValue(0.01), scnXml::DoubleValue(0.05), scnXml::DoubleValue(0.48));
+    scnXml::HealthSystem hs(xml_age_groups(0.1), xml_age_groups(0.02));
+    hs.setImmediateOutcomes(io);
+
+    const OM::config::ImmediateOutcomes expected{
+        .drug_regimen = {.first_line = "SP", .second_line = "ACT", .inpatient = "QN"},
+        .initial_acr = {.sp = 0.7, .act = 0.95, .self_treatment = 0.9},
+        .compliance = {.self_treatment = 0.8},
+        .non_compliers_effective = {.self_treatment = 0.1},
+        .treatment_actions = {.sp = treatment("blood"), .act = treatment("both")},
+        .p_seek_official_care_uncomplicated1 = 0.04,
+        .p_self_treat_uncomplicated = 0.01,
+        .p_seek_official_care_uncomplicated2 = 0.05,
+        .p_seek_official_care_severe = 0.48,
+        .liver_stage_drug = std::nullopt,
+        .use_diagnostic_uc = false};
+    CHECK(to_config(hs) == OM::config::HealthSystem{
+                               .model = expected, .cfr = age_groups(0.1), .p_sequelae_inpatient = age_groups(0.02)});
+}
+
+TEST_CASE("an XML DecisionTree5Day health system translates its trees and severe treatment", "[config][xml]") {
+    scnXml::HSDT5Day dt5(scnXml::DoubleValue(0.04), scnXml::DoubleValue(0.01), scnXml::DoubleValue(0.05),
+                         scnXml::DoubleValue(0.48), xml_no_treatment(), xml_treat_failure(), scnXml::DoubleValue(0.99),
+                         xml_treatment("liver"));
+    dt5.setLiverStageDrug(scnXml::LiverStageDrug(scnXml::DoubleValue(0.3), scnXml::DoubleValue(0.8)));
+    scnXml::HealthSystem hs(xml_age_groups(0.1), xml_age_groups(0.02));
+    hs.setDecisionTree5Day(dt5);
+
+    const OM::config::DecisionTree5Day expected{
+        .p_seek_official_care_uncomplicated1 = 0.04,
+        .p_self_treat_uncomplicated = 0.01,
+        .p_seek_official_care_uncomplicated2 = 0.05,
+        .p_seek_official_care_severe = 0.48,
+        .liver_stage_drug = OM::config::LiverStageDrug{.p_human_cannot_receive = 0.3, .effectiveness_on_use = 0.8},
+        .tree_uc_official = no_treatment(),
+        .tree_uc_self_treat = treat_failure(),
+        .cure_rate_severe = 0.99,
+        .treatment_severe = treatment("liver")};
+    CHECK(to_config(hs) == OM::config::HealthSystem{
+                               .model = expected, .cfr = age_groups(0.1), .p_sequelae_inpatient = age_groups(0.02)});
+}
+
+TEST_CASE("an XML EventScheduler health system translates its outcomes and non-malaria fevers", "[config][xml]") {
+    scnXml::ClinicalOutcomes outcomes(3, 3, 5, 6);
+    outcomes.getDailyPrImmUCTS().push_back(0.25);
+    outcomes.getDailyPrImmUCTS().push_back(0.75);
+    scnXml::HSEventScheduler es(xml_no_treatment(), xml_treat_failure(), outcomes);
+    scnXml::HealthSystem hs(xml_age_groups(0.1), xml_age_groups(0.02));
+    hs.setEventScheduler(es);
+
+    OM::config::EventScheduler expected{.uncomplicated = no_treatment(),
+                                        .complicated = treat_failure(),
+                                        .clinical_outcomes = {.max_uc_seeking_memory = 3,
+                                                              .uncomplicated_case_duration = 3,
+                                                              .complicated_case_duration = 5,
+                                                              .complicated_risk_duration = 6,
+                                                              .daily_pr_imm_ucts = {0.25, 0.75}}};
+    CHECK(to_config(hs) == OM::config::HealthSystem{
+                               .model = expected, .cfr = age_groups(0.1), .p_sequelae_inpatient = age_groups(0.02)});
+
+    hs.getEventScheduler().get().setNonMalariaFevers(
+        scnXml::HSESNMF(0.6, 0.2, 1.5, 3.0, 0.9, xml_age_groups(0.01), 0.95));
+    expected.non_malaria_fevers = OM::config::EventSchedulerNmf{.pr_treatment = 0.6,
+                                                                .effect_negative_test = 0.2,
+                                                                .effect_positive_test = 1.5,
+                                                                .effect_need = 3.0,
+                                                                .effect_informal = 0.9,
+                                                                .cfr = age_groups(0.01),
+                                                                .treatment_efficacy = 0.95};
+    CHECK(std::get<OM::config::EventScheduler>(to_config(hs).model) == expected);
+}
+
+TEST_CASE("XML model/clinical translates with its optional parts", "[config][xml]") {
+    scnXml::Clinical clinical("5d");
+    CHECK(to_config(clinical) == OM::config::Clinical{.health_system_memory = "5d"});
+
+    clinical.setNeonatalMortality(scnXml::Clinical::NeonatalMortalityType("RDT"));
+    scnXml::Clinical::NonMalariaFeversType nmf(xml_age_groups(0.5));
+    nmf.setPrNeedTreatmentMF(xml_age_groups(0.25));
+    clinical.setNonMalariaFevers(nmf);
+    CHECK(to_config(clinical) == OM::config::Clinical{.health_system_memory = "5d",
+                                                      .neonatal_mortality_diagnostic = "RDT",
+                                                      .non_malaria_fevers = OM::config::ClinicalNmf{
+                                                          .incidence = age_groups(0.5),
+                                                          .pr_need_treatment_nmf = std::nullopt,
+                                                          .pr_need_treatment_mf = age_groups(0.25)}});
 }

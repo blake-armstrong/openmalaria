@@ -108,6 +108,7 @@ set (Model_CPP
   
   io/xml/age_group_values.cpp
   io/xml/decision_tree.cpp
+  io/xml/health_system.cpp
 )
 
 if (${OM_STREAM_VALIDATOR})
