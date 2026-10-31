@@ -22,8 +22,7 @@
 
 #include "Clinical/ESCaseManagement.h"
 #include "Clinical/CMDecisionTree.h"
-#include "io/xml/decision_tree.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 #include "Clinical/EventScheduler.h"
 #include "util/errors.h"
 #include "util/ModelOptions.h"
@@ -36,12 +35,12 @@ using namespace OM::util;
 
 // -----  ESCaseManagement  -----
 
-void EventSchedulerParams::set_health_system(const scnXml::HSEventScheduler& es_data,
+void EventSchedulerParams::set_health_system(const config::EventScheduler& es_data,
                                              util::AgeGroupInterpolator& case_fatality_rate,
                                              DecisionTreeLibrary& decision_trees, const Clock& clock,
                                              const util::CommandLineOptions& command_line) {
-    uncomplicated_tree = &decision_trees.create(io::xml::to_config(es_data.getUncomplicated()), true);
-    complicated_tree = &decision_trees.create(io::xml::to_config(es_data.getComplicated()), false);
+    uncomplicated_tree = &decision_trees.create(es_data.uncomplicated, true);
+    complicated_tree = &decision_trees.create(es_data.complicated, false);
 
     set_parameters(es_data, case_fatality_rate, clock, command_line);
 }

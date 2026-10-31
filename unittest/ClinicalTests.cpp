@@ -26,7 +26,7 @@
 #include "Clinical/EventScheduler.h"
 #include "Clinical/ImmediateOutcomes.h"
 #include "config/age_group_values.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 #include "util/AgeGroupInterpolation.h"
 #include "util/CommandLine.h"
 
@@ -74,11 +74,12 @@ TEST_CASE("each kind of clinical model from ClinicalParams::create starts in sta
     }
 }
 
-scnXml::HSEventScheduler event_scheduler(std::initializer_list<double> daily_pr_imm_ucts) {
-    scnXml::ClinicalOutcomes outcomes(3, 3, 6, 6);
-    for (const double p : daily_pr_imm_ucts)
-        outcomes.getDailyPrImmUCTS().push_back(p);
-    return {scnXml::DecisionTree(), scnXml::DecisionTree(), outcomes};
+OM::config::EventScheduler event_scheduler(std::initializer_list<double> daily_pr_imm_ucts) {
+    return {.clinical_outcomes = {.max_uc_seeking_memory = 3,
+                                  .uncomplicated_case_duration = 3,
+                                  .complicated_case_duration = 6,
+                                  .complicated_risk_duration = 6,
+                                  .daily_pr_imm_ucts = daily_pr_imm_ucts}};
 }
 
 OM::util::AgeGroupInterpolator case_fatality_rate(const OM::Clock& clock,

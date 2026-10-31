@@ -35,6 +35,7 @@
 #include "Transmission/VectorModel.h"
 #include "Clinical/ClinicalParams.h"
 #include "Host/WithinHost/WithinHostModel.h"
+#include "io/xml/health_system.h"
 
 #include <algorithm>
 #include <memory>
@@ -80,8 +81,9 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
                     const SimTime date = unit_parse::read_date(
                         it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
                         command_line);
-                    timed.push_back(std::make_unique<TimedChangeHSDeployment>(date, it, clinical, decision_trees,
-                                                                              within_host, *this, clock, command_line));
+                    timed.push_back(std::make_unique<TimedChangeHSDeployment>(date, io::xml::to_config(it), clinical,
+                                                                              decision_trees, within_host, *this, clock,
+                                                                              command_line));
                 } catch (const util::format_error& e) {
                     throw util::xml_scenario_error(
                         string("interventions/changeHS/timedDeployment/time: ").append(e.message()));

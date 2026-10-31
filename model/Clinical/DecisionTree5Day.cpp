@@ -22,9 +22,7 @@
 
 #include "Clinical/DecisionTree5Day.h"
 #include "Clinical/CMDecisionTree.h"
-#include "io/xml/decision_tree.h"
-#include "io/xml/health_system.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 #include "Host/WithinHost/WithinHostModel.h"
 #include "util/ModelOptions.h"
 #include "util/random.h"
@@ -35,18 +33,19 @@ using namespace ::OM::util;
 
 // ———  static, init  ———
 
-void ClinicalParams::set_decision_tree_5day(const scnXml::HSDT5Day& hs_description, DecisionTreeLibrary& decision_trees,
+void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_description,
+                                            DecisionTreeLibrary& decision_trees,
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions, const Clock& clock,
                                             const util::CommandLineOptions& command_line) {
-    const double access_uc_official1 = hs_description.getPSeekOfficialCareUncomplicated1().getValue();
-    const double access_uc_official2 = hs_description.getPSeekOfficialCareUncomplicated2().getValue();
+    const double access_uc_official1 = hs_description.p_seek_official_care_uncomplicated1;
+    const double access_uc_official2 = hs_description.p_seek_official_care_uncomplicated2;
     // Note: this asymmetry is historical, and probably matters little:
-    five_day.access_uc_self_treat[FirstLine] = hs_description.getPSelfTreatUncomplicated().getValue();
+    five_day.access_uc_self_treat[FirstLine] = hs_description.p_self_treat_uncomplicated;
     five_day.access_uc_self_treat[SecondLine] = 0.0;
     five_day.access_uc_any[FirstLine] = access_uc_official1 + five_day.access_uc_self_treat[FirstLine];
     five_day.access_uc_any[SecondLine] = access_uc_official1 + five_day.access_uc_self_treat[SecondLine];
-    five_day.access_severe = hs_description.getPSeekOfficialCareSevere().getValue();
+    five_day.access_severe = hs_description.p_seek_official_care_severe;
 
     if (access_uc_official1 < 0.0 || five_day.access_uc_self_treat[FirstLine] < 0.0 ||
         five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
@@ -59,22 +58,17 @@ void ClinicalParams::set_decision_tree_5day(const scnXml::HSDT5Day& hs_descripti
                                        "be in range [0,1]");
     }
 
-    decision_tree_5day.tree_uc_official =
-        &decision_trees.create(io::xml::to_config(hs_description.getTreeUCOfficial()), true);
-    decision_tree_5day.tree_uc_self_treat =
-        &decision_trees.create(io::xml::to_config(hs_description.getTreeUCSelfTreat()), true);
+    decision_tree_5day.tree_uc_official = &decision_trees.create(hs_description.tree_uc_official, true);
+    decision_tree_5day.tree_uc_self_treat = &decision_trees.create(hs_description.tree_uc_self_treat, true);
 
-    five_day.cure_rate_severe = hs_description.getCureRateSevere().getValue();
-    five_day.treatment_severe = within_host.treatments.add(io::xml::to_config(hs_description.getTreatmentSevere()),
-                                                           interventions, clock, command_line);
+    five_day.cure_rate_severe = hs_description.cure_rate_severe;
+    five_day.treatment_severe =
+        within_host.treatments.add(hs_description.treatment_severe, interventions, clock, command_line);
 
     if (vivax_simple_model) {
-        const std::optional<config::LiverStageDrug> liver_stage_drug =
-            hs_description.getLiverStageDrug().present()
-                ? std::optional(io::xml::to_config(hs_description.getLiverStageDrug().get()))
-                : std::nullopt;
-        within_host.vivax.set_health_system(liver_stage_drug ? &*liver_stage_drug : nullptr);
-    } else if (hs_description.getLiverStageDrug().present()) {
+        within_host.vivax.set_health_system(
+            hs_description.liver_stage_drug.has_value() ? &*hs_description.liver_stage_drug : nullptr);
+    } else if (hs_description.liver_stage_drug.has_value()) {
         throw util::xml_scenario_error("health-system's liverStageDrug element only supported by vivax");
     }
 }

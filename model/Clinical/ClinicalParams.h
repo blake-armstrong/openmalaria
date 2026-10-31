@@ -36,16 +36,14 @@
 #include <memory>
 #include <vector>
 
-namespace scnXml {
-class Scenario;
-class Clinical;
-class HealthSystem;
-class HSImmediateOutcomes;
-class HSDT5Day;
-class HSEventScheduler;
-}
-
 namespace OM {
+namespace config {
+struct Clinical;
+struct DecisionTree5Day;
+struct EventScheduler;
+struct HealthSystem;
+struct ImmediateOutcomes;
+}
 namespace WithinHost {
 class DiagnosticRegistry;
 struct WithinHostModel;
@@ -88,13 +86,13 @@ struct DecisionTree5DayParams {
 struct EventSchedulerParams {
     EventSchedulerParams() = default;
     EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                         const scnXml::Clinical& clinical, const Clock& clock,
+                         const config::Clinical& clinical, const Clock& clock,
                          const util::CommandLineOptions& command_line);
 
-    void set_health_system(const scnXml::HSEventScheduler& es_data, util::AgeGroupInterpolator& case_fatality_rate,
+    void set_health_system(const config::EventScheduler& es_data, util::AgeGroupInterpolator& case_fatality_rate,
                            DecisionTreeLibrary& decision_trees, const Clock& clock,
                            const util::CommandLineOptions& command_line);
-    void set_parameters(const scnXml::HSEventScheduler& es_data, util::AgeGroupInterpolator& case_fatality_rate,
+    void set_parameters(const config::EventScheduler& es_data, util::AgeGroupInterpolator& case_fatality_rate,
                         const Clock& clock, const util::CommandLineOptions& command_line);
 
     bool non_malaria_fevers = false;
@@ -162,9 +160,10 @@ struct ClinicalParams {
     ClinicalParams() = default;
     ClinicalParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                    const util::CommandLineOptions& command_line, const WithinHost::DiagnosticRegistry& diagnostics,
-                   const scnXml::Scenario& scenario, const Clock& clock);
+                   const config::Clinical& clinical, const config::HealthSystem& initial_health_system,
+                   const Clock& clock);
 
-    void set_health_system(const scnXml::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
+    void set_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                            WithinHost::WithinHostModel& within_host,
                            const interventions::InterventionManager& interventions, const Clock& clock,
                            const util::CommandLineOptions& command_line);
@@ -203,11 +202,11 @@ struct ClinicalParams {
 private:
     const Clock* sim_clock = nullptr;
 
-    void set_immediate_outcomes(const scnXml::HSImmediateOutcomes& hs_description,
+    void set_immediate_outcomes(const config::ImmediateOutcomes& hs_description,
                                 WithinHost::WithinHostModel& within_host,
                                 const interventions::InterventionManager& interventions, const Clock& clock,
                                 const util::CommandLineOptions& command_line);
-    void set_decision_tree_5day(const scnXml::HSDT5Day& hs_description, DecisionTreeLibrary& decision_trees,
+    void set_decision_tree_5day(const config::DecisionTree5Day& hs_description, DecisionTreeLibrary& decision_trees,
                                 WithinHost::WithinHostModel& within_host,
                                 const interventions::InterventionManager& interventions, const Clock& clock,
                                 const util::CommandLineOptions& command_line);

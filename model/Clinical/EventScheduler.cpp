@@ -21,14 +21,13 @@
  */
 
 #include "Clinical/EventScheduler.h"
-#include "io/xml/age_group_values.h"
+#include "config/health_system.h"
 #include "util/random.h"
 #include "Host/WithinHost/WHInterface.h"
 #include "mon/Monitoring.h"
 #include "util/ModelOptions.h"
 #include "util/errors.h"
 #include "util/StreamValidator.h"
-#include <schema/scenario.h>
 
 #include <limits>
 
@@ -38,7 +37,7 @@ using namespace OM::util;
 // -----  simulation-wide parameters  -----
 
 EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                           const scnXml::Clinical& clinical, const Clock& clock,
+                                           const config::Clinical& clinical, const Clock& clock,
                                            const util::CommandLineOptions& command_line) {
     if (clock.one_ts() != Sim::one_day())
         throw util::xml_scenario_error("ClinicalEventScheduler is only designed for a 1-day time step.");
@@ -52,31 +51,29 @@ EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, con
     neg_v = -parameters[Parameter::CfrScaleFactor];
 
     if (options.option(util::NonMalariaFevers)) {
-        if (!clinical.getNonMalariaFevers().present()) {
+        if (!clinical.non_malaria_fevers.has_value()) {
             throw util::xml_scenario_error("NonMalariaFevers element of model->clinical required");
         }
-        const scnXml::Clinical::NonMalariaFeversType& nmf_desc2 = clinical.getNonMalariaFevers().get();
-        if (!nmf_desc2.getPrNeedTreatmentMF().present() || !nmf_desc2.getPrNeedTreatmentNMF().present()) {
+        const config::ClinicalNmf& nmf_desc2 = *clinical.non_malaria_fevers;
+        if (!nmf_desc2.pr_need_treatment_mf.has_value() || !nmf_desc2.pr_need_treatment_nmf.has_value()) {
             throw util::xml_scenario_error("prNeedTreatmentMF and "
                                            "prNeedTreatmentNMF elements required in model->clinical->"
                                            "NonMalariaFevers");
         }
-        nmf_need_antibiotic.set(io::xml::to_config(nmf_desc2.getPrNeedTreatmentNMF().get()), "prNeedTreatmentNMF",
-                                clock, command_line);
-        mf_need_antibiotic.set(io::xml::to_config(nmf_desc2.getPrNeedTreatmentMF().get()), "prNeedTreatmentMF", clock,
-                               command_line);
+        nmf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_nmf, "prNeedTreatmentNMF", clock, command_line);
+        mf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_mf, "prNeedTreatmentMF", clock, command_line);
     }
 }
 
-void EventSchedulerParams::set_parameters(const scnXml::HSEventScheduler& es_data,
+void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
                                           util::AgeGroupInterpolator& case_fatality_rate, const Clock& clock,
                                           const util::CommandLineOptions& command_line) {
-    const scnXml::ClinicalOutcomes& co_data = es_data.getClinicalOutcomes();
+    const config::ClinicalOutcomes& co_data = es_data.clinical_outcomes;
 
-    max_uc_seeking_memory = Sim::from_days(co_data.getMaxUCSeekingMemory());
-    uncomplicated_case_duration = Sim::from_days(co_data.getUncomplicatedCaseDuration());
-    complicated_case_duration = Sim::from_days(co_data.getComplicatedCaseDuration());
-    extra_days_at_risk = Sim::from_days(co_data.getComplicatedRiskDuration()) - complicated_case_duration;
+    max_uc_seeking_memory = Sim::from_days(co_data.max_uc_seeking_memory);
+    uncomplicated_case_duration = Sim::from_days(co_data.uncomplicated_case_duration);
+    complicated_case_duration = Sim::from_days(co_data.complicated_case_duration);
+    extra_days_at_risk = Sim::from_days(co_data.complicated_risk_duration) - complicated_case_duration;
     if (uncomplicated_case_duration < Sim::from_days(1) || complicated_case_duration < Sim::from_days(1) ||
         max_uc_seeking_memory < Sim::zero() ||
         extra_days_at_risk + complicated_case_duration < Sim::from_days(1) // at risk at least 1 day
@@ -87,9 +84,9 @@ void EventSchedulerParams::set_parameters(const scnXml::HSEventScheduler& es_dat
     }
 
     cum_daily_pr_imm_ucts.clear();
-    cum_daily_pr_imm_ucts.reserve(co_data.getDailyPrImmUCTS().size());
+    cum_daily_pr_imm_ucts.reserve(co_data.daily_pr_imm_ucts.size());
     double cum_p = 0.0;
-    for (const double daily_pr : co_data.getDailyPrImmUCTS()) {
+    for (const double daily_pr : co_data.daily_pr_imm_ucts) {
         cum_p += daily_pr;
         cum_daily_pr_imm_ucts.push_back(cum_p);
     }
@@ -101,19 +98,19 @@ void EventSchedulerParams::set_parameters(const scnXml::HSEventScheduler& es_dat
     case_fatality_rate.scale(alpha);
 
     if (non_malaria_fevers) {
-        if (!es_data.getNonMalariaFevers().present()) {
+        if (!es_data.non_malaria_fevers.has_value()) {
             throw util::xml_scenario_error("NonMalariaFevers element of healthSystem->EventScheduler required");
         }
-        const scnXml::HSESNMF& nmf_desc = es_data.getNonMalariaFevers().get();
+        const config::EventSchedulerNmf& nmf_desc = *es_data.non_malaria_fevers;
 
-        const double p_t = nmf_desc.getPrTreatment();
+        const double p_t = nmf_desc.pr_treatment;
         log_odds_ab_base = log(p_t / (1.0 - p_t));
-        log_odds_ab_neg_test = log(nmf_desc.getEffectNegativeTest());
-        log_odds_ab_pos_test = log(nmf_desc.getEffectPositiveTest());
-        log_odds_ab_need = log(nmf_desc.getEffectNeed());
-        log_odds_ab_informal = log(nmf_desc.getEffectInformal());
-        one_minus_efficacy_ab = 1.0 - nmf_desc.getTreatmentEfficacy();
-        severe_nmf_mortality.set(io::xml::to_config(nmf_desc.getCFR()), "CFR", clock, command_line);
+        log_odds_ab_neg_test = log(nmf_desc.effect_negative_test);
+        log_odds_ab_pos_test = log(nmf_desc.effect_positive_test);
+        log_odds_ab_need = log(nmf_desc.effect_need);
+        log_odds_ab_informal = log(nmf_desc.effect_informal);
+        one_minus_efficacy_ab = 1.0 - nmf_desc.treatment_efficacy;
+        severe_nmf_mortality.set(nmf_desc.cfr, "CFR", clock, command_line);
     }
 }
 

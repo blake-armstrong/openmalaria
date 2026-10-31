@@ -23,6 +23,7 @@
 #include "Simulation.h"
 
 #include "Parameters.h"
+#include "io/xml/health_system.h"
 #include "checkpoint.h"
 #include "util/CommandLine.h"
 #include "util/ModelOptions.h"
@@ -97,7 +98,10 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                                  [this](ostream& stream) { new_infections.report(stream); });
     within_host_model = WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics,
                                                     monitoring, *scenario_xml, clock);
-    clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, *scenario_xml, clock);
+    const config::HealthSystem initial_health_system = io::xml::to_config(scenario_xml->getHealthSystem());
+    clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics,
+                                        io::xml::to_config(scenario_xml->getModel().getClinical()),
+                                        initial_health_system, clock);
     decision_trees =
         Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd, clinical.health_system_memory,
                                       intervention_manager, clock, command_line);
@@ -134,8 +138,8 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     intervention_manager.init(scenario_xml->getInterventions(), *transmission_model, per_host_params, diagnostics,
                               genotypes, within_host_model, clinical, decision_trees, model_options, command_line,
                               clock, monitoring);
-    clinical.set_health_system(scenario_xml->getHealthSystem(), decision_trees, within_host_model, intervention_manager,
-                               clock, command_line); // Depends on interventions, PK/PD (from humanPop)
+    clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
+                               command_line); // Depends on interventions, PK/PD (from humanPop)
     mon::init_cohorts(monitoring, scenario_xml->getMonitoring(), intervention_manager); // Depends on interventions
 
     clock.reset_time();

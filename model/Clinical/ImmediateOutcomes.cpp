@@ -21,8 +21,7 @@
  */
 
 #include "Clinical/ImmediateOutcomes.h"
-#include "io/xml/health_system.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 
 #include <cmath>
 #include "Host/WithinHost/WithinHostModel.h"
@@ -35,22 +34,22 @@ using namespace ::OM::util;
 
 // ———  static, utility functions  ———
 
-double get_health_system_acr_by_name(const scnXml::TreatmentDetails& td, const string& drug) {
+double get_health_system_acr_by_name(const config::TreatmentDetails& td, const string& drug) {
     double val = NAN;
     if (drug == "CQ")
-        val = td.getCQ().present() ? td.getCQ().get().getValue() : 0;
+        val = td.cq.value_or(0);
     else if (drug == "SP")
-        val = td.getSP().present() ? td.getSP().get().getValue() : 0;
+        val = td.sp.value_or(0);
     else if (drug == "AQ")
-        val = td.getAQ().present() ? td.getAQ().get().getValue() : 0;
+        val = td.aq.value_or(0);
     else if (drug == "SPAQ")
-        val = td.getSPAQ().present() ? td.getSPAQ().get().getValue() : 0;
+        val = td.spaq.value_or(0);
     else if (drug == "ACT")
-        val = td.getACT().present() ? td.getACT().get().getValue() : 0;
+        val = td.act.value_or(0);
     else if (drug == "QN")
-        val = td.getQN().present() ? td.getQN().get().getValue() : 0;
+        val = td.qn.value_or(0);
     else if (drug == "selfTreatment")
-        val = td.getSelfTreatment().getValue();
+        val = td.self_treatment;
     else {
         throw util::xml_scenario_error("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
     }
@@ -63,55 +62,54 @@ double get_health_system_acr_by_name(const scnXml::TreatmentDetails& td, const s
     return val;
 }
 
-// note: "CQOptional" is the same type as for other drugs
-const scnXml::TreatmentActions::CQOptional&
-get_health_system_treatment_optional(const scnXml::TreatmentActions& treat_acts, const string& drug) {
+const std::optional<config::TreatmentOption>&
+get_health_system_treatment_optional(const config::TreatmentActions& treat_acts, const string& drug) {
     if (drug == "CQ")
-        return treat_acts.getCQ();
+        return treat_acts.cq;
     if (drug == "SP")
-        return treat_acts.getSP();
+        return treat_acts.sp;
     if (drug == "AQ")
-        return treat_acts.getAQ();
+        return treat_acts.aq;
     if (drug == "SPAQ")
-        return treat_acts.getSPAQ();
+        return treat_acts.spaq;
     if (drug == "ACT")
-        return treat_acts.getACT();
+        return treat_acts.act;
     if (drug == "QN")
-        return treat_acts.getQN();
+        return treat_acts.qn;
     throw util::xml_scenario_error("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
 }
-WithinHost::TreatmentId get_health_system_treatment_by_name(const scnXml::TreatmentActions& treat_acts,
+WithinHost::TreatmentId get_health_system_treatment_by_name(const config::TreatmentActions& treat_acts,
                                                             const string& drug,
                                                             WithinHost::WithinHostModel& within_host,
                                                             const interventions::InterventionManager& interventions,
                                                             const Clock& clock,
                                                             const util::CommandLineOptions& command_line) {
-    const scnXml::TreatmentActions::CQOptional& elt = get_health_system_treatment_optional(treat_acts, drug);
-    if (!elt.present())
+    const std::optional<config::TreatmentOption>& elt = get_health_system_treatment_optional(treat_acts, drug);
+    if (!elt.has_value())
         throw util::xml_scenario_error(string("healthSystem.treatmentActions: description required for ").append(drug));
-    return within_host.treatments.add(io::xml::to_config(elt.get()), interventions, clock, command_line);
+    return within_host.treatments.add(*elt, interventions, clock, command_line);
 }
 
 // ———  static, init  ———
 
-void ClinicalParams::set_immediate_outcomes(const scnXml::HSImmediateOutcomes& hs_description,
+void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_description,
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions, const Clock& clock,
                                             const util::CommandLineOptions& command_line) {
-    const string &first_line = hs_description.getDrugRegimen().getFirstLine(),
-                 &second_line = hs_description.getDrugRegimen().getSecondLine(),
-                 &inpatient = hs_description.getDrugRegimen().getInpatient();
+    const string &first_line = hs_description.drug_regimen.first_line,
+                 &second_line = hs_description.drug_regimen.second_line,
+                 &inpatient = hs_description.drug_regimen.inpatient;
 
     // ———  calculate probability of getting treatment  ———
 
-    const double access_uc_official1 = hs_description.getPSeekOfficialCareUncomplicated1().getValue();
-    const double access_uc_official2 = hs_description.getPSeekOfficialCareUncomplicated2().getValue();
+    const double access_uc_official1 = hs_description.p_seek_official_care_uncomplicated1;
+    const double access_uc_official2 = hs_description.p_seek_official_care_uncomplicated2;
     // Note: this asymmetry is historical, and probably matters little:
-    five_day.access_uc_self_treat[FirstLine] = hs_description.getPSelfTreatUncomplicated().getValue();
+    five_day.access_uc_self_treat[FirstLine] = hs_description.p_self_treat_uncomplicated;
     five_day.access_uc_self_treat[SecondLine] = 0.0;
     five_day.access_uc_any[FirstLine] = access_uc_official1 + five_day.access_uc_self_treat[FirstLine];
     five_day.access_uc_any[SecondLine] = access_uc_official1 + five_day.access_uc_self_treat[SecondLine];
-    five_day.access_severe = hs_description.getPSeekOfficialCareSevere().getValue();
+    five_day.access_severe = hs_description.p_seek_official_care_severe;
 
     if (access_uc_official1 < 0.0 || five_day.access_uc_self_treat[FirstLine] < 0.0 ||
         five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
@@ -126,19 +124,19 @@ void ClinicalParams::set_immediate_outcomes(const scnXml::HSImmediateOutcomes& h
 
     // ———  calculate probability of clearing parasites  ———
 
-    const double compliance_first_line = get_health_system_acr_by_name(hs_description.getCompliance(), first_line);
-    const double compliance_second_line = get_health_system_acr_by_name(hs_description.getCompliance(), second_line);
+    const double compliance_first_line = get_health_system_acr_by_name(hs_description.compliance, first_line);
+    const double compliance_second_line = get_health_system_acr_by_name(hs_description.compliance, second_line);
 
-    const double cure_rate_first_line = get_health_system_acr_by_name(hs_description.getInitialACR(), first_line);
-    const double cure_rate_second_line = get_health_system_acr_by_name(hs_description.getInitialACR(), second_line);
+    const double cure_rate_first_line = get_health_system_acr_by_name(hs_description.initial_acr, first_line);
+    const double cure_rate_second_line = get_health_system_acr_by_name(hs_description.initial_acr, second_line);
 
     const double non_compliers_effective_first_line =
-        get_health_system_acr_by_name(hs_description.getNonCompliersEffective(), first_line);
+        get_health_system_acr_by_name(hs_description.non_compliers_effective, first_line);
     const double non_compliers_effective_second_line =
-        get_health_system_acr_by_name(hs_description.getNonCompliersEffective(), second_line);
+        get_health_system_acr_by_name(hs_description.non_compliers_effective, second_line);
 
-    const double compliance_self_treatment = hs_description.getCompliance().getSelfTreatment().getValue();
-    const double cure_rate_self_treatment = hs_description.getInitialACR().getSelfTreatment().getValue();
+    const double compliance_self_treatment = hs_description.compliance.self_treatment;
+    const double cure_rate_self_treatment = hs_description.initial_acr.self_treatment;
     if (!(compliance_self_treatment >= 0.0 && compliance_self_treatment <= 1.0 && cure_rate_self_treatment >= 0.0 &&
           cure_rate_self_treatment <= 1.0)) {
         throw util::xml_scenario_error(
@@ -155,16 +153,16 @@ void ClinicalParams::set_immediate_outcomes(const scnXml::HSImmediateOutcomes& h
         (1 - compliance_self_treatment) * non_compliers_effective_first_line;
     immediate_outcomes.cure_rate_uc_self_treat[SecondLine] = 0.0; // as with access, this is a historical asymmetry
 
-    five_day.cure_rate_severe = get_health_system_acr_by_name(hs_description.getInitialACR(), inpatient);
+    five_day.cure_rate_severe = get_health_system_acr_by_name(hs_description.initial_acr, inpatient);
 
     immediate_outcomes.treatment_uc[FirstLine] = get_health_system_treatment_by_name(
-        hs_description.getTreatmentActions(), first_line, within_host, interventions, clock, command_line);
+        hs_description.treatment_actions, first_line, within_host, interventions, clock, command_line);
 
     if (second_line == first_line)
         immediate_outcomes.treatment_uc[SecondLine] = immediate_outcomes.treatment_uc[FirstLine];
     else
         immediate_outcomes.treatment_uc[SecondLine] = get_health_system_treatment_by_name(
-            hs_description.getTreatmentActions(), second_line, within_host, interventions, clock, command_line);
+            hs_description.treatment_actions, second_line, within_host, interventions, clock, command_line);
 
     if (inpatient == first_line)
         five_day.treatment_severe = immediate_outcomes.treatment_uc[FirstLine];
@@ -172,17 +170,14 @@ void ClinicalParams::set_immediate_outcomes(const scnXml::HSImmediateOutcomes& h
         five_day.treatment_severe = immediate_outcomes.treatment_uc[SecondLine];
     else
         five_day.treatment_severe = get_health_system_treatment_by_name(
-            hs_description.getTreatmentActions(), inpatient, within_host, interventions, clock, command_line);
+            hs_description.treatment_actions, inpatient, within_host, interventions, clock, command_line);
 
-    immediate_outcomes.use_diagnostic_uc = hs_description.getUseDiagnosticUC();
+    immediate_outcomes.use_diagnostic_uc = hs_description.use_diagnostic_uc;
 
     if (vivax_simple_model) {
-        const std::optional<config::LiverStageDrug> liver_stage_drug =
-            hs_description.getLiverStageDrug().present()
-                ? std::optional(io::xml::to_config(hs_description.getLiverStageDrug().get()))
-                : std::nullopt;
-        within_host.vivax.set_health_system(liver_stage_drug ? &*liver_stage_drug : nullptr);
-    } else if (hs_description.getLiverStageDrug().present()) {
+        within_host.vivax.set_health_system(
+            hs_description.liver_stage_drug.has_value() ? &*hs_description.liver_stage_drug : nullptr);
+    } else if (hs_description.liver_stage_drug.has_value()) {
         throw util::xml_scenario_error("health-system's liverStageDrug element only supported by vivax");
     }
 }

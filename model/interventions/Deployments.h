@@ -28,6 +28,7 @@
 #include "util/errors.h"
 #include "Clinical/ClinicalModel.h"
 #include "Clinical/CMDecisionTree.h"
+#include "config/health_system.h"
 #include "Population.h"
 #include "Transmission/TransmissionModel.h"
 #include "Transmission/VectorModel.h"
@@ -93,12 +94,13 @@ public:
 
 class TimedChangeHSDeployment : public TimedDeployment {
 public:
-    TimedChangeHSDeployment(SimTime date, const scnXml::ChangeHS::TimedDeploymentType& hs,
-                            Clinical::ClinicalParams& clinical, Clinical::DecisionTreeLibrary& decision_trees,
-                            WithinHost::WithinHostModel& within_host, const InterventionManager& interventions,
-                            const Clock& clock, const util::CommandLineOptions& command_line)
-        : TimedDeployment(date, clock), new_hs(hs._clone()), clinical(&clinical), decision_trees(&decision_trees),
-          within_host(&within_host), interventions(&interventions), command_line(&command_line) {}
+    TimedChangeHSDeployment(SimTime date, config::HealthSystem hs, Clinical::ClinicalParams& clinical,
+                            Clinical::DecisionTreeLibrary& decision_trees, WithinHost::WithinHostModel& within_host,
+                            const InterventionManager& interventions, const Clock& clock,
+                            const util::CommandLineOptions& command_line)
+        : TimedDeployment(date, clock), new_hs(std::make_unique<config::HealthSystem>(std::move(hs))),
+          clinical(&clinical), decision_trees(&decision_trees), within_host(&within_host),
+          interventions(&interventions), command_line(&command_line) {}
     void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
         clinical->set_health_system(*new_hs, *decision_trees, *within_host, *interventions, clock(), *command_line);
         new_hs.reset();
@@ -106,7 +108,7 @@ public:
     void print_details(std::ostream& out) const override { out << "ChangeHS"; }
 
 private:
-    unique_ptr<scnXml::HealthSystem> new_hs;
+    unique_ptr<config::HealthSystem> new_hs;
     Clinical::ClinicalParams* clinical;
     Clinical::DecisionTreeLibrary* decision_trees;
     WithinHost::WithinHostModel* within_host;
