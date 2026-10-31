@@ -27,6 +27,7 @@
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
 #include "util/AgeGroupInterpolation.h"
+#include "config/age_group_values.h"
 
 using util::AgeGroupInterpolator;
 
@@ -35,12 +36,8 @@ public:
     AgeGroupInterpolationSuite() {
         // Set maximum age to 90 years:
         UnittestUtil::initTime(5);
-        agvElt = unique_ptr<scnXml::AgeGroupValues>(new scnXml::AgeGroupValues());
-        scnXml::AgeGroupValues::GroupSequence& seq = agvElt->getGroup();
-        seq.resize(dataLen, scnXml::Group(0.0, 0.0));
         for (size_t i = 0; i < dataLen; ++i) {
-            seq[i].setLowerbound(stdLbounds[i]);
-            seq[i].setValue(stdValues[i]);
+            age_groups.groups.push_back({.lower_bound = stdLbounds[i], .value = stdValues[i]});
         }
     }
     ~AgeGroupInterpolationSuite() {}
@@ -60,18 +57,18 @@ public:
     }
 
     void testPiecewiseConst() {
-        agvElt->setInterpolation("none");
+        age_groups.interpolation = "none";
         AgeGroupInterpolator o;
-        o.set(*agvElt, "testPiecewiseConst", UnittestUtil::clock(), unittest_options::command_line);
+        o.set(age_groups, "testPiecewiseConst", UnittestUtil::clock(), unittest_options::command_line);
         for (size_t i = 0; i < testLen; ++i) {
             TS_ASSERT_APPROX(o.eval(testAges[i]), piecewiseConstValues[i]);
         }
     }
 
     void testLinearInterp() {
-        agvElt->setInterpolation("linear");
+        age_groups.interpolation = "linear";
         AgeGroupInterpolator o;
-        o.set(*agvElt, "testLinearInterp", UnittestUtil::clock(), unittest_options::command_line);
+        o.set(age_groups, "testLinearInterp", UnittestUtil::clock(), unittest_options::command_line);
         for (size_t i = 0; i < testLen; ++i) {
             TS_ASSERT_APPROX(o.eval(testAges[i]), linearInterpValues[i]);
         }
@@ -85,7 +82,7 @@ private:
     static const double testAges[testLen];
     static const double piecewiseConstValues[testLen];
     static const double linearInterpValues[testLen];
-    unique_ptr<scnXml::AgeGroupValues> agvElt;
+    OM::config::AgeGroupValues age_groups;
 };
 
 const double AgeGroupInterpolationSuite::stdLbounds[] = {0, 5, 10, 15, 60};

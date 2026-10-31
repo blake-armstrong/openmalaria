@@ -21,6 +21,7 @@
  */
 
 #include "Clinical/EventScheduler.h"
+#include "io/xml/age_group_values.h"
 #include "util/random.h"
 #include "Host/WithinHost/WHInterface.h"
 #include "mon/Monitoring.h"
@@ -60,8 +61,10 @@ EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, con
                                            "prNeedTreatmentNMF elements required in model->clinical->"
                                            "NonMalariaFevers");
         }
-        nmf_need_antibiotic.set(nmf_desc2.getPrNeedTreatmentNMF().get(), "prNeedTreatmentNMF", clock, command_line);
-        mf_need_antibiotic.set(nmf_desc2.getPrNeedTreatmentMF().get(), "prNeedTreatmentMF", clock, command_line);
+        nmf_need_antibiotic.set(io::xml::to_config(nmf_desc2.getPrNeedTreatmentNMF().get()), "prNeedTreatmentNMF",
+                                clock, command_line);
+        mf_need_antibiotic.set(io::xml::to_config(nmf_desc2.getPrNeedTreatmentMF().get()), "prNeedTreatmentMF", clock,
+                               command_line);
     }
 }
 
@@ -110,7 +113,7 @@ void EventSchedulerParams::set_parameters(const scnXml::HSEventScheduler& es_dat
         log_odds_ab_need = log(nmf_desc.getEffectNeed());
         log_odds_ab_informal = log(nmf_desc.getEffectInformal());
         one_minus_efficacy_ab = 1.0 - nmf_desc.getTreatmentEfficacy();
-        severe_nmf_mortality.set(nmf_desc.getCFR(), "CFR", clock, command_line);
+        severe_nmf_mortality.set(io::xml::to_config(nmf_desc.getCFR()), "CFR", clock, command_line);
     }
 }
 

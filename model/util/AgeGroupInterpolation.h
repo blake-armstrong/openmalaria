@@ -25,11 +25,11 @@
 
 #include "Global.h"
 
-namespace scnXml {
-class AgeGroupValues;
-}
 namespace OM {
 class Clock;
+namespace config {
+struct AgeGroupValues;
+}
 namespace util {
 class CommandLineOptions;
 
@@ -64,12 +64,12 @@ struct AgeGroupInterpolator {
     AgeGroupInterpolator& operator=(AgeGroupInterpolator&& other) noexcept;
     ~AgeGroupInterpolator() { reset(); }
 
-    /** Set age-group interpolation data from an XML fragment.
+    /** Set age-group interpolation data.
      * 
-     * @param ageGroups XML element of per-age-group values
-     * @param eltName Name of XML element (for reasonable error reporting)
+     * @param age_groups per-age-group values
+     * @param elt_name Name of the XML element (for reasonable error reporting)
      */
-    void set(const scnXml::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+    void set(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
              const CommandLineOptions& command_line);
 
     /** Set back to initial state. */

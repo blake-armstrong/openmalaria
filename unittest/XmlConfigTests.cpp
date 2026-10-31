@@ -20,9 +20,12 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
+#include "config/age_group_values.h"
 #include "config/decision_tree.h"
+#include "io/xml/age_group_values.h"
 #include "io/xml/decision_tree.h"
 #include "schema/healthSystem.h"
+#include "schema/util.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -209,4 +212,16 @@ TEST_CASE("a copied config decision tree is deep and equal", "[config]") {
     std::get<dt::CaseType>(copy.node).first_line = treat_failure();
     CHECK(copy != original);
     CHECK(std::get<dt::CaseType>(original.node).first_line == no_treatment());
+}
+
+TEST_CASE("XML age-group values translate with their interpolation, if given", "[config][xml]") {
+    scnXml::AgeGroupValues values;
+    values.getGroup().push_back(scnXml::Group(0.5, 0.0));
+    values.getGroup().push_back(scnXml::Group(0.25, 5.0));
+    CHECK(OM::io::xml::to_config(values) ==
+          OM::config::AgeGroupValues{
+              .groups = {{.lower_bound = 0.0, .value = 0.5}, {.lower_bound = 5.0, .value = 0.25}}});
+
+    values.setInterpolation("none");
+    CHECK(OM::io::xml::to_config(values).interpolation == std::optional<std::string>("none"));
 }

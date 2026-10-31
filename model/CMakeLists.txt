@@ -106,6 +106,7 @@ set (Model_CPP
   interventions/GVI.cpp
   interventions/Vaccine.cpp
   
+  io/xml/age_group_values.cpp
   io/xml/decision_tree.cpp
 )
 

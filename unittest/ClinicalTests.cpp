@@ -25,6 +25,7 @@
 #include "Clinical/DecisionTree5Day.h"
 #include "Clinical/EventScheduler.h"
 #include "Clinical/ImmediateOutcomes.h"
+#include "config/age_group_values.h"
 #include "schema/healthSystem.h"
 #include "util/AgeGroupInterpolation.h"
 #include "util/CommandLine.h"
@@ -82,9 +83,7 @@ scnXml::HSEventScheduler event_scheduler(std::initializer_list<double> daily_pr_
 
 OM::util::AgeGroupInterpolator case_fatality_rate(const OM::Clock& clock,
                                                   const OM::util::CommandLineOptions& command_line) {
-    scnXml::AgeGroupValues values;
-    values.setInterpolation("none");
-    values.getGroup().push_back(scnXml::Group(0.1, 0.0));
+    const OM::config::AgeGroupValues values{.interpolation = "none", .groups = {{.lower_bound = 0.0, .value = 0.1}}};
     OM::util::AgeGroupInterpolator cfr;
     cfr.set(values, "CFR", clock, command_line);
     return cfr;

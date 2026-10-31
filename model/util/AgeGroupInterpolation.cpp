@@ -27,7 +27,7 @@
 #include "util/AgeGroupInterpolation.h"
 #include "util/CommandLine.h"
 #include "util/errors.h"
-#include "schema/healthSystem.h"
+#include "config/age_group_values.h"
 
 /* Required by AgeGroupSplineInterpolation
 #include <gsl_interp.h>
@@ -68,9 +68,9 @@ AgeGroupDummy AgeGroupDummy::singleton;
     ********************************************/
 class AgeGroupPiecewiseConstant : public AgeGroupInterpolation {
 public:
-    AgeGroupPiecewiseConstant(const scnXml::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+    AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
                               const CommandLineOptions& command_line) {
-        if (age_groups.getGroup().size() == 0) {
+        if (age_groups.groups.empty()) {
             throw util::xml_scenario_error(string(elt_name) + ": at least one age group required");
         }
 
@@ -78,11 +78,11 @@ public:
         assert(pos == data_groups.end());
 
         double greatest_lbound = -1.0;
-        for (const scnXml::Group& group : age_groups.getGroup()) {
-            const double lbound = group.getLowerbound();
+        for (const config::AgeGroup& group : age_groups.groups) {
+            const double lbound = group.lower_bound;
             if (lbound >= greatest_lbound) {
                 greatest_lbound = lbound;
-                pos = data_groups.insert(pos, make_pair(lbound, group.getValue()));
+                pos = data_groups.insert(pos, make_pair(lbound, group.value));
             } else
                 throw util::xml_scenario_error(string(elt_name) + ": lower bound " + to_string(lbound) +
                                                " not greater than previous " + to_string(greatest_lbound));
@@ -129,30 +129,30 @@ protected:
      ********************************************/
 class AgeGroupInterpolationPoints : public AgeGroupInterpolation {
 public:
-    AgeGroupInterpolationPoints(const scnXml::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock) {
+    AgeGroupInterpolationPoints(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock) {
         // Our read iterator
-        auto it = age_groups.getGroup().begin();
+        auto it = age_groups.groups.begin();
 
-        if (it == age_groups.getGroup().end())
+        if (it == age_groups.groups.end())
             throw util::xml_scenario_error(string(elt_name) + ": at least one age group required");
 
         // first lower-bound must be 0
-        if (it->getLowerbound() != 0.0)
+        if (it->lower_bound != 0.0)
             throw util::xml_scenario_error(string(elt_name) + ": first lower-bound must be 0");
 
         // Our insert iterator (used for performance)
         auto pos = data_points.begin();
         assert(pos == data_points.end());
 
-        double greatest_lbound = 0.0;       // also last lbound: age groups must be ordered lowest to highest
-        double last_value = it->getValue(); // first value is repeated for const start
-        for (; it != age_groups.getGroup().end(); ++it) {
-            const double lbound = it->getLowerbound();
+        double greatest_lbound = 0.0;  // also last lbound: age groups must be ordered lowest to highest
+        double last_value = it->value; // first value is repeated for const start
+        for (; it != age_groups.groups.end(); ++it) {
+            const double lbound = it->lower_bound;
             if (lbound >= greatest_lbound) {
                 const double ins_bound = 0.5 * (greatest_lbound + lbound);
                 pos = data_points.insert(pos, make_pair(ins_bound, last_value));
                 greatest_lbound = lbound;
-                last_value = it->getValue(); // always insert previous value
+                last_value = it->value; // always insert previous value
             } else
                 throw util::xml_scenario_error(string(elt_name) + ": lower bound " + to_string(lbound) +
                                                " less than previous " + to_string(greatest_lbound));
@@ -180,7 +180,7 @@ protected:
      ********************************************/
 class AgeGroupPiecewiseLinear : public AgeGroupInterpolationPoints {
 public:
-    AgeGroupPiecewiseLinear(const scnXml::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+    AgeGroupPiecewiseLinear(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
                             const CommandLineOptions& command_line)
         : AgeGroupInterpolationPoints(age_groups, elt_name, clock) {
         // Add first point at zero
@@ -274,17 +274,16 @@ AgeGroupInterpolator& AgeGroupInterpolator::operator=(AgeGroupInterpolator&& oth
     return *this;
 }
 
-void AgeGroupInterpolator::set(const scnXml::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+void AgeGroupInterpolator::set(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
                                const CommandLineOptions& command_line) {
     reset();
-    // Type mostly equivalent to a std::string:
-    const scnXml::AgeGroupValues::InterpolationOptional& interp = age_groups.getInterpolation();
-    if (!interp.present() || interp.get() == "linear") {
+    const std::optional<std::string>& interp = age_groups.interpolation;
+    if (!interp.has_value() || *interp == "linear") {
         obj = new AgeGroupPiecewiseLinear(age_groups, elt_name, clock, command_line);
-    } else if (interp.get() == "none") {
+    } else if (*interp == "none") {
         obj = new AgeGroupPiecewiseConstant(age_groups, elt_name, clock, command_line);
     } else
-        throw util::xml_scenario_error(string("age group interpolation ") + interp.get() + " not implemented");
+        throw util::xml_scenario_error(string("age group interpolation ") + *interp + " not implemented");
 }
 void AgeGroupInterpolator::reset() {
     assert(obj != nullptr); // should not do that

@@ -21,6 +21,7 @@
  */
 
 #include "Transmission/PerHost.h"
+#include "io/xml/age_group_values.h"
 
 #include <algorithm>
 #include "Transmission/VectorModel.h"
@@ -48,7 +49,7 @@ PerHostAnophParams::PerHostAnophParams(const scnXml::Mosq& mosq, const util::Mod
 
 PerHostParams::PerHostParams(const scnXml::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
                              const util::CommandLineOptions& command_line) {
-    rel_avail_age.set(availability_to_mosquitoes, "availabilityToMosquitoes", clock, command_line);
+    rel_avail_age.set(io::xml::to_config(availability_to_mosquitoes), "availabilityToMosquitoes", clock, command_line);
 }
 
 void PerHostParams::calc_availability_percentiles() {

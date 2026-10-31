@@ -21,6 +21,7 @@
  */
 
 #include "Host/Human.h"
+#include "io/xml/age_group_values.h"
 #include "Host/WithinHost/CommonWithinHost.h"
 #include "Host/WithinHost/Diagnostic.h"
 #include "Host/WithinHost/Genotypes.h"
@@ -49,7 +50,7 @@ CommonWithinHostParams::CommonWithinHostParams(const scnXml::Scenario& scenario,
         // Technically this is needed by the PK/PD and Molineaux models
         throw util::xml_scenario_error("model->human->weight element required by certain models");
     }
-    mass_by_age.set(human.getWeight().get(), "weight", clock, command_line);
+    mass_by_age.set(io::xml::to_config(human.getWeight().get()), "weight", clock, command_line);
     het_mass_mult_std_dev = human.getWeight().get().getMultStdDev();
     // hetWeightMult must be large enough that birth weight is at least 0.5 kg:
     min_het_mass_mult = 0.5 / mass_by_age.eval(0.0);

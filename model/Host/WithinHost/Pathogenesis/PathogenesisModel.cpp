@@ -21,6 +21,7 @@
  */
 
 #include "Host/WithinHost/Pathogenesis/Submodels.h"
+#include "io/xml/age_group_values.h"
 #include "Host/Human.h"
 #include "mon/Monitoring.h"
 #include "util/random.h"
@@ -45,7 +46,7 @@ PathogenesisParams::PathogenesisParams(const OM::Parameters& parameters, const u
             throw util::xml_scenario_error("NonMalariaFevers element of model->clinical required");
         }
         const scnXml::Clinical::NonMalariaFeversType& nmf_desc = clinical.getNonMalariaFevers().get();
-        nmf_incidence.set(nmf_desc.getIncidence(), "incidence", clock, command_line);
+        nmf_incidence.set(io::xml::to_config(nmf_desc.getIncidence()), "incidence", clock, command_line);
     }
     if (nmf_only)
         return;

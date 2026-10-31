@@ -21,6 +21,7 @@
  */
 
 #include "Clinical/ClinicalModel.h"
+#include "io/xml/age_group_values.h"
 
 #include <algorithm>
 
@@ -84,8 +85,9 @@ void ClinicalParams::set_health_system(const scnXml::HealthSystem& health_system
                                        WithinHost::WithinHostModel& within_host,
                                        const interventions::InterventionManager& interventions, const Clock& clock,
                                        const util::CommandLineOptions& command_line) {
-    case_fatality_rate.set(health_system.getCFR(), "CFR", clock, command_line);
-    p_sequelae_inpatient.set(health_system.getPSequelaeInpatient(), "pSequelaeInpatient", clock, command_line);
+    case_fatality_rate.set(io::xml::to_config(health_system.getCFR()), "CFR", clock, command_line);
+    p_sequelae_inpatient.set(io::xml::to_config(health_system.getPSequelaeInpatient()), "pSequelaeInpatient", clock,
+                             command_line);
     if (kind == Kind::EventScheduler) {
         if (!health_system.getEventScheduler().present()) {
             throw util::xml_scenario_error("Expected EventScheduler "
