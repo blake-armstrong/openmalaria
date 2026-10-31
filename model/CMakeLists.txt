@@ -105,6 +105,8 @@ set (Model_CPP
   interventions/IRS.cpp
   interventions/GVI.cpp
   interventions/Vaccine.cpp
+  
+  io/xml/decision_tree.cpp
 )
 
 if (${OM_STREAM_VALIDATOR})

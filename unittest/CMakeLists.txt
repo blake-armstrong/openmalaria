@@ -120,6 +120,7 @@ add_executable (unittest-catch2
   LoggingTests.cpp
   RandomVariatesTests.cpp
   UtilVectorsTests.cpp
+  XmlConfigTests.cpp
 )
 target_link_libraries (unittest-catch2
   Catch2::Catch2WithMain
