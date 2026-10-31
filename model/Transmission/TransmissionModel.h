@@ -66,12 +66,12 @@ inline double average_eir(const config::NonVector& non_vector_data) {
     return val_average_eir / static_cast<double>(i);
 }
 
-inline double average_eir(const scnXml::DailyValues& vector_data) {
+inline double average_eir(const config::DailyValues& vector_data) {
     // Calculates the arithmetic mean of the whole daily EIR vector read from the .XML file
     double val_average_eir = 0.0;
     size_t i = 0;
-    for (const scnXml::DailyValues::ValueSequence& daily = vector_data.getValue(); i < daily.size(); ++i) {
-        val_average_eir += static_cast<double>(daily[i]);
+    for (const vector<double>& daily = vector_data.values; i < daily.size(); ++i) {
+        val_average_eir += daily[i];
     }
     if (i == 0)
         throw util::xml_scenario_error("no daily values given"); // pedantic check

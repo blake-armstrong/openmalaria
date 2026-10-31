@@ -23,6 +23,8 @@
 #include "Simulation.h"
 
 #include "Parameters.h"
+#include "io/xml/age_group_values.h"
+#include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
 #include "checkpoint.h"
 #include "util/CommandLine.h"
@@ -91,8 +93,8 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                         genotypes); // Reporting init depends on diagnostics and monitoring
 
     // Init models used by humans
-    per_host_params = Transmission::PerHostParams(scenario_xml->getModel().getHuman().getAvailabilityToMosquitoes(),
-                                                  clock, command_line);
+    per_host_params = Transmission::PerHostParams(
+        io::xml::to_config(scenario_xml->getModel().getHuman().getAvailabilityToMosquitoes()), clock, command_line);
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
     continuous.register_callback("new infections", "\tnew infections",
                                  [this](ostream& stream) { new_infections.report(stream); });
@@ -128,8 +130,8 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                                                                       .clock = &clock},
                                                     master_rngs.population);
     transmission_model = Transmission::create_transmission_model(
-        scenario_xml->getEntomology(), static_cast<int>(pop_size), per_host_params, master_rngs.transmission, genotypes,
-        model_options, clock, command_line, continuous);
+        io::xml::to_config(scenario_xml->getEntomology()), static_cast<int>(pop_size), per_host_params,
+        master_rngs.transmission, genotypes, model_options, clock, command_line, continuous);
 
     register_continuous_population_callbacks(continuous, diagnostics);
 

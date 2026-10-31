@@ -21,8 +21,6 @@
  */
 
 #include "Transmission/PerHost.h"
-#include "io/xml/age_group_values.h"
-#include "io/xml/sampled_value.h"
 
 #include <algorithm>
 #include "Transmission/VectorModel.h"
@@ -33,24 +31,23 @@
 namespace OM::Transmission {
 using namespace OM::util;
 
-PerHostAnophParams::PerHostAnophParams(const scnXml::Mosq& mosq, const util::ModelOptionFlags& options) {
-    if (mosq.getAvailability().getDistr() != "const" &&
-        (options.option(NegativeBinomialMassAction) || options.option(LognormalMassAction) ||
-         options.option(ComorbTransHet)))
+PerHostAnophParams::PerHostAnophParams(const config::Mosq& mosq, const util::ModelOptionFlags& options) {
+    if (mosq.availability.distr != "const" && (options.option(NegativeBinomialMassAction) ||
+                                               options.option(LognormalMassAction) || options.option(ComorbTransHet)))
         throw util::xml_scenario_error(
             "PerHostAnophParams::PerHostAnophParams(): ModelOptions NEGATIVE_BINOMIAL_MASS_ACTION, "
             "LOGNORMAL_MASS_ACTION, COMORB_TRANS_HET are not compatible with ento-availability heterogeneity "
             "distributions other than \"const\"");
 
-    ento_availability = util::createSampler(1.0, io::xml::to_config(mosq.getAvailability()));
-    prob_mosq_biting.setParams(io::xml::to_config(mosq.getMosqProbBiting()));
-    prob_mosq_find_rest_site.setParams(io::xml::to_config(mosq.getMosqProbFindRestSite()));
-    prob_mosq_survival_resting.setParams(io::xml::to_config(mosq.getMosqProbResting()));
+    ento_availability = util::createSampler(1.0, mosq.availability);
+    prob_mosq_biting.setParams(mosq.prob_biting);
+    prob_mosq_find_rest_site.setParams(mosq.prob_find_rest_site);
+    prob_mosq_survival_resting.setParams(mosq.prob_resting);
 }
 
-PerHostParams::PerHostParams(const scnXml::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
+PerHostParams::PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
                              const util::CommandLineOptions& command_line) {
-    rel_avail_age.set(io::xml::to_config(availability_to_mosquitoes), "availabilityToMosquitoes", clock, command_line);
+    rel_avail_age.set(availability_to_mosquitoes, "availabilityToMosquitoes", clock, command_line);
 }
 
 void PerHostParams::calc_availability_percentiles() {

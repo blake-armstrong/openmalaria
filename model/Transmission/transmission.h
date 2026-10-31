@@ -28,13 +28,14 @@
 #include "Transmission/Anopheles/AnophelesModel.h"
 #include "Transmission/Anopheles/SimpleMPDAnophelesModel.h"
 #include "Transmission/Anopheles/EmergenceRateEstimator.h"
-#include "io/xml/entomology.h"
+#include "config/entomology.h"
 #include "util/CommandLine.h"
 #include "util/logging.h"
 #include "util/ModelOptions.h"
 
 #include <algorithm>
 #include <memory>
+#include <variant>
 #include <vector>
 
 namespace OM::Transmission {
@@ -51,26 +52,27 @@ inline SimulationMode read_mode(const string& str) {
         throw util::xml_scenario_error(string("mode attribute invalid: ").append(str));
 }
 
-inline std::unique_ptr<NonVectorModel> create_non_vector_model(const scnXml::Entomology& ento_data, size_t n_genotypes,
+inline std::unique_ptr<NonVectorModel> create_non_vector_model(const config::Entomology& ento_data, size_t n_genotypes,
                                                                SimTime adult_age, bool vaccine_genotype,
                                                                const Clock& clock, mon::Continuous& continuous) {
-    const scnXml::NonVector& non_vector_data = ento_data.getNonVector().get();
+    const auto& non_vector_data = std::get<config::NonVector>(ento_data.data);
 
-    const int intervention_mode = read_mode(ento_data.getMode());
+    const int intervention_mode = read_mode(ento_data.mode);
 
     vector<double> initialisation_eir;
     initialisation_eir.assign(clock.steps_per_year(), 0.0);
 
-    return std::make_unique<NonVectorModel>(initialisation_eir, intervention_mode, io::xml::to_config(non_vector_data),
-                                            n_genotypes, adult_age, vaccine_genotype, clock, continuous);
+    return std::make_unique<NonVectorModel>(initialisation_eir, intervention_mode, non_vector_data, n_genotypes,
+                                            adult_age, vaccine_genotype, clock, continuous);
 }
 
-inline bool anopheles_compare(const scnXml::AnophelesParams& a1, const scnXml::AnophelesParams& a2) {
-    return (a1.getSeasonality().getAnnualEIR().get() > a2.getSeasonality().getAnnualEIR().get());
+inline bool anopheles_compare(const config::AnophelesParams& a1, const config::AnophelesParams& a2) {
+    return (a1.seasonality.annual_eir.value() > // NOLINT(bugprone-unchecked-optional-access)
+            a2.seasonality.annual_eir.value()); // NOLINT(bugprone-unchecked-optional-access)
 }
 
 inline std::unique_ptr<Anopheles::AnophelesModel>
-create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<double>& initialisation_eir,
+create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<double>& initialisation_eir,
                        int population_size, int intervention_mode, PerHostParams& per_host_params,
                        const WithinHost::GenotypeRegistry& genotypes, const util::ModelOptionFlags& options,
                        const Clock& clock, const util::CommandLineOptions& command_line) {
@@ -89,21 +91,21 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
         // emergence = unique_ptr<EmergenceModel>( new LCEmergence() );
         // emergence->initLifeCycle( lcOpt.get() );
     } else if (options.option(util::VectorSimpleMpdModel)) {
-        if (!anoph.getSimpleMPD().present())
+        if (!anoph.simple_mpd.has_value())
             throw util::xml_scenario_error("VECTOR_SIMPLE_MPD_MODEL: requires <simpleMPD> element with "
                                            "model parameters for each anopheles species");
 
-        const scnXml::SimpleMPD& smpd = anoph.getSimpleMPD().get();
+        const config::SimpleMpd& smpd = *anoph.simple_mpd;
 
-        const SimTime development_duration = Sim::from_days(smpd.getDevelopmentDuration().getValue());
+        const SimTime development_duration = Sim::from_days(smpd.development_duration);
         if (!(development_duration > Sim::zero()))
             throw util::xml_scenario_error("entomology.vector.simpleMPD.developmentDuration: "
                                            "must be positive");
-        const double prob_preadult_survival = smpd.getDevelopmentSurvival().getValue();
+        const double prob_preadult_survival = smpd.development_survival;
         if (!(0.0 <= prob_preadult_survival && prob_preadult_survival <= 1.0))
             throw util::xml_scenario_error("entomology.vector.simpleMPD.developmentSurvival: "
                                            "must be a probability (in range [0,1]");
-        const double f_eggs_laid_by_oviposit = smpd.getFemaleEggsLaidByOviposit().getValue();
+        const double f_eggs_laid_by_oviposit = smpd.female_eggs_laid_by_oviposit;
         if (!(f_eggs_laid_by_oviposit > 0.0))
             throw util::xml_scenario_error("entomology.vector.simpleMPD.femaleEggsLaidByOviposit: "
                                            "must be positive");
@@ -113,30 +115,25 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
     } else
         anoph_model = std::make_unique<Anopheles::AnophelesModel>(clock);
 
-    const scnXml::Seasonality& seasonality = anoph.getSeasonality();
+    const config::Seasonality& seasonality = anoph.seasonality;
 
-    if (seasonality.getInput() != "EIR")
+    if (seasonality.input != "EIR")
         throw util::xml_scenario_error("entomology.anopheles.seasonality.input: must be EIR (for now)");
 
     vector<double> init_eir365;
     vector<double> fs_coeffic;
     double eir_rotate_angle = 0;
-    const double target_eir = seasonality.getAnnualEIR().get();
-    if (seasonality.getFourierSeries().present()) {
-        const scnXml::FourierSeries& seas_fc = seasonality.getFourierSeries().get();
-        const scnXml::FourierSeries::CoefficSequence& xml_coeffic = seas_fc.getCoeffic();
-
-        fs_coeffic.reserve(2 * xml_coeffic.size() + 1);
+    const double target_eir = seasonality.annual_eir.value(); // NOLINT(bugprone-unchecked-optional-access)
+    if (const auto* seas_fc = std::get_if<config::FourierSeries>(&seasonality.values)) {
+        fs_coeffic.reserve(2 * seas_fc->coeffic.size() + 1);
 
         fs_coeffic.push_back(0.0); // value doesn't matter; EIR will be scaled
-        for (const auto& it : xml_coeffic) {
-            fs_coeffic.push_back(it.getA());
-            fs_coeffic.push_back(it.getB());
+        for (const config::FourierCoefficient& it : seas_fc->coeffic) {
+            fs_coeffic.push_back(it.a);
+            fs_coeffic.push_back(it.b);
         }
 
-        eir_rotate_angle = 0;
-        if (seas_fc.getEIRRotateAngle().present())
-            eir_rotate_angle = seas_fc.getEIRRotateAngle().get();
+        eir_rotate_angle = seas_fc->eir_rotate_angle.value_or(0.0);
 
         // EIR for this species, with index 0 refering to value over first interval
         init_eir365.resize(Sim::one_year(), 0.0);
@@ -150,11 +147,10 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
 
         // Calculate forced EIR for pre-intervention phase from FSCoeffic:
         vectors::expIDFT(init_eir365, fs_coeffic, eir_rotate_angle);
-    } else if (seasonality.getMonthlyValues().present()) {
-        const scnXml::MonthlyValues& seas_m = seasonality.getMonthlyValues().get();
-        if (seas_m.getSmoothing() == "fourier") {
+    } else if (const auto* seas_m = std::get_if<config::MonthlyValues>(&seasonality.values)) {
+        if (seas_m->smoothing == "fourier") {
             const size_t n_m = 12;
-            const scnXml::MonthlyValues::ValueSequence seq = seas_m.getValue();
+            const vector<double>& seq = seas_m->values;
             assert(seq.size() == n_m); // enforced by schema
             vector<double> months(n_m);
             double max_eir = months[0];
@@ -178,9 +174,7 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
             util::vectors::logFourierCoefficients(months, fs_coeffic);
 
             // Assume the values are for the start of the month
-            eir_rotate_angle = 0;
-            if (seas_m.getEIRRotateAngle().present())
-                eir_rotate_angle = seas_m.getEIRRotateAngle().get();
+            eir_rotate_angle = seas_m->eir_rotate_angle.value_or(0.0);
 
             // EIR for this species, with index 0 refering to value over first interval
             init_eir365.resize(Sim::one_year());
@@ -193,7 +187,7 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
 
             // Calculate forced EIR for pre-intervention phase from FSCoeffic:
             vectors::expIDFT(init_eir365, fs_coeffic, eir_rotate_angle);
-        } else if (seas_m.getSmoothing() == "none") {
+        } else if (seas_m->smoothing == "none") {
             if (intervention_mode != ForcedEir) {
                 throw util::xml_scenario_error("entomology.anopheles.seasonality.monthlyValues.smoothing: smoothing "
                                                "mode \"none\" is not allowed with monthly EIR values");
@@ -205,18 +199,16 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
             }
         }
     } else {
-        assert(seasonality.getDailyValues().present()); // XML loading code should enforce this
-
         if (intervention_mode != ForcedEir) {
             throw util::xml_scenario_error(
                 "entomology.anopheles.seasonality.dailyValues: daily values are only allowed with forced EIR");
         }
 
-        const scnXml::DailyValues& seas_m = seasonality.getDailyValues().get();
-        const scnXml::DailyValues::ValueSequence& daily = seas_m.getValue();
+        const auto& daily_values = std::get<config::DailyValues>(seasonality.values);
+        const vector<double>& daily = daily_values.values;
 
         // The minimum EIR allowed in the array. The product of the average EIR and a constant.
-        const double min_eir = 0.01 * average_eir(seas_m);
+        const double min_eir = 0.01 * average_eir(daily_values);
 
         if (daily.size() < static_cast<size_t>(Sim::one_year()))
             throw util::xml_scenario_error(
@@ -245,22 +237,22 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
     }
 
     // -----  Set model variables  -----
-    const scnXml::Mosq& mosq = anoph.getMosq();
+    const config::Mosq& mosq = anoph.mosq;
 
     Anopheles::MosquitoParams mosq_params;
-    mosq_params.name = anoph.getMosquito();
-    mosq_params.laid_eggs_same_day_proportion = mosq.getMosqLaidEggsSameDayProportion().getValue();
-    mosq_params.survival_feeding_cycle_probability = mosq.getMosqSurvivalFeedingCycleProbability().getValue();
-    mosq_params.human_blood_index = mosq.getMosqHumanBloodIndex().getValue();
-    mosq_params.prob_biting = mosq.getMosqProbBiting().getMean();
-    mosq_params.prob_find_rest_site = mosq.getMosqProbFindRestSite().getMean();
-    mosq_params.prob_resting = mosq.getMosqProbResting().getMean();
-    mosq_params.prob_ovipositing = mosq.getMosqProbOvipositing().getValue();
-    mosq_params.seeking_duration = mosq.getMosqSeekingDuration().getValue();
-    mosq_params.prob_mosq_survival_ovipositing = mosq.getMosqProbOvipositing().getValue();
-    mosq_params.rest_duration = Sim::from_days(mosq.getMosqRestDuration().getValue());
-    mosq_params.eip_duration = Sim::from_days(mosq.getExtrinsicIncubationPeriod().getValue());
-    mosq_params.min_infected_threshold = mosq.getMinInfectedThreshold();
+    mosq_params.name = anoph.mosquito;
+    mosq_params.laid_eggs_same_day_proportion = mosq.laid_eggs_same_day_proportion;
+    mosq_params.survival_feeding_cycle_probability = mosq.survival_feeding_cycle_probability;
+    mosq_params.human_blood_index = mosq.human_blood_index;
+    mosq_params.prob_biting = mosq.prob_biting.mean;
+    mosq_params.prob_find_rest_site = mosq.prob_find_rest_site.mean;
+    mosq_params.prob_resting = mosq.prob_resting.mean;
+    mosq_params.prob_ovipositing = mosq.prob_ovipositing;
+    mosq_params.seeking_duration = mosq.seeking_duration;
+    mosq_params.prob_mosq_survival_ovipositing = mosq.prob_ovipositing;
+    mosq_params.rest_duration = Sim::from_days(mosq.rest_duration);
+    mosq_params.eip_duration = Sim::from_days(mosq.extrinsic_incubation_period);
+    mosq_params.min_infected_threshold = mosq.min_infected_threshold;
 
     if (Sim::one_day() > mosq_params.rest_duration || mosq_params.rest_duration * 2 >= mosq_params.eip_duration) {
         // TODO: limit was EIPDuration >= mosqRestDuration >= 1
@@ -268,18 +260,15 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
         throw util::xml_scenario_error("Code expects EIPDuration > 2*mosqRestDuration >= 2");
     }
 
-    const scnXml::AnophelesParams::NonHumanHostsSequence& xml_seq_nnhs = anoph.getNonHumanHosts();
-
     vector<Anopheles::NhhParams> nhhs;
-    for (const scnXml::NonHumanHosts& xml_nnh : xml_seq_nnhs) {
+    for (const config::NonHumanHost& host : anoph.non_human_hosts) {
         Anopheles::NhhParams nhh;
-        nhh.mosq_relative_ento_availability = xml_nnh.getMosqRelativeEntoAvailability().getValue();
-        nhh.mosq_prob_biting = xml_nnh.getMosqProbBiting().getValue();
-        nhh.mosq_prob_find_rest_site = xml_nnh.getMosqProbFindRestSite().getValue();
-        nhh.mosq_prob_resting = xml_nnh.getMosqProbResting().getValue();
-        nhh.host_fecundity_factor =
-            xml_nnh.getHostFecundityFactor().present() ? xml_nnh.getHostFecundityFactor().get().getValue() : 1.0;
-        nhh.name = xml_nnh.getName();
+        nhh.mosq_relative_ento_availability = host.mosq_relative_ento_availability;
+        nhh.mosq_prob_biting = host.mosq_prob_biting;
+        nhh.mosq_prob_find_rest_site = host.mosq_prob_find_rest_site;
+        nhh.mosq_prob_resting = host.mosq_prob_resting;
+        nhh.host_fecundity_factor = host.host_fecundity_factor.value_or(1.0);
+        nhh.name = host.name;
         nhhs.push_back(nhh);
     }
 
@@ -300,14 +289,13 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
 }
 
 inline std::unique_ptr<VectorModel>
-create_vector_model(const scnXml::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
+create_vector_model(const config::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
                     util::MasterRng& transmission_rng, const WithinHost::GenotypeRegistry& genotypes,
                     const util::ModelOptionFlags& options, const Clock& clock,
                     const util::CommandLineOptions& command_line, mon::Continuous& continuous) {
-    const scnXml::Vector& vector_data = ento_data.getVector().get();
-    scnXml::Vector::AnophelesSequence anopheles_list = vector_data.getAnopheles();
+    vector<config::AnophelesParams> anopheles_list = std::get<config::Vector>(ento_data.data).anopheles;
 
-    const int intervention_mode = read_mode(ento_data.getMode());
+    const int intervention_mode = read_mode(ento_data.mode);
 
     vector<double> initialisation_eir;
     initialisation_eir.assign(clock.steps_per_year(), 0.0);
@@ -321,8 +309,8 @@ create_vector_model(const scnXml::Entomology& ento_data, int population_size, Pe
     if (num_species < 1)
         throw util::xml_scenario_error("Can't use Vector model without data for at least one anopheles species!");
 
-    if (std::ranges::any_of(anopheles_list, [](const scnXml::AnophelesParams& anoph) {
-            return !anoph.getSeasonality().getAnnualEIR().present();
+    if (std::ranges::any_of(anopheles_list, [](const config::AnophelesParams& anoph) {
+            return !anoph.seasonality.annual_eir.has_value();
         }))
         throw util::xml_scenario_error("entomology.anopheles.seasonality.annualEIR is required at the moment");
 
@@ -332,7 +320,7 @@ create_vector_model(const scnXml::Entomology& ento_data, int population_size, Pe
     for (size_t i = 0; i < num_species; ++i) {
         const auto& anoph = anopheles_list[i];
 
-        per_host_params.add_species(anoph.getMosq(), options);
+        per_host_params.add_species(anoph.mosq, options);
 
         std::unique_ptr<Anopheles::AnophelesModel> anoph_model =
             create_anopheles_model(i, anoph, initialisation_eir, population_size, intervention_mode, per_host_params,
@@ -365,19 +353,17 @@ create_vector_model(const scnXml::Entomology& ento_data, int population_size, Pe
 //@{
 /// Creates a derived class
 inline std::unique_ptr<TransmissionModel>
-create_transmission_model(const scnXml::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
+create_transmission_model(const config::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
                           util::MasterRng& transmission_rng, const WithinHost::GenotypeRegistry& genotypes,
                           const util::ModelOptionFlags& options, const Clock& clock,
                           const util::CommandLineOptions& command_line, mon::Continuous& continuous) {
     // Entomology contains either a list of at least one anopheles or a list of at
     // least one EIRDaily.
     std::unique_ptr<TransmissionModel> model;
-    if (ento_data.getVector().present())
+    if (std::holds_alternative<config::Vector>(ento_data.data))
         model = create_vector_model(ento_data, population_size, per_host_params, transmission_rng, genotypes, options,
                                     clock, command_line, continuous);
     else {
-        if (!ento_data.getNonVector().present()) // should be a validation error, but anyway...
-            throw util::xml_scenario_error("Neither vector nor non-vector data present in the XML!");
         if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
             throw util::xml_scenario_error(
                 "VECTOR_*_MODEL is only compatible with the vector model (and non-vector data is present).");
@@ -385,9 +371,9 @@ create_transmission_model(const scnXml::Entomology& ento_data, int population_si
                                         options.option(util::VaccineGenotype), clock, continuous);
     }
 
-    if (ento_data.getScaledAnnualEIR().present()) {
-        model->scale_eir(ento_data.getScaledAnnualEIR().get() / model->annual_eir);
-        assert(util::vectors::approxEqual(model->annual_eir, ento_data.getScaledAnnualEIR().get()));
+    if (ento_data.scaled_annual_eir.has_value()) {
+        model->scale_eir(*ento_data.scaled_annual_eir / model->annual_eir);
+        assert(util::vectors::approxEqual(model->annual_eir, *ento_data.scaled_annual_eir));
     }
 
     if (command_line.option(util::CommandLine::PrintAnnualEir)) {

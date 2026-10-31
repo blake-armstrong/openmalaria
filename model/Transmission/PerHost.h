@@ -24,6 +24,8 @@
 #define HMOD_PER_HOST
 
 #include "Global.h"
+#include "config/age_group_values.h"
+#include "config/entomology.h"
 #include "interventions/Interfaces.h"
 #include "util/AgeGroupInterpolation.h"
 #include "util/DecayFunction.h"
@@ -49,7 +51,7 @@ class HumanVectorInterventionComponent;
  * Parameters are read from XML, and the availability rate is adjusted. */
 class PerHostAnophParams {
 public:
-    PerHostAnophParams(const scnXml::Mosq& mosq, const util::ModelOptionFlags& options);
+    PerHostAnophParams(const config::Mosq& mosq, const util::ModelOptionFlags& options);
 
     PerHostAnophParams(PerHostAnophParams&&) noexcept = default;
     PerHostAnophParams& operator=(PerHostAnophParams&&) noexcept = default;
@@ -85,10 +87,10 @@ public:
 class PerHostParams {
 public:
     PerHostParams() = default;
-    PerHostParams(const scnXml::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
+    PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
                   const util::CommandLineOptions& command_line);
 
-    void add_species(const scnXml::Mosq& mosq, const util::ModelOptionFlags& options) {
+    void add_species(const config::Mosq& mosq, const util::ModelOptionFlags& options) {
         species.emplace_back(mosq, options);
     }
 
