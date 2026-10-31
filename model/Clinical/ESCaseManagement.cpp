@@ -22,6 +22,8 @@
 
 #include "Clinical/ESCaseManagement.h"
 #include "Clinical/CMDecisionTree.h"
+#include "io/xml/decision_tree.h"
+#include "schema/healthSystem.h"
 #include "Clinical/EventScheduler.h"
 #include "util/errors.h"
 #include "util/ModelOptions.h"
@@ -38,8 +40,8 @@ void EventSchedulerParams::set_health_system(const scnXml::HSEventScheduler& es_
                                              util::AgeGroupInterpolator& case_fatality_rate,
                                              DecisionTreeLibrary& decision_trees, const Clock& clock,
                                              const util::CommandLineOptions& command_line) {
-    uncomplicated_tree = &decision_trees.create(es_data.getUncomplicated(), true);
-    complicated_tree = &decision_trees.create(es_data.getComplicated(), false);
+    uncomplicated_tree = &decision_trees.create(io::xml::to_config(es_data.getUncomplicated()), true);
+    complicated_tree = &decision_trees.create(io::xml::to_config(es_data.getComplicated()), false);
 
     set_parameters(es_data, case_fatality_rate, clock, command_line);
 }

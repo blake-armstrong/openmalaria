@@ -32,6 +32,7 @@
 #include "Host/Human.h"
 #include "Transmission/TransmissionModel.h"
 #include "Host/WithinHost/Diagnostic.h"
+#include "io/xml/decision_tree.h"
 #include "PkPd/PkPdParams.h"
 #include "mon/Monitoring.h"
 #include "util/random.h"
@@ -98,11 +99,11 @@ HumanIntervention::HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Comp
         conditions.push_back(mon::setup_condition(monitoring, it.getMeasure(), min, max, it.getInitialState()));
     }
 }
-HumanIntervention::HumanIntervention(const xsd::cxx::tree::sequence<scnXml::DTDeploy>& component_list,
+HumanIntervention::HumanIntervention(const std::vector<config::dt::Deploy>& component_list,
                                      const InterventionManager& manager) {
     components.reserve(component_list.size());
     for (const auto& it : component_list) {
-        const ComponentId id = manager.get_component_id(it.getComponent());
+        const ComponentId id = manager.get_component_id(it.component);
         const HumanInterventionComponent* component = &manager.get_component(id);
         components.push_back(component);
     }
@@ -302,7 +303,7 @@ class DecisionTreeComponent : public HumanInterventionComponent {
 public:
     DecisionTreeComponent(ComponentId id, const scnXml::DecisionTree& elt,
                           Clinical::DecisionTreeLibrary& decision_trees)
-        : HumanInterventionComponent(id), tree(decision_trees.create(elt, false)) {}
+        : HumanInterventionComponent(id), tree(decision_trees.create(io::xml::to_config(elt), false)) {}
 
     void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
         const Clinical::CMDTOut out = tree.exec(

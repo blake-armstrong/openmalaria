@@ -22,6 +22,8 @@
 
 #include "Clinical/DecisionTree5Day.h"
 #include "Clinical/CMDecisionTree.h"
+#include "io/xml/decision_tree.h"
+#include "schema/healthSystem.h"
 #include "Host/WithinHost/WithinHostModel.h"
 #include "util/ModelOptions.h"
 #include "util/random.h"
@@ -56,8 +58,10 @@ void ClinicalParams::set_decision_tree_5day(const scnXml::HSDT5Day& hs_descripti
                                        "be in range [0,1]");
     }
 
-    decision_tree_5day.tree_uc_official = &decision_trees.create(hs_description.getTreeUCOfficial(), true);
-    decision_tree_5day.tree_uc_self_treat = &decision_trees.create(hs_description.getTreeUCSelfTreat(), true);
+    decision_tree_5day.tree_uc_official =
+        &decision_trees.create(io::xml::to_config(hs_description.getTreeUCOfficial()), true);
+    decision_tree_5day.tree_uc_self_treat =
+        &decision_trees.create(io::xml::to_config(hs_description.getTreeUCSelfTreat()), true);
 
     five_day.cure_rate_severe = hs_description.getCureRateSevere().getValue();
     five_day.treatment_severe =

@@ -26,7 +26,7 @@
 #include "Host/Human.h"
 #include "Host/WithinHost/Pathogenesis/State.h"
 #include "Clinical/Episode.h"
-#include <schema/healthSystem.h>
+#include "config/decision_tree.h"
 
 #include <memory>
 #include <vector>
@@ -96,14 +96,14 @@ public:
         : diagnostic_registry(&diagnostics), pk_pd_params(&pk_pd), hs_memory(health_system_memory),
           manager(&interventions), sim_clock(&clock), cli_options(&command_line) {}
 
-    /** Create a user-configured decision from an XML node.
+    /** Create a user-configured decision from its configuration.
      * 
-     * @param node XML element describing the tree
+     * @param node description of the tree
      * @param isUC If isUC is false and a "case type" decision is created, an
      *  xml_scenario_error exception is thrown. CMHostData::pgState is only
      *  used by the "case type" decision, so if isUC is false when creating the
      *  tree, pgState does not need to be set when executing the tree. */
-    const CMDecisionTree& create(const ::scnXml::DecisionTree& node, bool is_uc);
+    const CMDecisionTree& create(const config::DecisionTree& node, bool is_uc);
 
     const CMDecisionTree& save(std::unique_ptr<CMDecisionTree> decision);
 

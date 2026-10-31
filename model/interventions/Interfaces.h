@@ -24,6 +24,7 @@
 #define OM_INTERVENTIONS_INTERFACES
 
 #include "Global.h"
+#include "config/decision_tree.h"
 #include "mon/Monitoring.h"
 #include <schema/interventions.h>
 #include <limits>
@@ -161,8 +162,7 @@ public:
                       const InterventionManager& manager, mon::MonitoringState& monitoring);
     /** Create from a list of XML elements: list of intervention components
      * with unconditional deployment (for triggered deployments). **/
-    HumanIntervention(const xsd::cxx::tree::sequence<scnXml::DTDeploy>& component_list,
-                      const InterventionManager& manager);
+    HumanIntervention(const std::vector<config::dt::Deploy>& component_list, const InterventionManager& manager);
 
     /** Deploy all components to a pre-selected human. */
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;

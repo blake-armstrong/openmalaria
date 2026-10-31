@@ -35,6 +35,7 @@
 #include <list>
 #include <vector>
 #include <map>
+#include <variant>
 
 namespace OM::Clinical {
 
@@ -50,7 +51,7 @@ using std::vector;
  */
 class CMDTMultiple : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTMultiple& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Multiple& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -92,7 +93,7 @@ private:
  */
 class CMDTCaseType : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTCaseType& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::CaseType& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -131,7 +132,7 @@ private:
  */
 class CMDTInfectionOrigin : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTInfectionOrigin& node,
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::InfectionOrigin& node,
                                         bool is_uc);
 
 protected:
@@ -173,7 +174,7 @@ private:
  */
 class CMDTDiagnostic : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTDiagnostic& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Diagnostic& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -214,7 +215,7 @@ private:
 
 class CMDTUncomplicated : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTUncomplicated& node,
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Uncomplicated& node,
                                         bool is_uc);
 
 protected:
@@ -262,7 +263,7 @@ private:
 
 class CMDTSevere : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTSevere& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Severe& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -307,7 +308,7 @@ private:
  */
 class CMDTRandom : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTRandom& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Random& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -346,7 +347,7 @@ private:
  */
 class CMDTAge : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTAge& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Age& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -399,10 +400,10 @@ protected:
 
 class CMDTReport : public CMDecisionTree {
 public:
-    CMDTReport(const scnXml::DecisionTree::ReportSequence& seq) {
+    explicit CMDTReport(const std::vector<config::dt::Report>& seq) {
         out_ids.reserve(seq.size());
-        for (const scnXml::DTReport& report_elt : seq) {
-            out_ids.push_back(report_elt.getOutputNumber());
+        for (const config::dt::Report& report_elt : seq) {
+            out_ids.push_back(report_elt.output_number);
         }
         assert(out_ids.size() > 0); // CMDTTreatPKPD should not be used in this case
     }
@@ -452,10 +453,10 @@ protected:
  */
 class CMDTTreatPKPD : public CMDecisionTree {
 public:
-    CMDTTreatPKPD(const pk_pd::CourseRegistry& courses, const scnXml::DecisionTree::TreatPKPDSequence& seq) {
+    CMDTTreatPKPD(const pk_pd::CourseRegistry& courses, const std::vector<config::dt::TreatPkpd>& seq) {
         treatments.reserve(seq.size());
-        for (const scnXml::DTTreatPKPD& treat_elt : seq) {
-            treatments.emplace_back(courses, treat_elt.getSchedule(), treat_elt.getDosage(), treat_elt.getDelay_h());
+        for (const config::dt::TreatPkpd& treat_elt : seq) {
+            treatments.emplace_back(courses, treat_elt.schedule, treat_elt.dosage, treat_elt.delay_h);
         }
         assert(treatments.size() > 0); // CMDTTreatPKPD should not be used in this case
     }
@@ -502,15 +503,15 @@ private:
  */
 class CMDTTreatSimple : public CMDecisionTree {
 public:
-    CMDTTreatSimple(const scnXml::DecisionTree::TreatSimpleSequence& elt, const Clock& clock,
+    CMDTTreatSimple(const std::vector<config::dt::TreatSimple>& elt, const Clock& clock,
                     const util::CommandLineOptions& command_line)
         : time_liver(Sim::zero()), time_blood(Sim::zero()) {
         for (const auto& treat_elt : elt) {
             //NOTE: this code is currently identical to that in SimpleTreatComponent
             try {
-                SimTime dur_l = unit_parse::read_short_duration(treat_elt.getDurationLiver(), unit_parse::NONE, clock,
+                SimTime dur_l = unit_parse::read_short_duration(treat_elt.duration_liver, unit_parse::NONE, clock,
                                                                 command_line),
-                        dur_b = unit_parse::read_short_duration(treat_elt.getDurationBlood(), unit_parse::NONE, clock,
+                        dur_b = unit_parse::read_short_duration(treat_elt.duration_blood, unit_parse::NONE, clock,
                                                                 command_line);
                 const SimTime neg1 = -clock.one_ts();
                 if (dur_l < neg1 || dur_b < neg1) {
@@ -554,7 +555,7 @@ private:
  * interventions to be deployed, though we don't use pointers it finds. */
 class CMDTDeploy : public CMDecisionTree, interventions::HumanIntervention {
 public:
-    CMDTDeploy(const scnXml::DecisionTree::DeploySequence& seq, const interventions::InterventionManager& interventions)
+    CMDTDeploy(const std::vector<config::dt::Deploy>& seq, const interventions::InterventionManager& interventions)
         : HumanIntervention(seq, interventions) {}
 
 protected:
@@ -587,7 +588,7 @@ protected:
 
 class CMDTCohort : public CMDecisionTree {
 public:
-    static const CMDecisionTree& create(DecisionTreeLibrary& library, const ::scnXml::DTCohort& node, bool is_uc);
+    static const CMDecisionTree& create(DecisionTreeLibrary& library, const config::dt::Cohort& node, bool is_uc);
 
 protected:
     bool operator==(const CMDecisionTree& that) const override {
@@ -647,135 +648,142 @@ const CMDecisionTree& DecisionTreeLibrary::save(unique_ptr<CMDecisionTree> decis
     return *decisions.back();
 }
 
-const CMDecisionTree& DecisionTreeLibrary::create(const scnXml::DecisionTree& node, bool is_uc) {
-    if (node.getMultiple().present())
-        return CMDTMultiple::create(*this, node.getMultiple().get(), is_uc);
+namespace {
+template <class T> const T* non_empty(const config::DecisionTree::Node& node) {
+    const auto* alternative = std::get_if<T>(&node);
+    return alternative != nullptr && !alternative->empty() ? alternative : nullptr;
+}
+}
+
+const CMDecisionTree& DecisionTreeLibrary::create(const config::DecisionTree& tree, bool is_uc) {
+    const config::DecisionTree::Node& node = tree.node;
+    if (const auto* n = std::get_if<config::dt::Multiple>(&node))
+        return CMDTMultiple::create(*this, *n, is_uc);
     // branching nodes
-    if (node.getCaseType().present())
-        return CMDTCaseType::create(*this, node.getCaseType().get(), is_uc);
-    if (node.getInfectionOrigin().present())
-        return CMDTInfectionOrigin::create(*this, node.getInfectionOrigin().get(), is_uc);
-    if (node.getDiagnostic().present())
-        return CMDTDiagnostic::create(*this, node.getDiagnostic().get(), is_uc);
-    if (node.getUncomplicated().present())
-        return CMDTUncomplicated::create(*this, node.getUncomplicated().get(), is_uc);
-    if (node.getSevere().present())
-        return CMDTSevere::create(*this, node.getSevere().get(), is_uc);
-    if (node.getRandom().present())
-        return CMDTRandom::create(*this, node.getRandom().get(), is_uc);
-    if (node.getAge().present())
-        return CMDTAge::create(*this, node.getAge().get(), is_uc);
-    if (node.getCohort().present())
-        return CMDTCohort::create(*this, node.getCohort().get(), is_uc);
+    if (const auto* n = std::get_if<config::dt::CaseType>(&node))
+        return CMDTCaseType::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::InfectionOrigin>(&node))
+        return CMDTInfectionOrigin::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::Diagnostic>(&node))
+        return CMDTDiagnostic::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::Uncomplicated>(&node))
+        return CMDTUncomplicated::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::Severe>(&node))
+        return CMDTSevere::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::Random>(&node))
+        return CMDTRandom::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::Age>(&node))
+        return CMDTAge::create(*this, *n, is_uc);
+    if (const auto* n = std::get_if<config::dt::Cohort>(&node))
+        return CMDTCohort::create(*this, *n, is_uc);
 
     // action nodes
-    if (node.getNoTreatment().present())
+    if (std::holds_alternative<config::dt::NoTreatment>(node))
         return save(unique_ptr<CMDecisionTree>(new CMDTNoTreatment()));
-    if (node.getReport().size())
-        return save(unique_ptr<CMDecisionTree>(new CMDTReport(node.getReport())));
-    if (node.getTreatFailure().present())
+    if (const auto* n = non_empty<std::vector<config::dt::Report>>(node))
+        return save(unique_ptr<CMDecisionTree>(new CMDTReport(*n)));
+    if (std::holds_alternative<config::dt::TreatFailure>(node))
         return save(unique_ptr<CMDecisionTree>(new CMDTTreatFailure()));
-    if (node.getTreatPKPD().size())
-        return save(unique_ptr<CMDecisionTree>(new CMDTTreatPKPD(pk_pd().courses, node.getTreatPKPD())));
-    if (node.getTreatSimple().size())
-        return save(unique_ptr<CMDecisionTree>(new CMDTTreatSimple(node.getTreatSimple(), clock(), command_line())));
-    if (node.getDeploy().size())
-        return save(unique_ptr<CMDecisionTree>(new CMDTDeploy(node.getDeploy(), *manager)));
+    if (const auto* n = non_empty<std::vector<config::dt::TreatPkpd>>(node))
+        return save(unique_ptr<CMDecisionTree>(new CMDTTreatPKPD(pk_pd().courses, *n)));
+    if (const auto* n = non_empty<std::vector<config::dt::TreatSimple>>(node))
+        return save(unique_ptr<CMDecisionTree>(new CMDTTreatSimple(*n, clock(), command_line())));
+    if (const auto* n = non_empty<std::vector<config::dt::Deploy>>(node))
+        return save(unique_ptr<CMDecisionTree>(new CMDTDeploy(*n, *manager)));
     throw xml_scenario_error("unterminated decision tree");
 }
 
-const CMDecisionTree& CMDTMultiple::create(DecisionTreeLibrary& library, const scnXml::DTMultiple& node, bool is_uc) {
+const CMDecisionTree& CMDTMultiple::create(DecisionTreeLibrary& library, const config::dt::Multiple& node, bool is_uc) {
     unique_ptr<CMDTMultiple> self(new CMDTMultiple());
-    for (const scnXml::DTCaseType& sn : node.getCaseType()) {
+    for (const config::dt::CaseType& sn : node.case_type) {
         self->children.push_back(&CMDTCaseType::create(library, sn, is_uc));
     }
-    for (const scnXml::DTInfectionOrigin& sn : node.getInfectionOrigin()) {
+    for (const config::dt::InfectionOrigin& sn : node.infection_origin) {
         self->children.push_back(&CMDTInfectionOrigin::create(library, sn, is_uc));
     }
-    for (const scnXml::DTDiagnostic& sn : node.getDiagnostic()) {
+    for (const config::dt::Diagnostic& sn : node.diagnostic) {
         self->children.push_back(&CMDTDiagnostic::create(library, sn, is_uc));
     }
-    for (const scnXml::DTUncomplicated& sn : node.getUncomplicated()) {
+    for (const config::dt::Uncomplicated& sn : node.uncomplicated) {
         self->children.push_back(&CMDTUncomplicated::create(library, sn, is_uc));
     }
-    for (const scnXml::DTSevere& sn : node.getSevere()) {
+    for (const config::dt::Severe& sn : node.severe) {
         self->children.push_back(&CMDTSevere::create(library, sn, is_uc));
     }
-    for (const scnXml::DTRandom& sn : node.getRandom()) {
+    for (const config::dt::Random& sn : node.random) {
         self->children.push_back(&CMDTRandom::create(library, sn, is_uc));
     }
-    for (const scnXml::DTAge& sn : node.getAge()) {
+    for (const config::dt::Age& sn : node.age) {
         self->children.push_back(&CMDTAge::create(library, sn, is_uc));
     }
-    for (const scnXml::DTCohort& sn : node.getCohort()) {
+    for (const config::dt::Cohort& sn : node.cohort) {
         self->children.push_back(&CMDTCohort::create(library, sn, is_uc));
     }
-    if (node.getTreatPKPD().size()) {
+    if (!node.treat_pkpd.empty()) {
         self->children.push_back(
-            &library.save(unique_ptr<CMDecisionTree>(new CMDTTreatPKPD(library.pk_pd().courses, node.getTreatPKPD()))));
+            &library.save(unique_ptr<CMDecisionTree>(new CMDTTreatPKPD(library.pk_pd().courses, node.treat_pkpd))));
     }
-    if (node.getTreatSimple().size()) {
+    if (!node.treat_simple.empty()) {
         self->children.push_back(&library.save(unique_ptr<CMDecisionTree>(
-            new CMDTTreatSimple(node.getTreatSimple(), library.clock(), library.command_line()))));
+            new CMDTTreatSimple(node.treat_simple, library.clock(), library.command_line()))));
     }
-    if (node.getReport().size()) {
-        self->children.push_back(&library.save(unique_ptr<CMDecisionTree>(new CMDTReport(node.getReport()))));
+    if (!node.report.empty()) {
+        self->children.push_back(&library.save(unique_ptr<CMDecisionTree>(new CMDTReport(node.report))));
     }
-    if (node.getDeploy().size()) {
-        self->children.push_back(&library.save(
-            unique_ptr<CMDecisionTree>(new CMDTDeploy(node.getDeploy(), library.intervention_manager()))));
+    if (!node.deploy.empty()) {
+        self->children.push_back(
+            &library.save(unique_ptr<CMDecisionTree>(new CMDTDeploy(node.deploy, library.intervention_manager()))));
     }
     return library.save(std::move(self));
 }
 
-const CMDecisionTree& CMDTCaseType::create(DecisionTreeLibrary& library, const scnXml::DTCaseType& node, bool is_uc) {
+const CMDecisionTree& CMDTCaseType::create(DecisionTreeLibrary& library, const config::dt::CaseType& node, bool is_uc) {
     if (!is_uc) {
         throw util::xml_scenario_error("decision tree: caseType can only be used for uncomplicated cases");
     }
     return library.save(unique_ptr<CMDecisionTree>(
-        new CMDTCaseType(library.create(node.getFirstLine(), is_uc), library.create(node.getSecondLine(), is_uc))));
+        new CMDTCaseType(library.create(*node.first_line, is_uc), library.create(*node.second_line, is_uc))));
 }
 
-const CMDecisionTree& CMDTInfectionOrigin::create(DecisionTreeLibrary& library, const scnXml::DTInfectionOrigin& node,
+const CMDecisionTree& CMDTInfectionOrigin::create(DecisionTreeLibrary& library, const config::dt::InfectionOrigin& node,
                                                   bool is_uc) {
-    return library.save(unique_ptr<CMDecisionTree>(
-        new CMDTInfectionOrigin(library.create(node.getImported(), is_uc), library.create(node.getIntroduced(), is_uc),
-                                library.create(node.getIndigenous(), is_uc))));
+    return library.save(unique_ptr<CMDecisionTree>(new CMDTInfectionOrigin(library.create(*node.imported, is_uc),
+                                                                           library.create(*node.introduced, is_uc),
+                                                                           library.create(*node.indigenous, is_uc))));
 }
 
-const CMDecisionTree& CMDTDiagnostic::create(DecisionTreeLibrary& library, const scnXml::DTDiagnostic& node,
+const CMDecisionTree& CMDTDiagnostic::create(DecisionTreeLibrary& library, const config::dt::Diagnostic& node,
                                              bool is_uc) {
-    return library.save(unique_ptr<CMDecisionTree>(new CMDTDiagnostic(library.diagnostics().get(node.getDiagnostic()),
-                                                                      library.create(node.getPositive(), is_uc),
-                                                                      library.create(node.getNegative(), is_uc))));
+    return library.save(unique_ptr<CMDecisionTree>(new CMDTDiagnostic(library.diagnostics().get(node.diagnostic),
+                                                                      library.create(*node.positive, is_uc),
+                                                                      library.create(*node.negative, is_uc))));
 }
 
-const CMDecisionTree& CMDTUncomplicated::create(DecisionTreeLibrary& library, const scnXml::DTUncomplicated& node,
+const CMDecisionTree& CMDTUncomplicated::create(DecisionTreeLibrary& library, const config::dt::Uncomplicated& node,
                                                 bool is_uc) {
     return library.save(unique_ptr<CMDecisionTree>(new CMDTUncomplicated(
-        unit_parse::read_short_duration(node.getMemory(), unit_parse::STEPS, library.clock(), library.command_line()),
-        library.health_system_memory(), library.create(node.getPositive(), is_uc),
-        library.create(node.getNegative(), is_uc))));
+        unit_parse::read_short_duration(node.memory, unit_parse::STEPS, library.clock(), library.command_line()),
+        library.health_system_memory(), library.create(*node.positive, is_uc), library.create(*node.negative, is_uc))));
 }
 
-const CMDecisionTree& CMDTSevere::create(DecisionTreeLibrary& library, const scnXml::DTSevere& node, bool is_uc) {
+const CMDecisionTree& CMDTSevere::create(DecisionTreeLibrary& library, const config::dt::Severe& node, bool is_uc) {
     return library.save(unique_ptr<CMDecisionTree>(
-        new CMDTSevere(library.create(node.getPositive(), is_uc), library.create(node.getNegative(), is_uc))));
+        new CMDTSevere(library.create(*node.positive, is_uc), library.create(*node.negative, is_uc))));
 }
 
-const CMDecisionTree& CMDTCohort::create(DecisionTreeLibrary& library, const scnXml::DTCohort& node, bool is_uc) {
-    return library.save(unique_ptr<CMDecisionTree>(new CMDTCohort(library.intervention_manager(), node.getComponent(),
-                                                                  library.create(node.getPositive(), is_uc),
-                                                                  library.create(node.getNegative(), is_uc))));
+const CMDecisionTree& CMDTCohort::create(DecisionTreeLibrary& library, const config::dt::Cohort& node, bool is_uc) {
+    return library.save(unique_ptr<CMDecisionTree>(new CMDTCohort(library.intervention_manager(), node.component,
+                                                                  library.create(*node.positive, is_uc),
+                                                                  library.create(*node.negative, is_uc))));
 }
 
-const CMDecisionTree& CMDTRandom::create(DecisionTreeLibrary& library, const scnXml::DTRandom& node, bool is_uc) {
+const CMDecisionTree& CMDTRandom::create(DecisionTreeLibrary& library, const config::dt::Random& node, bool is_uc) {
     unique_ptr<CMDTRandom> result(new CMDTRandom());
 
     double cum_p = 0.0;
-    for (const scnXml::Outcome& outcome : node.getOutcome()) {
-        cum_p += outcome.getP();
-        result->branches.insert(make_pair(cum_p, &library.create(outcome, is_uc)));
+    for (const config::dt::Outcome& outcome : node.outcomes) {
+        cum_p += outcome.p;
+        result->branches.insert(make_pair(cum_p, &library.create(*outcome.tree, is_uc)));
     }
 
     // Test cum_p is approx. 1.0 in case the input tree is wrong. We require no
@@ -789,24 +797,24 @@ const CMDecisionTree& CMDTRandom::create(DecisionTreeLibrary& library, const scn
     return library.save(std::move(result));
 }
 
-const CMDecisionTree& CMDTAge::create(DecisionTreeLibrary& library, const scnXml::DTAge& node, bool is_uc) {
+const CMDecisionTree& CMDTAge::create(DecisionTreeLibrary& library, const config::dt::Age& node, bool is_uc) {
     unique_ptr<CMDTAge> result(new CMDTAge());
 
     double last_age = numeric_limits<double>::quiet_NaN();
     const CMDecisionTree* last_node = nullptr;
-    for (const scnXml::Age& age : node.getAge()) {
+    for (const config::dt::AgeGroup& age : node.groups) {
         if (last_age != last_age) {
-            if (age.getLb() != 0.0)
+            if (age.lower_bound != 0.0)
                 throw util::xml_scenario_error("decision tree age switch must have first lower bound equal 0");
         } else {
-            if (age.getLb() <= last_age) {
+            if (age.lower_bound <= last_age) {
                 throw util::xml_scenario_error("decision tree age switch must list age groups in increasing order");
             }
-            const double lb = age.getLb();
+            const double lb = age.lower_bound;
             result->branches.insert(make_pair(lb, last_node));
         }
-        last_node = &library.create(age, is_uc);
-        last_age = age.getLb();
+        last_node = &library.create(*age.tree, is_uc);
+        last_age = age.lower_bound;
     }
     const double no_lb = numeric_limits<double>::infinity();
     result->branches.insert(make_pair(no_lb, last_node));
