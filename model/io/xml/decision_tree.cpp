@@ -26,7 +26,7 @@
 
 #include <vector>
 
-namespace OM::io::xml {
+namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 namespace {
 

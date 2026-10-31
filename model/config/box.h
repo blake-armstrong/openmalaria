@@ -26,13 +26,12 @@
 #include <memory>
 #include <utility>
 
-namespace OM::config {
+namespace OM::config { // NOLINT(readability-identifier-naming)
 
 template <class T> class Box {
 public:
     Box() : value(std::make_unique<T>()) {}
-    Box(T v)
-        : value(std::make_unique<T>(std::move(v))) {} // NOLINT(google-explicit-constructor,hicpp-explicit-conversions)
+    Box(T v) : value(std::make_unique<T>(std::move(v))) {}
     Box(const Box& other) : value(std::make_unique<T>(*other)) {}
     Box(Box&& other) noexcept = default;
     Box& operator=(const Box& other) {

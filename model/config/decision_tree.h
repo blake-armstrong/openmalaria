@@ -29,7 +29,7 @@
 #include <variant>
 #include <vector>
 
-namespace OM::config {
+namespace OM::config { // NOLINT(readability-identifier-naming)
 
 struct DecisionTree;
 

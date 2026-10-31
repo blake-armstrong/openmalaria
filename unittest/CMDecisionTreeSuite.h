@@ -73,7 +73,7 @@ public:
     /* Runs the decision tree N times
      * returns the proportion of these runs where the output was any treatment
      */
-    double propTreatmentsNReps(int N, const DecisionTree& dt) {
+    double prop_treatments_n_reps(int reps, const DecisionTree& dt) {
         Clinical::DecisionTreeLibrary library(unittest_options::diagnostics, UnittestUtil::pk_pd_params(),
                                               unittest_options::clinical.health_system_memory,
                                               unittest_options::intervention_manager, UnittestUtil::clock(),
@@ -82,11 +82,11 @@ public:
 
         whm->nTreatments = 0;
         int secondCounter = 0;
-        for (int i = 0; i < N; ++i) {
+        for (int i = 0; i < reps; ++i) {
             secondCounter += (cmdt.exec(*hd).treated ? 1 : 0);
         }
         TS_ASSERT_EQUALS(whm->nTreatments, secondCounter);
-        return double(whm->nTreatments) / double(N);
+        return static_cast<double>(whm->nTreatments) / static_cast<double>(reps);
     }
 
     void testRandomP() {
@@ -102,7 +102,7 @@ public:
         const double LIM = .02;
 
         // test that dt.exec chooses to treat 80% and no action 20% of the time:
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, tree), 0.8, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, tree), 0.8, LIM);
     }
 
     void testUC2Test() {
@@ -110,12 +110,12 @@ public:
 
         using Underlying = std::underlying_type_t<Pathogenesis::State>;
         hd->pg_state = static_cast<Episode::State>(static_cast<Underlying>(Pathogenesis::StateMalaria));
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 1);
 
         hd->pg_state =
             static_cast<Episode::State>(static_cast<Underlying>(Pathogenesis::StateMalaria) | Episode::SecondCase);
 
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 0);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 0);
     }
 
     void testParasiteTest() {
@@ -130,16 +130,16 @@ public:
         const double LIM = .02;
 
         whm->totalDensity = 0.0; // no parasites (so we test specificity)
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, dt_mic), 1 - 0.75, LIM);
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, dt_rdt), 1 - 0.942, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, dt_mic), 1 - 0.75, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, dt_rdt), 1 - 0.942, LIM);
 
         whm->totalDensity = 80.0; // a few parasites
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, dt_mic), 0.96815, LIM);
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, dt_rdt), 0.90599, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, dt_mic), 0.96815, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, dt_rdt), 0.90599, LIM);
 
         whm->totalDensity = 2000.0; // lots of parasites
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, dt_mic), 0.99867, LIM);
-        TS_ASSERT_DELTA(propTreatmentsNReps(N, dt_rdt), 0.99584, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, dt_mic), 0.99867, LIM);
+        TS_ASSERT_DELTA(prop_treatments_n_reps(N, dt_rdt), 0.99584, LIM);
     }
 
     void testAgeSwitch() {
@@ -148,13 +148,13 @@ public:
                                                            {.lower_bound = 50.0, .tree = treat_pkpd("sched1")}}}};
 
         hd->age_years = 1;
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 1);
         hd->age_years = 2.5;
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 0);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 0);
         hd->age_years = 50;
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 1);
         hd->age_years = 1e6; // there is no upper bound, so this should work!
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 1);
     }
 
     void testSimpleTreat() {
@@ -162,19 +162,19 @@ public:
         TS_ASSERT_EQUALS(whm->lastTimeBlood, Sim::never());
 
         // 0 time steps liver, 1 blood (using 1 day TS)
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, treat_simple("0t", "1t")), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, treat_simple("0t", "1t")), 1);
         TS_ASSERT_EQUALS(whm->lastTimeLiver, 0);
         TS_ASSERT_EQUALS(whm->lastTimeBlood, 1 * 5);
 
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, treat_simple("15d", "-1t")), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, treat_simple("15d", "-1t")), 1);
         TS_ASSERT_EQUALS(whm->lastTimeLiver, 3 * 5);
         TS_ASSERT_EQUALS(whm->lastTimeBlood, -1 * 5);
     }
 
-    double runAndGetMgPrescribed(const DecisionTree& tree, double age) {
+    double run_and_get_mg_prescribed(const DecisionTree& tree, double age) {
         hd->age_years = age;
         UnittestUtil::clearMedicateQueue(whm->pkpd);
-        TS_ASSERT_EQUALS(propTreatmentsNReps(1, tree), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 1);
         return UnittestUtil::getPrescribedMg(whm->pkpd);
     }
 
@@ -182,16 +182,16 @@ public:
         const DecisionTree dt1 = treat_pkpd("sched1");
 
         // Test our dosing table. Set with a multiplier of 1 below 5 and 5 from 5.
-        TS_ASSERT_DELTA(runAndGetMgPrescribed(dt1, 0), 6, 1e-8);
-        TS_ASSERT_DELTA(runAndGetMgPrescribed(dt1, 4.9), 6, 1e-8);
-        TS_ASSERT_DELTA(runAndGetMgPrescribed(dt1, 5), 30, 1e-8);
-        TS_ASSERT_DELTA(runAndGetMgPrescribed(dt1, 99), 30, 1e-8);
+        TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt1, 0), 6, 1e-8);
+        TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt1, 4.9), 6, 1e-8);
+        TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt1, 5), 30, 1e-8);
+        TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt1, 99), 30, 1e-8);
 
         const DecisionTree dt2 = treat_pkpd("sched2");
 
         // Test our dosing table. Set with a multiplier of 1 below 5 and 5 from 5.
-        TS_ASSERT_DELTA(runAndGetMgPrescribed(dt2, 0), 7, 1e-8);
-        TS_ASSERT_DELTA(runAndGetMgPrescribed(dt2, 99), 35, 1e-8);
+        TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt2, 0), 7, 1e-8);
+        TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt2, 99), 35, 1e-8);
     }
 
     void test_library_keeps_uncomplicated_nodes_with_different_memory() {

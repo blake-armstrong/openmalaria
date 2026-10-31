@@ -25,11 +25,11 @@
 
 #include "config/decision_tree.h"
 
-namespace scnXml {
+namespace scnXml { // NOLINT(readability-identifier-naming)
 class DecisionTree;
 }
 
-namespace OM::io::xml {
+namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 config::DecisionTree to_config(const scnXml::DecisionTree& tree);
 
