@@ -363,6 +363,8 @@ DECAY_VARIANTS = (
              '<decay L="0.1y" function="step"/></insecticideDecay>'),
     ("multiplies", '<insecticideDecay function="multiplies"><decay L="0.15y" function="smooth-compact" k="2"/>'
                    '<decay L="0.3y" function="exponential"/></insecticideDecay>'),
+    ("minus", '<insecticideDecay function="minus"><decay L="0.15y" function="linear"/>'
+              '<decay L="0.1y" function="step"/></insecticideDecay>'),
     ("operator_one_child", '<insecticideDecay function="minus"><decay L="0.15y" function="linear"/></insecticideDecay>'),
     ("emax_no_ic50", '<insecticideDecay function="emax" Emax="0.8" slope="2" initialConcentration="3">'
                      '<decay L="0.15y" function="exponential"/></insecticideDecay>'),
