@@ -784,6 +784,14 @@ GROUPS = {
         Variant("dedupe_cohort_cohort_mda", "scenarioCohort.xml", cohort_pair("cohort", "MDA")),
         Variant("dedupe_cohort_cohort_cohort", "scenarioCohort.xml", cohort_pair("cohort", "cohort")),
         Variant("dedupe_cohort_mda_mda", "scenarioCohort.xml", cohort_pair("MDA", "MDA")),
+        Variant("unterminated", DIELMO, lambda s: rep_first(s, NO_TREATMENT, "")),
+        Variant("multiple_mixed_order", DIELMO, dielmo_extra(
+            '<report outputNumber="92"/>' + DIELMO_TREAT
+            + branches("uncomplicated", 'memory="1t"', '<report outputNumber="91"/>', NO_TREATMENT)
+            + '<report outputNumber="93"/>', 91, 92, 93)),
+        Variant("treat_pkpd_delay_dedupe", "scenarioMSAT.xml", lambda s: rep(
+            s, '<treatPKPD schedule="AS_treat" dosage="AS_dosages" delay_h="24"/>',
+            '<treatPKPD schedule="AS_treat" dosage="AS_dosages"/>')),
     ],
     "transmission": [
         Variant("vector_plain", AF),
