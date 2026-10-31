@@ -244,9 +244,6 @@ create_anopheles_model(size_t i, const scnXml::AnophelesParams& anoph, vector<do
             init_eir365[d] *= 1.0 / static_cast<double>(n_days[d]);
     }
 
-    if (!seasonality.getAnnualEIR().present())
-        throw util::xml_scenario_error("entomology.anopheles.seasonality.annualEIR is required at the moment");
-
     // -----  Set model variables  -----
     const scnXml::Mosq& mosq = anoph.getMosq();
 
@@ -323,6 +320,11 @@ create_vector_model(const scnXml::Entomology& ento_data, int population_size, Pe
 
     if (num_species < 1)
         throw util::xml_scenario_error("Can't use Vector model without data for at least one anopheles species!");
+
+    if (std::ranges::any_of(anopheles_list, [](const scnXml::AnophelesParams& anoph) {
+            return !anoph.getSeasonality().getAnnualEIR().present();
+        }))
+        throw util::xml_scenario_error("entomology.anopheles.seasonality.annualEIR is required at the moment");
 
     // Sort Anopheles by Decreasing EIR
     std::ranges::sort(anopheles_list, anopheles_compare);
