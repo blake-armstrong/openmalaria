@@ -61,7 +61,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E1b | done | 53ac1ee4, c4ad9249, 43ba4f8c, 8047e3b0, 6fc35a17, 89154371, 5dc35d38, (this log entry) |
 | E2 | split | E2a, E2b |
 | E2a | done | e41b460d, 03b1bc7d, 268dd9a0, b57725b0, 96224b6f, 22945766, (this log entry) |
-| E2b | todo | |
+| E2b | done | 59409b99, 75730e9d, 605e51cf, c5cf0174, 9a2d0085, cbb5bfde, 3ac53c85, (this log entry) |
 | E3 | todo | |
 | E4 | todo | |
 | E5 | todo | |
@@ -2280,3 +2280,40 @@ The user asked for F103 to be fixed after E2a found it. The A/B and G-cli base i
   - G-style (since 8873a069): clean.
   - G-perf: not run; only an init-time check on the error path changed.
 - Next: E2b (transmission on config). Its base is the commit of this entry; move `../om-bench-base` to it. E2b's config keeps the presence check before the sort.
+
+### E2b: transmission on config (done, 2026-10-31)
+- Base: 86a62216 (the F103 follow-up's entry). `../om-bench-base` was moved to it and rebuilt.
+- Commits:
+  - 59409b99: 24 A/B variants in `transmission` for paths ctest does not reach, added first and run on the base (each error variant stops with its intended message; the four that succeed change the output): two species with equal `annualEIR` (with `--print-EIR`, so stdout pins the sort's tie order), an entomology non-human host's `hostFecundityFactor` (no scenario gives one outside interventions), simpleMPD missing, `developmentDuration` 0, `developmentSurvival` above 1 and `femaleEggsLaidByOviposit` 0, monthly `smoothing="none"` in dynamic mode, daily values in dynamic mode, short of a year and on a second species, the rest/EIP duration check, `probAdditionalDeathSugarFeeding` (no scenario uses it) and each vector-pop effect's range check, an unknown vector-pop species, a trap's unknown and missing species (named and unnamed, so the "vector trap intervention 1" name), and `changeEIR` changing the EIP, one day short under either model, and with two vector species.
+  - 75730e9d: `config::Entomology` (`config/entomology.h`: `mode` and `scaled_annual_eir`, and a `std::variant` over `NonVector` and `Vector`, as the schema's choice; `AnophelesParams` with `Seasonality`, a `std::variant` over `FourierSeries`, `MonthlyValues` and `DailyValues`, `Mosq` with P_E once (F102), optional `SimpleMpd` and the `NonHumanHost` list), `config::VectorIntervention`, `VectorSpeciesIntervention` (four optional `VectorEffect`s) and `VectorTrap` (`config/vector_intervention.h`, for E5 to include). Only fields the code reads: not `lifeCycle` (VECTOR_LIFE_CYCLE_MODEL throws), the vector-level `nonHumanHosts` (F104) or `EIRDaily@origin`. `mode` and `smoothing` stay strings, read where they were. Translators in `io/xml/entomology.cpp` and `io/xml/vector_intervention.cpp`, reusing E2a's sampler and decay translators; the "Neither vector nor non-vector data" error moves into the translator (the schema makes it unreachable). Catch2 `[config][xml]`: 6 cases (21 cases, 59 assertions in all).
+  - 605e51cf: the non-vector EIR and changeEIR, first because they share `average_eir`: `average_eir`, `NonVectorModel`'s constructor and the four `change_eir_intervention`s take `config::NonVector`; the constructor drops its unused entomology parameter and its `eip_duration` parameter (the same value). `TimedChangeEIRDeployment` owns a `config::NonVector`, released after deploy as the XML clone was; `InterventionManager::init` translates each changeEIR (a bridge until E5). `create_non_vector_model` translated in place for one commit. `AnophelesModel.cpp`'s commented-out `scnXml` lines removed. `AnophelesModel.h` includes `config/entomology.h` (clang-tidy parses the header alone).
+  - c5cf0174: `create_transmission_model`, `create_vector_model`, `create_anopheles_model`, `create_non_vector_model`, `anopheles_compare` and the daily `average_eir` read config, with the same checks, messages and order: the `annualEIR` presence check stays before the sort (F103's fix), the sort is the same `std::ranges::sort` on a copy of the species list, the seasonality alternatives are tested with `std::get_if` in the old order. `PerHostAnophParams`/`add_species` take `config::Mosq` and `PerHostParams` `config::AgeGroupValues`, which removes the `PerHost.cpp` bridge; `Simulation` translates the entomology and the availability age groups (loader bridges). G-style: the two `annual_eir.value()` reads after the caller's presence check carry `NOLINT(bugprone-unchecked-optional-access)`; `value()` still throws if the check is removed.
+  - 9a2d0085: `VectorModel::init_vector_interv` takes the whole `config::VectorIntervention` (name and species) and `init_vector_trap` `config::VectorTrap`; `AnophelesModel`'s two take one species' config, with the same checks, messages and order; `InterventionManager::init` translates each (bridges until E5). This removes the `AnophelesModel.cpp` bridge and `TransmissionModel.h`'s `schema/interventions.h` include: `git grep -E 'scnXml|io/xml|schema/' model/Transmission` is empty.
+  - cbb5bfde: A/B variants `transmission/fourier_rotate_angle` and `monthly_rotate_angle` (see the planted bugs).
+  - 3ac53c85: FINDINGS (F104; F102 note), PLAN (E2b as built), README (the new A/B variants).
+- Gates (logged at 9a2d0085; the `transmission` A/B group again at cbb5bfde with the two angle variants, code unchanged):
+  - G-exact / G-unit / G-two-sims: 68/68 on `build-rework/` and `build-debug/`. Catch2 `[config]` 59 assertions in 21 cases.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 86a62216): 0 of 378 variants differ (24 new); at cbb5bfde `transmission` 0 of 54 (the 2 angle variants). G-cli: 0 of 34. G-stat: 53 of 53 (12 disabled).
+  - G-style (since 86a62216): clean.
+  - G-perf: median per-pair ratio 0.9967 (-0.33%), spreads 20.29% / 3.12% (base / candidate), load 3.29 at the start. The base spread is high, but the ratio is far from the limit; only init code changed.
+  - Planted bugs in the translators (`util/plant.py`, ctest plus A/B `transmission interventions units`, each restored and rebuilt):
+    - Fourier `a` and `b` swapped: ctest 28 of 68 fail; A/B 25 of 135 differ.
+    - Fourier `EIRRotateAngle` dropped: ctest 1 (`unittest-catch2`); A/B 0 of 135, because every scenario gives an angle of 0. The two angle variants (cbb5bfde) were added; with them A/B catches it (`transmission/fourier_rotate_angle`), and a dropped monthly angle, which no Catch2 case covers, is caught by `transmission/monthly_rotate_angle` alone.
+    - non-human host `mosqProbResting` read from `mosqProbFindRestSite`: ctest 37 of 68; A/B 50 of 135.
+    - `hostFecundityFactor` dropped: ctest 1 (`unittest-catch2`); A/B 1 (`transmission/non_human_host_fecundity`).
+    - vector-pop `seekingDeathRateIncrease` read from `probDeathOvipositing`: ctest 2 (`unittest-catch2`, VecMonthly); A/B 5.
+    - vector-pop `probAdditionalDeathSugarFeeding` read from `emergenceReduction`: ctest 4; A/B 4.
+    - trap `relativeAvailability` ignored: ctest 2 (`unittest-catch2`, TrapTest); A/B 1 (`interventions/print_trap`).
+    - the last `EIRDaily` value dropped: ctest 23 of 68; A/B 21 of 135.
+- Findings: F104 (the vector-level `nonHumanHosts` list is never read and its names are not checked against the species' hosts; checked on the base build: AvailabilityFilter's output is the same with the list removed or renamed). F102: the config carries P_E once; the two fields stay.
+- Surprises:
+  - No scenario uses a non-zero `EIRRotateAngle`, `probAdditionalDeathSugarFeeding`, or an entomology `hostFecundityFactor`; the A/B variants above are their only run-level coverage.
+  - `smoothing` and `input` are XSD enumerations, so the "unknown smoothing mode" and "input must be EIR" errors cannot be reached; they are kept.
+  - Removing `schema/interventions.h` from `TransmissionModel.h` needed no other include: nothing that includes it relied on the schema transitively.
+- Follow-ups:
+  - The user: F100, F101, F104.
+  - E-stage bridges now, besides E1b's: `WHVivax.cpp`, `LSTMDrugType.cpp` (E3); `GVI.cpp`, `IRS.cpp`, `ITN.cpp`, `Vaccine.cpp`, `Deployments.h` (`TimedNonHumanHostsDeployment`), `InterventionManager.cpp` (changeHS, changeEIR, vectorPop, traps) (E5); `Simulation.cpp` (the loader, now with entomology and availability).
+  - Outside `model/Transmission`, `Genotypes.cpp` (whether the vector model and dynamic mode are used) and `mon/init.cpp` (the species count) still read `scnXml::Entomology`; E3 and the monitoring chunk can take them from `config::Entomology`.
+  - `TimedAddNonHumanHostsDeployment` and `TimedNonHumanHostsDeployment` still read XML species lists (E5).
+- Next: E3 (within-host, infection and PK/PD). Its base is the commit of this entry; move `../om-bench-base` to it.
