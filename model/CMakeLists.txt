@@ -109,8 +109,10 @@ set (Model_CPP
   io/xml/age_group_values.cpp
   io/xml/decay_function.cpp
   io/xml/decision_tree.cpp
+  io/xml/entomology.cpp
   io/xml/health_system.cpp
   io/xml/sampled_value.cpp
+  io/xml/vector_intervention.cpp
 )
 
 if (${OM_STREAM_VALIDATOR})

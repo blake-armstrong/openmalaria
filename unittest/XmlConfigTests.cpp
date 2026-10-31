@@ -23,14 +23,20 @@
 #include "config/age_group_values.h"
 #include "config/decay_function.h"
 #include "config/decision_tree.h"
+#include "config/entomology.h"
 #include "config/health_system.h"
 #include "config/sampled_value.h"
+#include "config/vector_intervention.h"
 #include "io/xml/age_group_values.h"
 #include "io/xml/decay_function.h"
 #include "io/xml/decision_tree.h"
+#include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
 #include "io/xml/sampled_value.h"
+#include "io/xml/vector_intervention.h"
+#include "schema/entomology.h"
 #include "schema/healthSystem.h"
+#include "schema/interventions.h"
 #include "schema/util.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -59,6 +65,48 @@ scnXml::DecisionTree xml_treat_failure() {
 DecisionTree no_treatment() { return {.node = dt::NoTreatment{}}; }
 
 DecisionTree treat_failure() { return {.node = dt::TreatFailure{}}; }
+
+scnXml::Mosq xml_mosq() {
+    return {scnXml::IntValue(3),
+            scnXml::IntValue(11),
+            scnXml::DoubleValue(0.313),
+            scnXml::DoubleValue(0.33),
+            scnXml::DoubleValue(0.623),
+            scnXml::SampledValueCV(),
+            scnXml::BetaMeanSample(0.95, 0.01),
+            scnXml::BetaMeanSample(0.9, 0.02),
+            scnXml::BetaMeanSample(0.99, 0.03),
+            scnXml::DoubleValue(0.88),
+            scnXml::DoubleValue(0.939)};
+}
+
+OM::config::Mosq mosq() {
+    return {
+        .rest_duration = 3,
+        .extrinsic_incubation_period = 11,
+        .laid_eggs_same_day_proportion = 0.313,
+        .seeking_duration = 0.33,
+        .survival_feeding_cycle_probability = 0.623,
+        .prob_biting = {.mean = 0.95, .variance = 0.01},
+        .prob_find_rest_site = {.mean = 0.9, .variance = 0.02},
+        .prob_resting = {.mean = 0.99, .variance = 0.03},
+        .prob_ovipositing = 0.88,
+        .human_blood_index = 0.939,
+    };
+}
+
+scnXml::AnophelesParams xml_anopheles(const std::string& name, const scnXml::Seasonality& seasonality) {
+    return {seasonality, xml_mosq(), name};
+}
+
+scnXml::Seasonality xml_daily(const std::vector<double>& values) {
+    scnXml::DailyValues daily;
+    for (double value : values)
+        daily.getValue().push_back(value);
+    scnXml::Seasonality seasonality("EIR");
+    seasonality.setDailyValues(daily);
+    return seasonality;
+}
 
 }
 
@@ -443,4 +491,154 @@ TEST_CASE("XML sampled values translate with their optional attributes", "[confi
     CHECK(to_config(lognormal) == expected);
 
     CHECK(to_config(scnXml::BetaMeanSample(0.95, 0.01)) == OM::config::BetaMeanSample{.mean = 0.95, .variance = 0.01});
+}
+
+TEST_CASE("an XML mosquito translates field by field with the schema default threshold", "[config][xml]") {
+    CHECK(to_config(xml_mosq()) == mosq());
+
+    scnXml::Mosq with_threshold = xml_mosq();
+    with_threshold.setMinInfectedThreshold(0.001);
+    OM::config::Mosq expected = mosq();
+    expected.min_infected_threshold = 0.001;
+    CHECK(to_config(with_threshold) == expected);
+}
+
+TEST_CASE("XML seasonality translates each alternative with its optional attributes", "[config][xml]") {
+    scnXml::FourierSeries fourier;
+    fourier.getCoeffic().push_back(scnXml::Coeffic(0.1, 0.2));
+    fourier.getCoeffic().push_back(scnXml::Coeffic(-0.3, 0.4));
+    fourier.setEIRRotateAngle(1.5);
+    scnXml::Seasonality fourier_seasonality("EIR");
+    fourier_seasonality.setAnnualEIR(24.8);
+    fourier_seasonality.setFourierSeries(fourier);
+    CHECK(to_config(xml_anopheles("a", fourier_seasonality)).seasonality ==
+          OM::config::Seasonality{
+              .input = "EIR",
+              .annual_eir = 24.8,
+              .values = OM::config::FourierSeries{.coeffic = {{.a = 0.1, .b = 0.2}, {.a = -0.3, .b = 0.4}},
+                                                  .eir_rotate_angle = 1.5},
+          });
+
+    scnXml::MonthlyValues monthly("none");
+    for (int month = 1; month <= 12; ++month)
+        monthly.getValue().push_back(month);
+    scnXml::Seasonality monthly_seasonality("EIR");
+    monthly_seasonality.setMonthlyValues(monthly);
+    OM::config::MonthlyValues expected_monthly{.smoothing = "none"};
+    for (int month = 1; month <= 12; ++month)
+        expected_monthly.values.push_back(month);
+    CHECK(to_config(xml_anopheles("a", monthly_seasonality)).seasonality ==
+          OM::config::Seasonality{.input = "EIR", .values = expected_monthly});
+
+    CHECK(to_config(xml_anopheles("a", xml_daily({0.5, 0.25, 2.0}))).seasonality ==
+          OM::config::Seasonality{.input = "EIR", .values = OM::config::DailyValues{.values = {0.5, 0.25, 2.0}}});
+}
+
+TEST_CASE("an XML anopheles keeps its non-human hosts in order and its simpleMPD if given", "[config][xml]") {
+    scnXml::AnophelesParams anopheles = xml_anopheles("gambiae", xml_daily({1.0}));
+    const OM::config::AnophelesParams plain = to_config(anopheles);
+    CHECK(plain.mosquito == "gambiae");
+    CHECK(plain.mosq == mosq());
+    CHECK_FALSE(plain.simple_mpd.has_value());
+    CHECK(plain.non_human_hosts.empty());
+
+    anopheles.setSimpleMPD(scnXml::SimpleMPD(scnXml::IntValue(11), scnXml::DoubleValue(0.6), scnXml::DoubleValue(50)));
+    scnXml::NonHumanHosts cattle(scnXml::DoubleValue(1.0), scnXml::DoubleValue(0.95), scnXml::DoubleValue(0.9),
+                                 scnXml::DoubleValue(0.99), "cattle");
+    scnXml::NonHumanHosts goats(scnXml::DoubleValue(0.5), scnXml::DoubleValue(0.8), scnXml::DoubleValue(0.7),
+                                scnXml::DoubleValue(0.6), "goats");
+    goats.setHostFecundityFactor(scnXml::DoubleValue(1.5));
+    anopheles.getNonHumanHosts().push_back(cattle);
+    anopheles.getNonHumanHosts().push_back(goats);
+
+    const OM::config::AnophelesParams full = to_config(anopheles);
+    CHECK(full.simple_mpd == OM::config::SimpleMpd{.development_duration = 11,
+                                                   .development_survival = 0.6,
+                                                   .female_eggs_laid_by_oviposit = 50});
+    CHECK(full.non_human_hosts == std::vector<OM::config::NonHumanHost>{
+                                      {.name = "cattle",
+                                       .mosq_relative_ento_availability = 1.0,
+                                       .mosq_prob_biting = 0.95,
+                                       .mosq_prob_find_rest_site = 0.9,
+                                       .mosq_prob_resting = 0.99},
+                                      {.name = "goats",
+                                       .mosq_relative_ento_availability = 0.5,
+                                       .mosq_prob_biting = 0.8,
+                                       .mosq_prob_find_rest_site = 0.7,
+                                       .mosq_prob_resting = 0.6,
+                                       .host_fecundity_factor = 1.5},
+                                  });
+}
+
+TEST_CASE("XML entomology translates its vector species in order, or the non-vector EIR", "[config][xml]") {
+    scnXml::NonVector non_vector(10);
+    non_vector.getEIRDaily().push_back(scnXml::EIRDaily(0.5));
+    non_vector.getEIRDaily().push_back(scnXml::EIRDaily(1.5));
+    scnXml::Entomology forced("forced", "forced");
+    forced.setNonVector(non_vector);
+    CHECK(to_config(forced) ==
+          OM::config::Entomology{.mode = "forced",
+                                 .data = OM::config::NonVector{.eip_duration = 10, .eir_daily = {0.5, 1.5}}});
+
+    scnXml::Vector vector;
+    vector.getAnopheles().push_back(xml_anopheles("second", xml_daily({1.0})));
+    vector.getAnopheles().push_back(xml_anopheles("first", xml_daily({2.0})));
+    scnXml::Entomology dynamic("dynamic", "dynamic");
+    dynamic.setScaledAnnualEIR(16.0);
+    dynamic.setVector(vector);
+    const OM::config::Entomology translated = to_config(dynamic);
+    CHECK(translated.mode == "dynamic");
+    CHECK(translated.scaled_annual_eir == 16.0);
+    const auto* species = std::get_if<OM::config::Vector>(&translated.data);
+    REQUIRE(species != nullptr);
+    REQUIRE(species->anopheles.size() == 2);
+    CHECK(species->anopheles[0].mosquito == "second");
+    CHECK(species->anopheles[1].mosquito == "first");
+}
+
+TEST_CASE("an XML vector-population intervention keeps only the effects given", "[config][xml]") {
+    scnXml::VectorSpeciesIntervention gambiae("gambiae");
+    gambiae.setEmergenceReduction(scnXml::EmergenceReduction(scnXml::DecayFunction("step"), 0.6));
+    gambiae.setProbAdditionalDeathSugarFeeding(
+        scnXml::ProbAdditionalDeathSugarFeeding(scnXml::DecayFunction("constant"), 0.3));
+    scnXml::VectorSpeciesIntervention funestus("funestus");
+    funestus.setSeekingDeathRateIncrease(scnXml::SeekingDeathRateIncrease(scnXml::DecayFunction("linear"), 0.5));
+    funestus.setProbDeathOvipositing(scnXml::ProbDeathOvipositing(scnXml::DecayFunction("exponential"), 0.8));
+    scnXml::Description description;
+    description.getAnopheles().push_back(gambiae);
+    description.getAnopheles().push_back(funestus);
+
+    CHECK(to_config(scnXml::VectorIntervention(description, "larviciding")) ==
+          OM::config::VectorIntervention{
+              .name = "larviciding",
+              .anopheles = {{.mosquito = "gambiae",
+                             .emergence_reduction =
+                                 OM::config::VectorEffect{.initial = 0.6, .decay = {.function = "step"}},
+                             .prob_additional_death_sugar_feeding =
+                                 OM::config::VectorEffect{.initial = 0.3, .decay = {.function = "constant"}}},
+                            {.mosquito = "funestus",
+                             .seeking_death_rate_increase =
+                                 OM::config::VectorEffect{.initial = 0.5, .decay = {.function = "linear"}},
+                             .prob_death_ovipositing =
+                                 OM::config::VectorEffect{.initial = 0.8, .decay = {.function = "exponential"}}}},
+          });
+}
+
+TEST_CASE("an XML vector trap keeps its species in order and its name only if given", "[config][xml]") {
+    scnXml::VectorTrap trap;
+    trap.getDescription().push_back(
+        scnXml::Description1(scnXml::DoubleValue(1.0), scnXml::DecayFunction("constant"), "gambiae"));
+    trap.getDescription().push_back(
+        scnXml::Description1(scnXml::DoubleValue(0.5), scnXml::DecayFunction("linear"), "funestus"));
+    const OM::config::VectorTrap expected{
+        .description =
+            {{.mosquito = "gambiae", .relative_availability = 1.0, .decay_of_availability = {.function = "constant"}},
+             {.mosquito = "funestus", .relative_availability = 0.5, .decay_of_availability = {.function = "linear"}}},
+    };
+    CHECK(to_config(trap) == expected);
+
+    trap.setName("baited traps");
+    OM::config::VectorTrap named = expected;
+    named.name = "baited traps";
+    CHECK(to_config(trap) == named);
 }
