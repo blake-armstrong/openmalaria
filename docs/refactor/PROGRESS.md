@@ -56,9 +56,9 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | D9e4 | done | 30c38e1b, 164cd0ff, 894bbcb0, 9b1b1bd1, 2dd6c2b6, 7596392f, (this log entry) |
 | D9e5 | done | 2aca6412, 56dfb444, 914138d2, 4c8495d1, 00af5174, c11e899e, 78e6c26e, 6328c63b, (this log entry) |
 | D9f | done | 34e001f1, 27f83ed8, 7401694e, 221a6c30, 7c533a6a, (this log entry) |
-| E1 | split | E1a, E1b |
+| E1 | done | E1a, E1b |
 | E1a | done | df690ea1, 6781391d, 8c31dafe, c196bd0f, 8494ed5e, 5ba8d9f5, 6c9e0e4b, (this log entry) |
-| E1b | todo | |
+| E1b | done | 53ac1ee4, c4ad9249, 43ba4f8c, 8047e3b0, 6fc35a17, 89154371, 5dc35d38, (this log entry) |
 | E2 | todo | |
 | E3 | todo | |
 | E4 | todo | |
@@ -2199,3 +2199,34 @@ The user asked for F99 to be fixed after M7a found it. The A/B and G-cli base is
   - The user: whether to fix F100.
   - E1b (design read in the worktree `../om-e1b`, branch `e1b`, no code yet): `TreatmentOption` extends `TriggeredDeployments`, so its config carries the triggered-deploy lists, and `HumanIntervention` gets a component-id-list sibling for `SubList`; `AgeGroupInterpolator::set` takes config only, its three non-HS callers (`CommonWithinHost`, `PathogenesisModel`, `PerHost`) translate in place; `UnittestUtil.h`'s dummy `scnXml::HealthSystem` and the disabled `ESCaseManagementSuite.h` stay. Record the changeHS-validated-only-at-deploy design finding there.
 - Next: E1b. Its base is the commit of this entry; move `../om-bench-base` to it. Rebase `e1b` onto it first.
+
+### E1b: the rest of the health system and changeHS on config (done, 2026-10-31)
+- Base: 959ba707 (E1a's log entry). `../om-bench-base` was moved to it and rebuilt. Done in the same session as E1a, at the user's request; the design was read beforehand in a second worktree (`../om-e1b`, branch `e1b`, no commits of its own; it can be removed).
+- Commits:
+  - 53ac1ee4: `config::AgeGroupValues` (`config/age_group_values.h`, own header because `util` includes it) and its translator; `AgeGroupInterpolator::set` and the three interpolation classes read config, with the same checks, messages and `--sample-interpolations` output. Its eight callers translate in place: five on health-system paths (gone in 8047e3b0) and `CommonWithinHost` (weight), `PathogenesisModel` (NMF incidence) and `PerHost` (availability), bridges until E3/E4. `util` does not keep an XML overload, which would make it depend on `io/xml`. `AgeGroupInterpolationSuite` and `ClinicalTests` build config.
+  - c4ad9249: `config::HealthSystem` (`std::variant` over `EventScheduler`, `ImmediateOutcomes`, `DecisionTree5Day`, plus CFR and pSequelaeInpatient), `config::Clinical` (the whole `model/clinical`, including the neonatal diagnostic and NMF incidence that E3/E4 will use), and the shared `TreatmentOption` and `LiverStageDrug`. `TreatmentOption` extends `TriggeredDeployments` in the schema, so its config carries the deploy lists (`components`, `min_age` 0, `max_age`, `p` 1). Translators in `io/xml/health_system.cpp`; `[config]` tests for each type and the XSD defaults (12 cases, 31 assertions in total with E1a's).
+  - 43ba4f8c: `TreatmentRegistry::add` and `Treatments` take `config::TreatmentOption`; `interventions::TriggeredDeployments` (whose only subclass is `Treatments`) and its `SubList` take the deploy lists; `SubList` uses a new `HumanIntervention(std::vector<std::string> ids, manager)` sibling (the `scnXml::Component` one stays for the other interventions until E5); `VivaxParams::set_health_system` takes `config::LiverStageDrug`, its `pUseUncomplicated` deprecation warning where it was. The clinical setters translated in place for one commit.
+  - 8047e3b0: `ClinicalParams` is built from `config::Clinical` and the initial `config::HealthSystem` (the ImmediateOutcomes test is `holds_alternative`); `set_health_system` finds its section with `std::get_if` and keeps the three "Expected … section" messages; `set_immediate_outcomes` (drug lookup by name, same branch order and messages, treatments registered in the old order), `set_decision_tree_5day` and the event scheduler's constructor and setters read config. `Simulation` translates the initial health system and `model/clinical` once, just before `ClinicalParams`. `TimedChangeHSDeployment` owns a `config::HealthSystem` (released after deploy, as the XML clone was); `InterventionManager::init` translates each `changeHS` (a bridge until E5). `git grep scnXml model/Clinical` is empty.
+  - 6fc35a17: A/B variants `clinical/io_changehs_bad_timesteps` and `io_changehs_bad_cfr` (fail when the `changeHS` deploys), `io_missing_treatment_action`, `interventions/triggered_age_order` and `triggered_coverage`. A bad `stage` or `interpolation` is rejected by the XSD (both are enumerations), so the first attempt at those two variants only reached the schema check; they were changed before commit.
+  - 89154371: FINDINGS F101.
+  - 5dc35d38: PLAN (E1b as built), README (the new A/B variants).
+- Gates (logged at 89154371; code as at 6fc35a17):
+  - G-exact / G-unit / G-two-sims: 68/68 on `build-rework/` and `build-debug/`.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 959ba707): 0 of 332 variants differ (5 new). G-cli: 0 of 34. G-stat: 53 of 53 (12 disabled).
+  - G-style (since 959ba707): clean.
+  - G-perf: median per-pair ratio 0.9958 (-0.42%), spreads 3.58% / 1.78%, load 5.46 at the start. Only init code changed.
+  - Planted bugs in the translators (`util/plant.py`, each restored and rebuilt):
+    - ACT's ACR, compliance and non-compliers values read from QN: ctest 17 of 68 fail (scenario 5, the ITN/IRS/vector scenarios that use ImmediateOutcomes ACT, `unittest-catch2`, the two-sims tests); A/B 18 of 106 differ.
+    - a triggered deployment's coverage `p` ignored (always 1): ctest 2 of 68 (`unittest-catch2`, TriggeredVectors); A/B 8 of 106.
+    - the event scheduler's uncomplicated case duration read from the complicated one: ctest 12 of 68; A/B 20 of 106.
+    - age-group `interpolation` dropped (always linear): ctest 7 of 68 (4, 5, NoInterv, `unittest-catch2`, two-sims); A/B 10 of 113 (with `units`).
+- Findings: F101 (a `changeHS` is validated only when it is deployed; it could now be checked at load, but that moves the error; for the user).
+- Surprises:
+  - `TreatmentOption`'s base type in the schema is an interventions type, so the health-system config already reaches into E5's area; only the triggered-deploy lists, which nothing else in interventions builds.
+  - The plan listed `UnittestUtil.h`'s `scnXml::HealthSystem` and `ESCaseManagementSuite.h`: the first is part of a dummy scenario no clinical code reads, the second is not compiled. Both left.
+- Follow-ups:
+  - The user: F100 and F101.
+  - E-stage bridges now: `io::xml::to_config` outside `model/io` in `CommonWithinHost`, `PathogenesisModel`, `PerHost` (E3/E4), `HumanInterventionComponents.h` (the MDA decision tree) and `InterventionManager.cpp` (changeHS) (E5), and `Simulation.cpp` (the loader; stays until io loads the scenario).
+  - E3/E4: `config::Clinical` already carries the neonatal diagnostic and NMF incidence for `NeonatalMortality` and `PathogenesisModel`.
+- Next: E2 (transmission and vectors, including `changeEIRIntervention`). Its base is the commit of this entry; move `../om-bench-base` to it.
