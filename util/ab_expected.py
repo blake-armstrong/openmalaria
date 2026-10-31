@@ -20,6 +20,8 @@ STALE_PERROR = re.compile(r"OpenMalaria: No such file or directory\n\Z")
 LOADED_CHECKPOINT = re.compile(r"^\d+t loaded checkpoint\n", re.M)
 AFTER_LOAD = re.compile(r"^(Starting |Time step: |deploy::)", re.M)
 DEBUG_LINE = re.compile(r"^(cum deployment: prop protected |TSMD hit limit:).*\n", re.M)
+SPECIES_ANNUAL_EIR_LINE = re.compile(r"^Annual EIR for .*\n", re.M)
+ANNUAL_EIR_REQUIRED = "Error: entomology.anopheles.seasonality.annualEIR is required at the moment\n"
 PRINT_GENOTYPES_LINE = re.compile(r"(\||Phenotype mapping for drug .*:$|-+$|$)")
 
 
@@ -79,8 +81,16 @@ def f55_typos(ctx, index, code, stdout, stderr):
         "compartment2 or  conversion", "compartment2 or conversion")
 
 
+def f103_no_species_before_error(ctx, index, code, stdout, stderr):
+    if stderr.startswith(ANNUAL_EIR_REQUIRED) or ("\n" + ANNUAL_EIR_REQUIRED) in stderr:
+        stdout = SPECIES_ANNUAL_EIR_LINE.sub("", stdout)
+    return code, stdout, stderr
+
+
 TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
+    "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
+                                           "a missing annualEIR is reported"),
     "f2": (drop_stale_perror, "F2: no trailing perror; Command-line error ends its line"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
