@@ -59,7 +59,9 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E1 | done | E1a, E1b |
 | E1a | done | df690ea1, 6781391d, 8c31dafe, c196bd0f, 8494ed5e, 5ba8d9f5, 6c9e0e4b, (this log entry) |
 | E1b | done | 53ac1ee4, c4ad9249, 43ba4f8c, 8047e3b0, 6fc35a17, 89154371, 5dc35d38, (this log entry) |
-| E2 | todo | |
+| E2 | split | E2a, E2b |
+| E2a | todo | |
+| E2b | todo | |
 | E3 | todo | |
 | E4 | todo | |
 | E5 | todo | |
