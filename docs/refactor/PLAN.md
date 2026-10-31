@@ -123,7 +123,7 @@ The dependency graph allows many orders. Follow this one unless the user says ot
 | 11b | **B6** | Added after D6b (2026-10-22) at the user's request: do it next, before D6c. Each push for a CI run needs the user's approval. |
 | 12 | **D3 → D9** | D7b (added at the start of D7) comes between D7 and D8. D9 is split into D9a–D9f (at its start), D9b into D9b1 and D9b2, and D9e into D9e1–D9e5; "D9" elsewhere means all of them. |
 | 12b | **M3**, **M7a** | Logging, and a thread-safety gate (simulations on several threads at once, under ThreadSanitizer), once `Simulation` owns all its state. |
-| 13 | **E1 → E6** | **Ask the user Decision 3 before E1.** |
+| 13 | **E1 → E6** | Decision 3 answered (XML only). E1 is split into E1a and E1b (at its start); "E1" elsewhere means both. |
 | 14 | **F0 → F6** | |
 | 14b | **M5 → M6** | **Ask the user Decision 7 before M5.** Numerical code is now isolated in components, so each swap stays local. |
 | 14c | **G1 → G3**, then **M7b**, **M8** | M8 needs the per-`Simulation` `Monitor` from G1 for deterministic accumulation. **Ask the user Decision 6 before M7b.** |
@@ -427,7 +427,9 @@ For each E chunk, **Needs:** the previous chunk; E1 needs D9. **Gates:** G-exact
 
 | Chunk | Area |
 |---|---|
-| **E1** | Health system, including replacing the runtime XML uses: `ClinicalModel::setHS` and `TimedChangeHSDeployment` |
+| **E1** | Health system, including replacing the runtime XML uses: `ClinicalModel::setHS` and `TimedChangeHSDeployment`. *Split at its start (2026-10-31) into E1a and E1b* (about 30 files). Config structs live in `OM::config` (`model/config/`; the tree's namespace is still `OM`), translators in `OM::io::xml` (`model/io/xml/`). A translator is structural only: it does not throw, warn or read the clock. Strings that carry units stay strings, and the components resolve and validate them where they do today, so errors (including a bad changeHS, which fails when deployed) keep their text and timing. |
+| **E1a** | Decision trees: `config::DecisionTree` and its translator; `DecisionTreeLibrary::create` and the `CMDT*` nodes take config; `CMDTDeploy` gets a config sibling of `HumanIntervention`'s `DTDeploy` constructor. The health-system setters translate their trees in place until E1b. |
+| **E1b** | The rest of the health system: `config::HealthSystem`, `config::Clinical`, and the shared `AgeGroupValues`, `TreatmentOption` and `LiverStageDrug`, with config overloads of `AgeGroupInterpolator::set`, `TreatmentRegistry::add` and `VivaxParams::set_health_system` (their scnXml overloads stay for other areas' callers until E3/E5). `TimedChangeHSDeployment` holds a `config::HealthSystem`; `InterventionManager::init` translates changeHS (a bridge until E5). End state: no `scnXml` in `model/Clinical`. |
 | **E2** | Transmission and vectors, including `changeEIRIntervention` |
 | **E3** | Within-host, infection and PK/PD |
 | **E4** | Demography and population |
@@ -646,7 +648,7 @@ Licence notes: OpenMalaria is GPL-2.0-or-later. MIT, BSD, BSL and MPL-2.0 code m
 ## Open decisions (ask the user before the chunk that needs them)
 1. **Before D2b:** which changes may give up byte-for-byte equality and rely on G-stat instead? (Recommended: only chunks whose purpose is to change draw order.) **Answered (2026-10-21): only chunks whose purpose is to change draws: D2b, M4, M8.** Every other chunk, M5/M6 included, stays G-exact. Since G-exact became byte-exact (b7b057e1), a library swap in M5/M6 will likely differ in the last bits even with the same draws; if it does, bring it back to the user before M5 rather than loosening the check.
 2. **Before H1:** are Python bindings a primary goal? If so, move stage J to directly after H2.
-3. **Before E1:** does XML stay the primary user format, or is YAML/JSON or Python-built config added?
+3. **Before E1:** does XML stay the primary user format, or is YAML/JSON or Python-built config added? **Answered (2026-10-31): XML stays the only format.** E keeps the config structs plain (no `scnXml` types, buildable directly in C++), so a Python-built or JSON front end can later be one more translator beside `io/xml`; none is added in E.
 4. **Before I2:** must the existing CLI flags stay backward compatible, and for how long?
 5. **Before M0:** how are third-party libraries obtained? (Recommended: CMake `FetchContent` with `FIND_PACKAGE_ARGS`, i.e. an installed package first, otherwise a pinned fetch. Alternatives: a vcpkg manifest, which also suits cibuildwheel and Windows; or system packages only.)
 6. **Before M7b:** oneTBB is Apache-2.0, so binaries that link it can only be distributed under GPLv3, not GPLv2. Is that acceptable? (Alternatives with no such issue: Taskflow (MIT), or OpenMP through the compiler.)
