@@ -63,7 +63,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E2a | done | e41b460d, 03b1bc7d, 268dd9a0, b57725b0, 96224b6f, 22945766, (this log entry) |
 | E2b | done | 59409b99, 75730e9d, 605e51cf, c5cf0174, 9a2d0085, cbb5bfde, 3ac53c85, (this log entry) |
 | E3 | split | E3a, E3b |
-| E3a | todo | |
+| E3a | done | 4ac9d85e, 02e4aab3, 8f7bb301, 236d9ec1, 1f953a49, 3253bf09, (this log entry) |
 | E3b | todo | |
 | E4 | todo | |
 | E5 | todo | |
@@ -2351,3 +2351,34 @@ Asked for suggestions on F100 and F101, Claude recommended fixing F100 now, on i
   - Upstream has the same line in `CMDecisionTree.cpp`; worth reporting.
   - `test/stats` references for MSAT and MSAT_HRP2 were made before the fix; they still pass, and the next regeneration of the references picks up the fix.
 - Next: E3 (within-host, infection and PK/PD). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E3a: PK/PD on config (done, 2026-11-02)
+- Base: c6f7e409 (the F100/F101 entry). `../om-bench-base` was moved to it and rebuilt.
+- Split: E3 is about 30 files (7 in `model/PkPd`, 13 in `model/Host/WithinHost`, the samplers, `Simulation.cpp`, the unittest fixtures), so it was split at its start into E3a (PK/PD) and E3b (within-host).
+- Commits:
+  - 4ac9d85e: PLAN (E3 split, with E3a's and E3b's scope and E3b's two questions for the user) and the PROGRESS status rows.
+  - 02e4aab3: A/B variant `pkpd/conversion_ic50_correlation_half`, added first: no scenario uses an IC50 log correlation strictly between 0 and 1. Replaced in 1f953a49 (see the planted bugs).
+  - 8f7bb301: `config::Pharmacology` (`config/pharmacology.h`): the drugs, schedules and dosage tables, with the parts in `config::pkpd` (`Drug`, `Pk` with the half-life or `k`/`m_exponent` form, `k_a`, `Conversion`, `Compartment2`/`3`; `Phenotype` with its optional name and `Restriction`s; `Schedule`/`Medication`; `Dosages` with `age`, `bodymass` and `multiply_by` side by side, as the code tests them, so the checks the XSD makes unreachable stay; `DosageRange`). `PD@locus` is not carried (F105). Translator `io/xml/pharmacology.cpp`, reusing E2a's `SampledValueLN` translator and `optional_attribute`. Catch2 `[config][xml]`: each PK form, phenotypes with and without names and restrictions in order, and the treatments with each dosage form (70 assertions in 24 cases in all).
+  - 236d9ec1: `DrugRegistry`, `LSTMDrugType`, `LSTMDrugPD`, `CourseRegistry`, `Schedule`, `MedicateData`, `DosageTable` and `PkPdParams` take config, with the same checks, messages and order (the metabolite is still looked up before the parent is added; `hour / 24.0` stays in `MedicateData::load`). `PkPdParams` takes `std::optional<config::Pharmacology>` (empty registries when absent, as before); `WithinHostModel.cpp` translates the pharmacology in place (a bridge until E3b). This removes `LSTMDrugType.cpp`'s sampler translations (E2a's bridge): `git grep -E 'scnXml|io/xml/|schema/' model/PkPd` is empty. Removing `schema/pharmacology.h` from `LSTMMedicate.h` needed no other include. Unittests: `UnittestUtil.h`'s drug helpers (namespace `xml_helpers`, now `drug_helpers`) and the treatment fixture build config with designated initialisers; `GenotypesSuite`'s phenotype drug too (its loci stay XML until E3b). G-style: the helper's `IC50corr` parameter renamed `ic50_corr`.
+  - 1f953a49: A/B variants `pkpd/conversion_ic50_cv`, `_correlation_half` and `_correlation_zero` replace 02e4aab3's.
+  - 3253bf09: FINDINGS F105, PLAN (E3a as built), README (the A/B row).
+- Gates (logged at 1f953a49):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`. Catch2 `[config]` 70 assertions in 24 cases.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base c6f7e409): 0 of 383 variants differ (3 new). G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since c6f7e409): clean.
+  - G-perf: median per-pair ratio 0.9975 (-0.25%), spreads 3.28% / 1.29%, load 5.04 at the start (high, but the ratio is far from the limit). Only init code changed.
+  - Planted bugs in the translator (`util/plant.py`, ctest plus A/B `pkpd registries clinical`, each restored and rebuilt):
+    - phenotype `slope` and `max_killing_rate` swapped: ctest 19 of 69 fail; A/B 27 of 102 differ.
+    - conversion `IC50_log_correlation` dropped (0): ctest 3 (`unittest-catch2`, PkPdModels, `two_sims_parallel`); A/B 5, all from correlation 1 to 0, none from 02e4aab3's variant. With a constant IC50 the correlation only decides whether a normal draw is taken (none at 1), so 0.5 and 0 ran the same. 1f953a49 gives the AS and DHA IC50s a lognormal CV (the three variants differ on the base); with them A/B `pkpd` catches the plant in 7 of 30, including `conversion_ic50_cv_correlation_half`.
+    - `bodymass` tables read as `age` and the reverse: ctest 12 of 69; A/B 25 of 102.
+    - `medicate@hour` dropped (0): ctest 18 of 69; A/B 27 of 102.
+    - compartment3 `k13` and `k31` swapped: ctest 3 (`unittest-catch2`, PkPdModels, `two_sims_parallel`); A/B 5 of 102.
+- Findings: F105 (a drug's `PD@locus` is documented but never read; checked on the base build: scenarioGenotypes' output is the same with `locus="nope"`).
+- Surprises:
+  - The first IC50-correlation variant could not see the correlation's value (above); a variant on a value with no variance only tests the draw count.
+- Follow-ups:
+  - E3b: `DiagnosticRegistry`, `GenotypeRegistry` (with `config::Entomology` for the tracking checks, E2b's follow-up), `VivaxParams` and `WeibullSampler`, `CommonWithinHostParams` (weight), `PathogenesisParams` (NMF from `config::Clinical`) and `WithinHostModel` (latentP), moving the pharmacology translation out of `WithinHostModel.cpp`. Ask the user at its start: F45 (delete the uncompiled `DescriptiveIPTInfection` files) and where `Parameters`, `ModelOptionFlags` and `ModelNameProvider` go (no E chunk names them; E6 needs them off XML).
+  - The user: F105 (document `PD@locus` as not used, like F104?).
+  - E-stage bridges now: `WithinHostModel.cpp` (pharmacology; E3b), `WHVivax.cpp`, `CommonWithinHost.cpp`, `PathogenesisModel.cpp` (E3b); the E5 ones and `Simulation.cpp` as after E2b.
+- Next: E3b (within-host). Its base is the commit of this entry; move `../om-bench-base` to it.
