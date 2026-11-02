@@ -47,6 +47,12 @@ struct BetaMeanSample {
     bool operator==(const BetaMeanSample&) const = default;
 };
 
+struct WeibullSample {
+    double scale = 0.0;
+    double shape = 0.0;
+    bool operator==(const WeibullSample&) const = default;
+};
+
 }
 
 #endif

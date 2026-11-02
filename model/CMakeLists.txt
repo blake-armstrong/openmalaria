@@ -114,6 +114,7 @@ set (Model_CPP
   io/xml/pharmacology.cpp
   io/xml/sampled_value.cpp
   io/xml/vector_intervention.cpp
+  io/xml/within_host.cpp
 )
 
 if (${OM_STREAM_VALIDATOR})

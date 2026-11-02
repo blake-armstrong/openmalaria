@@ -28,6 +28,7 @@
 #include "config/pharmacology.h"
 #include "config/sampled_value.h"
 #include "config/vector_intervention.h"
+#include "config/within_host.h"
 #include "io/xml/age_group_values.h"
 #include "io/xml/decay_function.h"
 #include "io/xml/decision_tree.h"
@@ -36,10 +37,13 @@
 #include "io/xml/pharmacology.h"
 #include "io/xml/sampled_value.h"
 #include "io/xml/vector_intervention.h"
+#include "io/xml/within_host.h"
 #include "schema/entomology.h"
 #include "schema/healthSystem.h"
 #include "schema/interventions.h"
+#include "schema/monitoring.h"
 #include "schema/pharmacology.h"
+#include "schema/scenario.h"
 #include "schema/util.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -767,4 +771,122 @@ TEST_CASE("XML pharmacology keeps its drugs, schedules and each dosage form in o
               {.name = "mass", .bodymass = {{.lowerbound = 0, .dose_mult = 5}, {.lowerbound = 10, .dose_mult = 20}}},
               {.name = "per_kg", .multiply_by = "kg"},
           });
+}
+
+TEST_CASE("XML diagnostics keep their order, test, units only if given and mechanism", "[config][xml]") {
+    scnXml::Diagnostic microscopy("microscopy");
+    microscopy.setDeterministic(scnXml::Deterministic(40));
+    microscopy.setUnits("Garki");
+    scnXml::Diagnostic rdt("RDT");
+    rdt.setStochastic(scnXml::Stochastic(50, 0.942));
+    rdt.setMechanism("HRP2");
+    scnXml::Diagnostics diagnostics;
+    diagnostics.getDiagnostic().push_back(microscopy);
+    diagnostics.getDiagnostic().push_back(rdt);
+
+    CHECK(to_config(diagnostics) == std::vector<OM::config::Diagnostic>{
+                                        {.name = "microscopy",
+                                         .units = "Garki",
+                                         .mechanism = "Other",
+                                         .test = OM::config::DeterministicDiagnostic{.min_density = 40}},
+                                        {.name = "RDT",
+                                         .mechanism = "HRP2",
+                                         .test = OM::config::StochasticDiagnostic{.dens_50 = 50, .specificity = 0.942}},
+                                    });
+}
+
+TEST_CASE("XML surveys keep the detection limit or diagnostic only if given", "[config][xml]") {
+    scnXml::Surveys surveys;
+    CHECK(OM::io::xml::survey_diagnostic(surveys) == OM::config::SurveyDiagnostic{});
+    surveys.setDetectionLimit(40);
+    CHECK(OM::io::xml::survey_diagnostic(surveys) == OM::config::SurveyDiagnostic{.detection_limit = 40});
+    surveys.getDetectionLimit().reset();
+    surveys.setDiagnostic("standard");
+    CHECK(OM::io::xml::survey_diagnostic(surveys) == OM::config::SurveyDiagnostic{.diagnostic = "standard"});
+}
+
+TEST_CASE("XML parasite genetics keep the sampling mode and loci and alleles in order", "[config][xml]") {
+    scnXml::ParasiteLocus mdr("mdr");
+    mdr.getAllele().push_back(scnXml::ParasiteAllele("sensitive", 0.6, 1.0));
+    mdr.getAllele().push_back(scnXml::ParasiteAllele("resistant", 0.4, 0.9));
+    scnXml::ParasiteLocus hrp2("hrp2");
+    hrp2.getAllele().push_back(scnXml::ParasiteAllele("present", 0.75, 1.0));
+    scnXml::ParasiteAllele deleted("deleted", 0.25, 1.0);
+    deleted.setHrp2_deletion(true);
+    hrp2.getAllele().push_back(deleted);
+    scnXml::ParasiteGenetics genetics("tracking");
+    genetics.getLocus().push_back(mdr);
+    genetics.getLocus().push_back(hrp2);
+
+    CHECK(to_config(genetics) ==
+          OM::config::ParasiteGenetics{
+              .sampling_mode = "tracking",
+              .loci = {{.name = "mdr",
+                        .alleles = {{.name = "sensitive", .initial_frequency = 0.6, .fitness = 1.0},
+                                    {.name = "resistant", .initial_frequency = 0.4, .fitness = 0.9}}},
+                       {.name = "hrp2",
+                        .alleles =
+                            {{.name = "present", .initial_frequency = 0.75, .fitness = 1.0},
+                             {.name = "deleted", .initial_frequency = 0.25, .fitness = 1.0, .hrp2_deletion = true}}}},
+          });
+}
+
+namespace {
+
+OM::config::HypnozoiteReleaseDistribution release_days(double mean, double cv, double latent_relapse) {
+    OM::config::HypnozoiteReleaseDistribution value;
+    value.distr = "lognormal";
+    value.mean = mean;
+    value.cv = cv;
+    value.latent_relapse = latent_relapse;
+    return value;
+}
+
+scnXml::HypnozoiteReleaseDistribution xml_release_days(double mean, double cv, double latent_relapse) {
+    scnXml::HypnozoiteReleaseDistribution value(mean, latent_relapse);
+    value.setDistr("lognormal");
+    value.setCV(cv);
+    return value;
+}
+
+}
+
+TEST_CASE("XML vivax parameters keep each field and the second release only if given", "[config][xml]") {
+    const scnXml::HypnozoiteRelease release(scnXml::NumberHypnozoites(5, 0.8), xml_release_days(60, 0.4, 15));
+    const scnXml::ClinicalEvents events(scnXml::ProbVivaxEvent(0.1, 0.2), scnXml::ProbVivaxEvent(0.3, 0.4),
+                                        scnXml::ProbVivaxEvent(0.5, 0.6), scnXml::DoubleValue(0.07), "A2j");
+    scnXml::Vivax vivax(scnXml::DoubleValue(0.9), release, scnXml::DoubleValue(5.5),
+                        scnXml::WeibullSample(10, 1.5, "weibull"), events);
+
+    const OM::config::Vivax expected{
+        .prob_blood_stage_infectious_to_mosq = 0.9,
+        .hypnozoite_release = {.max_number_hypnozoites = 5,
+                               .base_number_hypnozoites = 0.8,
+                               .first_release_days = release_days(60, 0.4, 15)},
+        .blood_stage_protection_latency = 5.5,
+        .blood_stage_length_days = {.scale = 10, .shape = 1.5},
+        .clinical_events = {.p_primary_infection = {.a = 0.1, .b = 0.2},
+                            .p_relapse_one = {.a = 0.3, .b = 0.4},
+                            .p_relapse_two_plus = {.a = 0.5, .b = 0.6},
+                            .p_event_is_severe = 0.07,
+                            .vivax_clin_option = "A2j"},
+    };
+    CHECK(to_config(vivax) == expected);
+
+    vivax.getHypnozoiteRelease().setSecondReleaseDays(xml_release_days(300, 0.5, 20));
+    vivax.getHypnozoiteRelease().setPSecondRelease(0.4);
+    OM::config::Vivax with_second = expected;
+    with_second.hypnozoite_release.second_release_days = release_days(300, 0.5, 20);
+    with_second.hypnozoite_release.p_second_release = 0.4;
+    CHECK(to_config(vivax) == with_second);
+}
+
+TEST_CASE("XML human weight keeps its age groups and multiplicative standard deviation", "[config][xml]") {
+    scnXml::Weight weight(0.14);
+    weight.getGroup().push_back(scnXml::Group(13.9, 0.0));
+    weight.getGroup().push_back(scnXml::Group(18.8, 0.25));
+    OM::config::HumanWeight expected;
+    expected.groups = {{.lower_bound = 0.0, .value = 13.9}, {.lower_bound = 0.25, .value = 18.8}};
+    expected.mult_std_dev = 0.14;
+    CHECK(to_config(weight) == expected);
 }

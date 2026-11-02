@@ -47,4 +47,8 @@ config::BetaMeanSample to_config(const scnXml::BetaMeanSample& value) {
     return {.mean = value.getMean(), .variance = value.getVariance()};
 }
 
+config::WeibullSample to_config(const scnXml::WeibullSample& value) {
+    return {.scale = value.getScale(), .shape = value.getShape()};
+}
+
 }
