@@ -100,18 +100,27 @@ TRANSFORMS = {
 }
 
 
+INPUT_TRANSFORMS = {
+    "f100": (ab.delays_as_schedules, "F100: the base runs each variant with every treatPKPD delay_h written as a "
+                                     "copy of its schedule whose doses are that many hours later"),
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base")
     parser.add_argument("candidate")
+    every = TRANSFORMS | INPUT_TRANSFORMS
     parser.add_argument("transforms", help=f"comma-separated, applied in order: "
-                                           f"{'; '.join(f'{k} ({d})' for k, (_, d) in sorted(TRANSFORMS.items()))}")
+                                           f"{'; '.join(f'{k} ({d})' for k, (_, d) in sorted(every.items()))}")
     parser.add_argument("groups", nargs="*", default=ab.DEFAULT_GROUPS + ["cli"])
     opts = parser.parse_args()
     names = opts.transforms.split(",")
     for name in names:
-        if name not in TRANSFORMS:
+        if name not in every:
             parser.error(f"unknown transform {name}")
+    input_names = [n for n in names if n in INPUT_TRANSFORMS]
+    names = [n for n in names if n in TRANSFORMS]
 
     def transform(ctx, index, run):
         for name in names:
@@ -125,14 +134,19 @@ def main():
             for v in ab.GROUPS[g]:
                 text = v.transform(ab.read(v.scenario))
                 work = os.path.join(root, g, v.name)
-                base = ab.run(os.path.abspath(opts.base), v, text, os.path.join(work, "base"))
+                base_text = text
+                for name in input_names:
+                    base_text = INPUT_TRANSFORMS[name][0](base_text)
+                base = ab.run(os.path.abspath(opts.base), v, base_text, os.path.join(work, "base"))
+                plain = base if base_text == text else ab.run(os.path.abspath(opts.base), v, text,
+                                                              os.path.join(work, "base-original"))
                 cand = ab.run(os.path.abspath(opts.candidate), v, text, os.path.join(work, "candidate"))
                 ctx = Context(os.path.abspath(opts.base), v, text, work)
                 expected = [transform(ctx, i, r) for i, r in enumerate(base[0])]
                 ok = cand[0] == expected and cand[1] == base[1]
                 total += 1
                 failed += not ok
-                changed += ok and cand[0] != base[0]
+                changed += ok and (cand[0] != plain[0] or cand[1] != plain[1])
                 if not ok:
                     print(f"FAIL  {g}/{v.name}  runs as expected: {cand[0] == expected}, files equal: "
                           f"{cand[1] == base[1]}")

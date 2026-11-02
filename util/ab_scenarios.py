@@ -29,6 +29,27 @@ def drop_element(text, start, end):
     return text[:i] + text[j:]
 
 
+DELAYED_TREAT_PKPD = re.compile(r'<treatPKPD schedule="(\w+)" dosage="(\w+)" delay_h="(\d+)"/>')
+HOUR = re.compile(r'hour="(\d+)"')
+
+
+def delays_as_schedules(text):
+    for schedule, dosage, delay in dict.fromkeys(DELAYED_TREAT_PKPD.findall(text)):
+        name = f"{schedule}_after_{delay}h"
+        text = text.replace(f'<treatPKPD schedule="{schedule}" dosage="{dosage}" delay_h="{delay}"/>',
+                            f'<treatPKPD schedule="{name}" dosage="{dosage}"/>')
+        if f'<schedule name="{name}">' in text:
+            continue
+        m = re.search(rf'( *)<schedule name="{schedule}">\n(.*?)\n *</schedule>\n', text, re.S)
+        if m.group(2).count("hour=") != len(HOUR.findall(m.group(2))):
+            raise ValueError(f"schedule {schedule} has a non-integer hour")
+        body = HOUR.sub(lambda h: f'hour="{int(h.group(1)) + int(delay)}"', m.group(2))
+        text = text[:m.end()] + f'{m.group(1)}<schedule name="{name}">\n{body}\n{m.group(1)}</schedule>\n' + text[m.end():]
+    if "delay_h=" in text:
+        raise ValueError("a treatPKPD delay_h in another form")
+    return text
+
+
 def drop_parameter(text, number):
     return re.sub(rf'\s*<parameter [^>]*number="{number}"[^>]*/>', "", text, count=1)
 
