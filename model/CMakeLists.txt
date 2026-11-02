@@ -111,6 +111,7 @@ set (Model_CPP
   io/xml/decision_tree.cpp
   io/xml/entomology.cpp
   io/xml/health_system.cpp
+  io/xml/pharmacology.cpp
   io/xml/sampled_value.cpp
   io/xml/vector_intervention.cpp
 )

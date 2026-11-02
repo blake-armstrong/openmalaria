@@ -25,6 +25,7 @@
 #include "config/decision_tree.h"
 #include "config/entomology.h"
 #include "config/health_system.h"
+#include "config/pharmacology.h"
 #include "config/sampled_value.h"
 #include "config/vector_intervention.h"
 #include "io/xml/age_group_values.h"
@@ -32,11 +33,13 @@
 #include "io/xml/decision_tree.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/pharmacology.h"
 #include "io/xml/sampled_value.h"
 #include "io/xml/vector_intervention.h"
 #include "schema/entomology.h"
 #include "schema/healthSystem.h"
 #include "schema/interventions.h"
+#include "schema/pharmacology.h"
 #include "schema/util.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -641,4 +644,127 @@ TEST_CASE("an XML vector trap keeps its species in order and its name only if gi
     OM::config::VectorTrap named = expected;
     named.name = "baited traps";
     CHECK(to_config(trap) == named);
+}
+
+namespace {
+
+OM::config::SampledValueLN lognormal_mean(double mean) {
+    OM::config::SampledValueLN value;
+    value.mean = mean;
+    return value;
+}
+
+scnXml::PKPDDrug xml_drug(const char* abbrev, const scnXml::PK& pk, double ic50) {
+    scnXml::PD pd;
+    pd.getPhenotype().push_back(scnXml::Phenotype(3.45, scnXml::SampledValueLN(ic50), 1.6));
+    return {pd, pk, abbrev};
+}
+
+}
+
+TEST_CASE("an XML drug's PK keeps the half-life or rate form and only the parts given", "[config][xml]") {
+    scnXml::PK half_life(0.00036, scnXml::SampledValueLN(300));
+    half_life.setHalf_life(30.006);
+    const OM::config::pkpd::Drug cq = to_config(xml_drug("CQ", half_life, 0.02));
+    CHECK(cq.abbrev == "CQ");
+    CHECK(cq.pk == OM::config::pkpd::Pk{
+                       .negligible_concentration = 0.00036, .half_life = 30.006, .vol_dist = lognormal_mean(300)});
+
+    scnXml::PK compartments(0.005, scnXml::SampledValueLN(57.5625));
+    compartments.setK(scnXml::SampledValueLN(16.3));
+    compartments.setM_exponent(1.0);
+    compartments.setK_a(scnXml::SampledValueLN(3.48));
+    compartments.setCompartment2(scnXml::Compartment2(scnXml::SampledValueLN(1.85), scnXml::SampledValueLN(1.15)));
+    compartments.setCompartment3(scnXml::Compartment3(scnXml::SampledValueLN(0.9), scnXml::SampledValueLN(0.08)));
+    CHECK(to_config(xml_drug("PPQ3", compartments, 0.02)).pk ==
+          OM::config::pkpd::Pk{
+              .negligible_concentration = 0.005,
+              .k = lognormal_mean(16.3),
+              .m_exponent = 1.0,
+              .k_a = lognormal_mean(3.48),
+              .vol_dist = lognormal_mean(57.5625),
+              .compartment2 = OM::config::pkpd::Compartment2{.k12 = lognormal_mean(1.85), .k21 = lognormal_mean(1.15)},
+              .compartment3 = OM::config::pkpd::Compartment3{.k13 = lognormal_mean(0.9), .k31 = lognormal_mean(0.08)},
+          });
+
+    scnXml::PK conversion(1e-45, scnXml::SampledValueLN(7.1));
+    conversion.setK(scnXml::SampledValueLN(0));
+    conversion.setM_exponent(0.0);
+    conversion.setK_a(scnXml::SampledValueLN(252));
+    conversion.setConversion(scnXml::Conversion("DHA", scnXml::SampledValueLN(30.96), 0.741155, 0.5));
+    CHECK(to_config(xml_drug("AS", conversion, 0.0016)).pk.conversion ==
+          OM::config::pkpd::Conversion{
+              .metabolite = "DHA", .rate = lognormal_mean(30.96), .mol_ratio = 0.741155, .ic50_log_correlation = 0.5});
+}
+
+TEST_CASE("an XML drug keeps its phenotypes in order, with a name only if given", "[config][xml]") {
+    scnXml::Phenotype sensitive(3.45, scnXml::SampledValueLN(0.02), 1.6);
+    sensitive.setName("sensitive");
+    sensitive.getRestriction().push_back(scnXml::Restriction("mdr", "sensitive"));
+    sensitive.getRestriction().push_back(scnXml::Restriction("hrp2", "present"));
+    scnXml::Phenotype unnamed(2.5, scnXml::SampledValueLN(0.2), 4.0);
+    unnamed.getRestriction().push_back(scnXml::Restriction("mdr", "resistant"));
+    scnXml::PD pd;
+    pd.getPhenotype().push_back(sensitive);
+    pd.getPhenotype().push_back(unnamed);
+    scnXml::PK pk(0.00036, scnXml::SampledValueLN(300));
+    pk.setHalf_life(30.006);
+
+    CHECK(to_config(scnXml::PKPDDrug(pd, pk, "CQ")).pd ==
+          std::vector<OM::config::pkpd::Phenotype>{
+              {.name = "sensitive",
+               .restrictions = {{.on_locus = "mdr", .to_allele = "sensitive"},
+                                {.on_locus = "hrp2", .to_allele = "present"}},
+               .max_killing_rate = 3.45,
+               .ic50 = lognormal_mean(0.02),
+               .slope = 1.6},
+              {.restrictions = {{.on_locus = "mdr", .to_allele = "resistant"}},
+               .max_killing_rate = 2.5,
+               .ic50 = lognormal_mean(0.2),
+               .slope = 4.0},
+          });
+}
+
+TEST_CASE("XML pharmacology keeps its drugs, schedules and each dosage form in order", "[config][xml]") {
+    scnXml::PK pk(0.00036, scnXml::SampledValueLN(300));
+    pk.setHalf_life(30.006);
+    scnXml::Drugs drugs;
+    drugs.getDrug().push_back(xml_drug("CQ", pk, 0.02));
+    drugs.getDrug().push_back(xml_drug("MQ", pk, 0.027));
+
+    scnXml::PKPDSchedule three_dose("CQ_3_dose");
+    three_dose.getMedicate().push_back(scnXml::PKPDMedication("CQ", 10, 0));
+    three_dose.getMedicate().push_back(scnXml::PKPDMedication("MQ", 5, 12));
+    scnXml::PKPDDosages by_age("age");
+    by_age.getAge().push_back(scnXml::PKPDDosageRange(0, 1));
+    by_age.getAge().push_back(scnXml::PKPDDosageRange(5, 5));
+    scnXml::PKPDDosages by_mass("mass");
+    by_mass.getBodymass().push_back(scnXml::PKPDDosageRange(0, 5));
+    by_mass.getBodymass().push_back(scnXml::PKPDDosageRange(10, 20));
+    scnXml::PKPDDosages per_kg("per_kg");
+    per_kg.setMultiply(scnXml::Multiply("kg"));
+    scnXml::Treatments treatments;
+    treatments.getSchedule().push_back(three_dose);
+    treatments.getSchedule().push_back(scnXml::PKPDSchedule("empty"));
+    treatments.getDosages().push_back(by_age);
+    treatments.getDosages().push_back(by_mass);
+    treatments.getDosages().push_back(per_kg);
+
+    const OM::config::Pharmacology pharmacology = to_config(scnXml::Pharmacology(treatments, drugs));
+    REQUIRE(pharmacology.drugs.size() == 2);
+    CHECK(pharmacology.drugs[0].abbrev == "CQ");
+    CHECK(pharmacology.drugs[1].abbrev == "MQ");
+    CHECK(pharmacology.drugs[1].pd[0].ic50 == lognormal_mean(0.027));
+    CHECK(pharmacology.schedules ==
+          std::vector<OM::config::pkpd::Schedule>{
+              {.name = "CQ_3_dose",
+               .medicate = {{.drug = "CQ", .mg = 10, .hour = 0}, {.drug = "MQ", .mg = 5, .hour = 12}}},
+              {.name = "empty"},
+          });
+    CHECK(pharmacology.dosages ==
+          std::vector<OM::config::pkpd::Dosages>{
+              {.name = "age", .age = {{.lowerbound = 0, .dose_mult = 1}, {.lowerbound = 5, .dose_mult = 5}}},
+              {.name = "mass", .bodymass = {{.lowerbound = 0, .dose_mult = 5}, {.lowerbound = 10, .dose_mult = 20}}},
+              {.name = "per_kg", .multiply_by = "kg"},
+          });
 }
