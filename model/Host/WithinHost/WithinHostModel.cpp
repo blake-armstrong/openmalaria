@@ -41,13 +41,14 @@ namespace OM::WithinHost {
 
 namespace {
 
-SimTime read_latent_p(const std::optional<std::string>& latent_p_text, const Clock& clock,
+SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parameters, const Clock& clock,
                       const util::CommandLineOptions& command_line) {
     // Default value to use if no <parameters> element is present in XML.
     SimTime latent_p = unit_parse::read_short_duration("15d", unit_parse::DAYS, clock, command_line);
     try {
-        if (latent_p_text) {
-            latent_p = unit_parse::read_short_duration(*latent_p_text, unit_parse::NONE, clock, command_line);
+        if (model_parameters) {
+            latent_p =
+                unit_parse::read_short_duration(model_parameters->latent_p, unit_parse::NONE, clock, command_line);
         }
     } catch (const util::format_error& e) {
         throw util::xml_scenario_error(std::string("model/parameters/latentP: ").append(e.message()));
@@ -67,12 +68,13 @@ bool any_patent_infected_measure_used(const mon::MonitoringState& monitoring) {
 WithinHostModel::WithinHostModel(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                                  const util::CommandLineOptions& command_line, const GenotypeRegistry& genotypes,
                                  const DiagnosticRegistry& diagnostics, const mon::MonitoringState& monitoring,
-                                 const config::WithinHost& within_host, const config::Clinical& clinical,
-                                 const Clock& clock) {
+                                 const config::WithinHost& within_host,
+                                 const std::optional<config::ModelParameters>& model_parameters,
+                                 const config::Clinical& clinical, const Clock& clock) {
     if (options.option(util::VivaxSimpleModel)) {
         assert(genotypes.count() == 1);
         kind = Kind::Vivax;
-        vivax = VivaxParams(within_host.vivax, read_latent_p(within_host.latent_p, clock, command_line),
+        vivax = VivaxParams(within_host.vivax, read_latent_p(model_parameters, clock, command_line),
                             command_line.option(util::CommandLine::DeprecationWarnings), clock);
         pathogenesis = Pathogenesis::PathogenesisParams(parameters, options, clinical, true, clock, command_line);
         return;
@@ -80,7 +82,7 @@ WithinHostModel::WithinHostModel(const OM::Parameters& parameters, const util::M
 
     falciparum = FalciparumParams(parameters, options, genotypes, diagnostics, monitoring, clock);
     pathogenesis = Pathogenesis::PathogenesisParams(parameters, options, clinical, false, clock, command_line);
-    falciparum.latent_p = read_latent_p(within_host.latent_p, clock, command_line);
+    falciparum.latent_p = read_latent_p(model_parameters, clock, command_line);
 
     CommonInfectionModel infection;
     if (options.option(util::DummyWithinHostModel)) {

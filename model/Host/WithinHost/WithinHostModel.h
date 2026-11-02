@@ -24,6 +24,7 @@
 #define HMOD_WITHIN_HOST_MODEL
 
 #include "Global.h"
+#include "config/model_setup.h"
 #include "Host/WithinHost/CommonWithinHost.h"
 #include "Host/WithinHost/DescriptiveWithinHost.h"
 #include "Host/WithinHost/Genotypes.h"
@@ -54,7 +55,9 @@ struct WithinHostModel {
     WithinHostModel(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                     const util::CommandLineOptions& command_line, const GenotypeRegistry& genotypes,
                     const DiagnosticRegistry& diagnostics, const mon::MonitoringState& monitoring,
-                    const config::WithinHost& within_host, const config::Clinical& clinical, const Clock& clock);
+                    const config::WithinHost& within_host,
+                    const std::optional<config::ModelParameters>& model_parameters, const config::Clinical& clinical,
+                    const Clock& clock);
 
     std::unique_ptr<WHInterface> create(util::LocalRng& rng, double comorbidity_factor) const;
 

@@ -121,9 +121,9 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     continuous.register_callback("new infections", "\tnew infections",
                                  [this](ostream& stream) { new_infections.report(stream); });
     const config::Clinical clinical_config = io::xml::to_config(scenario_xml->getModel().getClinical());
-    within_host_model =
-        WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics, monitoring,
-                                    io::xml::within_host_config(*scenario_xml), clinical_config, clock);
+    within_host_model = WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics,
+                                                    monitoring, io::xml::within_host_config(*scenario_xml),
+                                                    model_setup.parameters, clinical_config, clock);
     const config::HealthSystem initial_health_system = io::xml::to_config(scenario_xml->getHealthSystem());
     clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
                                         initial_health_system, clock);

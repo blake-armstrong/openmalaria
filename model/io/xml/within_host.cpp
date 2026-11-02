@@ -131,8 +131,6 @@ config::HumanWeight to_config(const scnXml::Weight& weight) {
 config::WithinHost within_host_config(const scnXml::Scenario& scenario) {
     const scnXml::Model& model = scenario.getModel();
     config::WithinHost out;
-    if (model.getParameters().present())
-        out.latent_p = model.getParameters().get().getLatentp();
     if (model.getVivax().present())
         out.vivax = to_config(model.getVivax().get());
     if (model.getHuman().getWeight().present())

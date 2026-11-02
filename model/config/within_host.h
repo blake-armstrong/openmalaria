@@ -123,7 +123,6 @@ struct HumanWeight : AgeGroupValues {
 };
 
 struct WithinHost {
-    std::optional<std::string> latent_p;
     std::optional<Vivax> vivax;
     std::optional<HumanWeight> weight;
     std::optional<Pharmacology> pharmacology;
