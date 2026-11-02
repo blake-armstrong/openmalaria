@@ -444,6 +444,13 @@ public:
         return r;
     }
 
+    static std::vector<double> get_prescribed_times(const pk_pd::LSTMModel& pkpd) {
+        std::vector<double> times;
+        for (const pk_pd::MedicateData& md : pkpd.medicate_queue)
+            times.push_back(md.time);
+        return times;
+    }
+
     static void medicate(LocalRng& rng, pk_pd::LSTMModel& pkpd, size_t typeIndex, double qty, double time) {
         pkpd.medicate_drug(rng, typeIndex, qty, time);
     }

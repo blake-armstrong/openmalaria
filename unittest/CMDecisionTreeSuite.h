@@ -194,6 +194,23 @@ public:
         TS_ASSERT_DELTA(run_and_get_mg_prescribed(dt2, 99), 35, 1e-8);
     }
 
+    std::vector<double> run_and_get_times_prescribed(const DecisionTree& tree) {
+        UnittestUtil::clearMedicateQueue(whm->pkpd);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, tree), 1);
+        return UnittestUtil::get_prescribed_times(whm->pkpd);
+    }
+
+    void test_treat_pkpd_delays_every_dose_by_delay_h() {
+        const std::vector<double> undelayed = run_and_get_times_prescribed(treat_pkpd("sched1"));
+        const DecisionTree delayed{
+            .node = std::vector<dt::TreatPkpd>{{.schedule = "sched1", .dosage = "dosage1", .delay_h = 36.0}}};
+        const std::vector<double> times = run_and_get_times_prescribed(delayed);
+        TS_ASSERT(!undelayed.empty());
+        TS_ASSERT_EQUALS(times.size(), undelayed.size());
+        for (size_t i = 0; i < times.size() && i < undelayed.size(); ++i)
+            TS_ASSERT_DELTA(times[i], undelayed[i] + 1.5, 1e-12);
+    }
+
     void test_library_keeps_uncomplicated_nodes_with_different_memory() {
         Clinical::DecisionTreeLibrary library = make_library();
         TS_ASSERT_EQUALS(&library.create(uncomplicated("1t"), true), &library.create(uncomplicated("1t"), true));

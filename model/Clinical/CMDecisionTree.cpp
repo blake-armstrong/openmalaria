@@ -479,7 +479,8 @@ protected:
 
     CMDTOut exec(CMHostData host_data) const override {
         for (const TreatInfo& treatment : treatments) {
-            host_data.within_host().treat_pk_pd(treatment.schedule, treatment.dosage, host_data.age_years, 0.0);
+            host_data.within_host().treat_pk_pd(treatment.schedule, treatment.dosage, host_data.age_years,
+                                                treatment.delay_h / 24.0);
         }
         return CMDTOut(true);
     }
