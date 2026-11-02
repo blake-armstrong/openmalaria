@@ -2436,3 +2436,7 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
   - `GenotypeRegistry::print_genotypes`'s formatting (F97) unchanged.
 - Next: E3c (model parameters, options and name). Its base is the commit of this entry; move `../om-bench-base` to it.
 
+### Plan amendment: F106 in E3c (2026-11-02, after E3b)
+- The user chose to fix F106 in E3c: delete the uncalled `NormalSampler::setParams(const scnXml::SampledValueN&)` and `util/sampler.h`'s `schema/util.h` include. PLAN: E3c's row and end state name it; FINDINGS: F106 says so.
+- Next: E3c (model parameters, options and name). Its base is the commit of this entry; move `../om-bench-base` to it.
+
