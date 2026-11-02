@@ -712,6 +712,7 @@ GROUPS = {
         Variant("conversion_three_comp_checkpoint", G, with_drugs(DHA, artesunate(), piperaquine()), ["--checkpoint"],
                 runs=2),
         Variant("conversion_three_comp_print", G, with_drugs(DHA, artesunate(), piperaquine()), ["--print-genotypes"]),
+        Variant("conversion_ic50_correlation_half", G, with_drugs(DHA, artesunate("0.5"), piperaquine())),
         Variant("print_two_loci", G, lambda s: rep_first(s, "</locus>", SECOND_LOCUS), ["--print-genotypes"]),
         Variant("drug_twice", G, duplicate_cq),
         Variant("metabolite_after_parent", G, with_drugs(artesunate(), DHA, piperaquine())),
