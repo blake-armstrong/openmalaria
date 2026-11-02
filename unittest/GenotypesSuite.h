@@ -58,8 +58,7 @@ public:
 
     void test_print_phenotype_mapping() {
         const GenotypeRegistry genotypes(scenario_with({mdr_locus()}), options(false));
-        scnXml::Drugs drugs;
-        drugs.getDrug().push_back(drug_with_phenotypes("CQ"));
+        const std::vector<config::pkpd::Drug> drugs{drug_with_phenotypes("CQ")};
         std::string out;
         {
             const LogCapture capture(out);
@@ -115,15 +114,15 @@ private:
         return locus;
     }
 
-    static scnXml::PKPDDrug drug_with_phenotypes(const char* abbrev) {
-        scnXml::PKPDDrug drug =
-            xml_helpers::drug(abbrev, xml_helpers::PK1C(17.4, 1e-17, 3.96, 0.0), xml_helpers::PD(27.6, 0.0023, 4.0));
-        scnXml::PD::PhenotypeSequence& phenotypes = drug.getPD().getPhenotype();
+    static config::pkpd::Drug drug_with_phenotypes(const char* abbrev) {
+        config::pkpd::Drug drug =
+            drug_helpers::drug(abbrev, drug_helpers::PK1C(17.4, 1e-17, 3.96, 0.0), drug_helpers::PD(27.6, 0.0023, 4.0));
+        std::vector<config::pkpd::Phenotype>& phenotypes = drug.pd;
         phenotypes.push_back(phenotypes[0]);
-        phenotypes[0].setName("sensitive");
-        phenotypes[0].getRestriction().push_back(scnXml::Restriction("mdr", "sensitive"));
-        phenotypes[1].setName("resistant to everything");
-        phenotypes[1].getRestriction().push_back(scnXml::Restriction("mdr", "resistant"));
+        phenotypes[0].name = "sensitive";
+        phenotypes[0].restrictions.push_back({.on_locus = "mdr", .to_allele = "sensitive"});
+        phenotypes[1].name = "resistant to everything";
+        phenotypes[1].restrictions.push_back({.on_locus = "mdr", .to_allele = "resistant"});
         return drug;
     }
 

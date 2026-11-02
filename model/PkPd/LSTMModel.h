@@ -24,10 +24,8 @@
 #define HMOD_LSTM_PK_PD_MODEL
 
 #include "PkPd/Drug/LSTMDrug.h"
+#include "config/pharmacology.h"
 
-namespace scnXml {
-class PKPDMedication;
-}
 namespace OM {
 namespace Host {
 class Human;
@@ -51,7 +49,7 @@ struct MedicateData {
     }
 
 private:
-    void load(const scnXml::PKPDMedication& med, DrugRegistry& drugs);
+    void load(const config::pkpd::Medication& med, DrugRegistry& drugs);
 
     inline MedicateData multiplied(double dose_mult) const {
         MedicateData r(*this);

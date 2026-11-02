@@ -29,8 +29,6 @@
 #include "PkPd/Drug/LSTMDrugOneComp.h"
 #include "PkPd/Drug/LSTMDrugThreeComp.h"
 #include "PkPd/Drug/LSTMDrugConversion.h"
-#include "io/xml/sampled_value.h"
-#include <schema/pharmacology.h>
 
 #include <cmath>
 #include <format>
@@ -41,9 +39,8 @@ using namespace std;
 namespace OM::pk_pd {
 using namespace OM::util;
 
-LSTMDrugPD::LSTMDrugPD(const scnXml::Phenotype& phenotype)
-    : n(phenotype.getSlope()), ic50(util::createSampler(io::xml::to_config(phenotype.getIC50()))),
-      v(phenotype.getMax_killing_rate()) {}
+LSTMDrugPD::LSTMDrugPD(const config::pkpd::Phenotype& phenotype)
+    : n(phenotype.slope), ic50(util::createSampler(phenotype.ic50)), v(phenotype.max_killing_rate) {}
 
 double LSTMDrugPD::calc_factor(double kn, double neg_elim_rate, double& conc, double duration) const {
     const double c0 = conc;
@@ -71,13 +68,13 @@ double LSTMDrugPD::ic50_pow_slope(LocalRng& rng, size_t index, WithinHost::Commo
     return kn;
 }
 
-DrugRegistry::DrugRegistry(const scnXml::Pharmacology::DrugsType& drug_data,
+DrugRegistry::DrugRegistry(const std::vector<config::pkpd::Drug>& drug_data,
                            const WithinHost::GenotypeRegistry& genotypes,
                            const util::CommandLineOptions& command_line) {
     const bool print_genotypes = command_line.option(util::CommandLine::PrintGenotypes);
-    drug_types.reserve(drug_data.getDrug().size());
-    for (const scnXml::PKPDDrug& drug : drug_data.getDrug()) {
-        const string& abbrev = drug.getAbbrev();
+    drug_types.reserve(drug_data.size());
+    for (const config::pkpd::Drug& drug : drug_data) {
+        const string& abbrev = drug.abbrev;
         // Check drug doesn't already exist
         if (drug_type_names.find(abbrev) != drug_type_names.end())
             throw TRACED_EXCEPTION_DEFAULT(string("Drug added twice: ").append(abbrev));
@@ -128,72 +125,72 @@ unique_ptr<LSTMDrug> DrugRegistry::create_instance(LocalRng& rng, size_t index) 
 
 // -----  Non-static LSTMDrugType functions  -----
 
-LSTMDrugType::LSTMDrugType(size_t index, const scnXml::PKPDDrug& drug_data, DrugRegistry& registry,
+LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, DrugRegistry& registry,
                            const WithinHost::GenotypeRegistry& genotypes, bool print_genotypes)
     : index(index), negligible_concentration(numeric_limits<double>::quiet_NaN()),
       neg_m_exp(numeric_limits<double>::quiet_NaN()), mwr(numeric_limits<double>::quiet_NaN()),
       ic50_log_corr(numeric_limits<double>::quiet_NaN()), ic50_corr_factor(numeric_limits<double>::quiet_NaN()) {
     // ———  PK parameters  ———
-    const scnXml::PK& pk = drug_data.getPK();
-    negligible_concentration = pk.getNegligible_concentration();
-    if (pk.getHalf_life().present()) {
-        if (pk.getK().present() || pk.getM_exponent().present()) {
+    const config::pkpd::Pk& pk = drug_data.pk;
+    negligible_concentration = pk.negligible_concentration;
+    if (pk.half_life) {
+        if (pk.k || pk.m_exponent) {
             throw util::xml_scenario_error(
                 "PK data must specify one of half_life or (k, m_exponent); it specifies both");
         }
-        elimination_rate = LognormalSampler::fromMeanCV(std::numbers::ln2 / pk.getHalf_life().get(), 0.0);
+        elimination_rate = LognormalSampler::fromMeanCV(std::numbers::ln2 / *pk.half_life, 0.0);
         neg_m_exp = 0.0; // no dependence on body mass
     } else {
-        if (!(pk.getK().present() && pk.getM_exponent().present())) {
+        if (!(pk.k && pk.m_exponent)) {
             throw util::xml_scenario_error("PK data must include either half_life or (k and m_exponent)");
         }
-        elimination_rate = util::createSampler(io::xml::to_config(pk.getK().get()));
-        neg_m_exp = -pk.getM_exponent().get();
+        elimination_rate = util::createSampler(*pk.k);
+        neg_m_exp = -*pk.m_exponent;
     }
-    vol_dist = util::createSampler(io::xml::to_config(pk.getVol_dist()));
-    if (pk.getCompartment2().present()) {
-        k12 = util::createSampler(io::xml::to_config(pk.getCompartment2().get().getK12()));
-        k21 = util::createSampler(io::xml::to_config(pk.getCompartment2().get().getK21()));
-        if (pk.getCompartment3().present()) {
-            k13 = util::createSampler(io::xml::to_config(pk.getCompartment3().get().getK13()));
-            k31 = util::createSampler(io::xml::to_config(pk.getCompartment3().get().getK31()));
+    vol_dist = util::createSampler(pk.vol_dist);
+    if (pk.compartment2) {
+        k12 = util::createSampler(pk.compartment2->k12);
+        k21 = util::createSampler(pk.compartment2->k21);
+        if (pk.compartment3) {
+            k13 = util::createSampler(pk.compartment3->k13);
+            k31 = util::createSampler(pk.compartment3->k31);
         } else {
             // 2-compartment model: use 3-compartment code with these parameters set to zero
             // LognormalSampler supports 0,0 as a special case
             k13 = LognormalSampler::fromMeanCV(0.0, 0.0);
             k31 = LognormalSampler::fromMeanCV(0.0, 0.0);
         }
-    } else if (pk.getCompartment3().present()) {
+    } else if (pk.compartment3) {
         throw util::xml_scenario_error("PK model specifies parameters for "
                                        "compartment3 without compartment2");
     }
-    if (pk.getConversion().present()) {
+    if (pk.conversion) {
         if (k12) {
             throw util::xml_scenario_error("PK conversion model is incompatible with 2/3-compartment model");
         }
-        const scnXml::Conversion& conv = pk.getConversion().get();
+        const config::pkpd::Conversion& conv = *pk.conversion;
         try {
-            metabolite = registry.find_drug(conv.getMetabolite());
+            metabolite = registry.find_drug(conv.metabolite);
         } catch (util::xml_scenario_error& e) {
             throw util::xml_scenario_error(
                 "PK: metabolite drug not found; metabolite must be defined *before* parent drug!");
         }
-        conversion_rate = util::createSampler(io::xml::to_config(conv.getRate()));
-        mwr = conv.getMolRatio();
-        const double correlation = conv.getIC50_log_correlation();
+        conversion_rate = util::createSampler(conv.rate);
+        mwr = conv.mol_ratio;
+        const double correlation = conv.ic50_log_correlation;
         if (correlation < 0.0 || correlation > 1.0) {
             throw util::xml_scenario_error("PK conversion model: IC50 correlation must be between 0 and 1");
         }
         ic50_log_corr = correlation;
         ic50_corr_factor = sqrt(1.0 - correlation * correlation);
     }
-    if (pk.getK_a().present()) {
+    if (pk.k_a) {
         if (!k12 && !conversion_rate) {
             throw util::xml_scenario_error("PK models only allow an "
                                            "absorption rate parameter (k_a) when compartment2 or "
                                            "conversion parameters are present");
         }
-        absorption_rate = util::createSampler(io::xml::to_config(pk.getK_a().get()));
+        absorption_rate = util::createSampler(*pk.k_a);
     } else {
         if (k12) {
             throw util::xml_scenario_error("PK models require an absorption "
@@ -202,7 +199,7 @@ LSTMDrugType::LSTMDrugType(size_t index, const scnXml::PKPDDrug& drug_data, Drug
     }
 
     // ———  PD parameters  ———
-    const scnXml::PD::PhenotypeSequence& pd = drug_data.getPD().getPhenotype();
+    const std::vector<config::pkpd::Phenotype>& pd = drug_data.pd;
     assert(pd.size() > 0); // required by XSD
 
     set<string> loci_per_phenotype;
@@ -213,36 +210,36 @@ LSTMDrugType::LSTMDrugType(size_t index, const scnXml::PKPDDrug& drug_data, Drug
     vector<vector<vector<uint32_t>>> phenotype_restrictions;
     phenotype_restrictions.reserve(n_phenotypes);
     for (size_t i = 0; i < n_phenotypes; ++i) {
-        const scnXml::Phenotype& phenotype = pd[i];
+        const config::pkpd::Phenotype& phenotype = pd[i];
         if (i == 0) {
-            if (phenotype.getName().present())
-                first_phenotype_name = phenotype.getName().get();
+            if (phenotype.name)
+                first_phenotype_name = *phenotype.name;
             else
                 first_phenotype_name = to_string(i);
-            for (const scnXml::Restriction& restriction : phenotype.getRestriction()) {
-                loci_per_phenotype.insert(restriction.getOnLocus());
+            for (const config::pkpd::Restriction& restriction : phenotype.restrictions) {
+                loci_per_phenotype.insert(restriction.on_locus);
             }
         } else {
             set<string> expected_loci = loci_per_phenotype;
-            for (const scnXml::Restriction& restriction : phenotype.getRestriction()) {
-                const size_t n = expected_loci.erase(restriction.getOnLocus());
+            for (const config::pkpd::Restriction& restriction : phenotype.restrictions) {
+                const size_t n = expected_loci.erase(restriction.on_locus);
                 if (n == 0) {
                     string this_phenotype_name;
-                    if (phenotype.getName().present())
-                        this_phenotype_name = phenotype.getName().get();
+                    if (phenotype.name)
+                        this_phenotype_name = *phenotype.name;
                     else
                         this_phenotype_name = to_string(i);
-                    throw util::xml_scenario_error(
-                        "pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
-                        "locus " +
-                        string(restriction.getOnLocus()) + " included in restriction of phenotype " +
-                        string(this_phenotype_name) + " but not " + string(first_phenotype_name));
+                    throw util::xml_scenario_error("pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
+                                                   "locus " +
+                                                   restriction.on_locus + " included in restriction of phenotype " +
+                                                   string(this_phenotype_name) + " but not " +
+                                                   string(first_phenotype_name));
                 }
             }
             if (!expected_loci.empty()) {
                 string this_phenotype_name;
-                if (phenotype.getName().present())
-                    this_phenotype_name = phenotype.getName().get();
+                if (phenotype.name)
+                    this_phenotype_name = *phenotype.name;
                 else
                     this_phenotype_name = to_string(i);
                 throw util::xml_scenario_error("pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
@@ -254,19 +251,18 @@ LSTMDrugType::LSTMDrugType(size_t index, const scnXml::PKPDDrug& drug_data, Drug
         }
         map<string, size_t> loci;
         vector<vector<uint32_t>> loc_alleles;
-        for (const scnXml::Restriction& restriction : phenotype.getRestriction()) {
-            const uint32_t allele = genotypes.find_allele_code(restriction.getOnLocus(), restriction.getToAllele());
+        for (const config::pkpd::Restriction& restriction : phenotype.restrictions) {
+            const uint32_t allele = genotypes.find_allele_code(restriction.on_locus, restriction.to_allele);
             if (allele == numeric_limits<uint32_t>::max()) {
                 throw util::xml_scenario_error("phenotype has "
                                                "restriction on locus " +
-                                               string(restriction.getOnLocus()) + " allele " +
-                                               string(restriction.getToAllele()) +
+                                               restriction.on_locus + " allele " + restriction.to_allele +
                                                " but this locus/allele "
                                                "has not been defined in parasiteGenetics section");
             }
-            auto iter = loci.find(restriction.getOnLocus());
+            auto iter = loci.find(restriction.on_locus);
             if (iter == loci.end()) {
-                loci[restriction.getOnLocus()] = loc_alleles.size();
+                loci[restriction.on_locus] = loc_alleles.size();
                 loc_alleles.emplace_back(1, allele);
             } else {
                 loc_alleles[iter->second].push_back(allele);
@@ -334,13 +330,12 @@ LSTMDrugType::LSTMDrugType(size_t index, const scnXml::PKPDDrug& drug_data, Drug
             phenotype_names.reserve(genotype_mapping.size());
             size_t name_width = 14;
             for (const uint32_t phen : genotype_mapping) {
-                const auto& name = pd[phen].getName();
-                phenotype_names.push_back(name.present() ? string(static_cast<const string&>(name.get()))
-                                                         : std::format("no: {}", phen));
+                const std::optional<string>& name = pd[phen].name;
+                phenotype_names.push_back(name ? *name : std::format("no: {}", phen));
                 name_width = std::max(name_width, phenotype_names.back().size());
             }
             const int id_width = WithinHost::genotype_id_width(genotype_mapping.size());
-            const string title = "Phenotype mapping for drug " + string(drug_data.getAbbrev()) + ":";
+            const string title = "Phenotype mapping for drug " + drug_data.abbrev + ":";
 
             logging::info("");
             logging::info("{}", title);

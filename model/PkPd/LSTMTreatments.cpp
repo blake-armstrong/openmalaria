@@ -26,70 +26,70 @@
 
 namespace OM::pk_pd {
 
-void MedicateData::load(const scnXml::PKPDMedication& med, DrugRegistry& drugs) {
-    drug = drugs.find_drug(med.getDrug());
-    qty = med.getMg();
-    time = med.getHour() / 24.0; // convert from hours to days
+void MedicateData::load(const config::pkpd::Medication& med, DrugRegistry& drugs) {
+    drug = drugs.find_drug(med.drug);
+    qty = med.mg;
+    time = med.hour / 24.0; // convert from hours to days
 }
 
-void Schedule::load(const scnXml::PKPDSchedule::MedicateSequence& seq, DrugRegistry& drugs) {
+void Schedule::load(const std::vector<config::pkpd::Medication>& seq, DrugRegistry& drugs) {
     medications.resize(seq.size());
     size_t i = 0;
-    for (const scnXml::PKPDMedication& med : seq) {
+    for (const config::pkpd::Medication& med : seq) {
         medications[i].load(med, drugs);
         i += 1;
     }
 }
 
-void DosageTable::load(const xsd::cxx::tree::sequence<scnXml::PKPDDosageRange>& seq, bool is_body_mass) {
+void DosageTable::load(const std::vector<config::pkpd::DosageRange>& seq, bool is_body_mass) {
     use_mass = is_body_mass;
     mult_mass_kg = false;
     double last_mult = 0.0, last_age = numeric_limits<double>::quiet_NaN();
-    for (const scnXml::PKPDDosageRange& age : seq) {
+    for (const config::pkpd::DosageRange& age : seq) {
         if (last_age != last_age) {
-            if (age.getLowerbound() != 0.0)
+            if (age.lowerbound != 0.0)
                 throw util::xml_scenario_error("dosage table must have first lower bound equal 0");
         } else {
-            if (age.getLowerbound() <= last_age) {
+            if (age.lowerbound <= last_age) {
                 throw util::xml_scenario_error("dosage table must list age groups in increasing order");
             }
-            table[age.getLowerbound()] = last_mult;
+            table[age.lowerbound] = last_mult;
         }
-        last_mult = age.getDose_mult();
-        last_age = age.getLowerbound();
+        last_mult = age.dose_mult;
+        last_age = age.lowerbound;
     }
     table[numeric_limits<double>::infinity()] = last_mult;
 }
 
-CourseRegistry::CourseRegistry(const scnXml::Treatments& data, DrugRegistry& drugs) {
-    schedules.resize(data.getSchedule().size());
+CourseRegistry::CourseRegistry(const config::Pharmacology& data, DrugRegistry& drugs) {
+    schedules.resize(data.schedules.size());
     size_t i = 0;
-    for (const scnXml::PKPDSchedule& schedule : data.getSchedule()) {
-        schedules[i].load(schedule.getMedicate(), drugs);
-        schedule_names[schedule.getName()] = i;
+    for (const config::pkpd::Schedule& schedule : data.schedules) {
+        schedules[i].load(schedule.medicate, drugs);
+        schedule_names[schedule.name] = i;
         i += 1;
     }
 
-    dosages.resize(data.getDosages().size());
+    dosages.resize(data.dosages.size());
     i = 0;
-    for (const scnXml::PKPDDosages& elt : data.getDosages()) {
-        if (elt.getAge().size())
-            dosages[i].load(elt.getAge(), false);
-        else if (elt.getBodymass().size())
-            dosages[i].load(elt.getBodymass(), true);
+    for (const config::pkpd::Dosages& elt : data.dosages) {
+        if (elt.age.size())
+            dosages[i].load(elt.age, false);
+        else if (elt.bodymass.size())
+            dosages[i].load(elt.bodymass, true);
         else {
-            if (!elt.getMultiply().present()) {
+            if (!elt.multiply_by) {
                 throw util::xml_scenario_error("dosages table does not "
                                                "include age, bodymass or multiply element");
             }
-            if (elt.getMultiply().get().getBy() != "kg") {
+            if (*elt.multiply_by != "kg") {
                 throw util::xml_scenario_error("dosages table \"multipy by\" "
                                                "option is not \"kg\"");
             }
             dosages[i].use_mass = true;
             dosages[i].mult_mass_kg = true;
         }
-        dosages_names[elt.getName()] = i;
+        dosages_names[elt.name] = i;
         i += 1;
     }
 }

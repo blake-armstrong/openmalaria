@@ -26,6 +26,7 @@
 #define Hmod_UnittestUtil
 
 #include "Global.h"
+#include "config/pharmacology.h"
 #include "util/CommandLine.h"
 #include "util/ModelOptions.h"
 
@@ -50,7 +51,7 @@
 using namespace OM;
 using namespace WithinHost;
 
-namespace xml_helpers {
+namespace drug_helpers {
 /// Construct a helper for setting PK parameters (1-compartment model)
 ///@param Vd Volume of distribution (l/kg)
 ///@param negl_conc Negligible concentration of drug (mg/l)
@@ -123,71 +124,67 @@ struct PD {
     PD(double vmax, double ic50, double slope) : vmax(vmax), ic50(ic50), slope(slope) {}
     double vmax, ic50, slope;
 };
-/// Helper for constructing an XML element with parameters for some drug
-///@param abbrev Drug name (CQ, PPQ, AR, etc)
-///@param pk Helper struct with pharmaco-kinetic parameters
-///@param pd Helper struct with pharmaco-dynamic parameters
-scnXml::PKPDDrug drug(const char* abbrev, PK1Chl pk, PD pd) {
-    scnXml::PK xPK(pk.negl_conc, pk.Vd);
-    xPK.setHalf_life(pk.hl);
-    scnXml::PD xPD;
-    xPD.getPhenotype().push_back(scnXml::Phenotype(pd.vmax, pd.ic50, pd.slope));
-    return scnXml::PKPDDrug(xPD, xPK, abbrev);
+inline config::SampledValueLN lognormal_mean(double mean) {
+    config::SampledValueLN value;
+    value.mean = mean;
+    return value;
 }
-/// Helper for constructing an XML element with parameters for some drug
+/// Helper for constructing the configuration of some drug
 ///@param abbrev Drug name (CQ, PPQ, AR, etc)
 ///@param pk Helper struct with pharmaco-kinetic parameters
 ///@param pd Helper struct with pharmaco-dynamic parameters
-scnXml::PKPDDrug drug(const char* abbrev, PK1C pk, PD pd) {
-    scnXml::PK xPK(pk.negl_conc, pk.Vd);
-    xPK.setK(scnXml::SampledValueLN(pk.k));
-    xPK.setM_exponent(pk.me);
-    scnXml::PD xPD;
-    xPD.getPhenotype().push_back(scnXml::Phenotype(pd.vmax, pd.ic50, pd.slope));
-    return scnXml::PKPDDrug(xPD, xPK, abbrev);
+inline config::pkpd::Drug drug(const char* abbrev, config::pkpd::Pk pk, PD pd) {
+    return {.abbrev = abbrev,
+            .pk = std::move(pk),
+            .pd = {{.max_killing_rate = pd.vmax, .ic50 = lognormal_mean(pd.ic50), .slope = pd.slope}}};
 }
-/// Helper for constructing an XML element with parameters for some drug
-///@param abbrev Drug name (CQ, PPQ, AR, etc)
-///@param pk Helper struct with pharmaco-kinetic parameters
-///@param pd Helper struct with pharmaco-dynamic parameters
-scnXml::PKPDDrug drug(const char* abbrev, PKConv pk, PD pd, double IC50corr) {
-    scnXml::PK xPK(pk.negl_conc, pk.Vd);
-    xPK.setK(scnXml::SampledValueLN(pk.k));
-    xPK.setM_exponent(pk.me);
-    xPK.setK_a(scnXml::SampledValueLN(pk.ka));
-    xPK.setConversion(scnXml::Conversion(pk.met, scnXml::SampledValueLN(pk.conv), pk.mwr, IC50corr));
-    scnXml::PD xPD;
-    xPD.getPhenotype().push_back(scnXml::Phenotype(pd.vmax, pd.ic50, pd.slope));
-    return scnXml::PKPDDrug(xPD, xPK, abbrev);
+inline config::pkpd::Drug drug(const char* abbrev, PK1Chl pk, PD pd) {
+    return drug(abbrev,
+                {.negligible_concentration = pk.negl_conc, .half_life = pk.hl, .vol_dist = lognormal_mean(pk.Vd)}, pd);
 }
-/// Helper for constructing an XML element with parameters for some drug
-///@param abbrev Drug name (CQ, PPQ, AR, etc)
-///@param pk Helper struct with pharmaco-kinetic parameters
-///@param pd Helper struct with pharmaco-dynamic parameters
-scnXml::PKPDDrug drug(const char* abbrev, PK2C pk, PD pd) {
-    scnXml::PK xPK(pk.negl_conc, pk.Vd);
-    xPK.setK(scnXml::SampledValueLN(pk.k));
-    xPK.setCompartment2(scnXml::Compartment2(scnXml::SampledValueLN(pk.k12), scnXml::SampledValueLN(pk.k21)));
-    xPK.setM_exponent(pk.me);
-    xPK.setK_a(scnXml::SampledValueLN(pk.ka));
-    scnXml::PD xPD;
-    xPD.getPhenotype().push_back(scnXml::Phenotype(pd.vmax, pd.ic50, pd.slope));
-    return scnXml::PKPDDrug(xPD, xPK, abbrev);
+inline config::pkpd::Drug drug(const char* abbrev, PK1C pk, PD pd) {
+    return drug(abbrev,
+                {.negligible_concentration = pk.negl_conc,
+                 .k = lognormal_mean(pk.k),
+                 .m_exponent = pk.me,
+                 .vol_dist = lognormal_mean(pk.Vd)},
+                pd);
 }
-/// Helper for constructing an XML element with parameters for some drug
-///@param abbrev Drug name (CQ, PPQ, AR, etc)
-///@param pk Helper struct with pharmaco-kinetic parameters
-///@param pd Helper struct with pharmaco-dynamic parameters
-scnXml::PKPDDrug drug(const char* abbrev, PK3C pk, PD pd) {
-    scnXml::PK xPK(pk.negl_conc, pk.Vd);
-    xPK.setK(scnXml::SampledValueLN(pk.k));
-    xPK.setCompartment2(scnXml::Compartment2(scnXml::SampledValueLN(pk.k12), scnXml::SampledValueLN(pk.k21)));
-    xPK.setCompartment3(scnXml::Compartment3(scnXml::SampledValueLN(pk.k13), scnXml::SampledValueLN(pk.k31)));
-    xPK.setM_exponent(pk.me);
-    xPK.setK_a(scnXml::SampledValueLN(pk.ka));
-    scnXml::PD xPD;
-    xPD.getPhenotype().push_back(scnXml::Phenotype(pd.vmax, pd.ic50, pd.slope));
-    return scnXml::PKPDDrug(xPD, xPK, abbrev);
+inline config::pkpd::Drug drug(const char* abbrev, PKConv pk, PD pd, double ic50_corr) {
+    return drug(abbrev,
+                {.negligible_concentration = pk.negl_conc,
+                 .k = lognormal_mean(pk.k),
+                 .m_exponent = pk.me,
+                 .k_a = lognormal_mean(pk.ka),
+                 .conversion = config::pkpd::Conversion{.metabolite = pk.met,
+                                                        .rate = lognormal_mean(pk.conv),
+                                                        .mol_ratio = pk.mwr,
+                                                        .ic50_log_correlation = ic50_corr},
+                 .vol_dist = lognormal_mean(pk.Vd)},
+                pd);
+}
+inline config::pkpd::Drug drug(const char* abbrev, PK2C pk, PD pd) {
+    return drug(
+        abbrev,
+        {.negligible_concentration = pk.negl_conc,
+         .k = lognormal_mean(pk.k),
+         .m_exponent = pk.me,
+         .k_a = lognormal_mean(pk.ka),
+         .vol_dist = lognormal_mean(pk.Vd),
+         .compartment2 = config::pkpd::Compartment2{.k12 = lognormal_mean(pk.k12), .k21 = lognormal_mean(pk.k21)}},
+        pd);
+}
+inline config::pkpd::Drug drug(const char* abbrev, PK3C pk, PD pd) {
+    return drug(
+        abbrev,
+        {.negligible_concentration = pk.negl_conc,
+         .k = lognormal_mean(pk.k),
+         .m_exponent = pk.me,
+         .k_a = lognormal_mean(pk.ka),
+         .vol_dist = lognormal_mean(pk.Vd),
+         .compartment2 = config::pkpd::Compartment2{.k12 = lognormal_mean(pk.k12), .k21 = lognormal_mean(pk.k21)},
+         .compartment3 = config::pkpd::Compartment3{.k13 = lognormal_mean(pk.k13), .k31 = lognormal_mean(pk.k31)}},
+        pd);
 }
 }
 
@@ -309,84 +306,75 @@ public:
 
         //Note: we fudge this call since it's not so easy to falsely initialize scenario element.
         //PkPdModel::init ();
-        using namespace xml_helpers;
+        using namespace drug_helpers;
 
         // Drugs:
-        scnXml::Drugs drugs;
+        config::Pharmacology pharmacology;
+        std::vector<config::pkpd::Drug>& drugs = pharmacology.drugs;
 
         // Artemether (no conversion model)
-        drugs.getDrug().push_back(drug("AR1", PK1C(17.4 /*Vd*/, 1e-17 /*negl_conc*/, 3.96 /*k*/, 0.0 /*m_exp*/),
-                                       PD(27.6 /* vmax */, 0.0023 /* IC50 */, 4.0 /* slope */)));
+        drugs.push_back(drug("AR1", PK1C(17.4 /*Vd*/, 1e-17 /*negl_conc*/, 3.96 /*k*/, 0.0 /*m_exp*/),
+                             PD(27.6 /* vmax */, 0.0023 /* IC50 */, 4.0 /* slope */)));
         // Artemether plus conversion to DHA
-        drugs.getDrug().push_back(drug("DHA_AR", PK1C(15 /*Vd*/, 1e-17 /*negl_conc*/, 44.15 /*k*/, 0.0 /*m_exp*/),
-                                       PD(27.6 /* vmax */, 0.009 /* IC50 */, 4.0 /* slope */)));
-        drugs.getDrug().push_back(
+        drugs.push_back(drug("DHA_AR", PK1C(15 /*Vd*/, 1e-17 /*negl_conc*/, 44.15 /*k*/, 0.0 /*m_exp*/),
+                             PD(27.6 /* vmax */, 0.009 /* IC50 */, 4.0 /* slope */)));
+        drugs.push_back(
             drug("AR",
                  PKConv(46.6 /*Vd*/, 1e-17 /*negl_conc*/, 0 /*k*/, 0 /*m_exp*/, 23.98 /*absorption rate*/,
                         "DHA_AR" /*metabolite*/, 11.98 /*conversion rate*/, 0.9547587 /*mol. weight ratio*/),
                  PD(27.6 /* vmax */, 0.0023 /* IC50 */, 4.0 /* slope */), 1.0 /* IC50 correlation */));
 
         // Artesunate (no conversion model)
-        drugs.getDrug().push_back(drug("AS1", PK1C(2.75 /*Vd*/, 1e-17 /*negl_conc*/, 16.6 /*k*/, 0.0 /*m_exp*/),
-                                       PD(27.6 /* vmax */, 0.0016 /* IC50 */, 4.0 /* slope */)));
+        drugs.push_back(drug("AS1", PK1C(2.75 /*Vd*/, 1e-17 /*negl_conc*/, 16.6 /*k*/, 0.0 /*m_exp*/),
+                             PD(27.6 /* vmax */, 0.0016 /* IC50 */, 4.0 /* slope */)));
         // Artesunate plus conversion to DHA
-        drugs.getDrug().push_back(drug("DHA_AS", PK1C(1.49 /*Vd*/, 1e-35 /*negl_conc*/, 25.4 /*k*/, 0.0 /*m_exp*/),
-                                       PD(27.6 /* vmax */, 0.009 /* IC50 */, 4.0 /* slope */)));
-        drugs.getDrug().push_back(
-            drug("AS",
-                 PKConv(7.1 /*Vd*/, 1e-45 /*negl_conc*/, 0 /*k*/, 0 /*m_exp*/, 252 /*absorption rate*/,
-                        "DHA_AS" /*metabolite*/, 30.96 /*conversion rate*/, 0.741155 /*mol. weight ratio*/),
-                 PD(27.6 /* vmax */, 0.0016 /* IC50 */, 4.0 /* slope */), 1.0 /* IC50 correlation */));
+        drugs.push_back(drug("DHA_AS", PK1C(1.49 /*Vd*/, 1e-35 /*negl_conc*/, 25.4 /*k*/, 0.0 /*m_exp*/),
+                             PD(27.6 /* vmax */, 0.009 /* IC50 */, 4.0 /* slope */)));
+        drugs.push_back(drug("AS",
+                             PKConv(7.1 /*Vd*/, 1e-45 /*negl_conc*/, 0 /*k*/, 0 /*m_exp*/, 252 /*absorption rate*/,
+                                    "DHA_AS" /*metabolite*/, 30.96 /*conversion rate*/, 0.741155 /*mol. weight ratio*/),
+                             PD(27.6 /* vmax */, 0.0016 /* IC50 */, 4.0 /* slope */), 1.0 /* IC50 correlation */));
 
         // Dihydroartemisinin (when not a metabolite)
-        drugs.getDrug().push_back(drug("DHA", PK1C(1.49 /*Vd*/, 1e-17 /*negl_conc*/, 19.8 /*k*/, 0.0 /*m_exp*/),
-                                       PD(27.6 /* vmax */, 0.009 /* IC50 */, 4.0 /* slope */)));
+        drugs.push_back(drug("DHA", PK1C(1.49 /*Vd*/, 1e-17 /*negl_conc*/, 19.8 /*k*/, 0.0 /*m_exp*/),
+                             PD(27.6 /* vmax */, 0.009 /* IC50 */, 4.0 /* slope */)));
 
-        drugs.getDrug().push_back(drug("CQ", // Chloroquine
-                                       PK1Chl(300 /*Vd*/, 0.00036 /*negl_conc*/, 30.006 /*hl*/),
-                                       PD(3.45 /* vmax */, 0.02 /* IC50 */, 1.6 /* slope */)));
-        drugs.getDrug().push_back(drug("LF", // Lumefantrine
-                                       PK1C(21 /*Vd*/, 0.00032 /*negl_conc*/, 0.16 /*k*/, 0.0 /*m_exp*/),
-                                       PD(3.45 /* vmax */, 0.032 /* IC50 */, 4.0 /* slope */)));
-        drugs.getDrug().push_back(drug("MQ", // Mefloquine
-                                       PK1Chl(20.8 /*Vd*/, 0.005 /*negl_conc*/, 13.078 /*hl*/),
-                                       PD(3.45 /* vmax */, 0.027 /* IC50 */, 5.0 /* slope */)));
+        drugs.push_back(drug("CQ", // Chloroquine
+                             PK1Chl(300 /*Vd*/, 0.00036 /*negl_conc*/, 30.006 /*hl*/),
+                             PD(3.45 /* vmax */, 0.02 /* IC50 */, 1.6 /* slope */)));
+        drugs.push_back(drug("LF", // Lumefantrine
+                             PK1C(21 /*Vd*/, 0.00032 /*negl_conc*/, 0.16 /*k*/, 0.0 /*m_exp*/),
+                             PD(3.45 /* vmax */, 0.032 /* IC50 */, 4.0 /* slope */)));
+        drugs.push_back(drug("MQ", // Mefloquine
+                             PK1Chl(20.8 /*Vd*/, 0.005 /*negl_conc*/, 13.078 /*hl*/),
+                             PD(3.45 /* vmax */, 0.027 /* IC50 */, 5.0 /* slope */)));
 
-        drugs.getDrug().push_back(drug("PPQ", // Piperaquine, 1-compartment
-                                       PK1C(150 /*Vd*/, 0.005 /*negl_conc*/, 0.03 /*k*/, 0.0 /*m_exp*/),
-                                       PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
-        drugs.getDrug().push_back(drug("PPQ2", // Piperaquine, Hodel2013 model
-                                       PK2C(173 /*Vd*/, 0.005 /*negl_conc*/, 0.2452253 /*k*/, 0.25 /*m_exp*/,
-                                            11.16 /*k_a*/, 0.2014864 /*k12*/, 0.07870968 /*k21*/),
-                                       PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
-        drugs.getDrug().push_back(
-            drug("PPQ3", // Piperaquine, Tarning 2012 AAC
-                 PK3C(57.5625 /*Vd*/, 0.005 /*negl_conc*/, 16.314788273615637 /*k*/, 1.0 /*m_exp*/, 3.4825 /*k_a*/,
-                      1.854166666666667 /*k12*/, 1.1545945945945946 /*k21*/, 0.9027777777777778 /*k13*/,
-                      0.07948639559767655 /*k31*/),
-                 PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
+        drugs.push_back(drug("PPQ", // Piperaquine, 1-compartment
+                             PK1C(150 /*Vd*/, 0.005 /*negl_conc*/, 0.03 /*k*/, 0.0 /*m_exp*/),
+                             PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
+        drugs.push_back(drug("PPQ2", // Piperaquine, Hodel2013 model
+                             PK2C(173 /*Vd*/, 0.005 /*negl_conc*/, 0.2452253 /*k*/, 0.25 /*m_exp*/, 11.16 /*k_a*/,
+                                  0.2014864 /*k12*/, 0.07870968 /*k21*/),
+                             PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
+        drugs.push_back(drug("PPQ3", // Piperaquine, Tarning 2012 AAC
+                             PK3C(57.5625 /*Vd*/, 0.005 /*negl_conc*/, 16.314788273615637 /*k*/, 1.0 /*m_exp*/,
+                                  3.4825 /*k_a*/, 1.854166666666667 /*k12*/, 1.1545945945945946 /*k21*/,
+                                  0.9027777777777778 /*k13*/, 0.07948639559767655 /*k31*/),
+                             PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
 
         pk_pd::PkPdParams& params = pk_pd_params();
         params.drugs = pk_pd::DrugRegistry(drugs, unittest_options::genotypes, unittest_options::command_line);
 
         // Treatments
-        scnXml::PKPDSchedule sched1("sched1");
-        sched1.getMedicate().push_back(scnXml::PKPDMedication("MQ", 6 /*mg*/, 0 /*hour*/));
-
-        scnXml::PKPDSchedule sched2("sched2");
-        sched2.getMedicate().push_back(scnXml::PKPDMedication("MQ", 2 /*mg*/, 0 /*hour*/));
-        sched2.getMedicate().push_back(scnXml::PKPDMedication("MQ", 5 /*mg*/, 12 /*hour*/));
-
+        pharmacology.schedules = {
+            {.name = "sched1", .medicate = {{.drug = "MQ", .mg = 6, .hour = 0}}},
+            {.name = "sched2", .medicate = {{.drug = "MQ", .mg = 2, .hour = 0}, {.drug = "MQ", .mg = 5, .hour = 12}}},
+        };
         // a very basic dosage table, so that we can test it does what's expected
-        scnXml::PKPDDosages dosage1("dosage1");
-        dosage1.getAge().push_back(scnXml::PKPDDosageRange(0 /*age lb*/, 1 /*mult*/));
-        dosage1.getAge().push_back(scnXml::PKPDDosageRange(5 /*age lb*/, 5 /*mult*/));
-
-        scnXml::Treatments treatments;
-        treatments.getSchedule().push_back(sched1);
-        treatments.getSchedule().push_back(sched2);
-        treatments.getDosages().push_back(dosage1);
-        params.courses = pk_pd::CourseRegistry(treatments, params.drugs);
+        pharmacology.dosages = {
+            {.name = "dosage1", .age = {{.lowerbound = 0, .dose_mult = 1}, {.lowerbound = 5, .dose_mult = 5}}},
+        };
+        params.courses = pk_pd::CourseRegistry(pharmacology, params.drugs);
     }
 
     static pk_pd::PkPdParams& pk_pd_params() { return unittest_options::within_host_model.common.pk_pd; }

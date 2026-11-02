@@ -30,17 +30,15 @@
 #include "util/errors.h"
 #include "util/logging.h"
 
-#include "schema/scenario.h"
-
 #include <cassert>
 
 namespace OM::pk_pd {
 
-PkPdParams::PkPdParams(const scnXml::Scenario& scenario, const WithinHost::GenotypeRegistry& genotypes,
-                       const util::CommandLineOptions& command_line) {
-    if (scenario.getPharmacology().present()) {
-        drugs = DrugRegistry(scenario.getPharmacology().get().getDrugs(), genotypes, command_line);
-        courses = CourseRegistry(scenario.getPharmacology().get().getTreatments(), drugs);
+PkPdParams::PkPdParams(const std::optional<config::Pharmacology>& pharmacology,
+                       const WithinHost::GenotypeRegistry& genotypes, const util::CommandLineOptions& command_line) {
+    if (pharmacology) {
+        drugs = DrugRegistry(pharmacology->drugs, genotypes, command_line);
+        courses = CourseRegistry(*pharmacology, drugs);
     }
 }
 

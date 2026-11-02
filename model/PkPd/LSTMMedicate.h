@@ -29,8 +29,8 @@
 
 #include "Global.h"
 #include "PkPd/LSTMModel.h"
+#include "config/pharmacology.h"
 #include "util/errors.h"
-#include "schema/pharmacology.h"
 
 #include <vector>
 #include <map>
@@ -46,13 +46,13 @@ namespace OM::pk_pd {
 class DrugRegistry;
 
 struct Schedule {
-    void load(const scnXml::PKPDSchedule::MedicateSequence& seq, DrugRegistry& drugs);
+    void load(const std::vector<config::pkpd::Medication>& seq, DrugRegistry& drugs);
 
     vector<MedicateData> medications;
 };
 
 struct DosageTable {
-    void load(const xsd::cxx::tree::sequence<scnXml::PKPDDosageRange>& seq, bool is_body_mass);
+    void load(const std::vector<config::pkpd::DosageRange>& seq, bool is_body_mass);
 
     /** Get dosage multilier from age or body mass.
      * 
@@ -82,8 +82,8 @@ struct DosageTable {
 class CourseRegistry {
 public:
     CourseRegistry() = default;
-    /** Load treatment data from XML, finding drugs in an already loaded registry. */
-    CourseRegistry(const scnXml::Treatments& data, DrugRegistry& drugs);
+    /** Load treatment data, finding drugs in an already loaded registry. */
+    CourseRegistry(const config::Pharmacology& data, DrugRegistry& drugs);
 
     /** Get the index of a named schedule. */
     size_t find_schedule(const string& name) const;

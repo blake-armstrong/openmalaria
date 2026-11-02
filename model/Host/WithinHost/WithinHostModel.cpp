@@ -27,6 +27,7 @@
 #include "Host/WithinHost/Infection/DescriptiveInfection.h"
 #include "Host/WithinHost/Pathogenesis/PathogenesisModel.h"
 #include "PkPd/PkPdParams.h"
+#include "io/xml/pharmacology.h"
 #include "mon/Monitoring.h"
 #include "util/UnitParse.h"
 #include "util/errors.h"
@@ -34,6 +35,7 @@
 #include "schema/scenario.h"
 
 #include <cassert>
+#include <optional>
 #include <string>
 
 namespace OM::WithinHost {
@@ -105,7 +107,10 @@ WithinHostModel::WithinHostModel(const OM::Parameters& parameters, const util::M
 
     if (kind == Kind::Common) {
         common = CommonWithinHostParams(scenario, infection, monitoring, clock, command_line);
-        common.pk_pd = pk_pd::PkPdParams(scenario, genotypes, command_line);
+        std::optional<config::Pharmacology> pharmacology;
+        if (scenario.getPharmacology().present())
+            pharmacology = io::xml::to_config(scenario.getPharmacology().get());
+        common.pk_pd = pk_pd::PkPdParams(pharmacology, genotypes, command_line);
     } else {
         descriptive.report_patent_infected = any_patent_infected_measure_used(monitoring);
     }

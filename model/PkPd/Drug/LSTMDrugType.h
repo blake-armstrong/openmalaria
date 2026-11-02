@@ -24,6 +24,7 @@
 #define HMOD_LSTM_DRUG_TYPE
 
 #include "Global.h"
+#include "config/pharmacology.h"
 #include "util/sampler.h"
 
 #include <string>
@@ -36,11 +37,6 @@
 
 using namespace std;
 
-namespace scnXml {
-class Drugs;
-class PKPDDrug;
-class Phenotype;
-}
 namespace OM {
 namespace WithinHost {
 class CommonInfection;
@@ -66,7 +62,7 @@ class DrugRegistry;
 class LSTMDrugPD {
 public:
     /// Construct
-    explicit LSTMDrugPD(const scnXml::Phenotype& phenotype);
+    explicit LSTMDrugPD(const config::pkpd::Phenotype& phenotype);
 
     /** Calculate a survival factor induced by a drug already in the blood.
      * It is expected that no drug doses are taken over the period for which
@@ -110,7 +106,7 @@ public:
      * @param genotypes Parasite genotypes, mapped to phenotypes
      * @param print_genotypes Print the genotype to phenotype mapping
      */
-    LSTMDrugType(size_t index, const scnXml::PKPDDrug& drug_data, DrugRegistry& registry,
+    LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, DrugRegistry& registry,
                  const WithinHost::GenotypeRegistry& genotypes, bool print_genotypes);
     ~LSTMDrugType();
 
@@ -196,8 +192,8 @@ private:
 class DrugRegistry {
 public:
     DrugRegistry() = default;
-    /** Load the drug types from XML. */
-    DrugRegistry(const scnXml::Drugs& data, const WithinHost::GenotypeRegistry& genotypes,
+    /** Load the drug types from the scenario. */
+    DrugRegistry(const std::vector<config::pkpd::Drug>& data, const WithinHost::GenotypeRegistry& genotypes,
                  const util::CommandLineOptions& command_line);
 
     /** Find a DrugType by its abbreviation, and returns its index.

@@ -24,10 +24,9 @@
 
 #include "PkPd/Drug/LSTMDrugType.h"
 #include "PkPd/LSTMMedicate.h"
+#include "config/pharmacology.h"
 
-namespace scnXml {
-class Scenario;
-}
+#include <optional>
 
 namespace OM {
 namespace WithinHost {
@@ -42,7 +41,7 @@ namespace pk_pd {
  * the scenario has no pharmacology element. */
 struct PkPdParams {
     PkPdParams() = default;
-    PkPdParams(const scnXml::Scenario& scenario, const WithinHost::GenotypeRegistry& genotypes,
+    PkPdParams(const std::optional<config::Pharmacology>& pharmacology, const WithinHost::GenotypeRegistry& genotypes,
                const util::CommandLineOptions& command_line);
 
     DrugRegistry drugs;
