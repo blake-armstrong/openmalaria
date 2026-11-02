@@ -224,13 +224,11 @@ Licence: GNU General Public Licence version 2 or later (see COPYING) -->
      <xs:attribute name="locus" type="xs:string" use="optional">
       <xs:annotation>
        <xs:documentation>
-                Optional; if present specifies the locus corresponding to this
-                drug's PD phenotypes: each phenotype must then match one of
-                that locus's alleles. Otherwise the drug should specify only
-                one phenotype.
-                
-                There is currently a one-to-many correspondance between loci
-                and drugs.
+                Not used: OpenMalaria does not read this attribute, and does
+                not check it against the phenotypes or the parasiteGenetics
+                section. It is kept so that existing scenarios still validate.
+                Genotypes are mapped to this drug's phenotypes by each
+                phenotype's restriction elements alone.
               </xs:documentation>
        <xs:appinfo>name:Locus;</xs:appinfo>
       </xs:annotation>
