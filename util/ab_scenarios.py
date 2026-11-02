@@ -183,6 +183,15 @@ def with_drugs(*drugs, schedule=('<medicate drug="AS" hour="0" mg="4"/>', '<medi
     return transform
 
 
+def with_ic50_cv(transform):
+    def apply(s):
+        s = transform(s)
+        for mean in ("0.009", "0.0016"):
+            s = rep(s, f'<IC50 mean="{mean}"/>', f'<IC50 mean="{mean}" CV="0.5" distr="lognormal"/>')
+        return s
+    return apply
+
+
 def duplicate_cq(s):
     i = s.index('<drug abbrev="CQ">')
     j = s.index("</drug>", i) + len("</drug>")
@@ -712,7 +721,11 @@ GROUPS = {
         Variant("conversion_three_comp_checkpoint", G, with_drugs(DHA, artesunate(), piperaquine()), ["--checkpoint"],
                 runs=2),
         Variant("conversion_three_comp_print", G, with_drugs(DHA, artesunate(), piperaquine()), ["--print-genotypes"]),
-        Variant("conversion_ic50_correlation_half", G, with_drugs(DHA, artesunate("0.5"), piperaquine())),
+        Variant("conversion_ic50_cv", G, with_ic50_cv(with_drugs(DHA, artesunate(), piperaquine()))),
+        Variant("conversion_ic50_cv_correlation_half", G,
+                with_ic50_cv(with_drugs(DHA, artesunate("0.5"), piperaquine()))),
+        Variant("conversion_ic50_cv_correlation_zero", G,
+                with_ic50_cv(with_drugs(DHA, artesunate("0"), piperaquine()))),
         Variant("print_two_loci", G, lambda s: rep_first(s, "</locus>", SECOND_LOCUS), ["--print-genotypes"]),
         Variant("drug_twice", G, duplicate_cq),
         Variant("metabolite_after_parent", G, with_drugs(artesunate(), DHA, piperaquine())),
