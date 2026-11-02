@@ -43,6 +43,10 @@ config::SampledValueLN to_config(const scnXml::SampledValueLN& value) {
     return out;
 }
 
+config::SampledValueN to_config(const scnXml::SampledValueN& value) {
+    return {.mean = value.getMean(), .distr = value.getDistr(), .sd = optional_attribute(value.getSD())};
+}
+
 config::BetaMeanSample to_config(const scnXml::BetaMeanSample& value) {
     return {.mean = value.getMean(), .variance = value.getVariance()};
 }

@@ -48,24 +48,24 @@ void NormalSampler::setParams(double m, double s) {
     sigma = s;
 }
 
-void NormalSampler::setParams(const scnXml::SampledValueN& elt) {
-    mu = elt.getMean();
-    if (elt.getDistr() == "const") {
-        if (elt.getSD().present() && elt.getSD().get() != 0.0) {
+void NormalSampler::setParams(const config::SampledValueN& elt) {
+    mu = elt.mean;
+    if (elt.distr == "const") {
+        if (elt.sd.has_value() && *elt.sd != 0.0) {
             throw util::xml_scenario_error("attribute SD must be zero or omitted when distr=\"const\" or is omitted");
         }
         sigma = 0.0;
         return;
     }
 
-    if (elt.getDistr() != "normal") {
+    if (elt.distr != "normal") {
         throw util::xml_scenario_error(
             "expected distr to be one of \"const\", \"lognormal\" (note: not all distributions are supported here)");
     }
-    if (!elt.getSD().present()) {
+    if (!elt.sd.has_value()) {
         throw util::xml_scenario_error("attribute \"SD\" required for sampled normal value when distr is not const");
     }
-    sigma = elt.getSD().get();
+    sigma = *elt.sd;
 }
 
 double NormalSampler::sample(LocalRng& rng) const {

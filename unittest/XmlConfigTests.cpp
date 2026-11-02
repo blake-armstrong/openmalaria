@@ -497,6 +497,12 @@ TEST_CASE("XML sampled values translate with their optional attributes", "[confi
     expected.mean = 7.1;
     CHECK(to_config(lognormal) == expected);
 
+    CHECK(to_config(scnXml::SampledValueN(0.5)) == OM::config::SampledValueN{.mean = 0.5});
+    scnXml::SampledValueN normal(0.7);
+    normal.setDistr("normal");
+    normal.setSD(0.1);
+    CHECK(to_config(normal) == OM::config::SampledValueN{.mean = 0.7, .distr = "normal", .sd = 0.1});
+
     CHECK(to_config(scnXml::BetaMeanSample(0.95, 0.01)) == OM::config::BetaMeanSample{.mean = 0.95, .variance = 0.01});
 }
 

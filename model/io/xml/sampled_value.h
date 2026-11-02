@@ -28,6 +28,7 @@
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class SampledValueCV;
 class SampledValueLN;
+class SampledValueN;
 class BetaMeanSample;
 class WeibullSample;
 }
@@ -36,6 +37,7 @@ namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 config::SampledValueCV to_config(const scnXml::SampledValueCV& value);
 config::SampledValueLN to_config(const scnXml::SampledValueLN& value);
+config::SampledValueN to_config(const scnXml::SampledValueN& value);
 config::BetaMeanSample to_config(const scnXml::BetaMeanSample& value);
 config::WeibullSample to_config(const scnXml::WeibullSample& value);
 

@@ -470,7 +470,7 @@ ITNComponent::ITNComponent(ComponentId id, const scnXml::ITNDescription& elt,
                            const map<string, size_t>& species_name_map, const Clock& clock,
                            const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.getRipFactor().getValue()), sim_clock(&clock) {
-    initial_insecticide.setParams(elt.getInitialInsecticide());
+    initial_insecticide.setParams(io::xml::to_config(elt.getInitialInsecticide()));
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
     hole_rate = util::createSampler(io::xml::to_config(elt.getHoleRate())); // per year

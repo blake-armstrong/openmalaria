@@ -29,7 +29,6 @@
 #include "Global.h"
 #include "config/sampled_value.h"
 #include "util/random.h"
-#include "schema/util.h"
 
 namespace OM {
 namespace util {
@@ -78,8 +77,8 @@ public:
          */
     void setParams(double m, double s);
 
-    /** As above, using an XML element. */
-    void setParams(const scnXml::SampledValueN& elt);
+    /** As above, from a sampled value's configuration. */
+    void setParams(const config::SampledValueN& elt); // NOLINT(readability-identifier-naming)
 
     /** Sample a value. */
     double sample(LocalRng& rng) const;

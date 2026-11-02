@@ -41,6 +41,13 @@ struct SampledValueLN : SampledValueCV {
     bool operator==(const SampledValueLN&) const = default;
 };
 
+struct SampledValueN {
+    double mean = 0.0;
+    std::string distr = "const";
+    std::optional<double> sd;
+    bool operator==(const SampledValueN&) const = default;
+};
+
 struct BetaMeanSample {
     double mean = 0.0;
     double variance = 0.0;
