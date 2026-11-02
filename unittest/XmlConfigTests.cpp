@@ -25,6 +25,7 @@
 #include "config/decision_tree.h"
 #include "config/entomology.h"
 #include "config/health_system.h"
+#include "config/model_setup.h"
 #include "config/pharmacology.h"
 #include "config/sampled_value.h"
 #include "config/vector_intervention.h"
@@ -34,6 +35,7 @@
 #include "io/xml/decision_tree.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/model_setup.h"
 #include "io/xml/pharmacology.h"
 #include "io/xml/sampled_value.h"
 #include "io/xml/vector_intervention.h"
@@ -895,4 +897,33 @@ TEST_CASE("XML human weight keeps its age groups and multiplicative standard dev
     expected.groups = {{.lower_bound = 0.0, .value = 13.9}, {.lower_bound = 0.25, .value = 18.8}};
     expected.mult_std_dev = 0.14;
     CHECK(to_config(weight) == expected);
+}
+
+TEST_CASE("an XML model translates its name, parameters and options only if given, in order", "[config][xml]") {
+    scnXml::Clinical clinical("5d");
+    scnXml::Human human{scnXml::AgeGroupValues()};
+    scnXml::Model model(clinical, human, scnXml::ComputationParameters(1));
+    CHECK(OM::io::xml::model_setup_config(model) == OM::config::ModelSetup{});
+
+    model.setModelName(scnXml::ModelName("base"));
+    scnXml::Parameters parameters(5, "3t");
+    parameters.getParameter().push_back(scnXml::Parameter(31, 2.5));
+    parameters.getParameter().push_back(scnXml::Parameter(1, 0.05));
+    model.setParameters(parameters);
+    scnXml::OptionSet options;
+    options.getOption().push_back(scnXml::Option("MAX_DENS_CORRECTION"));
+    scnXml::Option off("INNATE_MAX_DENS");
+    off.setValue(false);
+    options.getOption().push_back(off);
+    model.setModelOptions(options);
+
+    const OM::config::ModelSetup expected{
+        .name = "base",
+        .parameters =
+            OM::config::ModelParameters{.interval = 5,
+                                        .latent_p = "3t",
+                                        .values = {{.number = 31, .value = 2.5}, {.number = 1, .value = 0.05}}},
+        .options = {{.name = "MAX_DENS_CORRECTION", .value = true}, {.name = "INNATE_MAX_DENS", .value = false}},
+    };
+    CHECK(OM::io::xml::model_setup_config(model) == expected);
 }
