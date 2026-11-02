@@ -2312,8 +2312,18 @@ The user asked for F103 to be fixed after E2a found it. The A/B and G-cli base i
   - `smoothing` and `input` are XSD enumerations, so the "unknown smoothing mode" and "input must be EIR" errors cannot be reached; they are kept.
   - Removing `schema/interventions.h` from `TransmissionModel.h` needed no other include: nothing that includes it relied on the schema transitively.
 - Follow-ups:
-  - The user: F100, F101, F104.
+  - The user: F100, F101, F104 (settled after E2b, below).
   - E-stage bridges now, besides E1b's: `WHVivax.cpp`, `LSTMDrugType.cpp` (E3); `GVI.cpp`, `IRS.cpp`, `ITN.cpp`, `Vaccine.cpp`, `Deployments.h` (`TimedNonHumanHostsDeployment`), `InterventionManager.cpp` (changeHS, changeEIR, vectorPop, traps) (E5); `Simulation.cpp` (the loader, now with entomology and availability).
   - Outside `model/Transmission`, `Genotypes.cpp` (whether the vector model and dynamic mode are used) and `mon/init.cpp` (the species count) still read `scnXml::Entomology`; E3 and the monitoring chunk can take them from `config::Entomology`.
   - `TimedAddNonHumanHostsDeployment` and `TimedNonHumanHostsDeployment` still read XML species lists (E5).
+- Next: E3 (within-host, infection and PK/PD). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E2b follow-up: F104 settled (2026-11-02, after E2b)
+The user asked for the documentation fix proposed for F104. The A/B and G-cli base is still 86a62216.
+- Commits:
+  - 6ab6a695: `schema/entomology.xsd`: the vector-level `nonHumanHosts` element and its `name` attribute are documented as not used (kept so existing scenarios validate); `name` no longer says it must match the per-anopheles hosts. Documentation only; the schema version is unchanged (its policy's bump is for structural changes).
+  - (this entry's commit): FINDINGS (F104 to § Closed), PROGRESS.
+- Checks: all 36 test scenarios with non-human hosts give the vector-level list, with names matching their species' hosts.
+- Gates (at 6ab6a695): G-exact / G-unit / G-two-sims 68/68 on `build-rework/` and `build-debug/`; A/B (base 86a62216) 0 of 380; G-cli 0 of 34. Not run: G-stat, ThreadSanitizer, G-style, G-perf (no C++ changed).
+- Follow-ups: the user: F100, F101.
 - Next: E3 (within-host, infection and PK/PD). Its base is the commit of this entry; move `../om-bench-base` to it.
