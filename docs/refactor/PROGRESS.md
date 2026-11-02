@@ -62,9 +62,10 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E2 | split | E2a, E2b |
 | E2a | done | e41b460d, 03b1bc7d, 268dd9a0, b57725b0, 96224b6f, 22945766, (this log entry) |
 | E2b | done | 59409b99, 75730e9d, 605e51cf, c5cf0174, 9a2d0085, cbb5bfde, 3ac53c85, (this log entry) |
-| E3 | split | E3a, E3b |
+| E3 | split | E3a, E3b, E3c |
 | E3a | done | 4ac9d85e, 02e4aab3, 8f7bb301, 236d9ec1, 1f953a49, 3253bf09, (this log entry) |
 | E3b | todo | |
+| E3c | todo | |
 | E4 | todo | |
 | E5 | todo | |
 | E6 | todo | |
@@ -2390,3 +2391,9 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
   - (this entry's commit): FINDINGS (F105 to § Closed), PROGRESS.
 - Gates (at ef693699): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; A/B (base c6f7e409) 0 of 383; G-cli 0 of 34. Not run: G-stat, ThreadSanitizer, G-style, G-perf (no C++ changed).
 - Next: E3b (within-host). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### Plan amendment: E3c added, F45 decided (2026-11-02, at the start of E3b)
+- Asked the two questions E3b's row names, Claude recommended both answers below and the user agreed.
+- F45: E3b deletes the uncompiled `Infection/DescriptiveIPTInfection.{h,cpp}` and their only hook, the no-op virtual `DescriptiveInfection::ipt_attenuate_asexual_density`. `EmpiricalInfection::set_patent_growth_rate_multiplier` and `EmpiricalInfectionParams::override_inflation_factors` (no caller either) stay.
+- `Parameters`, `ModelOptionFlags` and `ModelNameProvider` go to config in a new chunk E3c, right after E3b: adding them to E3b would take it past the ~20-file split point (they are in nearly every unittest fixture and in `Clock::init`). E3b carries latentP as an optional string until then.
+- PLAN: E3b's row records the answers; new row E3c; recommended order 13 names E3c.
