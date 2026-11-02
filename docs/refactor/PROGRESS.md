@@ -2382,3 +2382,11 @@ Asked for suggestions on F100 and F101, Claude recommended fixing F100 now, on i
   - The user: F105 (document `PD@locus` as not used, like F104?).
   - E-stage bridges now: `WithinHostModel.cpp` (pharmacology; E3b), `WHVivax.cpp`, `CommonWithinHost.cpp`, `PathogenesisModel.cpp` (E3b); the E5 ones and `Simulation.cpp` as after E2b.
 - Next: E3b (within-host). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E3a follow-up: F105 settled (2026-11-02, after E3a)
+The user asked for F105 to be settled as F104 was. The A/B and G-cli base is still c6f7e409.
+- Commits:
+  - ef693699: `schema/pharmacology.xsd`: a drug's `PD@locus` attribute is documented as not used (kept so existing scenarios validate; genotypes map to phenotypes by the restrictions alone). Documentation only; the schema version is unchanged.
+  - (this entry's commit): FINDINGS (F105 to § Closed), PROGRESS.
+- Gates (at ef693699): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; A/B (base c6f7e409) 0 of 383; G-cli 0 of 34. Not run: G-stat, ThreadSanitizer, G-style, G-perf (no C++ changed).
+- Next: E3b (within-host). Its base is the commit of this entry; move `../om-bench-base` to it.
