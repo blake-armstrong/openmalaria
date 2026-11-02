@@ -25,17 +25,15 @@
 
 #include <map>
 #include <optional>
+#include <set>
 #include <unordered_map>
 #include <utility>
-#include <schema/scenario.h>
+#include "config/model_setup.h"
 #include "util/ModelNameProvider.h"
 #include "util/CommandLine.h"
 #include "util/errors.h"
 #include "util/logging.h"
 
-namespace scnXml {
-class Parameters;
-}
 namespace OM {
 
 /*
@@ -149,7 +147,7 @@ public:
     */
     Parameters() = default;
 
-    Parameters(const scnXml::Model::ParametersOptional& xml_parameter_values, const util::ModelNameProvider& mnp,
+    Parameters(const std::optional<config::ModelParameters>& explicit_parameters, const util::ModelNameProvider& mnp,
                const util::CommandLineOptions& command_line) {
         for (const std::pair<int, Parameter> pair : id_code_to_name_map()) {
             const Parameter name = pair.second;
@@ -171,9 +169,9 @@ public:
         // In the event where a named model was used to set parameter values earlier, it is intended
         // that any parameter values written explicitly in XML will override any values set by the
         // named model.
-        const bool use_explicit_param_values = xml_parameter_values.present();
+        const bool use_explicit_param_values = explicit_parameters.has_value();
         if (use_explicit_param_values) {
-            initialize_params_from_xml(xml_parameter_values.get(),
+            initialize_params_from_xml(*explicit_parameters,
                                        command_line.option(util::CommandLine::DeprecationWarnings));
         }
     }
@@ -206,8 +204,8 @@ private:
     * This method will be used if the user does not use the "base" model or any
     * other pre-set collection of parameter values.
     */
-    void initialize_params_from_xml(const scnXml::Parameters& parameters, bool deprecation_warnings) {
-        const scnXml::Parameters::ParameterSequence& param_seq = parameters.getParameter();
+    void initialize_params_from_xml(const config::ModelParameters& parameters, bool deprecation_warnings) {
+        const std::vector<config::ModelParameter>& param_seq = parameters.values;
 
         // It's okay if a user overwrites the value of a parameter that was set before this
         // method was called.  E.g. if they used a named model, and then chose to manually
@@ -216,9 +214,9 @@ private:
         // we need to handle here.  This has the potential to save users time debugging inputs.
         std::set<int> param_ids_set_by_user;
 
-        for (auto param : param_seq) {
-            const int param_id = param.getNumber();
-            const double param_value_from_xml = param.getValue();
+        for (const config::ModelParameter& param : param_seq) {
+            const int param_id = param.number;
+            const double param_value_from_xml = param.value;
 
             // C++20 offers "contains" which would be more expressive than "count" here.
             const bool param_id_is_valid = id_code_to_name_map().count(param_id);

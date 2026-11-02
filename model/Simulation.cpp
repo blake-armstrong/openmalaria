@@ -26,6 +26,7 @@
 #include "io/xml/age_group_values.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/model_setup.h"
 #include "io/xml/optional_attribute.h"
 #include "io/xml/within_host.h"
 #include "checkpoint.h"
@@ -90,16 +91,18 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     // 1) elements with no dependencies on other elements initialised here:
     const config::Entomology entomology = io::xml::to_config(scenario_xml->getEntomology());
     genotypes = WithinHost::GenotypeRegistry(parasite_genetics(*scenario_xml), entomology, command_line);
-    const util::ModelNameProvider model_name_provider(scenario_xml->getModel());
+    const config::ModelSetup model_setup = io::xml::model_setup_config(scenario_xml->getModel());
+    const util::ModelNameProvider model_name_provider(model_setup.name);
 
     // 2) elements depending on only elements initialised in (1):
-    clock.init(*scenario_xml, model_name_provider, command_line, monitoring); // Also reads survey dates.
+    clock.init(*scenario_xml, model_setup.parameters, model_name_provider, command_line,
+               monitoring); // Also reads survey dates.
 
     // 3) elements depending on only elements initialised in (2).
-    parameters = Parameters(scenario_xml->getModel().getParameters(), model_name_provider,
+    parameters = Parameters(model_setup.parameters, model_name_provider,
                             command_line); // Depends on ModelNameProvider.
-    model_options = util::ModelOptionFlags(scenario_xml->getModel().getModelOptions(), model_name_provider,
-                                           command_line, clock.one_ts()); // Depends on ModelNameProvider.
+    model_options = util::ModelOptionFlags(model_setup.options, model_name_provider, command_line,
+                                           clock.one_ts()); // Depends on ModelNameProvider.
 
     // 4) elements depending on only elements initialised in (3).
     diagnostics = WithinHost::DiagnosticRegistry(

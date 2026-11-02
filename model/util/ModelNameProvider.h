@@ -23,8 +23,10 @@
 #ifndef HMOD_UTIL_MODEL_NAME_PROVIDER
 #define HMOD_UTIL_MODEL_NAME_PROVIDER
 
-#include <schema/scenario.h>
 #include "util/errors.h"
+
+#include <optional>
+#include <string>
 
 namespace OM::util {
 /*
@@ -46,14 +48,12 @@ enum class ModelNames {
         */
 class ModelNameProvider {
 public:
-    ModelNameProvider(const scnXml::Model& model) {
-        const bool use_named_model = model.getModelName().present();
-        if (use_named_model) {
-            const std::string name_from_xml = model.getModelName().get().getName();
-            if (name_from_xml == "base") {
+    explicit ModelNameProvider(const std::optional<std::string>& model_name) {
+        if (model_name.has_value()) {
+            if (*model_name == "base") {
                 model_in_use = ModelNames::Base;
             } else {
-                throw util::xml_scenario_error("Unrecognized model name: " + name_from_xml);
+                throw util::xml_scenario_error("Unrecognized model name: " + *model_name);
             }
         }
     }

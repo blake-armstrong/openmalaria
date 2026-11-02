@@ -30,9 +30,10 @@
 
 namespace OM {
 
-void Clock::init(const scnXml::Scenario& scenario, const util::ModelNameProvider& mnp,
-                 const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring) {
-    init_interval(scenario, mnp);
+void Clock::init(const scnXml::Scenario& scenario, const std::optional<config::ModelParameters>& parameters,
+                 const util::ModelNameProvider& mnp, const util::CommandLineOptions& command_line,
+                 mon::MonitoringState& monitoring) {
+    init_interval(parameters, mnp);
     steps_in_year = in_steps(Sim::one_year());
     years_in_step = 1.0 / static_cast<double>(steps_in_year);
     max_age = from_years_d(scenario.getDemography().getMaximumAgeYrs());
@@ -55,7 +56,7 @@ void Clock::init(const scnXml::Scenario& scenario, const util::ModelNameProvider
     end = mon::read_survey_dates(monitoring, mon, *this, command_line);
 }
 
-void Clock::init_interval(const scnXml::Scenario& scenario, util::ModelNameProvider mnp) {
+void Clock::init_interval(const std::optional<config::ModelParameters>& parameters, util::ModelNameProvider mnp) {
     // If scenario states to use a named model, set the relevant time step duration for
     // that named model here.  It may possibly get overwritten later in this method if
     // the scenario also states an explicit interval value - a behaviour that exists so
@@ -73,11 +74,11 @@ void Clock::init_interval(const scnXml::Scenario& scenario, util::ModelNameProvi
     }
 
     // Apply the interval duration explicitly written in the scenario, if one exists.
-    const bool parameter_block_exists_in_scenario = scenario.getModel().getParameters().present();
+    const bool parameter_block_exists_in_scenario = parameters.has_value();
     if (parameter_block_exists_in_scenario) {
         // Schema dictates that interval attribute is required if parameter element exists.
         // So no need to check for existsence of interval attribute in this case.
-        interval = scenario.getModel().getParameters().get().getInterval();
+        interval = parameters->interval;
     }
 }
 

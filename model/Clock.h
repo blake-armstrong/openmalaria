@@ -24,6 +24,7 @@
 #define HMOD_CLOCK
 
 #include "Global.h"
+#include "config/model_setup.h"
 #include "util/ModelNameProvider.h"
 #include "util/mod.h"
 
@@ -47,8 +48,9 @@ class CommandLineOptions;
 
 class Clock {
 public:
-    void init(const scnXml::Scenario& scenario, const util::ModelNameProvider& mnp,
-              const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring);
+    void init(const scnXml::Scenario& scenario, const std::optional<config::ModelParameters>& parameters,
+              const util::ModelNameProvider& mnp, const util::CommandLineOptions& command_line,
+              mon::MonitoringState& monitoring);
 
     SimTime one_ts() const { return interval; }
     int in_steps(SimTime d) const { return d / interval; }
@@ -140,7 +142,7 @@ public:
     void checkpoint_step_times(std::ostream& stream);
 
 private:
-    void init_interval(const scnXml::Scenario& scenario, util::ModelNameProvider mnp);
+    void init_interval(const std::optional<config::ModelParameters>& parameters, util::ModelNameProvider mnp);
 
     friend class ::UnittestUtil;
 

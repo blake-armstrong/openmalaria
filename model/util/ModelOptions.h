@@ -24,16 +24,14 @@
 #define HMOD_UTIL_MODEL_OPTIONS
 
 #include "Global.h"
+#include "config/model_setup.h"
 #include "util/ModelNameProvider.h"
-#include <schema/scenario.h>
 #include <bitset>
 #include <optional>
+#include <vector>
 
 class UnittestUtil;
 
-namespace scnXml {
-class OptionSet;
-}
 namespace OM {
 namespace util {
 class CommandLineOptions;
@@ -294,7 +292,7 @@ public:
     /*
     * Initialize the set of model options to use, based on input XML contents.
     */
-    ModelOptionFlags(const scnXml::Model::ModelOptionsOptional& options_elt, const util::ModelNameProvider& mnp,
+    ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides, const util::ModelNameProvider& mnp,
                      const CommandLineOptions& command_line, SimTime one_ts);
 
     /** Return true if given option (from OptionCodes) is active. */

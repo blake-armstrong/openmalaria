@@ -205,12 +205,10 @@ scnXml::HealthSystem healthSystem(cfr, pSeq);
 
 scnXml::Entomology entomology("dummy" /* name */, "dummy" /* mode */);
 
-scnXml::OptionSet modelOpts;
 scnXml::Clinical modelClinical("dummy" /* HS memory */);
 scnXml::AgeGroupValues modelHumanAvailMosq;
 scnXml::Human modelHuman(modelHumanAvailMosq);
 scnXml::ComputationParameters computationParams(0 /* iseed */);
-scnXml::Parameters modelParams(0 /* interval*/, "dummy" /* latentP */);
 scnXml::Model model(modelClinical, modelHuman, computationParams);
 
 scnXml::Scenario scenario(demography, monitoring, interventions, healthSystem, entomology, model,
@@ -240,18 +238,13 @@ public:
     }
 
     static void initTime(int daysPerStep) {
-        dummyXML::model.setModelOptions(dummyXML::modelOpts);
-        dummyXML::modelParams.setInterval(daysPerStep);
-        dummyXML::model.setParameters(dummyXML::modelParams);
-        dummyXML::model.setComputationParameters(dummyXML::computationParams);
-        dummyXML::scenario.setModel(dummyXML::model);
         dummyXML::surveys.setDetectionLimit(numeric_limits<double>::quiet_NaN());
         dummyXML::surveys.getSurveyTime().push_back(scnXml::SurveyTime("1t"));
         dummyXML::monitoring.setSurveys(dummyXML::surveys);
         dummyXML::scenario.setMonitoring(dummyXML::monitoring);
-        util::ModelNameProvider modelNameProvider(dummyXML::scenario.getModel());
         Clock& clock = UnittestUtil::clock();
-        clock.init(dummyXML::scenario, modelNameProvider, unittest_options::command_line, unittest_options::monitoring);
+        clock.init(dummyXML::scenario, config::ModelParameters{.interval = daysPerStep},
+                   util::ModelNameProvider(std::nullopt), unittest_options::command_line, unittest_options::monitoring);
 
         // we could just use zero, but we may spot more errors by using some weird number
         clock.t0 = clock.from_years_n(83.2591);
@@ -268,15 +261,13 @@ public:
         clock.t1 = clock.t0;
     }
 
-    static const scnXml::Parameters& prepareParameters() {
-        if (dummyXML::modelParams.getParameter().size() == 0) {
-            dummyXML::modelParams.getParameter().push_back(scnXml::Parameter(15, 0.177378570987455));
-            dummyXML::modelParams.getParameter().push_back(scnXml::Parameter(34, 4.7601));
-            dummyXML::modelParams.getParameter().push_back(scnXml::Parameter(35, 0.5008));
-            dummyXML::modelParams.getParameter().push_back(scnXml::Parameter(36, 2.2736));
-            dummyXML::modelParams.getParameter().push_back(scnXml::Parameter(37, 0.2315));
-        }
-        return dummyXML::modelParams;
+    static Parameters model_parameters() {
+        const config::ModelParameters values{.values = {{.number = 15, .value = 0.177378570987455},
+                                                        {.number = 34, .value = 4.7601},
+                                                        {.number = 35, .value = 0.5008},
+                                                        {.number = 36, .value = 2.2736},
+                                                        {.number = 37, .value = 0.2315}}};
+        return {values, util::ModelNameProvider(std::nullopt), unittest_options::command_line};
     }
 
     // Parameterise standard diagnostics
@@ -285,9 +276,7 @@ public:
             {.name = "microscopy", .test = config::StochasticDiagnostic{.dens_50 = 20, .specificity = 0.75}},
             {.name = "RDT", .test = config::StochasticDiagnostic{.dens_50 = 50, .specificity = 0.942}},
         };
-        dummyXML::model.setParameters(prepareParameters());
-        Parameters parameters(dummyXML::model.getParameters(), util::ModelNameProvider(dummyXML::model),
-                              unittest_options::command_line);
+        const Parameters parameters = model_parameters();
         unittest_options::diagnostics = WithinHost::DiagnosticRegistry(
             parameters, unittest_options::model_options, unittest_options::command_line, diagnostics,
             config::SurveyDiagnostic{.detection_limit = numeric_limits<double>::quiet_NaN()}, std::nullopt);
@@ -404,9 +393,7 @@ public:
         }
 
         // Set parameters; all of these were estimated externally from OpenMalaria
-        dummyXML::model.setParameters(prepareParameters());
-        Parameters parameters(dummyXML::model.getParameters(), util::ModelNameProvider(dummyXML::model),
-                              unittest_options::command_line);
+        const Parameters parameters = model_parameters();
 
         // This sets up the model based on parameters and options
         return {parameters, unittest_options::model_options};

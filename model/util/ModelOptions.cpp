@@ -24,7 +24,6 @@
 #include "util/CommandLine.h"
 #include "util/errors.h"
 #include "util/logging.h"
-#include "schema/util.h"
 
 #include <array>
 #include <format>
@@ -136,7 +135,7 @@ std::bitset<NumOptions> ModelOptionFlags::get_legacy_default_model_options() {
     return default_opt_set;
 }
 
-ModelOptionFlags::ModelOptionFlags(const scnXml::Model::ModelOptionsOptional& options_elt,
+ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides,
                                    const util::ModelNameProvider& mnp, const CommandLineOptions& command_line,
                                    SimTime one_ts) {
     OptionCodeMap code_map(command_line.option(CommandLine::DeprecationWarnings));
@@ -156,13 +155,10 @@ ModelOptionFlags::ModelOptionFlags(const scnXml::Model::ModelOptionsOptional& op
     }
 
     // Apply any user-specified overrides.
-    if (options_elt.present()) {
-        const scnXml::OptionSet::OptionSequence& opt_seq = options_elt.get().getOption();
-        for (const auto& it : opt_seq) {
-            const OptionCodes opt = code_map[it.getName()];
-            if (opt != Ignore)
-                options[opt] = it.getValue();
-        }
+    for (const config::ModelOption& it : option_overrides) {
+        const OptionCodes opt = code_map[it.name];
+        if (opt != Ignore)
+            options[opt] = it.value;
     }
 
     // Print non-default model options:
