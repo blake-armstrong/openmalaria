@@ -38,7 +38,6 @@
 #include "util/StreamValidator.h"
 #include "util/checkpoint_containers.h"
 #include "util/UnitParse.h"
-#include "schema/scenario.h"
 
 #include <cmath>
 #include <gsl/gsl_cdf.h>

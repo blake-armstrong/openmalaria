@@ -34,12 +34,10 @@
 #include <limits>
 #include <memory>
 
-namespace scnXml {
-class HSESNMF;
-class Clinical;
-}
-
 namespace OM {
+namespace config {
+struct Clinical;
+}
 namespace Host {
 class Human;
 }
@@ -78,7 +76,7 @@ struct PathogenesisParams {
 
     PathogenesisParams() = default;
     PathogenesisParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                       const scnXml::Clinical& clinical, bool nmf_only, const Clock& clock,
+                       const config::Clinical& clinical, bool nmf_only, const Clock& clock,
                        const util::CommandLineOptions& command_line);
 
     std::unique_ptr<PathogenesisModel> create(double comorbidity_factor) const;

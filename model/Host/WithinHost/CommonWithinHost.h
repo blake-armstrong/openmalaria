@@ -34,8 +34,13 @@
 #include <limits>
 #include <list>
 #include <memory>
+#include <optional>
 
 using namespace std;
+
+namespace OM::config { // NOLINT(readability-identifier-naming)
+struct HumanWeight;
+}
 
 namespace OM::WithinHost {
 
@@ -48,7 +53,7 @@ struct CommonWithinHostParams {
     pk_pd::PkPdParams pk_pd;
 
     CommonWithinHostParams() = default;
-    CommonWithinHostParams(const scnXml::Scenario& scenario, const CommonInfectionModel& infection,
+    CommonWithinHostParams(const std::optional<config::HumanWeight>& weight, const CommonInfectionModel& infection,
                            const mon::MonitoringState& monitoring, const Clock& clock,
                            const util::CommandLineOptions& command_line);
 };

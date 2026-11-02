@@ -21,7 +21,6 @@
  */
 
 #include "Host/Human.h"
-#include "io/xml/age_group_values.h"
 #include "Host/WithinHost/CommonWithinHost.h"
 #include "Host/WithinHost/Diagnostic.h"
 #include "Host/WithinHost/Genotypes.h"
@@ -31,7 +30,7 @@
 #include "util/AgeGroupInterpolation.h"
 #include "util/random.h"
 #include "util/StreamValidator.h"
-#include "schema/scenario.h"
+#include "config/within_host.h"
 
 #include <algorithm>
 
@@ -41,17 +40,17 @@ namespace OM::WithinHost {
 
 // -----  Initialization  -----
 
-CommonWithinHostParams::CommonWithinHostParams(const scnXml::Scenario& scenario, const CommonInfectionModel& infection,
+CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::HumanWeight>& weight,
+                                               const CommonInfectionModel& infection,
                                                const mon::MonitoringState& monitoring, const Clock& clock,
                                                const util::CommandLineOptions& command_line)
     : infection(infection) {
-    const scnXml::Human human = scenario.getModel().getHuman();
-    if (!human.getWeight().present()) {
+    if (!weight) {
         // Technically this is needed by the PK/PD and Molineaux models
         throw util::xml_scenario_error("model->human->weight element required by certain models");
     }
-    mass_by_age.set(io::xml::to_config(human.getWeight().get()), "weight", clock, command_line);
-    het_mass_mult_std_dev = human.getWeight().get().getMultStdDev();
+    mass_by_age.set(*weight, "weight", clock, command_line);
+    het_mass_mult_std_dev = weight->mult_std_dev;
     // hetWeightMult must be large enough that birth weight is at least 0.5 kg:
     min_het_mass_mult = 0.5 / mass_by_age.eval(0.0);
 

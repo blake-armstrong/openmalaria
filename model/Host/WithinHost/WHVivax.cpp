@@ -33,8 +33,7 @@
 #include "util/checkpoint_containers.h"
 #include "util/UnitParse.h"
 #include "util/sampler.h"
-#include "io/xml/sampled_value.h"
-#include <schema/scenario.h>
+#include "config/within_host.h"
 #include <algorithm>
 #include <limits>
 #include <cmath>
@@ -43,8 +42,8 @@ namespace OM::WithinHost {
 
 using namespace OM::util;
 
-HypnozoiteReleaseDistribution::HypnozoiteReleaseDistribution(const scnXml::HypnozoiteReleaseDistribution& elt)
-    : sampler(createSampler(io::xml::to_config(elt))), latent_relapse(elt.getLatentRelapse()) {}
+HypnozoiteReleaseDistribution::HypnozoiteReleaseDistribution(const config::HypnozoiteReleaseDistribution& distribution)
+    : sampler(createSampler(distribution)), latent_relapse(distribution.latent_relapse) {}
 
 SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const Clock& clock) const {
     const double liver_stage_maximum_days = 16.0 * 30.0; // maximum of about 16 months in liver stage
@@ -76,33 +75,33 @@ WHVivax* sampleHost = 0;
 VivaxBrood* sampleBrood = 0;
 #endif
 
-VivaxParams::VivaxParams(const scnXml::Model& model, SimTime latent_p, bool deprecation_warnings, const Clock& clock)
+VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, bool deprecation_warnings,
+                         const Clock& clock)
     : latent_p(latent_p), deprecation_warnings(deprecation_warnings), clock(&clock) {
-    if (!model.getVivax().present())
+    if (!vivax)
         throw util::xml_scenario_error("no vivax model description in scenario XML");
-    const scnXml::Vivax& elt = model.getVivax().get();
-    prob_blood_stage_infectious_to_mosq = elt.getProbBloodStageInfectiousToMosq().getValue();
-    const int max_number_hypnozoites = elt.getHypnozoiteRelease().getNumberHypnozoites().getMax();
-    const double base_number_hypnozoites = elt.getHypnozoiteRelease().getNumberHypnozoites().getBase();
-    const scnXml::HypnozoiteRelease& hr = elt.getHypnozoiteRelease();
-    latent_relapse_1st = std::make_unique<HypnozoiteReleaseDistribution>(hr.getFirstReleaseDays());
-    if (hr.getSecondReleaseDays().present()) {
-        latent_relapse_2nd = std::make_unique<HypnozoiteReleaseDistribution>(hr.getSecondReleaseDays().get());
-        p_second_release = hr.getPSecondRelease();
+    prob_blood_stage_infectious_to_mosq = vivax->prob_blood_stage_infectious_to_mosq;
+    const config::HypnozoiteRelease& hr = vivax->hypnozoite_release;
+    const int max_number_hypnozoites = hr.max_number_hypnozoites;
+    const double base_number_hypnozoites = hr.base_number_hypnozoites;
+    latent_relapse_1st = std::make_unique<HypnozoiteReleaseDistribution>(hr.first_release_days);
+    if (hr.second_release_days) {
+        latent_relapse_2nd = std::make_unique<HypnozoiteReleaseDistribution>(*hr.second_release_days);
+        p_second_release = hr.p_second_release;
         assert(p_second_release >= 0 && p_second_release <= 1);
     } // else p_second_release is NaN and other values don't get used
-    blood_stage_protection_latency = clock.round_to_ts_from_days(elt.getBloodStageProtectionLatency().getValue());
-    blood_stage_length.setParams(elt.getBloodStageLengthDays());
+    blood_stage_protection_latency = clock.round_to_ts_from_days(vivax->blood_stage_protection_latency);
+    blood_stage_length.setParams(vivax->blood_stage_length_days);
 
-    const scnXml::ClinicalEvents& ce = elt.getClinicalEvents();
-    p_primary_a = ce.getPPrimaryInfection().getA();
-    p_primary_b = ce.getPPrimaryInfection().getB();
-    p_relapse_one_a = ce.getPRelapseOne().getA();
-    p_relapse_one_b = ce.getPRelapseOne().getB();
-    p_relapse_two_a = ce.getPRelapseTwoPlus().getA();
-    p_relapse_two_b = ce.getPRelapseTwoPlus().getB();
-    p_event_is_severe = ce.getPEventIsSevere().getValue();
-    vivax_clin_option = ce.getVivaxClinOption();
+    const config::VivaxClinicalEvents& ce = vivax->clinical_events;
+    p_primary_a = ce.p_primary_infection.a;
+    p_primary_b = ce.p_primary_infection.b;
+    p_relapse_one_a = ce.p_relapse_one.a;
+    p_relapse_one_b = ce.p_relapse_one.b;
+    p_relapse_two_a = ce.p_relapse_two_plus.a;
+    p_relapse_two_b = ce.p_relapse_two_plus.b;
+    p_event_is_severe = ce.p_event_is_severe;
+    vivax_clin_option = ce.vivax_clin_option;
 
     // Define accepted values for vivaxClinOption
     const std::set<std::string> accepted_options = {"A1j", "A2j", "B1j", "B2j"};

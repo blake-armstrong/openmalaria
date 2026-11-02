@@ -384,8 +384,9 @@ public:
         shape = k;
     }
 
-    /** Set parameters from an XML element. */
-    inline void setParams(const scnXml::WeibullSample& elt) { setScaleShape(elt.getScale(), elt.getShape()); }
+    inline void setParams(const config::WeibullSample& sample) { // NOLINT(readability-identifier-naming)
+        setScaleShape(sample.scale, sample.shape);
+    }
 
     /** Sample a value. */
     inline double sample(LocalRng& rng) const { return rng.weibull(scale, shape); }

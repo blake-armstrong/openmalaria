@@ -21,7 +21,6 @@
  */
 
 #include "Host/WithinHost/Pathogenesis/Submodels.h"
-#include "io/xml/age_group_values.h"
 #include "Host/Human.h"
 #include "mon/Monitoring.h"
 #include "util/random.h"
@@ -29,7 +28,7 @@
 #include "util/errors.h"
 #include "util/AgeGroupInterpolation.h"
 #include "Parameters.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 
 #include <cmath>
 using namespace std;
@@ -39,14 +38,13 @@ namespace OM::WithinHost::Pathogenesis {
 using namespace OM::util;
 
 PathogenesisParams::PathogenesisParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                       const scnXml::Clinical& clinical, bool nmf_only, const Clock& clock,
+                                       const config::Clinical& clinical, bool nmf_only, const Clock& clock,
                                        const util::CommandLineOptions& command_line) {
     if (options.option(util::NonMalariaFevers)) {
-        if (!clinical.getNonMalariaFevers().present()) {
+        if (!clinical.non_malaria_fevers) {
             throw util::xml_scenario_error("NonMalariaFevers element of model->clinical required");
         }
-        const scnXml::Clinical::NonMalariaFeversType& nmf_desc = clinical.getNonMalariaFevers().get();
-        nmf_incidence.set(io::xml::to_config(nmf_desc.getIncidence()), "incidence", clock, command_line);
+        nmf_incidence.set(clinical.non_malaria_fevers->incidence, "incidence", clock, command_line);
     }
     if (nmf_only)
         return;

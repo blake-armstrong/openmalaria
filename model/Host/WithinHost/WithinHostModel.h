@@ -40,11 +40,11 @@
 #include <cstdint>
 #include <memory>
 
-namespace scnXml {
-class Scenario;
-}
-
 namespace OM {
+namespace config {
+struct Clinical;
+struct WithinHost;
+}
 namespace WithinHost {
 
 struct WithinHostModel {
@@ -54,7 +54,7 @@ struct WithinHostModel {
     WithinHostModel(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                     const util::CommandLineOptions& command_line, const GenotypeRegistry& genotypes,
                     const DiagnosticRegistry& diagnostics, const mon::MonitoringState& monitoring,
-                    const scnXml::Scenario& scenario, const Clock& clock);
+                    const config::WithinHost& within_host, const config::Clinical& clinical, const Clock& clock);
 
     std::unique_ptr<WHInterface> create(util::LocalRng& rng, double comorbidity_factor) const;
 

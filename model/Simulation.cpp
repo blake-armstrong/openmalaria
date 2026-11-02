@@ -117,11 +117,12 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
     continuous.register_callback("new infections", "\tnew infections",
                                  [this](ostream& stream) { new_infections.report(stream); });
-    within_host_model = WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics,
-                                                    monitoring, *scenario_xml, clock);
+    const config::Clinical clinical_config = io::xml::to_config(scenario_xml->getModel().getClinical());
+    within_host_model =
+        WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics, monitoring,
+                                    io::xml::within_host_config(*scenario_xml), clinical_config, clock);
     const config::HealthSystem initial_health_system = io::xml::to_config(scenario_xml->getHealthSystem());
-    clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics,
-                                        io::xml::to_config(scenario_xml->getModel().getClinical()),
+    clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
                                         initial_health_system, clock);
     decision_trees =
         Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd, clinical.health_system_memory,

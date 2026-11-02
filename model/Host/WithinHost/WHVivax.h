@@ -31,19 +31,18 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
 using namespace std;
 
 class UnittestUtil;
 
-namespace scnXml {
-class HypnozoiteReleaseDistribution;
-class Model;
-}
 namespace OM {
 namespace config {
+struct HypnozoiteReleaseDistribution;
 struct LiverStageDrug;
+struct Vivax;
 }
 namespace WithinHost {
 namespace Pathogenesis {
@@ -53,7 +52,7 @@ class TreatmentRegistry;
 
 class HypnozoiteReleaseDistribution {
 public:
-    explicit HypnozoiteReleaseDistribution(const scnXml::HypnozoiteReleaseDistribution& elt);
+    explicit HypnozoiteReleaseDistribution(const config::HypnozoiteReleaseDistribution& distribution);
 
     /// Sample the time until next release
     SimTime sample_release_delay(LocalRng& rng, const Clock& clock) const;
@@ -91,7 +90,8 @@ struct VivaxParams {
     const Clock* clock = nullptr;
 
     VivaxParams() = default;
-    VivaxParams(const scnXml::Model& model, SimTime latent_p, bool deprecation_warnings, const Clock& clock);
+    VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, bool deprecation_warnings,
+                const Clock& clock);
 
     void set_health_system(const config::LiverStageDrug* elt);
 
