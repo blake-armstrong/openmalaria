@@ -2327,3 +2327,25 @@ The user asked for the documentation fix proposed for F104. The A/B and G-cli ba
 - Gates (at 6ab6a695): G-exact / G-unit / G-two-sims 68/68 on `build-rework/` and `build-debug/`; A/B (base 86a62216) 0 of 380; G-cli 0 of 34. Not run: G-stat, ThreadSanitizer, G-style, G-perf (no C++ changed).
 - Follow-ups: the user: F100, F101.
 - Next: E3 (within-host, infection and PK/PD). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### Plan amendment and fix: F100 fixed, F101 in E5 (2026-11-02, after E2b)
+Asked for suggestions on F100 and F101, Claude recommended fixing F100 now, on its own, and doing F101 in E5; the user agreed. The A/B and G-cli base is 0b5b0dad (`../om-bench-base`, moved and rebuilt).
+- Commits:
+  - 60277423: test scenario MSATShiftedSchedules: `scenarioMSAT.xml` with each delayed `treatPKPD` (24, 84, 108 h) replaced by a copy of its schedule whose doses are that many hours later, and no delay, so it means the same with or without the fix. Expected `output.txt` and `ctsout.txt` from the build before the fix (0b5b0dad). Its `stat_` test is registered disabled (no reference), so G-stat now reports 13 disabled.
+  - 00189986: **fix.** `CMDTTreatPKPD::exec` passes `delay_h / 24.0` to `treat_pk_pd`, the conversion `TreatPKPDComponent` uses, instead of 0.0. Expected outputs regenerated from plain runs: MSAT (1042 of 2781 rows; `output.txt` and `ctsout.txt` byte-identical to MSATShiftedSchedules', i.e. to the old build running the delays as later schedules) and MSAT_HRP2 (2086 of 2882 rows; the same rewrite of its scenario on the old build gives it byte for byte). MonitoringAll's delays are only in a complicated-case tree and its output does not change. CxxTest `test_treat_pkpd_delays_every_dose_by_delay_h` (a 36 h delay moves every dose 1.5 days) with `UnittestUtil::get_prescribed_times` (snake_case, G-style).
+  - 391ce004: `util/ab_expected.py` input transforms (applied to the base's scenario, the candidate runs the variant as it is) and `f100`, using `ab_scenarios.delays_as_schedules`, the rewrite of 60277423.
+  - 7bb074fc: FINDINGS (F100 to § Closed; F101 to E5), PLAN (E5's row: validate every `changeHS` at load, F101), README (input transforms).
+- Checks of correctness:
+  - `python3 util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f100`: 0 of 414 variants differ from the expected change, 21 changed (all A/B variants on MSAT, MSAT_HRP2 and MonitoringAll whose runs reach a delayed treatment, and `decision-trees/treat_pkpd_delay_dedupe`). With the base as candidate (groups clinical, decision-trees, interventions, monitoring, registries): 21 of 195 fail, so the check sees the old behaviour.
+- Gates (logged at 00189986):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/` (MSATShiftedSchedules is new).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 0b5b0dad): 21 of 380 differ, exactly the 21 above. G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled); `stat_MSAT` and `stat_MSAT_HRP2` still pass against their references from before the fix.
+  - G-style (since 0b5b0dad): clean.
+  - G-perf: median per-pair ratio 0.9975 (-0.25%), spreads 0.89% / 0.67%, load 4.39 at the start.
+  - Planted bugs (`util/plant.py`, ctest plus A/B `decision-trees`): the delay ignored again (0.0): ctest 3 of 69 (`unittest`, MSAT, MSAT_HRP2), A/B 0 (its base is the build before the fix); the delay passed in hours, not days: ctest 3 of 69, A/B 1 (`decision-trees/treat_pkpd_delay_dedupe`).
+- Follow-ups:
+  - E5: F101 (see its row in `PLAN.md`).
+  - Upstream has the same line in `CMDecisionTree.cpp`; worth reporting.
+  - `test/stats` references for MSAT and MSAT_HRP2 were made before the fix; they still pass, and the next regeneration of the references picks up the fix.
+- Next: E3 (within-host, infection and PK/PD). Its base is the commit of this entry; move `../om-bench-base` to it.
