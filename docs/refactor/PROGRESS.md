@@ -64,7 +64,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E2b | done | 59409b99, 75730e9d, 605e51cf, c5cf0174, 9a2d0085, cbb5bfde, 3ac53c85, (this log entry) |
 | E3 | split | E3a, E3b, E3c |
 | E3a | done | 4ac9d85e, 02e4aab3, 8f7bb301, 236d9ec1, 1f953a49, 3253bf09, (this log entry) |
-| E3b | todo | |
+| E3b | done | 8eea9e63, aaba727c, 8110948d, 74c29437, 293b11e4, 83ea9a60, 3748414f, (this log entry) |
 | E3c | todo | |
 | E4 | todo | |
 | E5 | todo | |
@@ -2397,3 +2397,42 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
 - F45: E3b deletes the uncompiled `Infection/DescriptiveIPTInfection.{h,cpp}` and their only hook, the no-op virtual `DescriptiveInfection::ipt_attenuate_asexual_density`. `EmpiricalInfection::set_patent_growth_rate_multiplier` and `EmpiricalInfectionParams::override_inflation_factors` (no caller either) stay.
 - `Parameters`, `ModelOptionFlags` and `ModelNameProvider` go to config in a new chunk E3c, right after E3b: adding them to E3b would take it past the ~20-file split point (they are in nearly every unittest fixture and in `Clock::init`). E3b carries latentP as an optional string until then.
 - PLAN: E3b's row records the answers; new row E3c; recommended order 13 names E3c.
+
+### E3b: within-host on config (done, 2026-11-02)
+- Base: 480ac27b (the F105 entry). `../om-bench-base` was moved to it and rebuilt.
+- Commits:
+  - 8eea9e63: PLAN and PROGRESS: E3c added and F45 decided (the plan amendment above).
+  - aaba727c: A/B variant `registries/diagnostics_stochastic_zero_dens50`, added first: a stochastic diagnostic with `dens_50` 0, where the specificity check is skipped (specificity 1.5 is accepted; MSAT_HRP2's output changes). The audit of every check in the six constructors found the rest already covered by existing variants (`diagnostics_*`, `genotypes_*`, `vivax/*`, `molineaux_no_weight`, the NMF and latentP variants) or by ctest (scenario12 gives units `Garki`, `Malariatherapy` and `Other`).
+  - 8110948d: F45: `Infection/DescriptiveIPTInfection.{h,cpp}` (never compiled) and the no-op virtual `DescriptiveInfection::ipt_attenuate_asexual_density` deleted.
+  - 74c29437: `config/within_host.h`: `Diagnostic` (optional `units`, `mechanism`, a `std::variant` over `DeterministicDiagnostic` and `StochasticDiagnostic`; the schema-unreachable "neither" `SWITCH_DEFAULT_EXCEPTION` moves into the translator, as E2b did with Entomology), `SurveyDiagnostic` (optional detection limit and diagnostic), `ParasiteGenetics`/`ParasiteLocus`/`ParasiteAllele`, `Vivax` (`HypnozoiteRelease` with `HypnozoiteReleaseDistribution : SampledValueLN`, `VivaxClinicalEvents`, `vivax_clin_option` kept as a string), `HumanWeight : AgeGroupValues` and `WithinHost` (latentP as an optional string until E3c, vivax, weight, pharmacology); `config::WeibullSample` in `config/sampled_value.h`. Translators in `io/xml/within_host.cpp` (`within_host_config(scenario)` assembles `WithinHost`; `survey_diagnostic(surveys)`), reusing the sampler, age-group and pharmacology translators. Catch2 `[config][xml]`: diagnostics, surveys, genetics, vivax with and without a second release, weight (78 assertions in 29 cases in all).
+  - 293b11e4: `DiagnosticRegistry`/`Diagnostic` take the diagnostics list, `SurveyDiagnostic` and `std::optional<int>` analysisNo; `GenotypeRegistry` the optional genetics and `config::Entomology` (the tracking checks use `std::holds_alternative<config::Vector>` and `mode`, E2b's follow-up). Same checks, messages and order. `Simulation` translates the entomology once, before the genotypes, and passes the same value to `create_transmission_model`: the translator's only error cannot be reached, so the order of errors is unchanged. Fixtures: `UnittestUtil::setDiagnostics` and `GenotypesSuite` build config (`setDiagnostics` no longer sets the dummy scenario's diagnostics or surveys: nothing else read them).
+  - 83ea9a60: `VivaxParams` (optional `config::Vivax`; latentP is still evaluated before the "no vivax model description" check, as an argument), `HypnozoiteReleaseDistribution`, `WeibullSampler::setParams(config::WeibullSample)`, `CommonWithinHostParams` (optional `HumanWeight`), `PathogenesisParams` (`config::Clinical`'s NMF incidence) and `WithinHostModel` (`config::WithinHost` and `config::Clinical`) take config. This removes E3a's pharmacology bridge; `Simulation` translates `config::Clinical` once for the within-host and clinical models. Also removed: `WHFalciparum.cpp`'s unused `schema/scenario.h` include and the stale `scnXml` forward declarations in `WHInterface.h`, `WHVivax.h`, `WithinHostModel.h` and `PathogenesisModel.h`. G-style: the changed `WeibullSampler::setParams` line carries `NOLINT(readability-identifier-naming)`, like `BetaSampler::setParams`; the sampler's rename is not this chunk's. `git grep -E 'scnXml|io/xml/|schema/' model/Host/WithinHost` is empty.
+  - 3748414f: FINDINGS (F45 to § Closed, F106, a note on F93), PLAN (E3b as built), README (the A/B row).
+- Gates (logged at 83ea9a60):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`. Catch2 `[config]` 78 assertions in 29 cases.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 480ac27b): 0 of 384 variants differ (1 new). G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since 480ac27b): clean.
+  - G-perf: median per-pair ratio 0.9972 (-0.28%), spreads 4.57% / 5.02%, load 4.69 at the start (high, but the ratio is far from the limit). Only init code changed.
+  - Planted bugs in the translators (`util/plant.py`, ctest plus A/B `registries vivax pathogenesis host monitoring falciparum-init`, 137 variants; each restored and rebuilt). All caught:
+    - stochastic `dens_50` read from `specificity`: ctest 16 of 69; A/B 13.
+    - diagnostic `units` dropped: ctest 2 (`unittest-catch2`, scenario 12); A/B 1 (`diagnostics_garki_survey_diagnostic`).
+    - allele `fitness` dropped (1): ctest 1 (`unittest-catch2`); A/B 1 (`genotypes_print_two_loci`).
+    - `hrp2_deletion` dropped: ctest 2 (`unittest-catch2`, MSAT_HRP2); A/B 1.
+    - hypnozoite `latentRelapse` dropped (0): ctest 7; A/B 15.
+    - Weibull `scale` and `shape` swapped: ctest 7; A/B 15.
+    - weight `multStdDev` dropped (0): ctest 19; A/B 20.
+    - second release dropped: ctest 3 (`unittest-catch2`, VivaxPQ, `two_sims_parallel`); A/B 2 (`second_release`, `second_release_all`).
+    - latentP ignored (the 15-day default): ctest 9; A/B 16.
+    - `pRelapseOne` read from `pRelapseTwoPlus`: ctest 7; A/B 15.
+    - surveys' detection limit dropped: ctest 29; A/B 60.
+- Findings: F106 (`NormalSampler::setParams(const scnXml::SampledValueN&)` has no caller and is now the only reason `util/sampler.h` includes `schema/util.h`). F45 settled (deleted). F93: the `DescriptiveIPTInfection` static is gone.
+- Surprises:
+  - The A/B suite already covered nearly every within-host check, from earlier chunks; only the zero-`dens_50` path was new.
+  - Only one Catch2-only catch among the plants: the allele fitness, which no ctest scenario sets below 1 except through `genotypes_print_two_loci`'s A/B variant.
+- Follow-ups:
+  - E3c: `Parameters`, `ModelOptionFlags`, `ModelNameProvider` on config; latentP moves from `config::WithinHost` into the model parameters' config. F106 can go with it (or in E6).
+  - E-stage bridges now: the E5 ones (interventions) and `Simulation.cpp` (the loader, now also genetics, diagnostics, surveys and within-host). `mon/init.cpp` still reads `scnXml::Entomology` for the species count (E6).
+  - `GenotypeRegistry::print_genotypes`'s formatting (F97) unchanged.
+- Next: E3c (model parameters, options and name). Its base is the commit of this entry; move `../om-bench-base` to it.
+
