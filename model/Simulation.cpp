@@ -26,6 +26,8 @@
 #include "io/xml/age_group_values.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/optional_attribute.h"
+#include "io/xml/within_host.h"
 #include "checkpoint.h"
 #include "util/CommandLine.h"
 #include "util/ModelOptions.h"
@@ -43,8 +45,10 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace OM {
 
@@ -56,6 +60,18 @@ void print_progress(int& last_percent, SimTime now, SimTime est_end_time) {
         last_percent = percent;
         cerr << "\r" << percent << "%\t" << flush;
     }
+}
+
+std::optional<config::ParasiteGenetics> parasite_genetics(const scnXml::Scenario& scenario) {
+    if (!scenario.getParasiteGenetics().present())
+        return std::nullopt;
+    return io::xml::to_config(scenario.getParasiteGenetics().get());
+}
+
+std::vector<config::Diagnostic> diagnostics_config(const scnXml::Scenario& scenario) {
+    if (!scenario.getDiagnostics().present())
+        return {};
+    return io::xml::to_config(scenario.getDiagnostics().get());
 }
 
 void print_errno(SimTime now) {
@@ -72,7 +88,8 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
       scenario_xml(std::move(scenario)),
       only_new_episode(scenario_xml->getMonitoring().getSurveyOptions().getOnlyNewEpisode()) {
     // 1) elements with no dependencies on other elements initialised here:
-    genotypes = WithinHost::GenotypeRegistry(*scenario_xml, command_line);
+    const config::Entomology entomology = io::xml::to_config(scenario_xml->getEntomology());
+    genotypes = WithinHost::GenotypeRegistry(parasite_genetics(*scenario_xml), entomology, command_line);
     const util::ModelNameProvider model_name_provider(scenario_xml->getModel());
 
     // 2) elements depending on only elements initialised in (1):
@@ -85,8 +102,10 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                                            command_line, clock.one_ts()); // Depends on ModelNameProvider.
 
     // 4) elements depending on only elements initialised in (3).
-    diagnostics = WithinHost::DiagnosticRegistry(parameters, model_options, command_line,
-                                                 *scenario_xml); // Depends on Parameters.
+    diagnostics = WithinHost::DiagnosticRegistry(
+        parameters, model_options, command_line, diagnostics_config(*scenario_xml),
+        io::xml::survey_diagnostic(scenario_xml->getMonitoring().getSurveys()),
+        io::xml::optional_attribute(scenario_xml->getAnalysisNo())); // Depends on Parameters.
 
     // 5) elements depending on only elements initialised in (4).
     mon::init_reporting(monitoring, *scenario_xml, diagnostics,
@@ -129,9 +148,9 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                                                                       .monitoring = &monitoring,
                                                                       .clock = &clock},
                                                     master_rngs.population);
-    transmission_model = Transmission::create_transmission_model(
-        io::xml::to_config(scenario_xml->getEntomology()), static_cast<int>(pop_size), per_host_params,
-        master_rngs.transmission, genotypes, model_options, clock, command_line, continuous);
+    transmission_model = Transmission::create_transmission_model(entomology, static_cast<int>(pop_size),
+                                                                 per_host_params, master_rngs.transmission, genotypes,
+                                                                 model_options, clock, command_line, continuous);
 
     register_continuous_population_callbacks(continuous, diagnostics);
 

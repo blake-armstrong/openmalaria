@@ -25,6 +25,8 @@
 
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
+#include "config/entomology.h"
+#include "config/within_host.h"
 #include "Host/WithinHost/Genotypes.h"
 #include "PkPd/Drug/LSTMDrugType.h"
 #include "util/CommandLine.h"
@@ -57,7 +59,7 @@ public:
     }
 
     void test_print_phenotype_mapping() {
-        const GenotypeRegistry genotypes(scenario_with({mdr_locus()}), options(false));
+        const GenotypeRegistry genotypes(genetics_with({mdr_locus()}), config::Entomology{}, options(false));
         const std::vector<config::pkpd::Drug> drugs{drug_with_phenotypes("CQ")};
         std::string out;
         {
@@ -74,7 +76,8 @@ public:
     }
 
     void test_one_allele_locus_genotypes() {
-        const GenotypeRegistry genotypes(scenario_with({first_locus(), mdr_locus()}), options(false));
+        const GenotypeRegistry genotypes(genetics_with({first_locus(), mdr_locus()}), config::Entomology{},
+                                         options(false));
         const uint32_t only = genotypes.find_allele_code("first", "only");
         TS_ASSERT_EQUALS(genotypes.count(), 2U);
         TS_ASSERT(genotypes.genotypes()[0].alleles ==
@@ -101,17 +104,14 @@ private:
         }
     };
 
-    static scnXml::ParasiteLocus first_locus() {
-        scnXml::ParasiteLocus locus("first");
-        locus.getAllele().push_back(scnXml::ParasiteAllele("only", 1.0, 1.0));
-        return locus;
+    static config::ParasiteLocus first_locus() {
+        return {.name = "first", .alleles = {{.name = "only", .initial_frequency = 1.0, .fitness = 1.0}}};
     }
 
-    static scnXml::ParasiteLocus mdr_locus() {
-        scnXml::ParasiteLocus locus("mdr");
-        locus.getAllele().push_back(scnXml::ParasiteAllele("sensitive", 0.5, 1.0));
-        locus.getAllele().push_back(scnXml::ParasiteAllele("resistant", 0.5, 1.0));
-        return locus;
+    static config::ParasiteLocus mdr_locus() {
+        return {.name = "mdr",
+                .alleles = {{.name = "sensitive", .initial_frequency = 0.5, .fitness = 1.0},
+                            {.name = "resistant", .initial_frequency = 0.5, .fitness = 1.0}}};
     }
 
     static config::pkpd::Drug drug_with_phenotypes(const char* abbrev) {
@@ -126,13 +126,8 @@ private:
         return drug;
     }
 
-    static scnXml::Scenario scenario_with(const std::vector<scnXml::ParasiteLocus>& loci) {
-        scnXml::ParasiteGenetics genetics("initial");
-        for (const scnXml::ParasiteLocus& locus : loci)
-            genetics.getLocus().push_back(locus);
-        scnXml::Scenario scenario(dummyXML::scenario);
-        scenario.setParasiteGenetics(genetics);
-        return scenario;
+    static config::ParasiteGenetics genetics_with(const std::vector<config::ParasiteLocus>& loci) {
+        return {.sampling_mode = "initial", .loci = loci};
     }
 
     static util::CommandLineOptions options(bool print_genotypes) {
@@ -142,12 +137,12 @@ private:
         return util::CommandLine::parse(args);
     }
 
-    static std::string printed(const std::vector<scnXml::ParasiteLocus>& loci) {
-        const scnXml::Scenario scenario = scenario_with(loci);
+    static std::string printed(const std::vector<config::ParasiteLocus>& loci) {
+        const config::ParasiteGenetics genetics = genetics_with(loci);
         const util::CommandLineOptions command_line = options(true);
         std::string out;
         const LogCapture capture(out);
-        const GenotypeRegistry genotypes(scenario, command_line);
+        const GenotypeRegistry genotypes(genetics, config::Entomology{}, command_line);
         return out;
     }
 };

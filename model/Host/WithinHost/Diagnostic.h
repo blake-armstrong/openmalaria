@@ -28,16 +28,16 @@
 
 #include <cassert>
 #include <map>
+#include <optional>
 #include <string>
-
-namespace scnXml {
-class Diagnostics;
-class Diagnostic;
-class Scenario;
-}
+#include <vector>
 
 namespace OM {
 class Parameters;
+namespace config {
+struct Diagnostic;
+struct SurveyDiagnostic;
+}
 namespace util {
 class CommandLineOptions;
 class ModelOptionFlags;
@@ -63,8 +63,8 @@ public:
     bool allows_false_positives() const;
 
 private:
-    /** Construct from XML parameters. */
-    Diagnostic(const Parameters& parameters, const util::ModelOptionFlags& options, const scnXml::Diagnostic& elt);
+    Diagnostic(const Parameters& parameters, const util::ModelOptionFlags& options,
+               const config::Diagnostic& diagnostic);
     /** Construct as deterministic. */
     explicit Diagnostic(double min_dens);
 
@@ -84,9 +84,9 @@ private:
 class DiagnosticRegistry {
 public:
     DiagnosticRegistry() = default;
-    /** Initialise from input data. */
     DiagnosticRegistry(const Parameters& parameters, const util::ModelOptionFlags& options,
-                       const util::CommandLineOptions& command_line, const scnXml::Scenario& scenario);
+                       const util::CommandLineOptions& command_line, const std::vector<config::Diagnostic>& diagnostics,
+                       const config::SurveyDiagnostic& surveys, std::optional<int> analysis_no);
     DiagnosticRegistry(const DiagnosticRegistry&) = delete;
     DiagnosticRegistry& operator=(const DiagnosticRegistry&) = delete;
     DiagnosticRegistry(DiagnosticRegistry&&) = default;

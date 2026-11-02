@@ -26,7 +26,8 @@
 #include "util/vectors.h"
 #include "util/CommandLine.h"
 #include "util/logging.h"
-#include "schema/scenario.h"
+#include "config/entomology.h"
+#include "config/within_host.h"
 
 #include <algorithm>
 #include <cassert>
@@ -39,21 +40,20 @@ namespace {
 // Represent a set of loci: all possible combinations of alleles
 // This is actually just machinery to calculate the list of all genotypes
 struct LocusSet {
-    LocusSet(const scnXml::ParasiteLocus& elt_l, map<string, map<string, uint32_t>>& allele_codes,
+    LocusSet(const config::ParasiteLocus& locus, map<string, map<string, uint32_t>>& allele_codes,
              uint32_t& next_allele_code) {
-        alleles.reserve(elt_l.getAllele().size());
+        alleles.reserve(locus.alleles.size());
         double cum_p = 0.0;
-        for (const scnXml::ParasiteAllele& elt_a : elt_l.getAllele()) {
+        for (const config::ParasiteAllele& allele : locus.alleles) {
             const uint32_t allele_code = (next_allele_code++);
-            allele_codes[elt_l.getName()][elt_a.getName()] = allele_code;
-            cum_p += elt_a.getInitialFrequency();
-            alleles.emplace_back(allele_code, elt_a.getInitialFrequency(), elt_a.getFitness(),
-                                 elt_a.getHrp2_deletion());
+            allele_codes[locus.name][allele.name] = allele_code;
+            cum_p += allele.initial_frequency;
+            alleles.emplace_back(allele_code, allele.initial_frequency, allele.fitness, allele.hrp2_deletion);
         }
         if (cum_p < 0.999 || cum_p > 1.001)
             throw util::xml_scenario_error("expected sum of initial probabilities of alleles to be 1, but for the " +
-                                           to_string(alleles.size()) + " alleles under locus " +
-                                           string(elt_l.getName()) + " this is " + to_string(cum_p));
+                                           to_string(alleles.size()) + " alleles under locus " + locus.name +
+                                           " this is " + to_string(cum_p));
 
         alleles[0].init_freq += 1.0 - cum_p; // account for any small errors by adjusting the first frequency
     }
@@ -88,21 +88,20 @@ void GenotypeRegistry::init_single() {
     n_genotypes = 1;
 }
 
-GenotypeRegistry::GenotypeRegistry(const scnXml::Scenario& scenario, const util::CommandLineOptions& command_line) {
-    if (scenario.getParasiteGenetics().present()) {
-        const scnXml::ParasiteGenetics& genetics = scenario.getParasiteGenetics().get();
-
+GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics,
+                                   const config::Entomology& entomology, const util::CommandLineOptions& command_line) {
+    if (genetics) {
         current_mode = SampleMode::Initial; // turn on sampling
-        if (genetics.getSamplingMode() == "initial") {
+        if (genetics->sampling_mode == "initial") {
             interv_mode = SampleMode::Initial;
-        } else if (genetics.getSamplingMode() == "tracking") {
+        } else if (genetics->sampling_mode == "tracking") {
             interv_mode = SampleMode::Tracking;
-            if (!scenario.getEntomology().getVector().present()) {
+            if (!std::holds_alternative<config::Vector>(entomology.data)) {
                 throw util::xml_scenario_error("incompatibility; either use "
                                                "entomology/vector (not nonVector) or set "
                                                "parasiteGenetics/samplingMode to \"initial\" (not \"tracking\")");
             }
-            if (scenario.getEntomology().getMode() != "dynamic") {
+            if (entomology.mode != "dynamic") {
                 throw util::xml_scenario_error("incompatibility; either set "
                                                "entomology/mode to \"dynamic\" (not \"forced\") or set "
                                                "parasiteGenetics/samplingMode to \"initial\" (not \"tracking\")");
@@ -112,9 +111,9 @@ GenotypeRegistry::GenotypeRegistry(const scnXml::Scenario& scenario, const util:
         }
 
         // Build the list of all allele combinations by iterating over loci (plural of locus):
-        LocusSet loci(genetics.getLocus()[0], allele_codes, next_allele_code);
-        for (size_t i = 1; i < genetics.getLocus().size(); i += 1) {
-            LocusSet new_locus(genetics.getLocus()[i], allele_codes, next_allele_code);
+        LocusSet loci(genetics->loci[0], allele_codes, next_allele_code);
+        for (size_t i = 1; i < genetics->loci.size(); i += 1) {
+            LocusSet new_locus(genetics->loci[i], allele_codes, next_allele_code);
             loci.include(new_locus);
         }
         genotype_list.swap(loci.alleles);

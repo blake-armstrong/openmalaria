@@ -27,7 +27,7 @@
 #include "util/ModelOptions.h"
 #include "util/CommandLine.h"
 #include "util/logging.h"
-#include "schema/scenario.h"
+#include "config/within_host.h"
 #include <limits>
 
 namespace OM::WithinHost {
@@ -35,43 +35,40 @@ namespace OM::WithinHost {
 // ———  Diagnostic (non-static)  ———
 
 Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlags& options,
-                       const scnXml::Diagnostic& elt)
+                       const config::Diagnostic& diagnostic)
     : specificity(numeric_limits<double>::quiet_NaN()), dens_lim(numeric_limits<double>::quiet_NaN()) {
     if (options.option(util::VivaxSimpleModel)) {
         return; // both parameters NaN (set above)
     }
 
-    if (elt.getDeterministic().present()) {
-        dens_lim = elt.getDeterministic().get().getMinDensity();
-    } else if (elt.getStochastic().present()) {
-        dens_lim = elt.getStochastic().get().getDens_50();
+    if (const auto* deterministic = std::get_if<config::DeterministicDiagnostic>(&diagnostic.test)) {
+        dens_lim = deterministic->min_density;
+    } else {
+        const auto& stochastic = std::get<config::StochasticDiagnostic>(diagnostic.test);
+        dens_lim = stochastic.dens_50;
         if (dens_lim == 0.0) {
             // The equation used for stochastic diagnostics breaks down when
             // dens=dens_lim=0 and for other cases the deterministic model is
             // the same when dens_lim=0.
         } else {
-            specificity = elt.getStochastic().get().getSpecificity();
+            specificity = stochastic.specificity;
             if (specificity < 0.0 || specificity > 1.0) {
                 throw util::xml_scenario_error(string("diagnostics/diagnostic(")
-                                                   .append(elt.getName())
+                                                   .append(diagnostic.name)
                                                    .append("): specificity must be in range [0,1]"));
             }
         }
-    } else {
-        // This should be impossible since according to schema one of these
-        // elements must be present.
-        throw SWITCH_DEFAULT_EXCEPTION;
     }
     if (dens_lim < 0.0) {
         throw util::xml_scenario_error(
-            string("diagnostics/diagnostic(").append(elt.getName()).append("): must have density ≥ 0"));
+            string("diagnostics/diagnostic(").append(diagnostic.name).append("): must have density ≥ 0"));
     }
 
     // We use a bias factor to adjust the "units" used to specify the density
     // of this diagnostic, since estimates from Garki and the standard
     // non-Garki sources are not equivalent to those from the Malariatherapy
     // data (which is used internally).
-    if (!elt.getUnits().present()) {
+    if (!diagnostic.units) {
         if (options.option(util::GarkiDensityBias)) {
             // User must be explicit in this case, because presumably the Garki
             // bias is to be used for some diagnostics but likely not all
@@ -81,16 +78,16 @@ Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlag
         }
         // otherwise we assume "Other"
         dens_lim *= parameters[Parameter::DensityBiasNonGarki];
-    } else if (elt.getUnits().get() == "Other") {
+    } else if (*diagnostic.units == "Other") {
         dens_lim *= parameters[Parameter::DensityBiasNonGarki];
-    } else if (elt.getUnits().get() == "Garki") {
+    } else if (*diagnostic.units == "Garki") {
         dens_lim *= parameters[Parameter::DensityBiasGarki];
     } else {
-        assert(elt.getUnits().get() == "Malariatherapy");
+        assert(*diagnostic.units == "Malariatherapy");
         // in this case we don't need to use a bias factor
     }
 
-    uses_hrp2 = elt.getMechanism() == "HRP2";
+    uses_hrp2 = diagnostic.mechanism == "HRP2";
 }
 
 Diagnostic::Diagnostic(double min_dens) : specificity(numeric_limits<double>::quiet_NaN()), dens_lim(min_dens) {}
@@ -120,26 +117,23 @@ bool Diagnostic::allows_false_positives() const {
 // ———  DiagnosticRegistry  ———
 
 DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util::ModelOptionFlags& options,
-                                       const util::CommandLineOptions& command_line, const scnXml::Scenario& scenario) {
-    if (scenario.getDiagnostics().present()) {
-        for (const scnXml::Diagnostic& diagnostic : scenario.getDiagnostics().get().getDiagnostic()) {
-            string name = diagnostic.getName(); // conversion fails without this extra line
-            const bool inserted =
-                diagnostic_set.insert(make_pair(std::move(name), Diagnostic(parameters, options, diagnostic))).second;
-            if (!inserted) {
-                throw util::xml_scenario_error(
-                    string("diagnostic with this name already set: ").append(diagnostic.getName()));
-            }
+                                       const util::CommandLineOptions& command_line,
+                                       const std::vector<config::Diagnostic>& diagnostics,
+                                       const config::SurveyDiagnostic& surveys, std::optional<int> analysis_no) {
+    for (const config::Diagnostic& diagnostic : diagnostics) {
+        const bool inserted =
+            diagnostic_set.insert(make_pair(diagnostic.name, Diagnostic(parameters, options, diagnostic))).second;
+        if (!inserted) {
+            throw util::xml_scenario_error(string("diagnostic with this name already set: ").append(diagnostic.name));
         }
     }
 
-    const scnXml::Surveys& surveys = scenario.getMonitoring().getSurveys();
     if (options.option(util::VivaxSimpleModel)) {
         // So far the implemented Vivax code does not produce parasite
         // densities, thus this diagnostic model cannot be used.
         monitoring = &make_deterministic(numeric_limits<double>::quiet_NaN());
-    } else if (surveys.getDetectionLimit().present()) {
-        if (surveys.getDiagnostic().present()) {
+    } else if (surveys.detection_limit) {
+        if (surveys.diagnostic) {
             throw util::xml_scenario_error("monitoring/surveys: do not "
                                            "specify both detectionLimit and diagnostic");
         }
@@ -154,9 +148,8 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
         if (options.option(util::GarkiDensityBias)) {
             densitybias = parameters[Parameter::DensityBiasGarki];
         } else {
-            if (scenario.getAnalysisNo().present()) {
-                const int analysis_no = scenario.getAnalysisNo().get();
-                if ((analysis_no >= 22) && (analysis_no <= 30)) {
+            if (analysis_no) {
+                if ((*analysis_no >= 22) && (*analysis_no <= 30)) {
                     logging::warn("Warning: these analysis numbers used to mean "
                                   "use Garki density bias. If you do want to use this, "
                                   "specify the option GARKI_DENSITY_BIAS; if not, nothing's wrong.");
@@ -164,10 +157,10 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
             }
             densitybias = parameters[Parameter::DensityBiasNonGarki];
         }
-        const double detection_limit = surveys.getDetectionLimit().get() * densitybias;
+        const double detection_limit = *surveys.detection_limit * densitybias;
         monitoring = &make_deterministic(detection_limit);
     } else {
-        if (!surveys.getDiagnostic().present()) {
+        if (!surveys.diagnostic) {
             throw util::xml_scenario_error("monitoring/surveys: require "
                                            "either detectionLimit or diagnostic");
         }
@@ -175,7 +168,7 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
             throw util::xml_scenario_error("Use of GARKI_DENSITY_BIAS is not "
                                            "appropriate when monitoring/surveys/diagnostic is used.");
         }
-        monitoring = &get(surveys.getDiagnostic().get());
+        monitoring = &get(*surveys.diagnostic);
     }
 
     if (monitoring->uses_hrp2) {

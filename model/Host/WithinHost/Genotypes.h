@@ -29,15 +29,16 @@
 #include <cstdint>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
-namespace scnXml {
-class Scenario;
-}
-
 namespace OM {
+namespace config {
+struct Entomology;
+struct ParasiteGenetics;
+}
 namespace util {
 class CommandLineOptions;
 }
@@ -67,8 +68,8 @@ struct Genotype {
 class GenotypeRegistry {
 public:
     GenotypeRegistry() = default;
-    /** Initialise from XML data. */
-    GenotypeRegistry(const scnXml::Scenario& scenario, const util::CommandLineOptions& command_line);
+    GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics, const config::Entomology& entomology,
+                     const util::CommandLineOptions& command_line);
 
     /** Initialise with a single genotype. */
     void init_single();

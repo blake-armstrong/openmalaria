@@ -27,6 +27,7 @@
 
 #include "Global.h"
 #include "config/pharmacology.h"
+#include "config/within_host.h"
 #include "util/CommandLine.h"
 #include "util/ModelOptions.h"
 
@@ -280,24 +281,16 @@ public:
 
     // Parameterise standard diagnostics
     static void setDiagnostics() {
-        scnXml::Diagnostic microscopy("microscopy");
-        scnXml::Stochastic microscopyParams(20, 0.75);
-        microscopy.setStochastic(microscopyParams);
-        scnXml::Diagnostic rdt("RDT");
-        scnXml::Stochastic rdtParams(50, 0.942);
-        rdt.setStochastic(rdtParams);
-        scnXml::Diagnostics diagsElt;
-        diagsElt.getDiagnostic().push_back(microscopy);
-        diagsElt.getDiagnostic().push_back(rdt);
+        const std::vector<config::Diagnostic> diagnostics{
+            {.name = "microscopy", .test = config::StochasticDiagnostic{.dens_50 = 20, .specificity = 0.75}},
+            {.name = "RDT", .test = config::StochasticDiagnostic{.dens_50 = 50, .specificity = 0.942}},
+        };
         dummyXML::model.setParameters(prepareParameters());
         Parameters parameters(dummyXML::model.getParameters(), util::ModelNameProvider(dummyXML::model),
                               unittest_options::command_line);
-        dummyXML::scenario.setDiagnostics(diagsElt);
-        dummyXML::surveys.setDetectionLimit(numeric_limits<double>::quiet_NaN());
-        dummyXML::monitoring.setSurveys(dummyXML::surveys);
-        dummyXML::scenario.setMonitoring(dummyXML::monitoring);
         unittest_options::diagnostics = WithinHost::DiagnosticRegistry(
-            parameters, unittest_options::model_options, unittest_options::command_line, dummyXML::scenario);
+            parameters, unittest_options::model_options, unittest_options::command_line, diagnostics,
+            config::SurveyDiagnostic{.detection_limit = numeric_limits<double>::quiet_NaN()}, std::nullopt);
     }
 
     static void PkPdSuiteSetup() {
