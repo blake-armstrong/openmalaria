@@ -119,9 +119,6 @@ public:
      */
     static SimTime infection_duration(LocalRng& rng, const Clock& clock);
 
-    /// Includes the effect of attenuated infections by SP concentrations, when using IPT
-    virtual void ipt_attenuate_asexual_density() {}
-
 protected:
     void checkpoint(ostream& stream) override;
 
