@@ -31,6 +31,7 @@ set (OM_BOXTEST_NAMES
   MolPairwise
   MSAT
   MSAT_HRP2
+  MSATShiftedSchedules
   # disabled due to test failure (TODO: since when?)
   # MultiVecPopInterventions
   NamawalaArabiensis
