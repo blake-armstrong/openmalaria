@@ -30,12 +30,22 @@ Licence: GNU General Public Licence version 2 or later (see COPYING) -->
       <xs:sequence>
        <xs:element maxOccurs="unbounded" minOccurs="1" name="anopheles" type="om:AnophelesParams"/>
        <xs:element maxOccurs="unbounded" minOccurs="0" name="nonHumanHosts">
+        <xs:annotation>
+         <xs:documentation>
+                      Not used: OpenMalaria reads neither attribute of this
+                      list. It is kept so that existing scenarios still
+                      validate. Non-human hosts are described per anopheles
+                      section (anopheles/nonHumanHosts), and interventions
+                      refer to them by the name given there.
+                    </xs:documentation>
+        </xs:annotation>
         <xs:complexType>
          <xs:attribute name="name" type="xs:string" use="required">
           <xs:annotation>
            <xs:documentation>
-                        Name of this species of non human hosts (must match up
-                        with those described per anopheles section).
+                        Name of this species of non human hosts. Not used, and
+                        not checked against the names given per anopheles
+                        section.
                       </xs:documentation>
            <xs:appinfo>name:Species of alternative host;</xs:appinfo>
           </xs:annotation>
