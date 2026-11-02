@@ -664,6 +664,8 @@ GROUPS = {
                                                          'name="resistant" initialFrequency="0.6"')),
         Variant("diagnostics_duplicate", G, lambda s: rep(s, '<diagnostic name="neonatal"', '<diagnostic name="standard"')),
         Variant("diagnostics_specificity", M, lambda s: rep(s, 'specificity=".942"', 'specificity="1.5"')),
+        Variant("diagnostics_stochastic_zero_dens50", M,
+                lambda s: rep(s, 'dens_50="50" specificity=".942"', 'dens_50="0" specificity="1.5"')),
         Variant("diagnostics_negative_density", G, lambda s: rep_first(s, 'minDensity="40"', 'minDensity="-1"')),
         Variant("diagnostics_garki_no_units", M, model_option("GARKI_DENSITY_BIAS")),
         Variant("diagnostics_garki_survey_diagnostic", G, model_option("GARKI_DENSITY_BIAS")),
