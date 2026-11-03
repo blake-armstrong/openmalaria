@@ -65,7 +65,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E3 | split | E3a, E3b, E3c |
 | E3a | done | 4ac9d85e, 02e4aab3, 8f7bb301, 236d9ec1, 1f953a49, 3253bf09, (this log entry) |
 | E3b | done | 8eea9e63, aaba727c, 8110948d, 74c29437, 293b11e4, 83ea9a60, 3748414f, (this log entry) |
-| E3c | todo | |
+| E3c | done | e703e0c6, 40d0c62b, 7f011138, 220f3806, 56a54c95, 42cf5134, (this log entry) |
 | E4 | todo | |
 | E5 | todo | |
 | E6 | todo | |
@@ -2440,3 +2440,37 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
 - The user chose to fix F106 in E3c: delete the uncalled `NormalSampler::setParams(const scnXml::SampledValueN&)` and `util/sampler.h`'s `schema/util.h` include. PLAN: E3c's row and end state name it; FINDINGS: F106 says so.
 - Next: E3c (model parameters, options and name). Its base is the commit of this entry; move `../om-bench-base` to it.
 
+### E3c: model parameters, options and name on config (done, 2026-11-03)
+- Base: 1afe9390 (the F106 plan amendment). `../om-bench-base` was moved to it and rebuilt.
+- Commits:
+  - e703e0c6: F106, not as planned. `NormalSampler::setParams(const scnXml::SampledValueN&)` is called, by `ITNComponent` and `IRSComponent` for the initial insecticide content, so it could not be deleted (the build failed when it was). It now takes a new `config::SampledValueN` (mean, distr, optional SD), translated by `io::xml::to_config` at the two call sites, as E3b did for `WeibullSampler`. `util/sampler.h` no longer includes `schema/util.h`. Same checks, messages and order. G-style: the changed line carries `NOLINT(readability-identifier-naming)`, like `WeibullSampler::setParams`. Catch2 `[config][xml]`: the two forms of `SampledValueN`.
+  - 40d0c62b: `config/model_setup.h`: `ModelSetup` (optional name, optional `ModelParameters`, the `ModelOption`s in order), `ModelParameters` (interval, latentP as a string, the numbered `ModelParameter` values in order, duplicates and unknown numbers kept for `Parameters` to judge). `io::xml::model_setup_config(scnXml::Model)` with `to_config` for `Parameters` and `OptionSet`. Nothing read it yet. Catch2: an empty model and one with every part given.
+  - 7f011138: A/B group `model_setup` (16 variants), added before the code that changes these paths: an unknown model name; unknown, schema-31, IPT, `REPORT_ONLY_AT_RISK` and ignored options (with and without deprecation warnings); an option set twice (the later wins); `INNATE_MAX_DENS` without `MAX_DENS_CORRECTION`; incompatible options; `--print-model` with a non-default option; duplicate, unknown and missing parameters; interval 3; a named model with explicit overrides. Each was checked to reach the intended message on the base build.
+  - 220f3806: `ModelNameProvider` takes the optional name (now `explicit`), `Parameters` the optional `ModelParameters`, `ModelOptionFlags` the options and `Clock::init` (for `init_interval`) the optional parameters. `Simulation` translates `scnXml::Model` once, where it built the `ModelNameProvider`; the translator cannot throw, so the order of errors is unchanged. Renamed parameters that now hold config: `xml_parameter_values` to `explicit_parameters`, `options_elt` to `option_overrides`. Fixtures: `UnittestUtil::initTime` passes `config::ModelParameters{.interval}` and no longer sets the dummy scenario's model options and parameters (nothing else read them); `prepareParameters` became `model_parameters()`, returning the `Parameters` both callers built. `Parameters.h`, `util/ModelOptions.{h,cpp}` and `util/ModelNameProvider.h` include no schema header.
+  - 56a54c95: latentP leaves `config::WithinHost` (and `within_host_config`); `WithinHostModel` takes the optional `ModelParameters` and reads latentP from it, with the same 15d default and message.
+  - 42cf5134: FINDINGS (F106 to § Closed, F107, F108), PLAN (E3c as built), README (the A/B row).
+- End state: `git grep -E 'scnXml|io/xml/|schema/'` on `Parameters.h`, `util/ModelOptions.{h,cpp}`, `util/ModelNameProvider.h` and `util/sampler.{h,cpp}` is empty.
+- Gates (logged at 56a54c95):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`. Catch2 `[config]` 82 assertions in 30 cases (E3b: 78 in 29).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 1afe9390): 0 of 400 variants differ (16 new). G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since 1afe9390): clean.
+  - G-perf: median per-pair ratio 1.0050 (+0.50%), spreads 10.85% / 7.87%, load 5.13 at the start (high; the ratio is well inside the limit and only init code changed).
+  - Planted bugs in the translators (`util/plant.py`, ctest plus the A/B groups named; each restored and rebuilt). All caught:
+    - parameter value read from its number: ctest 65 of 69; A/B `model_setup` 6.
+    - option value ignored (always true): ctest 51; A/B 7.
+    - options in reverse order: ctest 1 (`unittest-catch2`); A/B 1 (`option_later_wins`).
+    - model name dropped: ctest's three `scenarioModelName*` tests never ended (interval 0, 100% CPU for over an hour) and were killed by hand, as was the A/B run, stuck on `name_unknown` the same way. Caught, as a hang: F108. Not rerun on 2026-11-03.
+    - interval fixed at 5: ctest 12; A/B 1 (`interval_3`).
+    - latentP fixed at 15d: ctest 10; A/B `model_setup vivax` 13.
+    - `SampledValueN` SD dropped: ctest 13; A/B `interventions` 33.
+    - The first try of the parameter-number plant did not compile (int to double narrowing in the designated initializer); rerun with a cast.
+- Findings: F106 settled, not as planned (it has two callers). F107 (the named-model dispatch is repeated in `Parameters`, `ModelOptionFlags` and `Clock`, each with an unreachable error). F108 (the scenario tests and `ab_scenarios.py` have no timeout, so a hang stalls the gates).
+- Surprises:
+  - F106's "no caller" was wrong: E3b's search missed `initial_insecticide.setParams(elt.getInitialInsecticide())` in ITN and IRS. The compiler found them.
+  - Removing `schema/scenario.h` from `Parameters.h` and `util/ModelOptions.h`, and `schema/util.h` from `util/sampler.h`, broke no other file's build.
+  - The options-order plant is caught in ctest only by the new Catch2 case: no scenario sets an option twice.
+- Follow-ups:
+  - E-stage bridges now: the E5 ones (interventions) and `Simulation.cpp` (the loader). `Clock::init` still reads `scnXml::Scenario` for the demography's maximum age and the monitoring dates (E6); `util/XMLChecker.h` still checks `scnXml::Model` for a name or parameters and options (E6, or into `io/xml`).
+  - F107 and F108 are open for the user to schedule; F108 is cheap and would have saved a stalled gate run here.
+- Next: E4 (the next E chunk in the recommended order). Its base is the commit of this entry; move `../om-bench-base` to it.
