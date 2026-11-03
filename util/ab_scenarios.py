@@ -1002,6 +1002,12 @@ GROUPS = {
         Variant("demography_altered", "scenario5.xml",
                 lambda s: rep(s, '<group poppercent="3.474714994" upperbound="1"/>',
                               '<group poppercent="6" upperbound="1"/>')),
+        Variant("demography_one_group", "scenario5.xml",
+                lambda s: re.sub(r'(<ageGroup [^>]*>).*?(</ageGroup>)',
+                                 r'\1<group poppercent="100" upperbound="90"/>\2', s, count=1, flags=re.S)),
+        Variant("demography_max_age_fraction", "scenario5.xml",
+                lambda s: rep(s, 'maximumAgeYrs="90"', 'maximumAgeYrs="50.5"')),
+        Variant("demography_pop_size_odd", "scenario5.xml", lambda s: rep(s, 'popSize="100"', 'popSize="137"')),
     ],
     "interventions": [
         Variant("print_monitoring_all", MA, args=["--print-interventions"]),
