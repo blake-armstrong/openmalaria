@@ -23,6 +23,7 @@
 #include "config/age_group_values.h"
 #include "config/decay_function.h"
 #include "config/decision_tree.h"
+#include "config/demography.h"
 #include "config/entomology.h"
 #include "config/health_system.h"
 #include "config/model_setup.h"
@@ -33,6 +34,7 @@
 #include "io/xml/age_group_values.h"
 #include "io/xml/decay_function.h"
 #include "io/xml/decision_tree.h"
+#include "io/xml/demography.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
 #include "io/xml/model_setup.h"
@@ -40,6 +42,7 @@
 #include "io/xml/sampled_value.h"
 #include "io/xml/vector_intervention.h"
 #include "io/xml/within_host.h"
+#include "schema/demography.h"
 #include "schema/entomology.h"
 #include "schema/healthSystem.h"
 #include "schema/interventions.h"
@@ -926,4 +929,17 @@ TEST_CASE("an XML model translates its name, parameters and options only if give
         .options = {{.name = "MAX_DENS_CORRECTION", .value = true}, {.name = "INNATE_MAX_DENS", .value = false}},
     };
     CHECK(OM::io::xml::model_setup_config(model) == expected);
+}
+
+TEST_CASE("XML demography keeps the population size, maximum age and age groups in order", "[config][xml]") {
+    scnXml::DemogAgeGroup age_group(0.0);
+    age_group.getGroup().push_back(scnXml::DemogGroupBounds(3.47, 1.0));
+    age_group.getGroup().push_back(scnXml::DemogGroupBounds(12.1, 5.0));
+    const scnXml::Demography demography(age_group, "test", 137, 50.5);
+    const OM::config::Demography expected{
+        .pop_size = 137,
+        .maximum_age_years = 50.5,
+        .age_groups = {{.upper_bound = 1.0, .pop_percent = 3.47}, {.upper_bound = 5.0, .pop_percent = 12.1}},
+    };
+    CHECK(to_config(demography) == expected);
 }
