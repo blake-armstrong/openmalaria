@@ -57,7 +57,11 @@ Licence: GNU General Public Licence version 2 or later (see COPYING) -->
     <xs:attribute name="lowerbound" type="xs:double" use="required">
       <xs:annotation>
         <xs:documentation>
-          Lower bound of age group
+          Not used: OpenMalaria does not read this attribute. The
+          demography's age structure always starts at age 0, with a first
+          group for the first month of life, so the first group runs from
+          one month to its upper bound. It is kept so that existing
+          scenarios still validate.
         </xs:documentation>
         <xs:appinfo>units:Years;min:0;max:100;name:Lower bound of age group</xs:appinfo>
       </xs:annotation>
