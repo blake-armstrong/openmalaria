@@ -2510,3 +2510,14 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
 ### Plan amendment: E7 added for F107; F108, F109, F110 next (2026-11-03, after E4)
 - Asked for suggestions on F107–F110, Claude recommended: F108 now, before E5 (timeouts for the scenario tests and the A/B runs; tooling only); F109 settled as F104 and F105 were (the schema documents `ageGroup@lowerbound` as not used); F110 by an A/B variant whose `output.txt` depends on the neonatal diagnostic, kept only if the silent-swap plant changes it; F107 in a chunk of its own after E6. The user agreed, and asked for F107 to be its own chunk.
 - PLAN: new row E7 (named models, F107; **Needs:** E6); recommended order 13 is E1 → E7. FINDINGS: F107 names E7.
+
+### E4 follow-up: F108 fixed, F109 settled, F110 fixed (2026-11-03, after E4)
+As agreed in the plan amendment above. The A/B and G-cli base is still 76c2ebf8.
+- Commits:
+  - 37e25060: PLAN and PROGRESS: E7 added for F107 (the plan amendment above).
+  - 482818cf: F108. The scenario tests get a ctest `TIMEOUT` of 600 s (6000 s with `OM_SANITIZE`, as two-sims scales its own); the slowest takes about 11 s in `build-debug`. `ab_scenarios.py` kills a run after 600 s (`RUN_TIMEOUT`) and counts its variant as differing, printed as `DIFF` so `plant.py` and `gates.sh` count it; `ab_expected.py` fails such a variant. Checked by replaying E3c's dropped-name plant (`util/plant.py`, ctest plus A/B `model_setup`): three scenario tests ran 600.0 s and were reported as failing (six fail in all), `model_setup/name_unknown` and `name_base_with_overrides` differed, the run ended, and no `openMalaria` process was left.
+  - 17ff11c0: F109. `schema/demography.xsd` documents `ageGroup@lowerbound` as not used (kept so existing scenarios validate), as F104 and F105 were settled. Documentation only; the schema version is unchanged.
+  - 6a7d84fa: F110. A/B `registries/neonatal_diagnostic_never` and `neonatal_diagnostic_any`: scenario2ITNs with the neonatal diagnostic's threshold at 1e12 or 0.001 instead of 40. On the base build each gives an `output.txt` different from scenario2ITNs'. The silent-swap plant (`--no-ctest --ab registries`) now makes 3 of 37 differ: both new variants, which write no checkpoint, so their `output.txt` and `ctsout.txt` show it, and `diagnostics_unknown_neonatal`.
+  - (this entry's commit): FINDINGS (F108, F109, F110 to § Closed), README (the scenario-test and A/B timeouts, the neonatal variants), PROGRESS.
+- Gates (at 6a7d84fa): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; A/B (base 76c2ebf8) 0 of 405 (2 new); G-cli 0 of 34. Not run: G-stat, ThreadSanitizer, G-style, G-perf (no C++ changed).
+- Next: E5 (interventions). Its base is the commit of this entry; move `../om-bench-base` to it.
