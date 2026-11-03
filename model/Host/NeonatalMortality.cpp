@@ -27,7 +27,7 @@
 #include "util/random.h"
 #include "util/CommandLine.h"
 #include "util/logging.h"
-#include "schema/healthSystem.h"
+#include "config/health_system.h"
 
 #include <cmath>
 
@@ -47,14 +47,14 @@ const double PBirthPrim = 0.3;
 const double Y = PBirthPrim * GEst;
 const double Z = -1.0 / CritPrev2025;
 
-NeonatalMortality::NeonatalMortality(const scnXml::Clinical& clinical,
+NeonatalMortality::NeonatalMortality(const config::Clinical& clinical,
                                      const WithinHost::DiagnosticRegistry& diagnostics,
                                      const util::CommandLineOptions& command_line, const Clock& clock) {
     const SimTime five_months = Sim::from_days(5 * 30);
     prev_by_gestational_age.assign(clock.in_steps(five_months), 0.0);
 
-    if (clinical.getNeonatalMortality().present()) {
-        neonatal_diagnostic = &diagnostics.get(clinical.getNeonatalMortality().get().getDiagnostic());
+    if (clinical.neonatal_mortality_diagnostic.has_value()) {
+        neonatal_diagnostic = &diagnostics.get(*clinical.neonatal_mortality_diagnostic);
     } else {
         //NOTE: this is a compatibility option for older scenarios
         if (command_line.option(CommandLine::DeprecationWarnings)) {

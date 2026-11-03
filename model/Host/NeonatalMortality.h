@@ -29,11 +29,11 @@
 
 #include <vector>
 
-namespace scnXml {
-class Clinical;
-}
 namespace OM {
 class Population;
+namespace config {
+struct Clinical;
+}
 namespace util {
 class CommandLineOptions;
 }
@@ -48,7 +48,7 @@ using util::LocalRng;
 class NeonatalMortality {
 public:
     NeonatalMortality() = default;
-    NeonatalMortality(const scnXml::Clinical& clinical, const WithinHost::DiagnosticRegistry& diagnostics,
+    NeonatalMortality(const config::Clinical& clinical, const WithinHost::DiagnosticRegistry& diagnostics,
                       const util::CommandLineOptions& command_line, const Clock& clock);
 
     void checkpoint(istream& stream);
