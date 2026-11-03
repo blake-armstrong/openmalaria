@@ -143,11 +143,14 @@ def main():
                 cand = ab.run(os.path.abspath(opts.candidate), v, text, os.path.join(work, "candidate"))
                 ctx = Context(os.path.abspath(opts.base), v, text, work)
                 expected = [transform(ctx, i, r) for i, r in enumerate(base[0])]
-                ok = cand[0] == expected and cand[1] == base[1]
+                hung = ab.timed_out(base) or ab.timed_out(plain) or ab.timed_out(cand)
+                ok = cand[0] == expected and cand[1] == base[1] and not hung
                 total += 1
                 failed += not ok
                 changed += ok and (cand[0] != plain[0] or cand[1] != plain[1])
-                if not ok:
+                if hung:
+                    print(f"FAIL  {g}/{v.name}  timed out after {ab.RUN_TIMEOUT} s")
+                elif not ok:
                     print(f"FAIL  {g}/{v.name}  runs as expected: {cand[0] == expected}, files equal: "
                           f"{cand[1] == base[1]}")
     finally:

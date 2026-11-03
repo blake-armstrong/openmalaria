@@ -1291,6 +1291,14 @@ def normalise(stream, work, binary):
     return stream.decode("utf-8", "surrogateescape").replace(binary, "OPENMALARIA").replace(work, "WORK")
 
 
+RUN_TIMEOUT = 600
+TIMED_OUT = "timeout"
+
+
+def timed_out(result):
+    return any(code == TIMED_OUT for code, _, _ in result[0])
+
+
 def run(binary, variant, text, work):
     os.makedirs(work)
     scenario = os.path.join(work, "scenario.xml")
@@ -1305,9 +1313,13 @@ def run(binary, variant, text, work):
     for index in range(variant.runs):
         if variant.before_run:
             variant.before_run(work, index)
-        p = subprocess.run([binary] + args + variant.args, cwd=work, capture_output=True)
-        stdout, stderr = (normalise(stream, work, binary) for stream in (p.stdout, p.stderr))
-        results.append((p.returncode, stdout, TRACE.sub("SOURCE", stderr)))
+        try:
+            p = subprocess.run([binary] + args + variant.args, cwd=work, capture_output=True, timeout=RUN_TIMEOUT)
+            code, out, err = p.returncode, p.stdout, p.stderr
+        except subprocess.TimeoutExpired as e:
+            code, out, err = TIMED_OUT, e.stdout or b"", e.stderr or b""
+        stdout, stderr = (normalise(stream, work, binary) for stream in (out, err))
+        results.append((code, stdout, TRACE.sub("SOURCE", stderr)))
     files = {}
     for f in sorted(os.listdir(work)):
         if f.startswith(("output", "ctsout", "checkpoint")) or f.endswith(".csv"):
@@ -1321,7 +1333,8 @@ def main():
         description="Run crafted scenario variants with a base and a candidate openMalaria and compare their "
                     "stdout, stderr, exit codes, outputs, checkpoint files and CSV files they write (such as "
                     "--sample-interpolations'). The source file and line that a "
-                    "traced exception reports in stderr are not compared.")
+                    "traced exception reports in stderr are not compared. A run still going after "
+                    f"{RUN_TIMEOUT} s is killed, and its variant counts as differing.")
     parser.add_argument("base", help="base openMalaria binary")
     parser.add_argument("candidate", help="candidate openMalaria binary")
     parser.add_argument("groups", nargs="*", default=DEFAULT_GROUPS,
@@ -1341,7 +1354,8 @@ def main():
                 text = v.transform(read(v.scenario))
                 base = run(os.path.abspath(opts.base), v, text, os.path.join(root, g, v.name, "base"))
                 cand = run(os.path.abspath(opts.candidate), v, text, os.path.join(root, g, v.name, "candidate"))
-                same = base == cand
+                hung = timed_out(base) or timed_out(cand)
+                same = base == cand and not hung
                 differing += not same
                 codes = [r[0] for r in base[0]]
                 stderr = base[0][-1][2].strip().splitlines()
@@ -1349,7 +1363,9 @@ def main():
                 shown = (errors or stderr or [""])[0]
                 print(f"{'same' if same else 'DIFF'}  {g}/{v.name}  exit {codes}  files {sorted(base[1])}  "
                       f"stderr: {shown}")
-                if not same:
+                if hung:
+                    print(f"      timed out after {RUN_TIMEOUT} s: base {timed_out(base)}, candidate {timed_out(cand)}")
+                elif not same:
                     print(f"      runs equal: {base[0] == cand[0]}, files equal: {base[1] == cand[1]}")
     finally:
         if not opts.keep:
