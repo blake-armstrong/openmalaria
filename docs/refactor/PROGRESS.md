@@ -66,7 +66,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E3a | done | 4ac9d85e, 02e4aab3, 8f7bb301, 236d9ec1, 1f953a49, 3253bf09, (this log entry) |
 | E3b | done | 8eea9e63, aaba727c, 8110948d, 74c29437, 293b11e4, 83ea9a60, 3748414f, (this log entry) |
 | E3c | done | e703e0c6, 40d0c62b, 7f011138, 220f3806, 56a54c95, 42cf5134, (this log entry) |
-| E4 | todo | |
+| E4 | done | fa847424, 28e84733, d83bac35, a777d1b6, 85514046, (this log entry) |
 | E5 | todo | |
 | E6 | todo | |
 | F0 | todo | |
@@ -2474,3 +2474,34 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
   - E-stage bridges now: the E5 ones (interventions) and `Simulation.cpp` (the loader). `Clock::init` still reads `scnXml::Scenario` for the demography's maximum age and the monitoring dates (E6); `util/XMLChecker.h` still checks `scnXml::Model` for a name or parameters and options (E6, or into `io/xml`).
   - F107 and F108 are open for the user to schedule; F108 is cheap and would have saved a stalled gate run here.
 - Next: E4 (the next E chunk in the recommended order). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E4: demography and population on config (done, 2026-11-03)
+- Base: 76c2ebf8 (the E3c log entry). `../om-bench-base` was moved to it and rebuilt.
+- Commits:
+  - fa847424: `config/demography.h`: `Demography` (population size, maximum age in years, the age groups' upper bound and percentage in order) and `io::xml::to_config(scnXml::Demography)` (`io/xml/demography.{h,cpp}`). The demography `name` and `ageGroup@lowerbound` are not carried: nothing reads them (F109). Nothing read it yet. Catch2: every field, groups in order.
+  - 28e84733: three A/B variants in the `host` group, added before the code that changes these paths: a single age group, `maximumAgeYrs="50.5"` and `popSize="137"`, on scenario5. Each runs on the base build (exit 0) and gives an `output.txt` different from scenario5's. The planned variant for the silent neonatal fallback (scenario5 with `--no-deprecation-warnings`) was not added: `logging/no_deprecation_warnings` already runs exactly that.
+  - d83bac35: `Simulation` translates `scnXml::Demography` once, next to the model setup and before `clock.init`. The translator cannot throw, so the order of errors is unchanged. `AgeStructure` (`DemographyFit`) reads the age groups, `Clock::init` takes the demography for the maximum age, and the population size comes from it (the same int to `size_t` conversion; F3 unchanged). `UnittestUtil::initTime` passes `config::Demography{.maximum_age_years = 90.0}`, the dummy scenario's value. The dummy `scnXml::Demography` stays, because the dummy `Scenario` constructor needs it (as E1b kept `HealthSystem`).
+  - a777d1b6: `NeonatalMortality` takes the `config::Clinical` that `Simulation` already translates (E1b's `neonatal_mortality_diagnostic`), with the same deprecation warning and monitoring-diagnostic fallback. Its header forward-declares `config::Clinical`.
+  - 85514046: FINDINGS (F109, F110), PLAN (E4 as built), README (the `host` A/B variants).
+- End state: `git grep -E 'scnXml|io/xml/|schema/'` on `PopulationAgeStructure.{h,cpp}` and `Host/NeonatalMortality.{h,cpp}` is empty. `Clock.cpp` no longer calls `getDemography`.
+- Gates (logged at a777d1b6):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`. Catch2 `[config]` 83 assertions in 31 cases (E3c: 82 in 30).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 76c2ebf8): 0 of 403 variants differ (3 new). G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since 76c2ebf8): clean.
+  - G-perf: median per-pair ratio 1.0176 (+1.76%), spreads 17.65% / 8.09%, load 4.11 at the start (in the `--all` run). Rerun alone at 85514046 (docs only since): 1.0053 (+0.53%), spreads 5.93% / 14.76%, load 5.92 at the start. The machine stayed loaded; both are inside the limit and only init code changed.
+  - Planted bugs (`util/plant.py`, ctest plus the A/B groups named; each restored and rebuilt). All caught:
+    - population size + 1: ctest 68 of 69; A/B `host` 9.
+    - maximum age fixed at 90: ctest 7 (the scenarios with another maximum age, plus Catch2 and two-sims); A/B `host` 1 (`demography_max_age_fraction`).
+    - age groups in reverse order: ctest 68; A/B `host` 9.
+    - upper bound and percentage swapped: ctest 68; A/B `host` 9.
+    - neonatal diagnostic dropped (always the fallback, with its warning): ctest 0; A/B `registries` 13 (the warning on stderr).
+    - neonatal diagnostic silently replaced by the monitoring one (no warning): ctest 0; A/B (all groups) 5 of 403: four checkpoint-byte variants and `diagnostics_unknown_neonatal`. F110.
+- Findings: F109 (`ageGroup@lowerbound` is never read; checked on the base build, scenario5 with `lowerbound="7.5"` is byte-identical). F110 (no ctest output depends on the neonatal diagnostic).
+- Surprises:
+  - The neonatal diagnostic reaches no `output.txt`: the risk is at most 0.0033 per birth, so in the test populations a different prevalence seldom changes a death. Only checkpoint bytes and the unknown-name error show it.
+  - The chunk was smaller than its row suggested: the population size, `Population` and the human-level elements (availability, weight) were already plain values or config from earlier chunks.
+- Follow-ups:
+  - E-stage bridges now: the E5 ones (interventions, including `Host/ImportedInfections.h`) and `Simulation.cpp` (the loader). `Clock::init` still takes `scnXml::Scenario`, now only for the monitoring start date and survey dates (E6); `util/XMLChecker.h` as after E3c.
+  - F107, F108, F109 and F110 are open for the user to schedule.
+- Next: E5 (the next E chunk in the recommended order). Its base is the commit of this entry; move `../om-bench-base` to it.
