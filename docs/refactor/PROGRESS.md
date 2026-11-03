@@ -69,6 +69,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E4 | done | fa847424, 28e84733, d83bac35, a777d1b6, 85514046, (this log entry) |
 | E5 | todo | |
 | E6 | todo | |
+| E7 | todo | |
 | F0 | todo | |
 | F1 | todo | |
 | F2 | todo | |
@@ -2505,3 +2506,7 @@ The user asked for F105 to be settled as F104 was. The A/B and G-cli base is sti
   - E-stage bridges now: the E5 ones (interventions, including `Host/ImportedInfections.h`) and `Simulation.cpp` (the loader). `Clock::init` still takes `scnXml::Scenario`, now only for the monitoring start date and survey dates (E6); `util/XMLChecker.h` as after E3c.
   - F107, F108, F109 and F110 are open for the user to schedule.
 - Next: E5 (the next E chunk in the recommended order). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### Plan amendment: E7 added for F107; F108, F109, F110 next (2026-11-03, after E4)
+- Asked for suggestions on F107–F110, Claude recommended: F108 now, before E5 (timeouts for the scenario tests and the A/B runs; tooling only); F109 settled as F104 and F105 were (the schema documents `ageGroup@lowerbound` as not used); F110 by an A/B variant whose `output.txt` depends on the neonatal diagnostic, kept only if the silent-swap plant changes it; F107 in a chunk of its own after E6. The user agreed, and asked for F107 to be its own chunk.
+- PLAN: new row E7 (named models, F107; **Needs:** E6); recommended order 13 is E1 → E7. FINDINGS: F107 names E7.
