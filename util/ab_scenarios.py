@@ -683,6 +683,9 @@ GROUPS = {
                 lambda s: rep_first(s, '<diagnostic diagnostic="RDT">', '<diagnostic diagnostic="nope">')),
         Variant("diagnostics_unknown_neonatal", G, lambda s: rep(s, '<NeonatalMortality diagnostic="neonatal"/>',
                                                                '<NeonatalMortality diagnostic="nope"/>')),
+        *(Variant(f"neonatal_diagnostic_{name}", ITNS,
+                  lambda s, d=density: rep(s, '<deterministic minDensity="40"/>', f'<deterministic minDensity="{d}"/>'))
+          for name, density in (("never", "1e12"), ("any", "0.001"))),
         Variant("diagnostics_detection_limit", "scenario5.xml"),
         Variant("diagnostics_detection_limit_nodeprec", "scenario5.xml", args=["--no-deprecation-warnings"]),
         Variant("diagnostics_analysis_no_22", "scenario5.xml", lambda s: rep(s, 'analysisNo="99"', 'analysisNo="22"')),
