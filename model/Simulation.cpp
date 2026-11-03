@@ -24,6 +24,7 @@
 
 #include "Parameters.h"
 #include "io/xml/age_group_values.h"
+#include "io/xml/demography.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
 #include "io/xml/model_setup.h"
@@ -93,9 +94,10 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     genotypes = WithinHost::GenotypeRegistry(parasite_genetics(*scenario_xml), entomology, command_line);
     const config::ModelSetup model_setup = io::xml::model_setup_config(scenario_xml->getModel());
     const util::ModelNameProvider model_name_provider(model_setup.name);
+    const config::Demography demography = io::xml::to_config(scenario_xml->getDemography());
 
     // 2) elements depending on only elements initialised in (1):
-    clock.init(*scenario_xml, model_setup.parameters, model_name_provider, command_line,
+    clock.init(*scenario_xml, model_setup.parameters, demography, model_name_provider, command_line,
                monitoring); // Also reads survey dates.
 
     // 3) elements depending on only elements initialised in (2).
@@ -133,14 +135,14 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     infant_mortality = Clinical::InfantMortality(clinical.non_malaria_infant_mortality, clock);
     neonatal_mortality =
         Host::NeonatalMortality(scenario_xml->getModel().getClinical(), diagnostics, command_line, clock);
-    age_structure = AgeStructure(scenario_xml->getDemography(), clock);
+    age_structure = AgeStructure(demography, clock);
 
     // 3) elements depending on other elements; dependencies on (1) are not mentioned:
     // Transmission model initialisation depends on Transmission::PerHost and
     // genotypes (both from Human, from Population::init()) and
     // monitoring age groups (from Surveys.init()):
     // Note: PerHost dependency can be postponed; it is only used to set adultAge
-    const size_t pop_size = scenario_xml->getDemography().getPopSize();
+    const size_t pop_size = demography.pop_size;
 
     population_model = std::make_unique<Population>(pop_size, age_structure,
                                                     Host::HumanParams{.per_host = &per_host_params,

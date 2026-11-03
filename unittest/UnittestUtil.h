@@ -244,7 +244,8 @@ public:
         dummyXML::scenario.setMonitoring(dummyXML::monitoring);
         Clock& clock = UnittestUtil::clock();
         clock.init(dummyXML::scenario, config::ModelParameters{.interval = daysPerStep},
-                   util::ModelNameProvider(std::nullopt), unittest_options::command_line, unittest_options::monitoring);
+                   config::Demography{.maximum_age_years = 90.0}, util::ModelNameProvider(std::nullopt),
+                   unittest_options::command_line, unittest_options::monitoring);
 
         // we could just use zero, but we may spot more errors by using some weird number
         clock.t0 = clock.from_years_n(83.2591);

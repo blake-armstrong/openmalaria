@@ -25,15 +25,13 @@
 
 #include <vector>
 #include "Global.h"
+#include "config/demography.h"
 
-namespace scnXml {
-class Demography;
-}
 namespace OM {
 class AgeStructure {
 public:
     AgeStructure() = default;
-    AgeStructure(const scnXml::Demography& demography, const Clock& clock);
+    AgeStructure(const config::Demography& demography, const Clock& clock);
 
     size_t max_steps_per_life() const { return cum_age_prop.size(); }
 

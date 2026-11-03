@@ -23,7 +23,6 @@
 #include "PopulationAgeStructure.h"
 #include "Global.h"
 #include "util/errors.h"
-#include "schema/demography.h"
 
 #include <cmath>
 #include <gsl_vector_double.h>
@@ -36,7 +35,7 @@ using namespace OM::util;
 namespace {
 
 struct DemographyFit {
-    explicit DemographyFit(const scnXml::Demography& demography);
+    explicit DemographyFit(const config::Demography& demography);
 
     double set_demo_parameters(double param1, double param2);
     void calc_cum_age_prop(vector<double>& cum_age_prop, const Clock& clock) const;
@@ -91,14 +90,14 @@ void minimize_calc_rss(DemographyFit& fit, double param1, double param2) {
     gsl_multimin_fminimizer_free(minimizer);
 }
 
-DemographyFit::DemographyFit(const scnXml::Demography& demography) {
+DemographyFit::DemographyFit(const config::Demography& demography) {
     // mu1, alpha1: These are estimated here
     // mu0, alpha0: These are fixed alpha0=4.0, mu0 calculated from the other parameters
     // rho - population growth rate (input)
 
     //Get lower and upper age bounds for age groups and cumulative precentage of population from field data
     double sumperc = 0.0;
-    const scnXml::DemogAgeGroup::GroupSequence& group = demography.getAgeGroup().getGroup();
+    const std::vector<config::DemographyAgeGroup>& group = demography.age_groups;
 
     const size_t ngroups = group.size() + 1;
     age_group_bounds.resize(ngroups + 1, 0);
@@ -109,8 +108,8 @@ DemographyFit::DemographyFit(const scnXml::Demography& demography) {
     age_group_bounds[1] = 1.0 / 12.0;
     age_group_percent[0] = 0.0;
     for (size_t i = 1; i < ngroups; i++) {
-        age_group_bounds[i + 1] = group[i - 1].getUpperbound();
-        age_group_percent[i] = group[i - 1].getPoppercent();
+        age_group_bounds[i + 1] = group[i - 1].upper_bound;
+        age_group_percent[i] = group[i - 1].pop_percent;
         sumperc += age_group_percent[i];
     }
     sumperc = 100.0 / sumperc; // multiplier to get percentages
@@ -192,7 +191,7 @@ void DemographyFit::calc_cum_age_prop(vector<double>& cum_age_prop, const Clock&
 
 }
 
-AgeStructure::AgeStructure(const scnXml::Demography& demography, const Clock& clock) {
+AgeStructure::AgeStructure(const config::Demography& demography, const Clock& clock) {
     // this number of cells are needed:
     cum_age_prop.resize(clock.in_steps(clock.max_human_age()) + 1);
 

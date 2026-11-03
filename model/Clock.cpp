@@ -31,12 +31,12 @@
 namespace OM {
 
 void Clock::init(const scnXml::Scenario& scenario, const std::optional<config::ModelParameters>& parameters,
-                 const util::ModelNameProvider& mnp, const util::CommandLineOptions& command_line,
-                 mon::MonitoringState& monitoring) {
+                 const config::Demography& demography, const util::ModelNameProvider& mnp,
+                 const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring) {
     init_interval(parameters, mnp);
     steps_in_year = in_steps(Sim::one_year());
     years_in_step = 1.0 / static_cast<double>(steps_in_year);
-    max_age = from_years_d(scenario.getDemography().getMaximumAgeYrs());
+    max_age = from_years_d(demography.maximum_age_years);
 
     start = Sim::origin();
     const auto& mon = scenario.getMonitoring();
