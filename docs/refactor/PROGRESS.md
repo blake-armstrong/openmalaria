@@ -68,7 +68,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E3c | done | e703e0c6, 40d0c62b, 7f011138, 220f3806, 56a54c95, 42cf5134, (this log entry) |
 | E4 | done | fa847424, 28e84733, d83bac35, a777d1b6, 85514046, (this log entry) |
 | E5 | split | E5a, E5b, E5c |
-| E5a | todo | |
+| E5a | done | 1ad7eafd, 892eba41, f17d981e, 5a8e5134, 1e6d89b9, 4007e9f8, 518ce3ca, a77969a3, (this log entry) |
 | E5b | todo | |
 | E5c | todo | |
 | E6 | todo | |
@@ -2524,3 +2524,41 @@ As agreed in the plan amendment above. The A/B and G-cli base is still 76c2ebf8.
   - (this entry's commit): FINDINGS (F108, F109, F110 to § Closed), README (the scenario-test and A/B timeouts, the neonatal variants), PROGRESS.
 - Gates (at 6a7d84fa): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; A/B (base 76c2ebf8) 0 of 405 (2 new); G-cli 0 of 34. Not run: G-stat, ThreadSanitizer, G-style, G-perf (no C++ changed).
 - Next: E5 (interventions). Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E5a: the human intervention components on config (done, 2026-11-04)
+- Base: 0b102ca0 (the E4 follow-up entry). `../om-bench-base` was moved to it and rebuilt.
+- Split: E5 was split at its start into E5a (the components), E5b (the deployments and the rest of `InterventionManager::init`) and E5c (F101), about 35 files of non-mechanical change in all (PLAN step 4), as E1–E3 were.
+- Commits:
+  - 1ad7eafd: PLAN and PROGRESS (the split, rows E5a, E5b, E5c); FINDINGS F111 and F112, found while taking the inventory of what the components read.
+  - 892eba41: nine A/B variants in the `interventions` group, added before the code, for branches no ctest scenario or variant reached: ITN `fecundityReduction` and `fecundityReductionLogit`, IRS `fecundityReduction` (with `irs_simple_mpd`, the same IRS without it), IRS and GVI `usage`, and `propActive="0"` on ITN, IRS and GVI. On the base build each exits 0 and gives an `output.txt` different from its parent's, and IRS fecundity differs from IRS alone. Fecundity reaches output only through simpleMPD emergence (`sigma_dff`), so those variants use LifeNet1 and LifeNet2; the first attempt put the ITN ones on scenario2ITNs' first ITN, which reaches no output (F113).
+  - f17d981e: `config/interventions.h` (`HumanComponent`: id, optional `SubPopRemoval`, and a variant over `Screen`, `dt::TreatSimple`, `dt::TreatPkpd`, `DecisionTree`, `Pev`, `Bsv`, `Tbv`, `Itn`, `Irs`, `Gvi`, `RecruitmentOnly`, `ClearImmunity`, with `std::monostate` for a component with no child) and `io/xml/interventions.{h,cpp}`. PEV, BSV and TBV are three types over one `Vaccine`, so the variant tells them apart without a separate type field. Each XSD choice (ITN deterrency, plain or logit effects, two-stage entering and attacking) is a variant, checked in the order the components' presence checks used; values the code defaults (`usage` 1, `holeIndexMax`, the GVI effects 0) stay optional, and `propActive` takes its XSD default in the translator. The `DTTreatPKPD` and `DTTreatSimple` translators moved out of `decision_tree.cpp`'s anonymous namespace into its header (the namespace then needs `using xml::to_config;`, or its own overloads hide them). Catch2: six `[config][xml]` cases. Planned as two commits (vaccine and the rest, then ITN/IRS/GVI); done as one, since the translator is one file.
+  - 5a8e5134: `VaccineComponent` takes `config::Vaccine`; the phenotype helpers read config, with the same checks, messages and order.
+  - 1e6d89b9: `ITNComponent` (with `factors::SurvivalFactor::init`, `init_logit`, `RelativeAttractiveness::init_single_stage`, `init_two_stage`), `IRSComponent` and `GVIComponent` take config. Their headers forward-declare the config types instead of including `schema/interventions.h`.
+  - 4007e9f8: `ScreenComponent`, `TreatSimpleComponent`, `TreatPKPDComponent` and `DecisionTreeComponent` take config. `InterventionManager::init` translates each component once (the bridge until E5b) and picks the component from the variant in the old order; the id check, `subPopRemoval` and the "no child" error are unchanged. `ScreenComponent` uses the existing `HumanIntervention(std::vector<std::string>)` constructor, so the `sequence<scnXml::Component>`-only one is deleted.
+  - 518ce3ca: NOLINT markers. The `--all` G-style failed on 18 changed lines in `ITN.cpp`: assignments to the factors' `a`/`b`/`c` union members (`cppcoreguidelines-pro-type-union-access`) and the local `IF`, which cannot follow the naming rule because `if` is a keyword. The file already marks such a line with a per-line NOLINT; runs of lines get NOLINTBEGIN/END. No code change.
+  - a77969a3: FINDINGS (F113), PLAN (E5a as built), README (the new A/B variants).
+- End state: `git grep -E 'scnXml|io/xml/|schema/'` on `Vaccine.*`, `ITN.*`, `IRS.*` and `GVI.*` is empty. In `HumanInterventionComponents.h` and `Interfaces.h` only the Component+Condition `HumanIntervention` constructor and `VaccineLimits::set` read XML (E5b).
+- Gates (logged at 4007e9f8; 518ce3ca adds only comments, and G-exact and G-style were rerun there):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/` (69/69 on `build-rework/` again at 518ce3ca). Catch2 `[config]` 101 assertions in 37 cases (E4: 83 in 31).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base 0b102ca0): 0 of 414 variants differ (9 new). G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since 0b102ca0): failed at 4007e9f8 (the union-access lines above), clean at 518ce3ca.
+  - G-perf: median per-pair ratio 0.9800 (-2.00%), spreads 4.87% / 2.29%, load 8.92 at the start. The machine was loaded; the ratio is well inside the limit and only init code changed.
+  - Planted bugs in the translator (`util/plant.py`, ctest plus A/B `interventions`; each restored and rebuilt). All caught:
+    - ITN `propActive` ignored (always 1): ctest 1 (`unittest-catch2`); A/B 1 (`itn_prop_active_zero`, new).
+    - ITN `fecundityReductionLogit` dropped: ctest 1 (`unittest-catch2`); A/B 1 (`itn_fecundity_reduction_logit`, new).
+    - vaccine phenotypes in reverse order: ctest 1 (`unittest-catch2`); A/B 1 (`vaccine_genotype_per_locus_phenotypes`).
+    - IRS `fecundityReduction` dropped: ctest 1 (`unittest-catch2`); A/B 1 (`irs_fecundity_reduction`, new).
+    - `onFirstInfection` read from `onFirstBout`: ctest 1 (`unittest-catch2`); A/B 2 (`sub_pop_removal_onFirstBout`, `sub_pop_removal_onFirstInfection`).
+    - GVI `usage` dropped: ctest 1 (`unittest-catch2`); A/B 1 (`gvi_usage`, new).
+    - screen's positive list read from the negative one: ctest 2 (`unittest-catch2`, 12); A/B 2.
+    - vaccine `efficacyB` fixed at 1: ctest 4 (`unittest-catch2`, 5, VecFullTest, VaccineTwoLoci); A/B 16.
+- Findings: F111 (intervention messages that name the wrong element, the Gaussian-copula input errors raised as `std::runtime_error`, an unreachable vaccine check), F112 (the ITN bounds message tests `insecticideFactor + holeFactor` where the check uses `baseFactor + holeFactor`), F113 (scenario2ITNs' continuously deployed ITN reaches no output). All three are for the user; none changed.
+- Surprises:
+  - Six of the eight planted bugs fail only the Catch2 test among ctest; without the new variants, four of them would have shown only there.
+  - `util/bridges.py` tracks the D9 facades only, so it still reports no bridges; the E-stage bridges are listed here, as before.
+- Follow-ups:
+  - E-stage bridges now: `InterventionManager.cpp` (each component translated in place, each `changeHS`, the deployments, `ImportedInfections`; E5b) and `Simulation.cpp` (the loader). `Clock::init` and `util/XMLChecker.h` as after E4.
+  - E5b: `config::Interventions` and the deployments, as in its row. Translate the interventions once in `Simulation`, which removes the bridge in the component loop.
+  - F111, F112, F113 for the user.
+- Next: E5b. Its base is the commit of this entry; move `../om-bench-base` to it.
