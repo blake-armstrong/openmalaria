@@ -42,7 +42,7 @@ IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<str
         elt.insecticide_decay, "interventions.human.IRS.description.insecticideDecay", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
-        throw util::xml_scenario_error("ITN.description.usage: must be within range [0,1]");
+        throw util::xml_scenario_error("IRS.description.usage: must be within range [0,1]");
     }
 
     species.resize(species_name_map.size());
@@ -71,10 +71,10 @@ unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(istream& strea
 
 void IRSComponent::IRSAnopheles::init(const config::IrsAnopheles& elt, double proportion_use, double max_insecticide) {
     rel_attractiveness.init(elt.deterrency);
-    preprandial_killing_effect.init(elt.preprandial_killing_effect, false, max_insecticide);
-    postprandial_killing_effect.init(elt.postprandial_killing_effect, true, max_insecticide);
+    preprandial_killing_effect.init(elt.preprandial_killing_effect, "prekillingFactor", max_insecticide);
+    postprandial_killing_effect.init(elt.postprandial_killing_effect, "postkillingFactor", max_insecticide);
     if (elt.fecundity_reduction.has_value()) {
-        rel_fecundity_effect.init(*elt.fecundity_reduction, false /*TODO: err msg*/, max_insecticide);
+        rel_fecundity_effect.init(*elt.fecundity_reduction, "fecundityReduction", max_insecticide);
     } else {
         rel_fecundity_effect.init1();
     }
@@ -82,7 +82,7 @@ void IRSComponent::IRSAnopheles::init(const config::IrsAnopheles& elt, double pr
     // Simpler version of ITN usage/action:
     const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
-        throw util::xml_scenario_error("GVI.description.propActive: must be either 0 or 1");
+        throw util::xml_scenario_error("IRS.description.propActive: must be either 0 or 1");
 
     assert(prop_active >= 0.0 && prop_active <= 1.0);
     proportion_protected = proportion_use * prop_active;
@@ -122,7 +122,7 @@ IRSComponent::IRSAnopheles::SurvivalFactor::SurvivalFactor()
     : bf(numeric_limits<double>::signaling_NaN()), pf(numeric_limits<double>::signaling_NaN()),
       insecticide_scaling(numeric_limits<double>::signaling_NaN()),
       inv_base_survival(numeric_limits<double>::signaling_NaN()) {}
-void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEffect& elt, bool post_prandial,
+void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEffect& elt, const char* elt_name,
                                                       double max_insecticide) {
     bf = elt.base_factor;
     pf = elt.insecticide_factor;
@@ -130,14 +130,12 @@ void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEf
     inv_base_survival = 1.0 / (1.0 - bf);
     if (!(bf >= 0.0 && bf < 1.0)) {
         ostringstream msg;
-        msg << "IRS.description.anophelesParams." << (post_prandial ? "post" : "pre")
-            << "killingFactor: expected baseFactor to be in range [0,1]";
+        msg << "IRS.description.anophelesParams." << elt_name << ": expected baseFactor to be in range [0,1]";
         throw util::xml_scenario_error(msg.str());
     }
     if (!(insecticide_scaling >= 0.0)) {
         ostringstream msg;
-        msg << "IRS.description.anophelesParams." << (post_prandial ? "post" : "pre")
-            << "killingFactor: expected scaling factor to be non-negative";
+        msg << "IRS.description.anophelesParams." << elt_name << ": expected scaling factor to be non-negative";
         throw util::xml_scenario_error(msg.str());
     }
 
@@ -169,8 +167,8 @@ void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEf
     const double pmax = 1.0 - exp(-max_insecticide * insecticide_scaling);
     if (!(pf >= 0.0 && bf + pf * pmax <= 1.0)) {
         ostringstream msg;
-        msg << "IRS.description.anophelesParams." << (post_prandial ? "post" : "pre")
-            << "killingFactor: expected insecticideFactor≥0, baseFactor+" << pmax << "×insecticideFactor≤1";
+        msg << "IRS.description.anophelesParams." << elt_name << ": expected insecticideFactor≥0, baseFactor+" << pmax
+            << "×insecticideFactor≤1";
         throw util::xml_scenario_error(msg.str());
     }
 }

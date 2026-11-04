@@ -116,7 +116,7 @@ private:
             * 
             * It is checked that parameters lie in a suitible range, giving a
             * survival factor between 0 and 1. */
-            void init(const config::IrsKillingEffect& elt, bool post_prandial, double max_insecticide);
+            void init(const config::IrsKillingEffect& elt, const char* elt_name, double max_insecticide);
             /// Initialise, such that factor returned is always 1 (i.e. no effect).
             void init1();
 

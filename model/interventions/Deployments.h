@@ -176,10 +176,10 @@ protected:
         // If coverageCorr or coverageVar is present, then the user is asking for the copula
         if (deploy.getCoverageCorr().present() || deploy.getCoverageVar().present()) {
             if (!(deploy.getCoverageCorr().present() && deploy.getCoverageVar().present()))
-                throw std::runtime_error("[Gaussian copula]: both coverageCorr and coverageVar must be present");
+                throw util::xml_scenario_error("[Gaussian copula]: both coverageCorr and coverageVar must be present");
 
             if (deploy.getCoverageVar().get() < 0)
-                throw std::runtime_error("[Gaussian copula]: negative variance is not allowed");
+                throw util::xml_scenario_error("[Gaussian copula]: negative variance is not allowed");
 
             // if variance is 0, then no copula and fall back to probability = coverage
             if (deploy.getCoverageVar().get() > 0) {
@@ -230,8 +230,7 @@ public:
             max_age = clock.from_years_n(mass.getMaxAge().get());
 
         if (min_age < Sim::zero() || max_age < min_age)
-            throw util::xml_scenario_error(
-                "timed intervention must have 0 <= minAvailability <= maxAvailability <= 100");
+            throw util::xml_scenario_error("timed intervention must have 0 <= minAge <= maxAge");
 
         if (mass.getMaxAvailability().present())
             max_availability = mass.getMaxAvailability().get();

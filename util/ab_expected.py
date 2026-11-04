@@ -87,11 +87,60 @@ def f103_no_species_before_error(ctx, index, code, stdout, stderr):
     return code, stdout, stderr
 
 
+COPULA_INPUT_ERROR = re.compile(r"^Error: \[Gaussian copula\]: (both coverageCorr and coverageVar must be present|"
+                                r"negative variance is not allowed)\n", re.M)
+F111_BY_VARIANT = {
+    "itn_prop_active_half": ("GVI.description.propActive", "ITN.description.propActive"),
+    "irs_prop_active_half": ("GVI.description.propActive", "IRS.description.propActive"),
+    "irs_fecundity_base_factor": ("IRS.description.anophelesParams.prekillingFactor",
+                                  "IRS.description.anophelesParams.fecundityReduction"),
+    "timed_min_age_above_max": ("timed intervention must have 0 <= minAvailability <= maxAvailability <= 100",
+                                "timed intervention must have 0 <= minAge <= maxAge"),
+}
+ITN_ENTERING_NOTE = ("Note: since the following bounds are not met, the {0} could make humans more\n"
+                     "attractive to mosquitoes than they would be without {1}.\n"
+                     "{2}: bounds not met:\n  0<insecticideFactor≤1")
+
+
+def f111_element_names(ctx, index, code, stdout, stderr):
+    stderr = stderr.replace("ITN.description.usage:", "IRS.description.usage:")
+    stderr = stderr.replace("ITN.description.proportionUse:", "ITN.description.usage:")
+    stderr = stderr.replace(ITN_ENTERING_NOTE.format("IRS", "IRS", "IRS.description.anophelesParams.deterrency"),
+                            ITN_ENTERING_NOTE.format("ITN", "a net",
+                                                     "ITN.description.anophelesParams.twoStageDeterrency.entering"))
+    if ctx.variant.name in F111_BY_VARIANT:
+        stderr = stderr.replace(*F111_BY_VARIANT[ctx.variant.name])
+    if COPULA_INPUT_ERROR.search(stderr):
+        code = 69
+        stderr = COPULA_INPUT_ERROR.sub(lambda m: m.group() + "In: WORK/scenario.xml\n", stderr)
+    return code, stdout, stderr
+
+
+ITN_KILLING_INSECTICIDE_BOUND = re.compile(r" baseFactor\+(\S+)×insecticideFactor≤1")
+ITN_DETERRENT_COMBINED_BOUND = re.compile(r" baseFactor\+holeFactor\+\S+×\(insecticideFactor\+interactionFactor\)≥0")
+
+
+def f112_bounds_clauses(ctx, index, code, stdout, stderr):
+    if ctx.variant.name == "itn_killing_bounds_message":
+        stderr = ITN_KILLING_INSECTICIDE_BOUND.sub(
+            lambda m: m.group() + f" baseFactor+holeFactor+{m.group(1)}×(insecticideFactor+interactionFactor)≤1",
+            stderr)
+    elif ctx.variant.name == "itn_attacking_bounds_message":
+        stderr = ITN_DETERRENT_COMBINED_BOUND.sub("", stderr)
+    return code, stdout, stderr
+
+
 TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
     "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
                                            "a missing annualEIR is reported"),
     "f2": (drop_stale_perror, "F2: no trailing perror; Command-line error ends its line"),
+    "f111": (f111_element_names, "F111: the ITN and IRS usage and propActive, IRS fecundity, timed age and ITN "
+                                  "two-stage entering messages name their own element; the Gaussian-copula input "
+                                  "errors are scenario errors (exit 69 and the In: line)"),
+    "f112": (f112_bounds_clauses, "F112: the ITN bounds message lists the "
+                                  "baseFactor+holeFactor+pmax×(insecticideFactor+interactionFactor) clause when that "
+                                  "bound fails, and only then"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
                         "deployment and TSMD hit limit at debug, absent from a Release build"),

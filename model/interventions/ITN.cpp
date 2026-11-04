@@ -395,9 +395,9 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
         * We therefore just need PF ≤ 1. */
         // Print out a warning if ITNs may increase transmission.
         if (!(pf <= 1.0)) {
-            logging::warn("Note: since the following bounds are not met, the IRS could make humans more\n"
-                          "attractive to mosquitoes than they would be without IRS.\n"
-                          "IRS.description.anophelesParams.deterrency: bounds not met:\n"
+            logging::warn("Note: since the following bounds are not met, the ITN could make humans more\n"
+                          "attractive to mosquitoes than they would be without a net.\n"
+                          "ITN.description.anophelesParams.twoStageDeterrency.entering: bounds not met:\n"
                           "  0<insecticideFactor≤1");
         }
         b.l_pf_entering = log(pf);
@@ -488,7 +488,7 @@ ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<str
         DecayFunction::make_object(elt.attrition_of_nets, "ITNDescription.attritionOfNets", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
-        throw util::xml_scenario_error("ITN.description.proportionUse: must be within range [0,1]");
+        throw util::xml_scenario_error("ITN.description.usage: must be within range [0,1]");
     }
 
     species.resize(species_name_map.size());
@@ -564,7 +564,7 @@ void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double pr
     // to revise this at some point (heterogeneity, seasonal usage patterns).
     const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
-        throw util::xml_scenario_error("GVI.description.propActive: must be either 0 or 1");
+        throw util::xml_scenario_error("ITN.description.propActive: must be either 0 or 1");
     assert(proportion_use >= 0.0 && proportion_use <= 1.0);
     assert(prop_active >= 0.0 && prop_active <= 1.0);
     proportion_protected = proportion_use * prop_active;
