@@ -107,6 +107,7 @@ public:
         new_hs.reset();
     }
     void print_details(std::ostream& out) const override { out << "ChangeHS"; }
+    const config::HealthSystem& health_system() const { return *new_hs; }
 
 private:
     unique_ptr<config::HealthSystem> new_hs;

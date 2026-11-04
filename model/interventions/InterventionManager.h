@@ -86,6 +86,8 @@ public:
      * interventions have been used. */
     void load_from_checkpoint(vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
 
+    std::vector<const config::HealthSystem*> health_system_changes() const;
+
     /** @brief Deploy interventions
      *
      * Timed interventions are deployed for this time step.

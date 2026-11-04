@@ -421,6 +421,15 @@ void InterventionManager::load_from_checkpoint(vector<Host::Human>& population,
     }
 }
 
+std::vector<const config::HealthSystem*> InterventionManager::health_system_changes() const {
+    std::vector<const config::HealthSystem*> changes;
+    for (const unique_ptr<TimedDeployment>& deployment : timed) {
+        if (const auto* change = dynamic_cast<const TimedChangeHSDeployment*>(deployment.get()))
+            changes.push_back(&change->health_system());
+    }
+    return changes;
+}
+
 void InterventionManager::deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) {
     if (clock().interv_time() < Sim::zero())
         return;
