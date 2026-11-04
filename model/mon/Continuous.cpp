@@ -24,7 +24,6 @@
 #include "util/errors.h"
 #include "util/CommandLine.h"
 #include "util/UnitParse.h"
-#include "schema/monitoring.h"
 
 #include <vector>
 #include <map>
@@ -35,33 +34,31 @@ using util::xml_scenario_error;
 
 /* Initialise: enable outputs registered and requested in XML.
          * Search for Continuous::registerCallback to see outputs available. */
-void Continuous::init(const scnXml::Monitoring& monitoring, bool is_checkpoint, const Clock& clock,
+void Continuous::init(const std::optional<config::Continuous>& options, bool is_checkpoint, const Clock& clock,
                       const util::CommandLineOptions& command_line) {
     sim_clock = &clock;
-    const scnXml::Monitoring::ContinuousOptional& cts_opt = monitoring.getContinuous();
-    if (!cts_opt.present()) {
+    if (!options.has_value()) {
         cts_period = Sim::zero();
         return;
     }
-    const auto& options = cts_opt.get();
     try {
         //NOTE: if changing XSD, this should not have a default unit:
-        cts_period = unit_parse::read_short_duration(options.getPeriod(), unit_parse::STEPS, clock, command_line);
+        cts_period = unit_parse::read_short_duration(options->period, unit_parse::STEPS, clock, command_line);
         if (cts_period < clock.one_ts())
             throw util::format_error("must be >= 1 time step");
     } catch (const util::format_error& e) {
         throw xml_scenario_error(string("monitoring/continuous/period: ").append(e.message()));
     }
 
-    if (options.getDuringInit().present())
-        during_init = options.getDuringInit().get();
+    if (options->during_init.has_value())
+        during_init = *options->during_init;
 
-    for (const auto& option : options.getOption()) {
-        auto registered_output = registered.find(option.getName());
+    for (const config::ContinuousOption& option : options->options) {
+        auto registered_output = registered.find(option.name);
         if (registered_output == registered.end()) {
-            throw xml_scenario_error("monitoring.continuous: no output " + string(option.getName()));
+            throw xml_scenario_error("monitoring.continuous: no output " + option.name);
         }
-        if (option.getValue())
+        if (option.value)
             to_report.push_back(registered_output->second);
     }
 

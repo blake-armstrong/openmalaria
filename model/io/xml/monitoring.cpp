@@ -25,6 +25,9 @@
 #include "io/xml/within_host.h"
 #include "schema/monitoring.h"
 
+#include <string>
+#include <string_view>
+
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 namespace {
@@ -58,7 +61,7 @@ config::Surveys to_config(const scnXml::Surveys& surveys) {
     config::Surveys out{.diagnostic = survey_diagnostic(surveys)};
     out.times.reserve(surveys.getSurveyTime().size());
     for (const scnXml::SurveyTime& time : surveys.getSurveyTime()) {
-        out.times.push_back({.time = time,
+        out.times.push_back({.time = std::string(std::string_view(time)),
                              .reported = time.getReported(),
                              .repeat_step = optional_attribute(time.getRepeatStep()),
                              .repeat_end = optional_attribute(time.getRepeatEnd())});

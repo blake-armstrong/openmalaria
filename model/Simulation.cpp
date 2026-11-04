@@ -29,6 +29,7 @@
 #include "io/xml/health_system.h"
 #include "io/xml/interventions.h"
 #include "io/xml/model_setup.h"
+#include "io/xml/monitoring.h"
 #include "io/xml/optional_attribute.h"
 #include "io/xml/within_host.h"
 #include "checkpoint.h"
@@ -51,6 +52,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace OM {
@@ -77,6 +79,16 @@ std::vector<config::Diagnostic> diagnostics_config(const scnXml::Scenario& scena
     return io::xml::to_config(scenario.getDiagnostics().get());
 }
 
+size_t species_count(const config::Entomology& entomology) {
+    if (const auto* vector = std::get_if<config::Vector>(&entomology.data))
+        return vector->anopheles.size();
+    return 1;
+}
+
+size_t drug_count(const config::WithinHost& within_host) {
+    return within_host.pharmacology.has_value() ? within_host.pharmacology->drugs.size() : 1;
+}
+
 void print_errno(SimTime now) {
     if (errno != 0) {
         logging::error("t = {} Please report! Error: : {}", static_cast<int>(now), std::strerror(errno));
@@ -96,9 +108,11 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     const config::ModelSetup model_setup = io::xml::model_setup_config(scenario_xml->getModel());
     const util::ModelNameProvider model_name_provider(model_setup.name);
     const config::Demography demography = io::xml::to_config(scenario_xml->getDemography());
+    const config::Monitoring monitoring_config = io::xml::to_config(scenario_xml->getMonitoring());
+    continuous_config = monitoring_config.continuous;
 
     // 2) elements depending on only elements initialised in (1):
-    clock.init(*scenario_xml, model_setup.parameters, demography, model_name_provider, command_line,
+    clock.init(monitoring_config, model_setup.parameters, demography, model_name_provider, command_line,
                monitoring); // Also reads survey dates.
 
     // 3) elements depending on only elements initialised in (2).
@@ -110,11 +124,13 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     // 4) elements depending on only elements initialised in (3).
     diagnostics = WithinHost::DiagnosticRegistry(
         parameters, model_options, command_line, diagnostics_config(*scenario_xml),
-        io::xml::survey_diagnostic(scenario_xml->getMonitoring().getSurveys()),
+        monitoring_config.surveys.diagnostic,
         io::xml::optional_attribute(scenario_xml->getAnalysisNo())); // Depends on Parameters.
 
     // 5) elements depending on only elements initialised in (4).
-    mon::init_reporting(monitoring, *scenario_xml, diagnostics,
+    const config::WithinHost within_host_config = io::xml::within_host_config(*scenario_xml);
+    mon::init_reporting(monitoring, monitoring_config.survey_options, species_count(entomology),
+                        drug_count(within_host_config), diagnostics,
                         genotypes); // Reporting init depends on diagnostics and monitoring
 
     // Init models used by humans
@@ -124,9 +140,9 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
     continuous.register_callback("new infections", "\tnew infections",
                                  [this](ostream& stream) { new_infections.report(stream); });
     const config::Clinical clinical_config = io::xml::to_config(scenario_xml->getModel().getClinical());
-    within_host_model = WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics,
-                                                    monitoring, io::xml::within_host_config(*scenario_xml),
-                                                    model_setup.parameters, clinical_config, clock);
+    within_host_model =
+        WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics, monitoring,
+                                    within_host_config, model_setup.parameters, clinical_config, clock);
     const config::HealthSystem initial_health_system = io::xml::to_config(scenario_xml->getHealthSystem());
     clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
                                         initial_health_system, clock);
@@ -170,7 +186,7 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                                command_line); // Depends on interventions, PK/PD (from humanPop)
     Clinical::check_health_system_changes(parameters, model_options, command_line, diagnostics, clinical_config,
                                           initial_health_system, within_host_model, intervention_manager, clock);
-    mon::init_cohorts(monitoring, scenario_xml->getMonitoring(), intervention_manager); // Depends on interventions
+    mon::init_cohorts(monitoring, monitoring_config, intervention_manager); // Depends on interventions
 
     clock.reset_time();
 
@@ -209,7 +225,7 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
 }
 
 void Simulation::resume(const std::string& checkpoint_file) {
-    continuous.init(scenario_xml->getMonitoring(), true, clock, command_line);
+    continuous.init(continuous_config, true, clock, command_line);
     read_checkpoint(checkpoint_file, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections,
                     infant_mortality, continuous, monitoring, end_time, est_end_time, *population_model,
                     *transmission_model, intervention_manager);
@@ -219,7 +235,7 @@ void Simulation::resume(const std::string& checkpoint_file) {
 }
 
 void Simulation::start_new(const CheckpointOptions& checkpointing) {
-    continuous.init(scenario_xml->getMonitoring(), false, clock, command_line);
+    continuous.init(continuous_config, false, clock, command_line);
     population_model->create_initial_humans();
     transmission_model->init2(population_model->humans);
 

@@ -24,11 +24,9 @@
 #define H_OM_MON_INIT
 
 #include "Global.h"
+#include "config/monitoring.h"
 
-namespace scnXml {
-class Scenario;
-class Monitoring;
-}
+#include <cstddef>
 
 namespace OM {
 class Clock;
@@ -48,11 +46,12 @@ namespace OM::mon {
 
 struct MonitoringState;
 
-SimTime read_survey_dates(MonitoringState& state, const scnXml::Monitoring& monitoring, const Clock& clock,
+SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& monitoring, const Clock& clock,
                           const util::CommandLineOptions& command_line);
-void init_reporting(MonitoringState& state, const scnXml::Scenario& scenario,
-                    const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes);
-void init_cohorts(MonitoringState& state, const scnXml::Monitoring& monitoring,
+void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_options, size_t n_species,
+                    size_t n_drugs, const WithinHost::DiagnosticRegistry& diagnostics,
+                    const WithinHost::GenotypeRegistry& genotypes);
+void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
                   const interventions::InterventionManager& interventions);
 
 } // namespace OM::mon

@@ -24,13 +24,13 @@
 #include "util/errors.h"
 #include "util/ModelOptions.h"
 #include "util/UnitParse.h"
-#include "schema/scenario.h"
+#include "config/monitoring.h"
 #include "mon/init.h"
 #include "mon/Monitoring.h"
 
 namespace OM {
 
-void Clock::init(const scnXml::Scenario& scenario, const std::optional<config::ModelParameters>& parameters,
+void Clock::init(const config::Monitoring& monitoring_config, const std::optional<config::ModelParameters>& parameters,
                  const config::Demography& demography, const util::ModelNameProvider& mnp,
                  const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring) {
     init_interval(parameters, mnp);
@@ -39,11 +39,10 @@ void Clock::init(const scnXml::Scenario& scenario, const std::optional<config::M
     max_age = from_years_d(demography.maximum_age_years);
 
     start = Sim::origin();
-    const auto& mon = scenario.getMonitoring();
-    if (mon.getStartDate().present()) {
+    if (monitoring_config.start_date.has_value()) {
         try {
             // on failure, this throws or returns sim::never()
-            start = unit_parse::parse_date(mon.getStartDate().get(), *this);
+            start = unit_parse::parse_date(*monitoring_config.start_date, *this);
             if (start == Sim::never()) {
                 throw util::format_error("invalid format (expected YYYY-MM-DD)");
             }
@@ -53,7 +52,7 @@ void Clock::init(const scnXml::Scenario& scenario, const std::optional<config::M
     }
 
     interv = Sim::never(); // large negative number
-    end = mon::read_survey_dates(monitoring, mon, *this, command_line);
+    end = mon::read_survey_dates(monitoring, monitoring_config, *this, command_line);
 }
 
 void Clock::init_interval(const std::optional<config::ModelParameters>& parameters, util::ModelNameProvider mnp) {

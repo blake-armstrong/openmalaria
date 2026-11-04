@@ -35,11 +35,10 @@
 
 class UnittestUtil;
 
-namespace scnXml {
-class Scenario;
-}
-
 namespace OM {
+namespace config { // NOLINT(readability-identifier-naming)
+struct Monitoring;
+}
 namespace mon {
 struct MonitoringState;
 }
@@ -49,7 +48,7 @@ class CommandLineOptions;
 
 class Clock {
 public:
-    void init(const scnXml::Scenario& scenario, const std::optional<config::ModelParameters>& parameters,
+    void init(const config::Monitoring& monitoring_config, const std::optional<config::ModelParameters>& parameters,
               const config::Demography& demography, const util::ModelNameProvider& mnp,
               const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring);
 

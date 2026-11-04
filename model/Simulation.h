@@ -47,6 +47,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -105,6 +106,7 @@ private:
     Transmission::PerHostParams per_host_params;
     interventions::InterventionManager intervention_manager;
     std::unique_ptr<scnXml::Scenario> scenario_xml;
+    std::optional<config::Continuous> continuous_config;
     std::unique_ptr<Population> population_model;
     std::unique_ptr<Transmission::TransmissionModel> transmission_model;
     SimTime warmup_length = 0;

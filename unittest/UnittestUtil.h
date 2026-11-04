@@ -47,7 +47,7 @@
 #include "interventions/InterventionManager.h"
 #include "mon/Monitoring.h"
 
-#include "schema/scenario.h"
+#include "config/monitoring.h"
 
 using namespace OM;
 using namespace WithinHost;
@@ -189,32 +189,6 @@ inline config::pkpd::Drug drug(const char* abbrev, PK3C pk, PD pd) {
 }
 }
 
-namespace dummyXML {
-scnXml::DemogAgeGroup demAgeGroup(numeric_limits<double>::quiet_NaN() /* lower bound */);
-scnXml::Demography demography(demAgeGroup, "dummy" /* name */, 0 /* pop size */, 90.0 /*max human age*/);
-
-scnXml::MonitoringOptions survOpts;
-scnXml::Surveys surveys;
-scnXml::MonAgeGroup monAgeGroup(0.0 /* lower bound */);
-scnXml::Monitoring monitoring(survOpts, surveys, monAgeGroup, "dummy" /* name */);
-
-scnXml::Interventions interventions("dummy" /* name */);
-
-scnXml::AgeGroupValues cfr, pSeq;
-scnXml::HealthSystem healthSystem(cfr, pSeq);
-
-scnXml::Entomology entomology("dummy" /* name */, "dummy" /* mode */);
-
-scnXml::Clinical modelClinical("dummy" /* HS memory */);
-scnXml::AgeGroupValues modelHumanAvailMosq;
-scnXml::Human modelHuman(modelHumanAvailMosq);
-scnXml::ComputationParameters computationParams(0 /* iseed */);
-scnXml::Model model(modelClinical, modelHuman, computationParams);
-
-scnXml::Scenario scenario(demography, monitoring, interventions, healthSystem, entomology, model,
-                          0 /* schema version */, "dummy" /* name */);
-}
-
 namespace unittest_options {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables,bugprone-throwing-static-initialization)
 util::CommandLineOptions command_line;
@@ -238,12 +212,9 @@ public:
     }
 
     static void initTime(int daysPerStep) {
-        dummyXML::surveys.setDetectionLimit(numeric_limits<double>::quiet_NaN());
-        dummyXML::surveys.getSurveyTime().push_back(scnXml::SurveyTime("1t"));
-        dummyXML::monitoring.setSurveys(dummyXML::surveys);
-        dummyXML::scenario.setMonitoring(dummyXML::monitoring);
+        const config::Monitoring monitoring{.surveys = {.times = {{.time = "1t"}}}};
         Clock& clock = UnittestUtil::clock();
-        clock.init(dummyXML::scenario, config::ModelParameters{.interval = daysPerStep},
+        clock.init(monitoring, config::ModelParameters{.interval = daysPerStep},
                    config::Demography{.maximum_age_years = 90.0}, util::ModelNameProvider(std::nullopt),
                    unittest_options::command_line, unittest_options::monitoring);
 

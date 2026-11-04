@@ -27,16 +27,15 @@
 #include <string>
 #include "Population.h"
 #include "Host/Human.h"
+#include "config/monitoring.h"
 
 #include <fstream>
 #include <functional>
 #include <map>
+#include <optional>
 #include <tuple>
 #include <vector>
 
-namespace scnXml {
-class Monitoring;
-}
 namespace OM {
 class Population;
 namespace mon {
@@ -61,7 +60,7 @@ public:
 	 * assume we shouldn't overwrite existing files for security reasons).
 	 * 
 	 * Callbacks should be registered before init() is called. */
-    void init(const scnXml::Monitoring& monitoring, bool is_checkpoint, const Clock& clock,
+    void init(const std::optional<config::Continuous>& options, bool is_checkpoint, const Clock& clock,
               const util::CommandLineOptions& command_line);
 
     void checkpoint(ostream& stream);

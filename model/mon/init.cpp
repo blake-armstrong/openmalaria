@@ -26,8 +26,6 @@
 #include "Host/WithinHost/Genotypes.h"
 #include "interventions/InterventionManager.h"
 #include "mon/Monitoring.h"
-#include "schema/monitoring.h"
-#include "schema/scenario.h"
 #include "util/CommandLine.h"
 #include "util/UnitParse.h"
 #include "util/errors.h"
@@ -48,64 +46,64 @@ namespace {
 
 constexpr uint32_t MaxCohortNumber = uint32_t{1} << 21;
 
-void init_age_groups(MonitoringState& state, const scnXml::Monitoring& monitoring, const Clock& clock) {
-    const scnXml::MonAgeGroup::GroupSequence& groups = monitoring.getAgeGroup().getGroup();
-    if (!(monitoring.getAgeGroup().getLowerbound() <= 0.0)) {
+void init_age_groups(MonitoringState& state, const config::MonitoringAgeGroups& age_groups, const Clock& clock) {
+    const std::vector<double>& upper_bounds = age_groups.upper_bounds;
+    if (!(age_groups.lower_bound <= 0.0)) {
         throw util::xml_scenario_error("Expected survey age-group lowerbound of 0");
     }
 
-    state.age_group_upper_bound.resize(groups.size() + 1);
-    for (size_t i = 0; i < groups.size(); ++i) {
-        state.age_group_upper_bound[i] = clock.from_years_d(groups[i].getUpperbound());
+    state.age_group_upper_bound.resize(upper_bounds.size() + 1);
+    for (size_t i = 0; i < upper_bounds.size(); ++i) {
+        state.age_group_upper_bound[i] = clock.from_years_d(upper_bounds[i]);
     }
-    state.age_group_upper_bound[groups.size()] = Sim::future();
+    state.age_group_upper_bound[upper_bounds.size()] = Sim::future();
 }
 
 } // namespace
 
-void init_reporting(MonitoringState& state, const scnXml::Scenario& scenario,
-                    const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes) {
+void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_options, size_t n_species,
+                    size_t n_drugs, const WithinHost::DiagnosticRegistry& diagnostics,
+                    const WithinHost::GenotypeRegistry& genotypes) {
     state.report_imr = -1;
-    const scnXml::MonitoringOptions& opts_elt = scenario.getMonitoring().getSurveyOptions();
     std::vector<OutMeasure> reported_measures;
-    reported_measures.reserve(opts_elt.getOption().size());
+    reported_measures.reserve(survey_options.options.size());
 
     std::set<int> out_ids;
-    for (const scnXml::MonitoringOption& opt_elt : opts_elt.getOption()) {
-        if (!opt_elt.getValue())
+    for (const config::SurveyOption& option : survey_options.options) {
+        if (!option.value)
             continue;
 
-        OutMeasure om = find_out_measure(opt_elt.getName());
+        OutMeasure om = find_out_measure(option.name);
         if (om.measure == InvalidMeasure) {
-            if (is_obsolete_measure(opt_elt.getName())) {
-                throw util::xml_scenario_error("obsolete survey option: " + std::string(opt_elt.getName()));
+            if (is_obsolete_measure(option.name)) {
+                throw util::xml_scenario_error("obsolete survey option: " + option.name);
             }
-            throw util::xml_scenario_error("unrecognised survey option: " + std::string(opt_elt.getName()));
+            throw util::xml_scenario_error("unrecognised survey option: " + option.name);
         }
         if ((om.measure == measure("sumlogDens") || om.measure == measure("logDensByGenotype")) &&
             diagnostics.monitoring_diagnostic().allows_false_positives()) {
-            throw util::xml_scenario_error("measure " + std::string(opt_elt.getName()) +
+            throw util::xml_scenario_error("measure " + option.name +
                                            " may not be used when monitoring diagnostic sensitivity < 1");
         }
 
-        auto apply_category = [&](Dim flag, const auto& option, const char* label) {
-            if (!option.present())
+        auto apply_category = [&](Dim flag, const std::optional<bool>& category, const char* label) {
+            if (!category.has_value())
                 return;
-            if (option.get() && !(om.dims & flag)) {
-                throw util::xml_scenario_error("measure " + std::string(opt_elt.getName()) +
-                                               " does not support categorisation by " + label);
+            if (*category && !(om.dims & flag)) {
+                throw util::xml_scenario_error("measure " + option.name + " does not support categorisation by " +
+                                               label);
             }
-            if (!option.get())
+            if (!*category)
                 om.dims &= ~flag;
         };
-        apply_category(Dim::Age, opt_elt.getByAge(), "age group");
-        apply_category(Dim::Cohort, opt_elt.getByCohort(), "cohort");
-        apply_category(Dim::Species, opt_elt.getBySpecies(), "species");
-        apply_category(Dim::Genotype, opt_elt.getByGenotype(), "genotype");
-        apply_category(Dim::Drug, opt_elt.getByDrugType(), "drug type");
+        apply_category(Dim::Age, option.by_age, "age group");
+        apply_category(Dim::Cohort, option.by_cohort, "cohort");
+        apply_category(Dim::Species, option.by_species, "species");
+        apply_category(Dim::Genotype, option.by_genotype, "genotype");
+        apply_category(Dim::Drug, option.by_drug_type, "drug type");
 
-        if (opt_elt.getOutputNumber().present())
-            om.out_id = opt_elt.getOutputNumber().get();
+        if (option.output_number.has_value())
+            om.out_id = *option.output_number;
         if (om.out_id < 0) {
             throw util::xml_scenario_error("monitoring output number must not be negative");
         }
@@ -121,17 +119,11 @@ void init_reporting(MonitoringState& state, const scnXml::Scenario& scenario,
     }
     std::ranges::sort(reported_measures,
                       [](const OutMeasure& lhs, const OutMeasure& rhs) { return lhs.out_id < rhs.out_id; });
-    const size_t n_species = scenario.getEntomology().getVector().present()
-                                 ? scenario.getEntomology().getVector().get().getAnopheles().size()
-                                 : 1;
-    const size_t n_drugs =
-        scenario.getPharmacology().present() ? scenario.getPharmacology().get().getDrugs().getDrug().size() : 1;
     internal::init_stores(state, reported_measures, n_species, genotypes.count(), n_drugs);
 }
 
-SimTime read_survey_dates(MonitoringState& state, const scnXml::Monitoring& monitoring, const Clock& clock,
+SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& monitoring, const Clock& clock,
                           const util::CommandLineOptions& command_line) {
-    const scnXml::Surveys::SurveyTimeSequence& survs = monitoring.getSurveys().getSurveyTime();
     std::map<SimTime, bool> surveys;
 
     auto add_survey = [&surveys](SimTime date, bool reporting) {
@@ -141,26 +133,25 @@ SimTime read_survey_dates(MonitoringState& state, const scnXml::Monitoring& moni
             surveys.insert(std::make_pair(date, false));
     };
 
-    for (const auto& surv : survs) {
+    for (const config::SurveyTime& surv : monitoring.surveys.times) {
         try {
-            std::string s = surv;
+            std::string s = surv.time;
             s.erase(s.begin(), std::ranges::find_if(s, [](unsigned char ch) { return !std::isspace(ch); }));
             s.erase(
                 std::ranges::find_if(std::views::reverse(s), [](unsigned char ch) { return !std::isspace(ch); }).base(),
                 s.end());
             SimTime cur = unit_parse::read_date(s, unit_parse::STEPS, clock, command_line);
-            const bool reporting = surv.getReported();
-            if (surv.getRepeatStep().present() != surv.getRepeatEnd().present()) {
+            const bool reporting = surv.reported;
+            if (surv.repeat_step.has_value() != surv.repeat_end.has_value()) {
                 throw util::xml_scenario_error("surveyTime: use of repeatStep or repeatEnd without other");
             }
-            if (surv.getRepeatStep().present()) {
+            if (surv.repeat_step.has_value()) {
                 const SimTime step =
-                    unit_parse::read_duration(surv.getRepeatStep().get(), unit_parse::NONE, clock, command_line);
+                    unit_parse::read_duration(*surv.repeat_step, unit_parse::NONE, clock, command_line);
                 if (step < clock.one_ts()) {
                     throw util::xml_scenario_error("surveyTime: repeatStep must be >= 1");
                 }
-                const SimTime end =
-                    unit_parse::read_date(surv.getRepeatEnd().get(), unit_parse::NONE, clock, command_line);
+                const SimTime end = unit_parse::read_date(*surv.repeat_end, unit_parse::NONE, clock, command_line);
                 while (cur < end) {
                     add_survey(cur, reporting);
                     cur = cur + step;
@@ -199,35 +190,34 @@ SimTime read_survey_dates(MonitoringState& state, const scnXml::Monitoring& moni
     }
 
     state.n_cohorts = 1;
-    if (monitoring.getCohorts().present()) {
-        state.n_cohorts = static_cast<uint32_t>(1) << monitoring.getCohorts().get().getSubPop().size();
+    if (monitoring.cohorts.has_value()) {
+        state.n_cohorts = static_cast<uint32_t>(1) << monitoring.cohorts->size();
     }
-    init_age_groups(state, monitoring, clock);
+    init_age_groups(state, monitoring.age_groups, clock);
     return state.survey_dates.back().date;
 }
 
-void init_cohorts(MonitoringState& state, const scnXml::Monitoring& monitoring,
+void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
                   const interventions::InterventionManager& interventions) {
     state.cohort_sub_pop_numbers.clear();
     state.cohort_sub_pop_ids.clear();
-    if (!monitoring.getCohorts().present())
+    if (!monitoring.cohorts.has_value())
         return;
 
-    const scnXml::Cohorts mon_cohorts = monitoring.getCohorts().get();
     uint32_t next_id = 0;
-    for (const auto& sub_pop : mon_cohorts.getSubPop()) {
-        const interventions::ComponentId comp_id = interventions.get_component_id(sub_pop.getId());
+    for (const config::CohortSubPop& sub_pop : *monitoring.cohorts) {
+        const interventions::ComponentId comp_id = interventions.get_component_id(sub_pop.id);
         const bool inserted = state.cohort_sub_pop_ids.insert(std::make_pair(comp_id, next_id)).second;
         if (!inserted) {
             throw util::xml_scenario_error(std::string("cohort specification uses sub-population \"")
-                                               .append(sub_pop.getId())
+                                               .append(sub_pop.id)
                                                .append("\" more than once"));
         }
-        const auto number = sub_pop.getNumber();
+        const long long number = sub_pop.number;
         if (number < 1 || std::cmp_greater(number, MaxCohortNumber) ||
             !std::has_single_bit(static_cast<uint32_t>(number))) {
             throw util::xml_scenario_error(std::string("cohort specification assigns sub-population \"")
-                                               .append(sub_pop.getId())
+                                               .append(sub_pop.id)
                                                .append("\" a number which is not a power of 2 between 1 and ")
                                                .append(std::to_string(MaxCohortNumber)));
         }
