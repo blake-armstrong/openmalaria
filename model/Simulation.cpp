@@ -168,6 +168,8 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                               monitoring);
     clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
                                command_line); // Depends on interventions, PK/PD (from humanPop)
+    Clinical::check_health_system_changes(parameters, model_options, command_line, diagnostics, clinical_config,
+                                          initial_health_system, within_host_model, intervention_manager, clock);
     mon::init_cohorts(monitoring, scenario_xml->getMonitoring(), intervention_manager); // Depends on interventions
 
     clock.reset_time();

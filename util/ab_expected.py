@@ -2,8 +2,9 @@
 """Check a deliberate console change: run util/ab_scenarios.py variants with a
 base and a candidate openMalaria and require, for every run, that the
 candidate's exit code, stdout and stderr equal the named transform applied to
-the base's, and that the files they write are equal. A transform may also use
-the base's runs of the same variant without one of its flags."""
+the base's, and that the files they write are equal (or what the transform
+expects instead). A transform may also use the base's runs of the same variant
+without one of its flags, or stopped by --checkpoint-stop."""
 
 import argparse
 import copy
@@ -29,6 +30,7 @@ class Context:
     def __init__(self, base, variant, text, work):
         self.base, self.variant, self.text, self.work = base, variant, text, work
         self.reruns = {}
+        self.files = None
 
     def without(self, flag):
         if flag not in self.reruns:
@@ -36,6 +38,13 @@ class Context:
             v.args = [a for a in v.args if a != flag]
             self.reruns[flag] = ab.run(self.base, v, self.text, os.path.join(self.work, "without" + flag))[0]
         return self.reruns[flag]
+
+    def stopped_at_checkpoint(self):
+        if "stop" not in self.reruns:
+            v = copy.copy(self.variant)
+            v.args = v.args + ["--checkpoint", "--checkpoint-stop"]
+            self.reruns["stop"] = ab.run(self.base, v, self.text, os.path.join(self.work, "checkpoint-stop"))[0]
+        return self.reruns["stop"]
 
 
 def collapse_progress(ctx, index, code, stdout, stderr):
@@ -134,6 +143,27 @@ def f114_spelling(ctx, index, code, stdout, stderr):
     return code, stdout, stderr.replace(" has multiple deplyoments at date ", " has multiple deployments at date ")
 
 
+CHECKPOINT_STOP_LINE = "Checkpoint test: checkpoint written; exiting...\n"
+F101_FAILS_AT_DEPLOY = {"io_changehs_bad_timesteps", "io_changehs_bad_cfr", "io_changehs_two_bad_out_of_order",
+                        "io_changehs_unknown_component", "io_changehs_wrong_section", "es_changehs_wrong_section",
+                        "dt5_wrong_section", "changehs_diff"}
+F101_NEVER_DEPLOYED = {"io_changehs_bad_after_end": "Error: .../clearInfections/timesteps: timesteps must be ≥ 1 or "
+                                                    "have special value -1\nIn: WORK/scenario.xml\n"}
+
+
+def f101_changehs_fails_at_load(ctx, index, code, stdout, stderr):
+    name = ctx.variant.name
+    if name in F101_FAILS_AT_DEPLOY:
+        error = stderr[stderr.rindex("Error: "):]
+    elif name in F101_NEVER_DEPLOYED:
+        code, error = 69, F101_NEVER_DEPLOYED[name]
+    else:
+        return code, stdout, stderr
+    ctx.files = {}
+    _, start_stdout, start_stderr = ctx.stopped_at_checkpoint()[index]
+    return code, start_stdout, start_stderr.removesuffix(CHECKPOINT_STOP_LINE) + error
+
+
 TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
     "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
@@ -145,6 +175,9 @@ TRANSFORMS = {
     "f112": (f112_bounds_clauses, "F112: the ITN bounds message lists the "
                                   "baseFactor+holeFactor+pmax×(insecticideFactor+interactionFactor) clause when that "
                                   "bound fails, and only then"),
+    "f101": (f101_changehs_fails_at_load, "F101: a bad changeHS fails at load, after the output the base prints "
+                                          "before a --checkpoint-stop and with no files, even when the base never "
+                                          "deploys it"),
     "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
@@ -198,15 +231,16 @@ def main():
                 ctx = Context(os.path.abspath(opts.base), v, text, work)
                 expected = [transform(ctx, i, r) for i, r in enumerate(base[0])]
                 hung = ab.timed_out(base) or ab.timed_out(plain) or ab.timed_out(cand)
-                ok = cand[0] == expected and cand[1] == base[1] and not hung
+                expected_files = base[1] if ctx.files is None else ctx.files
+                ok = cand[0] == expected and cand[1] == expected_files and not hung
                 total += 1
                 failed += not ok
                 changed += ok and (cand[0] != plain[0] or cand[1] != plain[1])
                 if hung:
                     print(f"FAIL  {g}/{v.name}  timed out after {ab.RUN_TIMEOUT} s")
                 elif not ok:
-                    print(f"FAIL  {g}/{v.name}  runs as expected: {cand[0] == expected}, files equal: "
-                          f"{cand[1] == base[1]}")
+                    print(f"FAIL  {g}/{v.name}  runs as expected: {cand[0] == expected}, files as expected: "
+                          f"{cand[1] == expected_files}")
     finally:
         shutil.rmtree(root)
     print(f"{opts.transforms}: {failed} of {total} variants differ from the expected change "

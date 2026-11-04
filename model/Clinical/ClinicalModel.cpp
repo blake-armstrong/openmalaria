@@ -28,6 +28,9 @@
 #include "Clinical/EventScheduler.h"
 #include "Clinical/ImmediateOutcomes.h"
 #include "Clinical/DecisionTree5Day.h"
+#include "Clinical/CMDecisionTree.h"
+#include "Host/WithinHost/WithinHostModel.h"
+#include "interventions/InterventionManager.h"
 #include "Host/NeonatalMortality.h"
 #include "mon/Monitoring.h"
 #include "util/ModelOptions.h"
@@ -107,6 +110,27 @@ void ClinicalParams::set_health_system(const config::HealthSystem& health_system
         }
         set_decision_tree_5day(*section, decision_trees, within_host, interventions, clock, command_line);
     }
+}
+
+void check_health_system_changes(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
+                                 const util::CommandLineOptions& command_line,
+                                 const WithinHost::DiagnosticRegistry& diagnostics, const config::Clinical& clinical,
+                                 const config::HealthSystem& initial_health_system,
+                                 const WithinHost::WithinHostModel& within_host,
+                                 const interventions::InterventionManager& interventions, const Clock& clock) {
+    const std::vector<const config::HealthSystem*> changes = interventions.health_system_changes();
+    if (changes.empty())
+        return;
+    const util::CommandLineOptions quiet =
+        command_line.without(util::CommandLine::DeprecationWarnings).without(util::CommandLine::SampleInterpolations);
+    ClinicalParams scratch(parameters, options, quiet, diagnostics, clinical, initial_health_system, clock);
+    DecisionTreeLibrary scratch_trees(diagnostics, within_host.common.pk_pd, scratch.health_system_memory,
+                                      interventions, clock, quiet);
+    WithinHost::WithinHostModel scratch_within_host;
+    scratch_within_host.vivax.deprecation_warnings = false;
+    scratch.set_health_system(initial_health_system, scratch_trees, scratch_within_host, interventions, clock, quiet);
+    for (const config::HealthSystem* change : changes)
+        scratch.set_health_system(*change, scratch_trees, scratch_within_host, interventions, clock, quiet);
 }
 
 unique_ptr<ClinicalModel> ClinicalParams::create(double treatment_seeking_factor,

@@ -212,6 +212,13 @@ private:
                                 const util::CommandLineOptions& command_line);
 };
 
+void check_health_system_changes(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
+                                 const util::CommandLineOptions& command_line,
+                                 const WithinHost::DiagnosticRegistry& diagnostics, const config::Clinical& clinical,
+                                 const config::HealthSystem& initial_health_system,
+                                 const WithinHost::WithinHostModel& within_host,
+                                 const interventions::InterventionManager& interventions, const Clock& clock);
+
 }
 
 }
