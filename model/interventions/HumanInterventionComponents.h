@@ -32,11 +32,10 @@
 #include "Host/Human.h"
 #include "Transmission/TransmissionModel.h"
 #include "Host/WithinHost/Diagnostic.h"
-#include "io/xml/decision_tree.h"
+#include "config/interventions.h"
 #include "PkPd/PkPdParams.h"
 #include "mon/Monitoring.h"
 #include "util/random.h"
-#include <schema/healthSystem.h>
 #include <schema/interventions.h>
 
 #include <algorithm>
@@ -49,27 +48,6 @@ using WithinHost::Diagnostic;
 
 bool component_cmp(const HumanInterventionComponent* a, const HumanInterventionComponent* b) {
     return a->component_type() < b->component_type();
-}
-HumanIntervention::HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Component>& component_list,
-                                     const InterventionManager& manager) {
-    components.reserve(component_list.size());
-    for (const auto& it : component_list) {
-        const ComponentId id = manager.get_component_id(it.getId());
-        const HumanInterventionComponent* component = &manager.get_component(id);
-        components.push_back(component);
-    }
-
-    /** Sort components according to a standard order.
-     * 
-     * The point of this is to make results repeatable even when users change
-     * the ordering of a list of intervention's components (since getting
-     * repeatable results out of OpenMalaria is often a headache anyway, we
-     * might as well at least remove this hurdle).
-     * 
-     * Note that when multiple interventions are deployed simultaneously, the
-     * order of their deployments is still dependent on the order in the XML
-     * file. */
-    std::ranges::stable_sort(components, component_cmp);
 }
 HumanIntervention::HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Component>& component_list,
                                      const xsd::cxx::tree::sequence<scnXml::Condition>& condition_list,
@@ -221,10 +199,10 @@ public:
 
 class ScreenComponent : public HumanInterventionComponent {
 public:
-    ScreenComponent(ComponentId id, const scnXml::Screen& elt, const InterventionManager& manager,
+    ScreenComponent(ComponentId id, const config::Screen& elt, const InterventionManager& manager,
                     const WithinHost::DiagnosticRegistry& diagnostics)
-        : HumanInterventionComponent(id), diagnostic(diagnostics.get(elt.getDiagnostic())),
-          positive(elt.getPositive(), manager), negative(elt.getNegative(), manager) {}
+        : HumanInterventionComponent(id), diagnostic(diagnostics.get(elt.diagnostic)), positive(elt.positive, manager),
+          negative(elt.negative, manager) {}
 
     void deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const override {
         mon::record_deploy(mon::measure("nMassScreenings"), mon::measure("nCtsScreenings"), human, method);
@@ -247,15 +225,13 @@ private:
 /// Simple treatment: no PK/PD, just remove parasites
 class TreatSimpleComponent : public HumanInterventionComponent {
 public:
-    TreatSimpleComponent(ComponentId id, const scnXml::DTTreatSimple& elt, const util::ModelOptionFlags& options,
+    TreatSimpleComponent(ComponentId id, const config::dt::TreatSimple& elt, const util::ModelOptionFlags& options,
                          const Clock& clock, const util::CommandLineOptions& command_line)
         : HumanInterventionComponent(id) {
         //NOTE: this code is currently identical to that in CMDTTreatSimple
         try {
-            SimTime dur_l =
-                        unit_parse::read_short_duration(elt.getDurationLiver(), unit_parse::NONE, clock, command_line),
-                    dur_b =
-                        unit_parse::read_short_duration(elt.getDurationBlood(), unit_parse::NONE, clock, command_line);
+            SimTime dur_l = unit_parse::read_short_duration(elt.duration_liver, unit_parse::NONE, clock, command_line),
+                    dur_b = unit_parse::read_short_duration(elt.duration_blood, unit_parse::NONE, clock, command_line);
             const SimTime neg1 = -clock.one_ts();
             if (dur_l < neg1 || dur_b < neg1) {
                 throw util::xml_scenario_error("treatSimple: cannot have durationBlood or durationLiver less than -1");
@@ -289,9 +265,9 @@ private:
 //NOTE: this is similar to CMDTTreatPKPD, but supporting only a single "treatment"
 class TreatPKPDComponent : public HumanInterventionComponent {
 public:
-    TreatPKPDComponent(ComponentId id, const scnXml::DTTreatPKPD& elt, const pk_pd::PkPdParams& pk_pd)
-        : HumanInterventionComponent(id), schedule(pk_pd.courses.find_schedule(elt.getSchedule())),
-          dosage(pk_pd.courses.find_dosages(elt.getDosage())), delay_d(elt.getDelay_h() / 24.0 /* convert to days */) {}
+    TreatPKPDComponent(ComponentId id, const config::dt::TreatPkpd& elt, const pk_pd::PkPdParams& pk_pd)
+        : HumanInterventionComponent(id), schedule(pk_pd.courses.find_schedule(elt.schedule)),
+          dosage(pk_pd.courses.find_dosages(elt.dosage)), delay_d(elt.delay_h / 24.0 /* convert to days */) {}
 
     void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
         mon::record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), human, method);
@@ -311,9 +287,9 @@ private:
 
 class DecisionTreeComponent : public HumanInterventionComponent {
 public:
-    DecisionTreeComponent(ComponentId id, const scnXml::DecisionTree& elt,
+    DecisionTreeComponent(ComponentId id, const config::DecisionTree& elt,
                           Clinical::DecisionTreeLibrary& decision_trees)
-        : HumanInterventionComponent(id), tree(decision_trees.create(io::xml::to_config(elt), false)) {}
+        : HumanInterventionComponent(id), tree(decision_trees.create(elt, false)) {}
 
     void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
         const Clinical::CMDTOut out = tree.exec(

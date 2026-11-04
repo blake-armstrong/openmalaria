@@ -126,69 +126,64 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
         bool first_vaccine = true;
 
         // 1. Read components
-        for (const auto& component : human.getComponent()) {
-            if (identifier_map.count(component.getId()) > 0) {
+        for (const auto& component_elt : human.getComponent()) {
+            const config::HumanComponent component = io::xml::to_config(component_elt);
+            if (identifier_map.count(component.id) > 0) {
                 throw util::xml_scenario_error(
                     std::format("The id attribute of interventions.human.component elements must be unique; found "
                                 "\"{}\" twice.",
-                                static_cast<const std::string&>(component.getId())));
+                                component.id));
             }
             const ComponentId id(human_components.size()); // i.e. index of next item
-            identifier_map.insert(make_pair(component.getId(), id));
+            identifier_map.insert(make_pair(component.id, id));
 
             SimTime expire_after = Sim::future();
-            if (component.getSubPopRemoval().present()) {
-                const scnXml::SubPopRemoval& remove_opts = component.getSubPopRemoval().get();
-                if (remove_opts.getOnFirstBout()) {
+            if (component.sub_pop_removal.has_value()) {
+                const config::SubPopRemoval& remove_opts = *component.sub_pop_removal;
+                if (remove_opts.on_first_bout) {
                     remove_at_lists[sub_pop_remove::OnFirstBout].push_back(id);
                 }
-                if (remove_opts.getOnFirstInfection()) {
+                if (remove_opts.on_first_infection) {
                     remove_at_lists[sub_pop_remove::OnFirstInfection].push_back(id);
                 }
-                if (remove_opts.getOnFirstTreatment()) {
+                if (remove_opts.on_first_treatment) {
                     remove_at_lists[sub_pop_remove::OnFirstTreatment].push_back(id);
                 }
-                if (remove_opts.getAfterYears().present()) {
-                    expire_after = clock.from_years_n(remove_opts.getAfterYears().get());
+                if (remove_opts.after_years.has_value()) {
+                    expire_after = clock.from_years_n(*remove_opts.after_years);
                 }
             }
 
             unique_ptr<HumanInterventionComponent> hi_component;
-            if (component.getScreen().present()) {
-                hi_component = std::make_unique<ScreenComponent>(id, component.getScreen().get(), *this, diagnostics);
-            } else if (component.getTreatSimple().present()) {
-                hi_component = std::make_unique<TreatSimpleComponent>(id, component.getTreatSimple().get(), options,
-                                                                      clock, command_line);
-            } else if (component.getTreatPKPD().present()) {
+            if (const auto* screen = std::get_if<config::Screen>(&component.kind)) {
+                hi_component = std::make_unique<ScreenComponent>(id, *screen, *this, diagnostics);
+            } else if (const auto* treat_simple = std::get_if<config::dt::TreatSimple>(&component.kind)) {
+                hi_component = std::make_unique<TreatSimpleComponent>(id, *treat_simple, options, clock, command_line);
+            } else if (const auto* treat_pkpd = std::get_if<config::dt::TreatPkpd>(&component.kind)) {
+                hi_component = std::make_unique<TreatPKPDComponent>(id, *treat_pkpd, within_host.common.pk_pd);
+            } else if (const auto* tree = std::get_if<config::DecisionTree>(&component.kind)) {
+                hi_component = std::make_unique<DecisionTreeComponent>(id, *tree, decision_trees);
+            } else if (const auto* pev = std::get_if<config::Pev>(&component.kind)) {
                 hi_component =
-                    std::make_unique<TreatPKPDComponent>(id, component.getTreatPKPD().get(), within_host.common.pk_pd);
-            } else if (component.getDecisionTree().present()) {
+                    std::make_unique<VaccineComponent>(id, *pev, vaccines::PEV, std::exchange(first_vaccine, false),
+                                                       options, genotypes, clock, command_line);
+            } else if (const auto* bsv = std::get_if<config::Bsv>(&component.kind)) {
                 hi_component =
-                    std::make_unique<DecisionTreeComponent>(id, component.getDecisionTree().get(), decision_trees);
-            } else if (component.getPEV().present()) {
-                hi_component = std::make_unique<VaccineComponent>(id, io::xml::to_config(component.getPEV().get()),
-                                                                  vaccines::PEV, std::exchange(first_vaccine, false),
-                                                                  options, genotypes, clock, command_line);
-            } else if (component.getBSV().present()) {
-                hi_component = std::make_unique<VaccineComponent>(id, io::xml::to_config(component.getBSV().get()),
-                                                                  vaccines::BSV, std::exchange(first_vaccine, false),
-                                                                  options, genotypes, clock, command_line);
-            } else if (component.getTBV().present()) {
-                hi_component = std::make_unique<VaccineComponent>(id, io::xml::to_config(component.getTBV().get()),
-                                                                  vaccines::TBV, std::exchange(first_vaccine, false),
-                                                                  options, genotypes, clock, command_line);
-            } else if (component.getITN().present()) {
-                hi_component = std::make_unique<ITNComponent>(id, io::xml::to_config(component.getITN().get()),
-                                                              species_index_map, clock, command_line);
-            } else if (component.getIRS().present()) {
-                hi_component = std::make_unique<IRSComponent>(id, io::xml::to_config(component.getIRS().get()),
-                                                              species_index_map, clock, command_line);
-            } else if (component.getGVI().present()) {
-                hi_component = std::make_unique<GVIComponent>(id, io::xml::to_config(component.getGVI().get()),
-                                                              species_index_map, clock, command_line);
-            } else if (component.getRecruitmentOnly().present()) {
+                    std::make_unique<VaccineComponent>(id, *bsv, vaccines::BSV, std::exchange(first_vaccine, false),
+                                                       options, genotypes, clock, command_line);
+            } else if (const auto* tbv = std::get_if<config::Tbv>(&component.kind)) {
+                hi_component =
+                    std::make_unique<VaccineComponent>(id, *tbv, vaccines::TBV, std::exchange(first_vaccine, false),
+                                                       options, genotypes, clock, command_line);
+            } else if (const auto* itn = std::get_if<config::Itn>(&component.kind)) {
+                hi_component = std::make_unique<ITNComponent>(id, *itn, species_index_map, clock, command_line);
+            } else if (const auto* irs = std::get_if<config::Irs>(&component.kind)) {
+                hi_component = std::make_unique<IRSComponent>(id, *irs, species_index_map, clock, command_line);
+            } else if (const auto* gvi = std::get_if<config::Gvi>(&component.kind)) {
+                hi_component = std::make_unique<GVIComponent>(id, *gvi, species_index_map, clock, command_line);
+            } else if (std::holds_alternative<config::RecruitmentOnly>(component.kind)) {
                 hi_component = std::make_unique<RecruitmentOnlyComponent>(id);
-            } else if (component.getClearImmunity().present()) {
+            } else if (std::holds_alternative<config::ClearImmunity>(component.kind)) {
                 hi_component = std::make_unique<ClearImmunityComponent>(id);
             } else {
                 throw util::xml_scenario_error("expected intervention.human.component element to have a "

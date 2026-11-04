@@ -153,10 +153,6 @@ public:
     // would result in an extra copy without C++11's move semantics.
 
     /** Create from a list of XML elements: list of intervention components
-     * with unconditional deployment (for triggered deployments). **/
-    HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Component>& component_list,
-                      const InterventionManager& manager);
-    /** Create from a list of XML elements: list of intervention components
      * and list of conditions of deployment. **/
     HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Component>& component_list,
                       const xsd::cxx::tree::sequence<scnXml::Condition>& condition_list,
