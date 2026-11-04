@@ -24,10 +24,12 @@
 #define HMOD_INTERVENTIONS_VACCINE
 
 #include "interventions/HumanComponents.h"
-#include "schema/interventions.h"
 #include "util/ModelOptions.h"
 
 namespace OM {
+namespace config { // NOLINT(readability-identifier-naming)
+struct Vaccine;
+}
 namespace Host {
 class Human;
 }
@@ -47,10 +49,9 @@ using util::LocalRng;
  * All parameters (inc. non-static) are only set by initParameters(). */
 class VaccineComponent : public HumanInterventionComponent {
 public:
-    VaccineComponent(ComponentId id, const scnXml::VaccineDescription& seq, vaccines::Types type,
-                     bool report_deployments, const util::ModelOptionFlags& options,
-                     const WithinHost::GenotypeRegistry& genotypes, const Clock& clock,
-                     const util::CommandLineOptions& command_line);
+    VaccineComponent(ComponentId id, const config::Vaccine& vaccine, vaccines::Types type, bool report_deployments,
+                     const util::ModelOptionFlags& options, const WithinHost::GenotypeRegistry& genotypes,
+                     const Clock& clock, const util::CommandLineOptions& command_line);
 
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const override;
 

@@ -37,6 +37,7 @@
 #include "Host/WithinHost/WithinHostModel.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/interventions.h"
 #include "io/xml/vector_intervention.h"
 
 #include <algorithm>
@@ -165,17 +166,17 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
                 hi_component =
                     std::make_unique<DecisionTreeComponent>(id, component.getDecisionTree().get(), decision_trees);
             } else if (component.getPEV().present()) {
-                hi_component = std::make_unique<VaccineComponent>(id, component.getPEV().get(), vaccines::PEV,
-                                                                  std::exchange(first_vaccine, false), options,
-                                                                  genotypes, clock, command_line);
+                hi_component = std::make_unique<VaccineComponent>(id, io::xml::to_config(component.getPEV().get()),
+                                                                  vaccines::PEV, std::exchange(first_vaccine, false),
+                                                                  options, genotypes, clock, command_line);
             } else if (component.getBSV().present()) {
-                hi_component = std::make_unique<VaccineComponent>(id, component.getBSV().get(), vaccines::BSV,
-                                                                  std::exchange(first_vaccine, false), options,
-                                                                  genotypes, clock, command_line);
+                hi_component = std::make_unique<VaccineComponent>(id, io::xml::to_config(component.getBSV().get()),
+                                                                  vaccines::BSV, std::exchange(first_vaccine, false),
+                                                                  options, genotypes, clock, command_line);
             } else if (component.getTBV().present()) {
-                hi_component = std::make_unique<VaccineComponent>(id, component.getTBV().get(), vaccines::TBV,
-                                                                  std::exchange(first_vaccine, false), options,
-                                                                  genotypes, clock, command_line);
+                hi_component = std::make_unique<VaccineComponent>(id, io::xml::to_config(component.getTBV().get()),
+                                                                  vaccines::TBV, std::exchange(first_vaccine, false),
+                                                                  options, genotypes, clock, command_line);
             } else if (component.getITN().present()) {
                 hi_component = std::make_unique<ITNComponent>(id, component.getITN().get(), species_index_map, clock,
                                                               command_line);

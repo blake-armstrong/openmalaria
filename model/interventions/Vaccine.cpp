@@ -26,11 +26,10 @@
 #include "util/random.h"
 #include "util/errors.h"
 #include "util/ModelOptions.h"
-#include "schema/interventions.h"
+#include "config/interventions.h"
 #include "util/StreamValidator.h"
 #include "Host/WithinHost/Genotypes.h"
 #include "interventions/InterventionManager.h"
-#include "io/xml/decay_function.h"
 
 #include <algorithm>
 #include <cmath>
@@ -48,14 +47,14 @@ namespace {
 
 using LocusAlleles = vector<vector<uint32_t>>;
 
-string phenotype_name(const scnXml::VaccinePhenotype& phenotype, size_t index) {
-    return phenotype.getName().present() ? string(phenotype.getName().get()) : to_string(index);
+string phenotype_name(const config::VaccinePhenotype& phenotype, size_t index) {
+    return phenotype.name.has_value() ? *phenotype.name : to_string(index);
 }
 
-set<string> restricted_loci(const scnXml::VaccinePhenotype& phenotype) {
+set<string> restricted_loci(const config::VaccinePhenotype& phenotype) {
     set<string> loci;
-    for (const auto& restriction : phenotype.getRestriction())
-        loci.insert(restriction.getOnLocus());
+    for (const auto& restriction : phenotype.restrictions)
+        loci.insert(restriction.on_locus);
     return loci;
 }
 
@@ -64,28 +63,27 @@ util::xml_scenario_error loci_mismatch(const string& locus, const string& restri
                                     restricting + " but not " + other);
 }
 
-LocusAlleles read_restrictions(const scnXml::VaccinePhenotype& phenotype,
+LocusAlleles read_restrictions(const config::VaccinePhenotype& phenotype,
                                const WithinHost::GenotypeRegistry& genotypes) {
     map<string, size_t> locus_index;
     LocusAlleles alleles;
-    for (const auto& restriction : phenotype.getRestriction()) {
-        const uint32_t allele_code = genotypes.find_allele_code(restriction.getOnLocus(), restriction.getToAllele());
+    for (const auto& restriction : phenotype.restrictions) {
+        const uint32_t allele_code = genotypes.find_allele_code(restriction.on_locus, restriction.to_allele);
 
         if (allele_code == numeric_limits<uint32_t>::max()) {
             throw util::xml_scenario_error("phenotype has "
                                            "restriction on locus " +
-                                           string(restriction.getOnLocus()) + " allele " +
-                                           string(restriction.getToAllele()) +
+                                           restriction.on_locus + " allele " + restriction.to_allele +
                                            " but this locus/allele "
                                            "has not been defined in parasiteGenetics section");
         }
 
-        if (phenotype.getInitialEfficacy().empty())
+        if (phenotype.initial_efficacy.empty())
             throw util::xml_scenario_error(
-                string("Vaccine phenotype: initialEfficacy is required but is missing for phenotype: " +
-                       string(restriction.getOnLocus() + string(" ") + restriction.getToAllele())));
+                "Vaccine phenotype: initialEfficacy is required but is missing for phenotype: " + restriction.on_locus +
+                " " + restriction.to_allele);
 
-        const auto [it, inserted] = locus_index.try_emplace(restriction.getOnLocus(), alleles.size());
+        const auto [it, inserted] = locus_index.try_emplace(restriction.on_locus, alleles.size());
         if (inserted)
             alleles.emplace_back();
         alleles[it->second].push_back(allele_code);
@@ -99,7 +97,7 @@ bool matches(const LocusAlleles& restrictions, const WithinHost::Genotype& genot
     });
 }
 
-vector<vector<double>> per_genotype_efficacy(const scnXml::VaccineDescription::PhenotypeSequence& phenotypes,
+vector<vector<double>> per_genotype_efficacy(const vector<config::VaccinePhenotype>& phenotypes,
                                              const WithinHost::GenotypeRegistry& genotypes) {
     const set<string> loci = phenotypes.empty() ? set<string>{} : restricted_loci(phenotypes[0]);
     vector<LocusAlleles> restrictions;
@@ -135,29 +133,27 @@ vector<vector<double>> per_genotype_efficacy(const scnXml::VaccineDescription::P
         if (!phenotype.has_value())
             throw util::xml_scenario_error(
                 "Vaccine phenotype: missing restriction for at least one locus and allele pair");
-        for (const auto& value : phenotypes[*phenotype].getInitialEfficacy())
-            efficacy[g].push_back(value.getValue());
+        efficacy[g] = phenotypes[*phenotype].initial_efficacy;
     }
     return efficacy;
 }
 
 }
 
-VaccineComponent::VaccineComponent(ComponentId component, const scnXml::VaccineDescription& vd, vaccines::Types type,
+VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine& vaccine, vaccines::Types type,
                                    bool report_deployments, const util::ModelOptionFlags& options,
                                    const WithinHost::GenotypeRegistry& genotypes, const Clock& clock,
                                    const util::CommandLineOptions& command_line)
     : HumanInterventionComponent(component), type(type),
-      decay_func(DecayFunction::make_object(io::xml::to_config(vd.getDecay()), "decay", clock, command_line)),
-      n_genotypes(genotypes.count()), efficacy_b(vd.getEfficacyB().getValue()), report_deployments(report_deployments),
+      decay_func(DecayFunction::make_object(vaccine.decay, "decay", clock, command_line)),
+      n_genotypes(genotypes.count()), efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments),
       sim_clock(&clock) {
     if (type == vaccines::BSV && options.option(util::VivaxSimpleModel))
         throw util::unimplemented_exception("blood stage vaccines (BSV) cannot be used with vivax model");
 
     opt_vaccine_genotype = options.option(util::VaccineGenotype);
 
-    const scnXml::VaccineDescription::InitialEfficacySequence& ies = vd.getInitialEfficacy();
-    const scnXml::VaccineDescription::PhenotypeSequence& ps = vd.getPhenotype();
+    const vector<double>& ies = vaccine.initial_efficacy;
 
     //cout << ies.size() << " " << ps.size() << " " << WithinHost::Genotypes::N() << endl;
 
@@ -172,12 +168,9 @@ VaccineComponent::VaccineComponent(ComponentId component, const scnXml::VaccineD
         throw util::xml_scenario_error( "Vaccine: Phenotype sequence must reference all genotypes" );
     */
     if (opt_vaccine_genotype == true) {
-        per_genotype_initial_mean_efficacy = per_genotype_efficacy(ps, genotypes);
+        per_genotype_initial_mean_efficacy = per_genotype_efficacy(vaccine.phenotypes, genotypes);
     } else {
-        per_genotype_initial_mean_efficacy.resize(1);
-        per_genotype_initial_mean_efficacy[0].resize(ies.size());
-        for (size_t i = 0; i < ies.size(); ++i)
-            per_genotype_initial_mean_efficacy[0][i] = ies[i].getValue();
+        per_genotype_initial_mean_efficacy.assign(1, ies);
     }
 
     /* initialMeanEfficacy.resize (ies.size());
