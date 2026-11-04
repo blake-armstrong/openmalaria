@@ -2616,4 +2616,17 @@ Asked to fix F111–F113. The A/B base is still 0b102ca0 (E5a changed no behavio
   - E-stage bridges now: `Simulation.cpp` (the loader). `Clock::init` and `util/XMLChecker.h` as after E4.
   - E5c (F101): validate every `changeHS` at load by replaying `config::Interventions::change_hs` in date order into scratch `ClinicalParams`, treatment registry and decision-tree library, as in its row.
   - F114 for the user.
+- Next: E5c (after the follow-up below).
+
+### E5b follow-up: F114 and F115 fixed (2026-11-04, after E5b)
+Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behaviour against it: 0 of 428).
+- Commits:
+  - 29002320: **F115.** The addNonHumanHosts loop's unused `instance` counter is gone. Nothing then reads whether an element has a `timed` list, so `config::NonHumanHosts::timed` is a plain vector (E5b's rule: optional only where presence matters beyond iterating); translator and Catch2 case to match. No behaviour change: 69/69 on `build-rework/`; A/B `interventions` and `transmission` 0 of 141.
+  - a8f74a11: **F114.** "has multiple deplyoments" reads "deployments". `util/ab_expected.py` transform `f114`.
+  - 270dbbde: FINDINGS (F114, F115 to § Closed), PLAN (E5b as built: addNonHumanHosts' `timed` no longer optional), README (F114 in the G-cli row's list of deliberate changes).
+  - (this entry's commit): PROGRESS.
+- Checks of correctness:
+  - `python3 util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f114` (every group, `cli` included): 0 of 462 variants differ from the expected change, 1 changed as expected (`interventions/duplicate_deploy_date`).
+  - With the base build as candidate (`f114`, `interventions`): 1 of 87 fails, exactly that one, so the check sees the old message.
+- Gates (at a8f74a11): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; G-style (since 4e8b1cec) clean; G-cli inside the `ab_expected` run above (its `cli` variants unchanged).
 - Next: E5c. Its base is the commit of this entry; move `../om-bench-base` to it.
