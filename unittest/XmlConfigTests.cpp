@@ -1174,3 +1174,227 @@ TEST_CASE("an XML GVI keeps only the effects given and the propActive default", 
     gvi.setUsage(scnXml::DoubleValue(0.5));
     CHECK(to_config(gvi).usage == 0.5);
 }
+
+TEST_CASE("an XML human deployment keeps its components, conditions and deployment lists in order", "[config][xml]") {
+    scnXml::Deployment deployment;
+    deployment.getComponent().push_back(scnXml::Component("ITN"));
+    deployment.getComponent().push_back(scnXml::Component("cohort"));
+    scnXml::Condition above("nTreatments1", true);
+    above.setMinValue(80.0);
+    scnXml::Condition below("nHost", false);
+    below.setMaxValue(5.0);
+    deployment.getCondition().push_back(above);
+    deployment.getCondition().push_back(below);
+
+    scnXml::ContinuousDeployment newborns(0.8, 0.0833);
+    newborns.setBegin("5t");
+    newborns.setEnd("2001-01-01");
+    newborns.setVaccMinPrevDoses(1);
+    newborns.setVaccMaxCumDoses(3);
+    scnXml::RestrictToSubPop sub_pop("cohort");
+    sub_pop.setComplement(true);
+    scnXml::ContinuousList continuous;
+    continuous.setRestrictToSubPop(sub_pop);
+    continuous.getDeploy().push_back(newborns);
+    continuous.getDeploy().push_back(scnXml::ContinuousDeployment(0.5, 1.0));
+    deployment.getContinuous().push_back(continuous);
+
+    scnXml::MassDeployment repeated(0.6, "1y");
+    repeated.setRepeatStep("73t");
+    repeated.setRepeatEnd("10y");
+    repeated.setMinAge(0.5);
+    repeated.setMaxAge(5.0);
+    repeated.setMinAvailability(10);
+    repeated.setMaxAvailability(90);
+    repeated.setCoverageCorr(0.3);
+    repeated.setCoverageVar(0.02);
+    scnXml::MassListWithCum timed;
+    timed.setCumulativeCoverage(scnXml::CumulativeCoverage("ITN"));
+    timed.getDeploy().push_back(repeated);
+    timed.getDeploy().push_back(scnXml::MassDeployment(0.2, "40t"));
+    deployment.getTimed().push_back(timed);
+    deployment.getTimed().push_back(scnXml::MassListWithCum());
+
+    scnXml::HumanInterventions human;
+    human.getComponent().push_back(scnXml::HumanInterventionComponent("cohort"));
+    human.getDeployment().push_back(deployment);
+
+    OM::config::ContinuousDeployment expected_newborns;
+    expected_newborns.coverage = 0.8;
+    expected_newborns.vacc_min_prev_doses = 1;
+    expected_newborns.vacc_max_cum_doses = 3;
+    expected_newborns.target_age_yrs = 0.0833;
+    expected_newborns.begin = "5t";
+    expected_newborns.end = "2001-01-01";
+    OM::config::ContinuousDeployment expected_ones;
+    expected_ones.coverage = 0.5;
+    expected_ones.target_age_yrs = 1.0;
+
+    OM::config::MassDeployment expected_repeated;
+    expected_repeated.coverage = 0.6;
+    expected_repeated.min_availability = 10;
+    expected_repeated.max_availability = 90;
+    expected_repeated.coverage_corr = 0.3;
+    expected_repeated.coverage_var = 0.02;
+    expected_repeated.time = "1y";
+    expected_repeated.min_age = 0.5;
+    expected_repeated.max_age = 5.0;
+    expected_repeated.repeat_step = "73t";
+    expected_repeated.repeat_end = "10y";
+    OM::config::MassDeployment expected_once;
+    expected_once.coverage = 0.2;
+    expected_once.time = "40t";
+
+    const OM::config::HumanInterventions expected{
+        .components = {{.id = "cohort"}},
+        .deployments = {{
+            .components = {"ITN", "cohort"},
+            .conditions = {{.measure = "nTreatments1", .min_value = 80.0, .initial_state = true},
+                           {.measure = "nHost", .max_value = 5.0, .initial_state = false}},
+            .continuous = {{.restrict_to_sub_pop = OM::config::RestrictToSubPop{.id = "cohort", .complement = true},
+                            .deploy = {expected_newborns, expected_ones}}},
+            .timed = {{.cumulative_coverage_component = "ITN", .deploy = {expected_repeated, expected_once}}, {}},
+        }},
+    };
+    CHECK(to_config(human) == expected);
+}
+
+TEST_CASE("XML imported infections keep the period default and their rates in order", "[config][xml]") {
+    scnXml::ImportedInfections::TimedType timed;
+    timed.getRate().push_back(scnXml::Rate(5.0, "0t"));
+    timed.getRate().push_back(scnXml::Rate(0.5, "1y"));
+    OM::config::ImportedInfections expected{.rates = {{.time = "0t", .value = 5.0}, {.time = "1y", .value = 0.5}}};
+    CHECK(to_config(scnXml::ImportedInfections(timed)) == expected);
+
+    timed.setPeriod("2y");
+    expected.period = "2y";
+    CHECK(to_config(scnXml::ImportedInfections(timed)) == expected);
+}
+
+TEST_CASE("XML non-human hosts keep their species in order and their deploys only if timed is given", "[config][xml]") {
+    scnXml::Description3 description;
+    description.getAnopheles().push_back(scnXml::NonHumanHostsVectorSpecies(
+        scnXml::DoubleValue(1.0), scnXml::DoubleValue(0.95), scnXml::DoubleValue(0.9), scnXml::DoubleValue(0.99),
+        scnXml::DoubleValue(1.1), "gambiae"));
+    description.getAnopheles().push_back(
+        scnXml::NonHumanHostsVectorSpecies(scnXml::DoubleValue(0.5), scnXml::DoubleValue(0.4), scnXml::DoubleValue(0.3),
+                                           scnXml::DoubleValue(0.2), scnXml::DoubleValue(0.1), "funestus"));
+    scnXml::NonHumanHosts2 hosts(description, "cattle");
+    OM::config::NonHumanHosts expected{
+        .name = "cattle",
+        .anopheles = {{.mosquito = "gambiae",
+                       .mosq_relative_availability_human = 1.0,
+                       .mosq_prob_biting = 0.95,
+                       .mosq_prob_find_rest_site = 0.9,
+                       .mosq_prob_resting = 0.99,
+                       .host_fecundity_factor = 1.1},
+                      {.mosquito = "funestus",
+                       .mosq_relative_availability_human = 0.5,
+                       .mosq_prob_biting = 0.4,
+                       .mosq_prob_find_rest_site = 0.3,
+                       .mosq_prob_resting = 0.2,
+                       .host_fecundity_factor = 0.1}},
+    };
+    CHECK(to_config(hosts) == expected);
+
+    hosts.setTimed(scnXml::Timed1());
+    expected.timed.emplace();
+    CHECK(to_config(hosts) == expected);
+
+    hosts.getTimed().get().getDeploy().push_back(scnXml::Deploy2("10t", "1y"));
+    hosts.getTimed().get().getDeploy().push_back(scnXml::Deploy2("20t", "2y"));
+    expected.timed = {{.time = "10t", .lifespan = "1y"}, {.time = "20t", .lifespan = "2y"}};
+    CHECK(to_config(hosts) == expected);
+}
+
+TEST_CASE("an XML non-human-hosts modification keeps only the effects given and its deploys only if timed",
+          "[config][xml]") {
+    scnXml::NonHumanHostsSpeciesIntervention gambiae("gambiae");
+    gambiae.setAvailabilityReduction(scnXml::AvailabilityReduction(0.1));
+    gambiae.setPostprandialKillingEffect(scnXml::PostprandialKillingEffect(0.3));
+    gambiae.setFecundityReduction(scnXml::FecundityReduction(0.5));
+    scnXml::NonHumanHostsSpeciesIntervention funestus("funestus");
+    funestus.setPreprandialKillingEffect(scnXml::PreprandialKillingEffect(0.2));
+    funestus.setRestingKillingEffect(scnXml::RestingKillingEffect(0.4));
+    scnXml::Description2 description;
+    description.getAnopheles().push_back(gambiae);
+    description.getAnopheles().push_back(funestus);
+    scnXml::NonHumanHostsIntervention modification(scnXml::DecayFunction("step"), description, "spraying", "cattle");
+
+    OM::config::NonHumanHostsModification expected{
+        .non_human_hosts_name = "cattle",
+        .decay = {.function = "step"},
+        .anopheles = {{.mosquito = "gambiae",
+                       .availability_reduction = 0.1,
+                       .postprandial_killing_effect = 0.3,
+                       .fecundity_reduction = 0.5},
+                      {.mosquito = "funestus", .preprandial_killing_effect = 0.2, .resting_killing_effect = 0.4}},
+    };
+    CHECK(to_config(modification) == expected);
+
+    scnXml::TimedBaseList timed;
+    timed.getDeploy().push_back(scnXml::TimedBase("10t"));
+    timed.getDeploy().push_back(scnXml::TimedBase("5t"));
+    modification.setTimed(timed);
+    expected.timed = std::vector<std::string>{"10t", "5t"};
+    CHECK(to_config(modification) == expected);
+}
+
+TEST_CASE("an XML vector trap intervention keeps its deploys in order", "[config][xml]") {
+    scnXml::VectorTrap trap;
+    trap.getDescription().push_back(
+        scnXml::Description1(scnXml::DoubleValue(1.0), scnXml::DecayFunction("constant"), "gambiae"));
+    OM::config::VectorTrapIntervention expected{.trap = to_config(trap)};
+    CHECK(OM::io::xml::vector_trap_intervention(trap) == expected);
+
+    scnXml::VectorTrap::TimedType timed;
+    timed.getDeploy().push_back(scnXml::Deploy1("10t", 0.5, "1y"));
+    timed.getDeploy().push_back(scnXml::Deploy1("5t", 2.0, "90d"));
+    trap.setTimed(timed);
+    expected.timed = {{.time = "10t", .ratio_to_humans = 0.5, .lifespan = "1y"},
+                      {.time = "5t", .ratio_to_humans = 2.0, .lifespan = "90d"}};
+    CHECK(OM::io::xml::vector_trap_intervention(trap) == expected);
+}
+
+TEST_CASE("XML interventions keep each list in order, and the vector lists and imported infections only if given",
+          "[config][xml]") {
+    scnXml::Interventions interventions("test");
+    CHECK(to_config(interventions) == OM::config::Interventions{});
+
+    scnXml::ChangeEIR change_eir;
+    change_eir.getTimedDeployment().push_back(scnXml::TimedDeployment1(10, "20t"));
+    change_eir.getTimedDeployment().push_back(scnXml::TimedDeployment1(8, "10t"));
+    interventions.setChangeEIR(change_eir);
+    scnXml::UninfectVectors uninfect;
+    uninfect.getTimedDeployment().push_back(scnXml::TimedDeployment2("7t"));
+    uninfect.getTimedDeployment().push_back(scnXml::TimedDeployment2("3t"));
+    interventions.setUninfectVectors(uninfect);
+    interventions.setInsertR_0Case(scnXml::InsertR_0Case());
+
+    scnXml::VectorIntervention untimed(scnXml::Description(), "untimed");
+    scnXml::VectorIntervention larviciding(scnXml::Description(), "larviciding");
+    scnXml::TimedBaseList timed;
+    timed.getDeploy().push_back(scnXml::TimedBase("4t"));
+    larviciding.setTimed(timed);
+    scnXml::VectorPop vector_pop;
+    vector_pop.getIntervention().push_back(untimed);
+    vector_pop.getIntervention().push_back(larviciding);
+    interventions.setVectorPop(vector_pop);
+    interventions.setNonHumanHostsModifications(scnXml::NonHumanHostsModifications());
+
+    const OM::config::Interventions translated = to_config(interventions);
+    CHECK(translated.change_eir ==
+          std::vector<OM::config::TimedChangeEir>{{.time = "20t", .eir = {.eip_duration = 10}},
+                                                  {.time = "10t", .eir = {.eip_duration = 8}}});
+    CHECK(translated.uninfect_vectors == std::vector<std::string>{"7t", "3t"});
+    CHECK(translated.insert_r0_case);
+    CHECK(translated.vector_pop ==
+          std::vector<OM::config::VectorPopIntervention>{
+              {.intervention = {.name = "untimed"}},
+              {.intervention = {.name = "larviciding"}, .timed = std::vector<std::string>{"4t"}}});
+    CHECK(translated.non_human_hosts_modifications == std::vector<OM::config::NonHumanHostsModification>{});
+    CHECK_FALSE(translated.add_non_human_hosts.has_value());
+    CHECK_FALSE(translated.vector_trap.has_value());
+    CHECK_FALSE(translated.imported_infections.has_value());
+    CHECK(translated.change_hs.empty());
+}

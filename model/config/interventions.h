@@ -25,8 +25,11 @@
 
 #include "config/decay_function.h"
 #include "config/decision_tree.h"
+#include "config/entomology.h"
+#include "config/health_system.h"
 #include "config/pharmacology.h"
 #include "config/sampled_value.h"
+#include "config/vector_intervention.h"
 
 #include <optional>
 #include <string>
@@ -205,6 +208,172 @@ struct HumanComponent {
     std::optional<SubPopRemoval> sub_pop_removal;
     Kind kind;
     bool operator==(const HumanComponent&) const = default;
+};
+
+struct TimedChangeHealthSystem {
+    std::string time;
+    HealthSystem health_system;
+    bool operator==(const TimedChangeHealthSystem&) const = default;
+};
+
+struct TimedChangeEir {
+    std::string time;
+    NonVector eir;
+    bool operator==(const TimedChangeEir&) const = default;
+};
+
+struct Deployment {
+    double coverage = 0.0;
+    std::optional<int> vacc_min_prev_doses;
+    std::optional<int> vacc_max_cum_doses;
+    std::optional<int> min_availability;
+    std::optional<int> max_availability;
+    std::optional<double> coverage_corr;
+    std::optional<double> coverage_var;
+    bool operator==(const Deployment&) const = default;
+};
+
+struct MassDeployment : Deployment {
+    std::string time;
+    double min_age = 0.0;
+    std::optional<double> max_age;
+    std::optional<std::string> repeat_step;
+    std::optional<std::string> repeat_end;
+    bool operator==(const MassDeployment&) const = default;
+};
+
+struct ContinuousDeployment : Deployment {
+    double target_age_yrs = 0.0;
+    std::optional<std::string> begin;
+    std::optional<std::string> end;
+    bool operator==(const ContinuousDeployment&) const = default;
+};
+
+struct RestrictToSubPop {
+    std::string id;
+    bool complement = false;
+    bool operator==(const RestrictToSubPop&) const = default;
+};
+
+struct ContinuousList {
+    std::optional<RestrictToSubPop> restrict_to_sub_pop;
+    std::vector<ContinuousDeployment> deploy;
+    bool operator==(const ContinuousList&) const = default;
+};
+
+struct MassList {
+    std::optional<RestrictToSubPop> restrict_to_sub_pop;
+    std::optional<std::string> cumulative_coverage_component;
+    std::vector<MassDeployment> deploy;
+    bool operator==(const MassList&) const = default;
+};
+
+struct DeploymentCondition {
+    std::string measure;
+    std::optional<double> min_value;
+    std::optional<double> max_value;
+    bool initial_state = false;
+    bool operator==(const DeploymentCondition&) const = default;
+};
+
+struct HumanDeployment {
+    std::vector<std::string> components;
+    std::vector<DeploymentCondition> conditions;
+    std::vector<ContinuousList> continuous;
+    std::vector<MassList> timed;
+    bool operator==(const HumanDeployment&) const = default;
+};
+
+struct HumanInterventions {
+    std::vector<HumanComponent> components;
+    std::vector<HumanDeployment> deployments;
+    bool operator==(const HumanInterventions&) const = default;
+};
+
+struct ImportedInfectionRate {
+    std::string time;
+    double value = 0.0;
+    bool operator==(const ImportedInfectionRate&) const = default;
+};
+
+struct ImportedInfections {
+    std::string period = "0";
+    std::vector<ImportedInfectionRate> rates;
+    bool operator==(const ImportedInfections&) const = default;
+};
+
+struct VectorPopIntervention {
+    VectorIntervention intervention;
+    std::optional<std::vector<std::string>> timed;
+    bool operator==(const VectorPopIntervention&) const = default;
+};
+
+struct NonHumanHostsSpecies {
+    std::string mosquito;
+    double mosq_relative_availability_human = 0.0;
+    double mosq_prob_biting = 0.0;
+    double mosq_prob_find_rest_site = 0.0;
+    double mosq_prob_resting = 0.0;
+    double host_fecundity_factor = 0.0;
+    bool operator==(const NonHumanHostsSpecies&) const = default;
+};
+
+struct NonHumanHostsDeploy {
+    std::string time;
+    std::string lifespan;
+    bool operator==(const NonHumanHostsDeploy&) const = default;
+};
+
+struct NonHumanHosts {
+    std::string name;
+    std::vector<NonHumanHostsSpecies> anopheles;
+    std::optional<std::vector<NonHumanHostsDeploy>> timed;
+    bool operator==(const NonHumanHosts&) const = default;
+};
+
+struct NonHumanHostsSpeciesModification {
+    std::string mosquito;
+    std::optional<double> availability_reduction;
+    std::optional<double> preprandial_killing_effect;
+    std::optional<double> postprandial_killing_effect;
+    std::optional<double> resting_killing_effect;
+    std::optional<double> fecundity_reduction;
+    bool operator==(const NonHumanHostsSpeciesModification&) const = default;
+};
+
+struct NonHumanHostsModification {
+    std::string non_human_hosts_name;
+    DecayFunction decay;
+    std::vector<NonHumanHostsSpeciesModification> anopheles;
+    std::optional<std::vector<std::string>> timed;
+    bool operator==(const NonHumanHostsModification&) const = default;
+};
+
+struct VectorTrapDeploy {
+    std::string time;
+    double ratio_to_humans = 0.0;
+    std::string lifespan;
+    bool operator==(const VectorTrapDeploy&) const = default;
+};
+
+struct VectorTrapIntervention {
+    VectorTrap trap;
+    std::vector<VectorTrapDeploy> timed;
+    bool operator==(const VectorTrapIntervention&) const = default;
+};
+
+struct Interventions {
+    std::vector<TimedChangeHealthSystem> change_hs;
+    std::vector<TimedChangeEir> change_eir;
+    HumanInterventions human;
+    std::optional<ImportedInfections> imported_infections;
+    bool insert_r0_case = false;
+    std::vector<std::string> uninfect_vectors;
+    std::optional<std::vector<VectorPopIntervention>> vector_pop;
+    std::optional<std::vector<NonHumanHosts>> add_non_human_hosts;
+    std::optional<std::vector<NonHumanHostsModification>> non_human_hosts_modifications;
+    std::optional<std::vector<VectorTrapIntervention>> vector_trap;
+    bool operator==(const Interventions&) const = default;
 };
 
 }

@@ -32,6 +32,12 @@ class VaccineDescription;
 class ITNDescription;
 class IRSDescription;
 class GVIDescription;
+class Interventions;
+class HumanInterventions;
+class ImportedInfections;
+class NonHumanHosts2;
+class NonHumanHostsIntervention;
+class VectorTrap;
 }
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
@@ -42,6 +48,12 @@ config::Vaccine to_config(const scnXml::VaccineDescription& vaccine);
 config::Itn to_config(const scnXml::ITNDescription& itn);
 config::Irs to_config(const scnXml::IRSDescription& irs);
 config::Gvi to_config(const scnXml::GVIDescription& gvi);
+config::Interventions to_config(const scnXml::Interventions& interventions);
+config::HumanInterventions to_config(const scnXml::HumanInterventions& human);
+config::ImportedInfections to_config(const scnXml::ImportedInfections& imported);
+config::NonHumanHosts to_config(const scnXml::NonHumanHosts2& hosts);
+config::NonHumanHostsModification to_config(const scnXml::NonHumanHostsIntervention& modification);
+config::VectorTrapIntervention vector_trap_intervention(const scnXml::VectorTrap& trap);
 
 }
 

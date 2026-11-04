@@ -24,8 +24,11 @@
 
 #include "io/xml/decay_function.h"
 #include "io/xml/decision_tree.h"
+#include "io/xml/entomology.h"
+#include "io/xml/health_system.h"
 #include "io/xml/optional_attribute.h"
 #include "io/xml/sampled_value.h"
+#include "io/xml/vector_intervention.h"
 #include "schema/interventions.h"
 
 #include <vector>
@@ -191,6 +194,107 @@ config::HumanComponent::Kind component_kind(const scnXml::HumanInterventionCompo
     return std::monostate{};
 }
 
+std::vector<std::string> times(const auto& deploys) {
+    std::vector<std::string> out;
+    out.reserve(deploys.size());
+    for (const auto& deploy : deploys)
+        out.push_back(deploy.getTime());
+    return out;
+}
+
+void set_deployment(config::Deployment& out, const scnXml::DeploymentBase& deploy) {
+    out.coverage = deploy.getCoverage();
+    out.vacc_min_prev_doses = optional_attribute(deploy.getVaccMinPrevDoses());
+    out.vacc_max_cum_doses = optional_attribute(deploy.getVaccMaxCumDoses());
+    out.min_availability = optional_attribute(deploy.getMinAvailability());
+    out.max_availability = optional_attribute(deploy.getMaxAvailability());
+    out.coverage_corr = optional_attribute(deploy.getCoverageCorr());
+    out.coverage_var = optional_attribute(deploy.getCoverageVar());
+}
+
+config::MassDeployment mass_deployment(const scnXml::MassDeployment& deploy) {
+    config::MassDeployment out;
+    set_deployment(out, deploy);
+    out.time = deploy.getTime();
+    out.min_age = deploy.getMinAge();
+    out.max_age = optional_attribute(deploy.getMaxAge());
+    out.repeat_step = optional_attribute(deploy.getRepeatStep());
+    out.repeat_end = optional_attribute(deploy.getRepeatEnd());
+    return out;
+}
+
+config::ContinuousDeployment continuous_deployment(const scnXml::ContinuousDeployment& deploy) {
+    config::ContinuousDeployment out;
+    set_deployment(out, deploy);
+    out.target_age_yrs = deploy.getTargetAgeYrs();
+    out.begin = optional_attribute(deploy.getBegin());
+    out.end = optional_attribute(deploy.getEnd());
+    return out;
+}
+
+std::optional<config::RestrictToSubPop> restrict_to_sub_pop(const auto& element) {
+    if (!element.present())
+        return std::nullopt;
+    return config::RestrictToSubPop{.id = element.get().getId(), .complement = element.get().getComplement()};
+}
+
+config::ContinuousList continuous_list(const scnXml::ContinuousList& list) {
+    config::ContinuousList out{.restrict_to_sub_pop = restrict_to_sub_pop(list.getRestrictToSubPop())};
+    out.deploy.reserve(list.getDeploy().size());
+    for (const scnXml::ContinuousDeployment& deploy : list.getDeploy())
+        out.deploy.push_back(continuous_deployment(deploy));
+    return out;
+}
+
+config::MassList mass_list(const scnXml::MassListWithCum& list) {
+    config::MassList out{.restrict_to_sub_pop = restrict_to_sub_pop(list.getRestrictToSubPop())};
+    if (list.getCumulativeCoverage().present())
+        out.cumulative_coverage_component = list.getCumulativeCoverage().get().getComponent();
+    out.deploy.reserve(list.getDeploy().size());
+    for (const scnXml::MassDeployment& deploy : list.getDeploy())
+        out.deploy.push_back(mass_deployment(deploy));
+    return out;
+}
+
+config::HumanDeployment human_deployment(const scnXml::Deployment& deployment) {
+    config::HumanDeployment out{.components = component_ids(deployment.getComponent())};
+    for (const scnXml::Condition& condition : deployment.getCondition())
+        out.conditions.push_back({.measure = condition.getMeasure(),
+                                  .min_value = optional_attribute(condition.getMinValue()),
+                                  .max_value = optional_attribute(condition.getMaxValue()),
+                                  .initial_state = condition.getInitialState()});
+    for (const scnXml::ContinuousList& list : deployment.getContinuous())
+        out.continuous.push_back(continuous_list(list));
+    for (const scnXml::MassListWithCum& list : deployment.getTimed())
+        out.timed.push_back(mass_list(list));
+    return out;
+}
+
+config::NonHumanHostsSpecies non_human_hosts_species(const scnXml::NonHumanHostsVectorSpecies& species) {
+    return {.mosquito = species.getMosquito(),
+            .mosq_relative_availability_human = species.getMosqRelativeAvailabilityHuman().getValue(),
+            .mosq_prob_biting = species.getMosqProbBiting().getValue(),
+            .mosq_prob_find_rest_site = species.getMosqProbFindRestSite().getValue(),
+            .mosq_prob_resting = species.getMosqProbResting().getValue(),
+            .host_fecundity_factor = species.getHostFecundityFactor().getValue()};
+}
+
+std::optional<double> optional_initial(const auto& element) {
+    if (element.present())
+        return element.get().getInitial();
+    return std::nullopt;
+}
+
+config::NonHumanHostsSpeciesModification
+non_human_hosts_species_modification(const scnXml::NonHumanHostsSpeciesIntervention& species) {
+    return {.mosquito = species.getMosquito(),
+            .availability_reduction = optional_initial(species.getAvailabilityReduction()),
+            .preprandial_killing_effect = optional_initial(species.getPreprandialKillingEffect()),
+            .postprandial_killing_effect = optional_initial(species.getPostprandialKillingEffect()),
+            .resting_killing_effect = optional_initial(species.getRestingKillingEffect()),
+            .fecundity_reduction = optional_initial(species.getFecundityReduction())};
+}
+
 }
 
 config::Screen to_config(const scnXml::Screen& screen) {
@@ -249,6 +353,109 @@ config::HumanComponent to_config(const scnXml::HumanInterventionComponent& compo
                                                     .on_first_infection = removal.getOnFirstInfection(),
                                                     .on_first_treatment = removal.getOnFirstTreatment(),
                                                     .after_years = optional_attribute(removal.getAfterYears())};
+    }
+    return out;
+}
+
+config::HumanInterventions to_config(const scnXml::HumanInterventions& human) {
+    config::HumanInterventions out;
+    out.components.reserve(human.getComponent().size());
+    for (const scnXml::HumanInterventionComponent& component : human.getComponent())
+        out.components.push_back(to_config(component));
+    out.deployments.reserve(human.getDeployment().size());
+    for (const scnXml::Deployment& deployment : human.getDeployment())
+        out.deployments.push_back(human_deployment(deployment));
+    return out;
+}
+
+config::ImportedInfections to_config(const scnXml::ImportedInfections& imported) {
+    const scnXml::ImportedInfections::TimedType& timed = imported.getTimed();
+    config::ImportedInfections out{.period = timed.getPeriod()};
+    out.rates.reserve(timed.getRate().size());
+    for (const scnXml::Rate& rate : timed.getRate())
+        out.rates.push_back({.time = rate.getTime(), .value = rate.getValue()});
+    return out;
+}
+
+config::NonHumanHosts to_config(const scnXml::NonHumanHosts2& hosts) {
+    config::NonHumanHosts out{.name = hosts.getName()};
+    for (const scnXml::NonHumanHostsVectorSpecies& species : hosts.getDescription().getAnopheles())
+        out.anopheles.push_back(non_human_hosts_species(species));
+    if (hosts.getTimed().present()) {
+        std::vector<config::NonHumanHostsDeploy> deploys;
+        for (const scnXml::Deploy2& deploy : hosts.getTimed().get().getDeploy())
+            deploys.push_back({.time = deploy.getTime(), .lifespan = deploy.getLifespan()});
+        out.timed = std::move(deploys);
+    }
+    return out;
+}
+
+config::NonHumanHostsModification to_config(const scnXml::NonHumanHostsIntervention& modification) {
+    config::NonHumanHostsModification out{.non_human_hosts_name = modification.getNonHumanHostsName(),
+                                          .decay = to_config(modification.getDecay())};
+    for (const scnXml::NonHumanHostsSpeciesIntervention& species : modification.getDescription().getAnopheles())
+        out.anopheles.push_back(non_human_hosts_species_modification(species));
+    if (modification.getTimed().present())
+        out.timed = times(modification.getTimed().get().getDeploy());
+    return out;
+}
+
+config::VectorTrapIntervention vector_trap_intervention(const scnXml::VectorTrap& trap) {
+    config::VectorTrapIntervention out{.trap = to_config(trap)};
+    if (trap.getTimed().present()) {
+        for (const scnXml::Deploy1& deploy : trap.getTimed().get().getDeploy())
+            out.timed.push_back({.time = deploy.getTime(),
+                                 .ratio_to_humans = deploy.getRatioToHumans(),
+                                 .lifespan = deploy.getLifespan()});
+    }
+    return out;
+}
+
+config::Interventions to_config(const scnXml::Interventions& interventions) {
+    config::Interventions out;
+    if (interventions.getChangeHS().present()) {
+        for (const auto& timed : interventions.getChangeHS().get().getTimedDeployment())
+            out.change_hs.push_back({.time = timed.getTime(), .health_system = to_config(timed)});
+    }
+    if (interventions.getChangeEIR().present()) {
+        for (const auto& timed : interventions.getChangeEIR().get().getTimedDeployment())
+            out.change_eir.push_back({.time = timed.getTime(), .eir = to_config(timed)});
+    }
+    if (interventions.getHuman().present())
+        out.human = to_config(interventions.getHuman().get());
+    if (interventions.getImportedInfections().present())
+        out.imported_infections = to_config(interventions.getImportedInfections().get());
+    out.insert_r0_case = interventions.getInsertR_0Case().present();
+    if (interventions.getUninfectVectors().present())
+        out.uninfect_vectors = times(interventions.getUninfectVectors().get().getTimedDeployment());
+    if (interventions.getVectorPop().present()) {
+        std::vector<config::VectorPopIntervention> list;
+        for (const scnXml::VectorIntervention& intervention : interventions.getVectorPop().get().getIntervention()) {
+            config::VectorPopIntervention item{.intervention = to_config(intervention)};
+            if (intervention.getTimed().present())
+                item.timed = times(intervention.getTimed().get().getDeploy());
+            list.push_back(std::move(item));
+        }
+        out.vector_pop = std::move(list);
+    }
+    if (interventions.getAddNonHumanHosts().present()) {
+        std::vector<config::NonHumanHosts> list;
+        for (const scnXml::NonHumanHosts2& hosts : interventions.getAddNonHumanHosts().get().getNonHumanHosts())
+            list.push_back(to_config(hosts));
+        out.add_non_human_hosts = std::move(list);
+    }
+    if (interventions.getNonHumanHostsModifications().present()) {
+        std::vector<config::NonHumanHostsModification> list;
+        for (const scnXml::NonHumanHostsIntervention& modification :
+             interventions.getNonHumanHostsModifications().get().getIntervention())
+            list.push_back(to_config(modification));
+        out.non_human_hosts_modifications = std::move(list);
+    }
+    if (interventions.getVectorTrap().present()) {
+        std::vector<config::VectorTrapIntervention> list;
+        for (const scnXml::VectorTrap& trap : interventions.getVectorTrap().get().getIntervention())
+            list.push_back(vector_trap_intervention(trap));
+        out.vector_trap = std::move(list);
     }
     return out;
 }
