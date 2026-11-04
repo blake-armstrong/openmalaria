@@ -629,6 +629,19 @@ def vivax_with_component(component):
     return transform
 
 
+def condition_deploy_before_first_survey(s):
+    return rep(s, '<deploy coverage="0.8" time="19t" repeatStep="1y" repeatEnd="20.027y"/>',
+               '<deploy coverage="0.8" time="0t"/>\n'
+               '          <deploy coverage="0.8" time="19t" repeatStep="1y" repeatEnd="20.027y"/>')
+
+
+def nhh_modification_effect(intervention, old, new):
+    def transform(s):
+        i = s.index(f'<intervention name="{intervention}"')
+        return s[:i] + rep_first(s[i:], old, new)
+    return transform
+
+
 def with_repeated_component(no_interventions, component):
     return lambda s: rep(s, no_interventions,
                          '<interventions name="one component"><human><component id="c">' + component
@@ -1191,6 +1204,12 @@ GROUPS = {
                 with_repeated_component('<interventions name="none"/>', CLEAR_LIVER)),
         Variant("clear_liver_timed_descriptive", "scenarioNoInterv.xml",
                 with_repeated_component('<interventions name="No interventions"/>', CLEAR_LIVER)),
+        Variant("imported_infections_period", MA,
+                lambda s: rep(s, '<timed>\n        <rate time="0t" value="5"/>',
+                              '<timed period="1y">\n        <rate time="0t" value="5"/><rate time="0.5y" value="0"/>')),
+        Variant("nhh_resting_killing_effect", "scenarioNonHumanHosts.xml",
+                nhh_modification_effect("fecundityReduction", '<restingKillingEffect initial="0.0"/>',
+                                        '<restingKillingEffect initial="0.5"/>')),
     ],
     "monitoring": [
         Variant("cts_during_init_checkpoint", "scenarioSimpleMPDTest.xml", args=["--checkpoint"], runs=2),
@@ -1228,6 +1247,9 @@ GROUPS = {
                               '<option name="nTreatments1" value="false"/>')),
         Variant("condition_unknown_measure", TMSAT, lambda s: rep(s, 'measure="nTreatments1"', 'measure="nosuch"')),
         Variant("condition_invalid_measure", TMSAT, lambda s: rep(s, 'measure="nTreatments1"', 'measure="nUncomp"')),
+        Variant("condition_max_value", TMSAT, lambda s: rep(s, 'minValue="80"', 'maxValue="80"')),
+        Variant("condition_initial_state_false", TMSAT,
+                lambda s: rep(condition_deploy_before_first_survey(s), 'initialState="true"', 'initialState="false"')),
     ],
     "falciparum-init": [
         Variant("molineaux_no_weight", "scenarioMolineaux.xml", lambda s: drop_element(s, "<weight ", "</weight>")),
