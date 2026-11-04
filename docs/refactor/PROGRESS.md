@@ -69,7 +69,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E4 | done | fa847424, 28e84733, d83bac35, a777d1b6, 85514046, (this log entry) |
 | E5 | split | E5a, E5b, E5c |
 | E5a | done | 1ad7eafd, 892eba41, f17d981e, 5a8e5134, 1e6d89b9, 4007e9f8, 518ce3ca, a77969a3, (this log entry) |
-| E5b | todo | |
+| E5b | done | 18496868, eaaac726, 72179695, 026a76eb, 296def38, (this log entry) |
 | E5c | todo | |
 | E6 | todo | |
 | E7 | todo | |
@@ -2577,3 +2577,43 @@ Asked to fix F111–F113. The A/B base is still 0b102ca0 (E5a changed no behavio
   - With the base build as candidate (`f111,f112`, `interventions` and `logging`): 11 of 94 fail, exactly those, so the check sees the old messages.
 - Gates (at a47d3aaa): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; G-style (since 247cdd20) clean; G-cli inside the `ab_expected` run above (its `cli` variants unchanged). Not run: G-stat, ThreadSanitizer, G-perf (only error and warning text changed, and the copula errors' type).
 - Next: E5b. Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E5b: the deployments and the rest of `InterventionManager::init` on config (done, 2026-11-04)
+- Base: fe4223a6 (the E5a follow-up entry). `../om-bench-base` was moved to it and rebuilt.
+- Size: 12 files (the config header, the translator and its tests, nine in `model/interventions`, `Host/ImportedInfections.h`, `Simulation.cpp`), under the split threshold; no split.
+- Commits:
+  - 18496868: `config::Interventions` in `config/interventions.h`: `TimedChangeHealthSystem` and `TimedChangeEir`; `Deployment` (coverage, the vaccine dose limits, the availability percentiles, the copula's `coverageCorr`/`coverageVar`) with `MassDeployment` and `ContinuousDeployment` inheriting it, as `Pev` does `Vaccine`; `RestrictToSubPop`, `ContinuousList`, `MassList` (with the cumulative-coverage component), `DeploymentCondition`, `HumanDeployment`, `HumanInterventions`; `ImportedInfections`; `VectorPopIntervention`, `NonHumanHosts`, `NonHumanHostsModification` and `VectorTrapIntervention`. Times and durations stay strings. A field is optional only where the loader acts on its presence beyond iterating: the four vector lists (present on the non-vector model is an error), imported infections (`init` sets the clock), and the `timed` lists of vectorPop and the two non-human-host elements (an element without one gets no instance number); elsewhere absent and empty behave alike, so the field is a plain vector or a value with the XSD default (`period` "0", `minAge` 0, `complement` false). `io::xml::to_config(scnXml::Interventions)` reuses the health-system, non-vector, component, vector-intervention, trap and decay translators; the parts are exposed for tests. Catch2: six `[config][xml]` cases.
+  - eaaac726: `Host::ImportedInfections::init` takes `config::ImportedInfections`; the same checks, messages and order. The loader translated the element in place until the next commit.
+  - 72179695: `InterventionManager::init` takes `config::Interventions`, and `Simulation` translates `<interventions>` once, just before `init`. No translator throws (only the entomology and within-host ones do, and they are not called here), so every message and the order of errors are unchanged; E5a's per-component translation in the loop goes. The loop keeps its structure, the `unit_parse` calls with their default units, the catch/rethrow prefixes and the `instance` counting. `VaccineLimits::set`, `HumanDeploymentBase`, `TimedHumanDeployment`, `TimedCumulativeHumanDeployment`, `ContinuousHumanDeployment`, `TimedNonHumanHostsDeployment` and `TimedAddNonHumanHostsDeployment` take config; the non-human-host modification's decay is translated once by the translator, not once per deploy in the deployment's constructor. `HumanIntervention`'s component+condition constructor takes the component ids and `config::DeploymentCondition`s, with the same sort and the same `mon::setup_condition` calls (±infinity when a bound is absent). The disabled R_0 block (`#if 0`), which named `scnXml::InsertR_0Case`, is removed; the R_0 error stays. A `const std::optional<string>&` local for the cumulative-coverage component, because `bugprone-unchecked-optional-access` did not see the `has_value()` test on the member inside the `try` (G-style).
+  - 026a76eb: four A/B variants, for the four translator plants that only `unittest-catch2` caught (below). On the base build each exits 0 with an `output.txt` different from its parent's: `monitoring/condition_max_value`, `monitoring/condition_initial_state_false` (with an added deployment at 0t: TriggeredMSAT's first survey, at 1t, comes before its first conditional deployment, so `initialState` is never read and `false` alone gives the parent's output), `interventions/imported_infections_period` and `interventions/nhh_resting_killing_effect` (on NonHumanHosts' second modification: the first one's `availabilityReduction` of 1 hides every other effect while it lasts).
+  - 296def38: FINDINGS (F114, F115, an E5b note on F101), PLAN (E5b as built), README (the new variants).
+- End state: `git grep -E 'scnXml|io/xml/|schema/' model/interventions model/Host/ImportedInfections.h` is empty.
+- Gates (logged at 026a76eb, `util/gates.sh --all fe4223a6`):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`. Catch2 `[config]` 121 assertions in 43 cases (E5a: 101 in 37).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - A/B (base fe4223a6): 0 of 428 variants differ (4 new). G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since fe4223a6): clean.
+  - G-perf: median per-pair ratio 0.9914 (-0.86%), spreads 0.77% / 3.19%, load 5.57 at the start; only init code changed.
+  - Planted bugs in the translator (`util/plant.py`, ctest plus A/B `interventions`, `transmission`, `monitoring`, `host`; each restored and rebuilt). All caught:
+    - `repeatEnd` read from `repeatStep`: ctest 16; A/B 62.
+    - `restrictToSubPop` `complement` dropped: ctest 3 (`unittest-catch2`, 2ITNs, two_sims_parallel); A/B 4.
+    - `cumulativeCoverage` dropped: ctest 7; A/B 23.
+    - condition `maxValue` dropped: ctest 1 (`unittest-catch2`); A/B 0, then 1 (`condition_max_value`, new).
+    - condition `initialState` always true: ctest 1 (`unittest-catch2`); A/B 0, then 1 (`condition_initial_state_false`, new).
+    - `coverageVar` dropped: ctest 3 (`unittest-catch2`, both GaussianCopula scenarios); A/B 4.
+    - `vaccMinPrevDoses` dropped: ctest 11; A/B 35.
+    - continuous `end` dropped: ctest 1 (`unittest-catch2`); A/B 1 (`continuous_begin_end`).
+    - imported infections `period` fixed at "0": ctest 1 (`unittest-catch2`); A/B 0, then 1 (`imported_infections_period`, new).
+    - non-human-host `restingKillingEffect` read from `postprandialKillingEffect`: ctest 1 (`unittest-catch2`); A/B 0, then 1 (`nhh_resting_killing_effect`, new).
+    - addNonHumanHosts `mosqProbResting` read from `mosqProbBiting`: ctest 2 (`unittest-catch2`, NonHumanHosts); A/B 1.
+    - trap `ratioToHumans` fixed at 1: ctest 2 (`unittest-catch2`, TrapTest); A/B 1.
+    - vectorPop `timed` treated as absent: ctest 4; A/B 7.
+- Findings: F114 (the duplicate-date message's "deplyoments", on stderr; for the user), F115 (the unused `instance` counter in the addNonHumanHosts loop). F101 gains a note: `config::Interventions::change_hs` is what E5c replays.
+- Surprises:
+  - Four of thirteen plants were caught only by the Catch2 test until the new variants: no scenario or variant used a condition's `maxValue`, read `initialState`, gave imported infections a period, or gave a non-human-host modification a resting effect that differs from its postprandial one.
+  - F78 still holds: the checkpoint read paths of intervention state were not touched, and remain covered by review only.
+- Follow-ups:
+  - E-stage bridges now: `Simulation.cpp` (the loader). `Clock::init` and `util/XMLChecker.h` as after E4.
+  - E5c (F101): validate every `changeHS` at load by replaying `config::Interventions::change_hs` in date order into scratch `ClinicalParams`, treatment registry and decision-tree library, as in its row.
+  - F114 for the user.
+- Next: E5c. Its base is the commit of this entry; move `../om-bench-base` to it.
