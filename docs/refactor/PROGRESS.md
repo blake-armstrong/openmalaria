@@ -72,7 +72,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E5b | done | 18496868, eaaac726, 72179695, 026a76eb, 296def38, (this log entry) |
 | E5c | done | 5810360f, d7b50e97, 9f58a3a0, 7ee809cd, 681a7d24, b3699942, (this log entry) |
 | E6 | split | E6a, E6b |
-| E6a | todo | |
+| E6a | done | 54f3ffe7, 8ccbd30e, b44ffa62, 65c5be0a, 45d468fc, e895b997, 8596d73d, (this log entry) |
 | E6b | todo | |
 | E7 | todo | |
 | F0 | todo | |
@@ -2667,3 +2667,35 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
   - E-stage bridges unchanged: `Simulation.cpp` (the loader); `Clock::init` and `util/XMLChecker.h` as after E4.
   - F116: other error variants whose timing matters may need a continuous-output sibling.
 - Next: E6.
+
+### E6a: monitoring on config (done, 2026-11-04)
+- Base: 1ada449c (the E5c entry). `../om-bench-base` was moved to it and rebuilt.
+- Split: E6 was split at its start into E6a (monitoring) and E6b (the boundary: whole-scenario loader, `Simulation` on config, the CMake split), about 28 files, about 20 of them non-mechanical (PLAN step 4), as E1, E2, E3 and E5 were.
+- Size: 13 files (`config/monitoring.h`, `io/xml/monitoring.{h,cpp}`, `mon/init.{h,cpp}`, `mon/Continuous.{h,cpp}`, `mon/Monitoring.cpp`, `Clock.{h,cpp}`, `Simulation.{h,cpp}`, `unittest/UnittestUtil.h`, `unittest/XmlConfigTests.cpp`, plus `model/CMakeLists.txt` and `util/ab_scenarios.py`). `util/bridges.py`: no bridges left (D9).
+- Commits:
+  - 54f3ffe7: PLAN and PROGRESS: the split (rows E6a, E6b).
+  - 8ccbd30e: 14 A/B variants in the `monitoring` group, added before the code and run against the base build, for branches no scenario or variant reached: `start_date` (with `--print-survey-times`), `start_date_bad_format` and `start_date_bad_month` (two different messages), `age_group_lowerbound_positive`, `survey_time_whitespace` (the trimming), `survey_negative_output_number`, `survey_by_{age,cohort,species,genotype,drug_type}_false` (each changes `output.txt`), `cohort_number_too_large` (2^22) and `cohort_number_above_32_bits` (2^32+1, which a 32-bit number would turn into 1 and accept), `cts_during_init_default`. FINDINGS F117. A fifteenth (sumlogDens with a false-positive diagnostic) duplicated `registries/diagnostics_false_positive_log_density` and was removed in e895b997.
+  - b44ffa62: `config::Monitoring` and `io::xml::to_config(const scnXml::Monitoring&)`, with Catch2 tests of a minimal monitoring (optionals absent) and a full one (every optional, two of each list, in order). Only fields the code reads; `name` is not carried. `CohortSubPop::number` is `long long`, the type of `xs:integer`. Survey times stay raw strings: the trimming and the date parsing need the clock and stay in `read_survey_dates`.
+  - 65c5be0a: `read_survey_dates`, `init_cohorts` and `Clock::init` take `config::Monitoring`, `init_reporting` the survey options with the species and drug counts, `Continuous::init` the optional `config::Continuous`; checks, messages and order unchanged. `Simulation` translates the monitoring once after the model setup, keeps the continuous options as a member for `resume`/`start_new`, passes `surveys.diagnostic` to `DiagnosticRegistry`, and translates the within-host config before `init_reporting` instead of inside the `WithinHostModel` call (for the drug count; no translator throws, so errors keep their order). The species count comes from `config::Entomology` (anopheles count for `config::Vector`, else 1). `Clock.h` forward-declares `config::Monitoring` rather than including it (it would pull in `config/within_host.h` everywhere). `UnittestUtil.h`'s `dummyXML` scenario is replaced by a `config::Monitoring` with one survey at `1t`. G-style's first run flagged `cppcoreguidelines-slicing` on copying a `scnXml::SurveyTime` into `std::string`; the translator copies through a `std::string_view`.
+  - 45d468fc: `mon/Monitoring.cpp` drops its unused `schema/monitoring.h` include.
+  - e895b997: the duplicate A/B variant removed; F117 names the existing one.
+  - 8596d73d: PLAN (E6a as built), README (the new variants in the A/B row).
+- Gates (logged at 45d468fc, `util/gates.sh --all 1ada449c`; the later commits change only `util/ab_scenarios.py` and docs):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`.
+  - A/B: 0 of 446. G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - G-style (since 1ada449c): clean.
+  - G-perf: median per-pair ratio 1.0036 (+0.36%), spreads 1.52% / 4.25%, load 6.90 at the start; only start-up code changed.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - translator swaps `by_age` and `by_cohort`: ctest 1 (`unittest-catch2`); A/B `monitoring` 2 (`survey_by_age_false`, `survey_by_cohort_false`).
+    - translator drops `reported` (always true): ctest 6; A/B `monitoring` 1 (`survey_repeat_unreported_last`).
+    - translator ignores `repeatEnd`: ctest 52; A/B `monitoring` 8.
+    - species count always 1: ctest 14; A/B `monitoring` 15.
+    - cohort number narrowed to 32 bits in `init_cohorts` (`--no-ctest`): A/B `monitoring` 1 (`cohort_number_above_32_bits`).
+- Findings: F117 (the sumlogDens/logDensByGenotype check fires when the monitoring diagnostic allows false positives, but its message says "sensitivity < 1"). For the user; not changed.
+- Surprises:
+  - `util/CommandLine.cpp` includes `util/DocumentLoader.h`, and so `schema/scenario.h`, only for `SCHEMA_VERSION`; E6b moves the constant.
+- Follow-ups:
+  - E-stage bridges now: `Simulation.cpp` (the loader; it still holds `scnXml::Scenario` and translates each area), `util/XMLChecker.h`, `util/DocumentLoader.*`. `Clock::init` reads config only.
+  - E6b: `config::Scenario`, `io::xml::load_scenario`, `Simulation` on config, the `io_xml` library, and the stray `schema/` includes (`Clinical/ESCaseManagement.h`, `Host/Human.cpp`, `util/UnitParse.cpp`, `util/CommandLine.cpp` through `DocumentLoader.h`).
+- Next: E6b.
