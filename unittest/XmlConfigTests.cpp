@@ -26,6 +26,7 @@
 #include "config/demography.h"
 #include "config/entomology.h"
 #include "config/health_system.h"
+#include "config/interventions.h"
 #include "config/model_setup.h"
 #include "config/pharmacology.h"
 #include "config/sampled_value.h"
@@ -37,6 +38,7 @@
 #include "io/xml/demography.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/interventions.h"
 #include "io/xml/model_setup.h"
 #include "io/xml/pharmacology.h"
 #include "io/xml/sampled_value.h"
@@ -942,4 +944,233 @@ TEST_CASE("XML demography keeps the population size, maximum age and age groups 
         .age_groups = {{.upper_bound = 1.0, .pop_percent = 3.47}, {.upper_bound = 5.0, .pop_percent = 12.1}},
     };
     CHECK(to_config(demography) == expected);
+}
+
+TEST_CASE("an XML human component keeps its id and kind, and its subPopRemoval only if given", "[config][xml]") {
+    scnXml::HumanInterventionComponent recruitment("cohort");
+    recruitment.setRecruitmentOnly(scnXml::RecruitmentOnly());
+    CHECK(to_config(recruitment) == OM::config::HumanComponent{.id = "cohort", .kind = OM::config::RecruitmentOnly{}});
+
+    scnXml::SubPopRemoval removal;
+    removal.setOnFirstInfection(true);
+    removal.setAfterYears(0.5);
+    recruitment.setSubPopRemoval(removal);
+    CHECK(to_config(recruitment).sub_pop_removal ==
+          OM::config::SubPopRemoval{.on_first_infection = true, .after_years = 0.5});
+
+    scnXml::HumanInterventionComponent clear("clear");
+    clear.setClearImmunity(scnXml::ClearImmunity());
+    CHECK(std::holds_alternative<OM::config::ClearImmunity>(to_config(clear).kind));
+
+    CHECK(std::holds_alternative<std::monostate>(to_config(scnXml::HumanInterventionComponent("empty")).kind));
+}
+
+TEST_CASE("XML screen, treatment and decision-tree components keep their content", "[config][xml]") {
+    scnXml::Screen screen("RDT");
+    screen.getPositive().push_back(scnXml::Component("MDA"));
+    screen.getPositive().push_back(scnXml::Component("ITN"));
+    screen.getNegative().push_back(scnXml::Component("IRS"));
+    scnXml::HumanInterventionComponent screening("screen");
+    screening.setScreen(screen);
+    CHECK(to_config(screening).kind == OM::config::HumanComponent::Kind{OM::config::Screen{
+                                           .diagnostic = "RDT", .positive = {"MDA", "ITN"}, .negative = {"IRS"}}});
+
+    scnXml::HumanInterventionComponent simple("simple");
+    simple.setTreatSimple(scnXml::DTTreatSimple("0", "-1t"));
+    CHECK(to_config(simple).kind ==
+          OM::config::HumanComponent::Kind{dt::TreatSimple{.duration_liver = "0", .duration_blood = "-1t"}});
+
+    scnXml::DTTreatPKPD pkpd_elt("sched", "dose");
+    pkpd_elt.setDelay_h(12.0);
+    scnXml::HumanInterventionComponent pkpd("pkpd");
+    pkpd.setTreatPKPD(pkpd_elt);
+    CHECK(to_config(pkpd).kind ==
+          OM::config::HumanComponent::Kind{dt::TreatPkpd{.schedule = "sched", .dosage = "dose", .delay_h = 12.0}});
+
+    scnXml::HumanInterventionComponent tree("tree");
+    tree.setDecisionTree(xml_treat_failure());
+    CHECK(to_config(tree).kind == OM::config::HumanComponent::Kind{treat_failure()});
+}
+
+TEST_CASE("XML PEV, BSV and TBV components keep their kind, efficacies and phenotypes in order", "[config][xml]") {
+    scnXml::VaccineDescription description(scnXml::DecayFunction("exponential"), scnXml::DoubleValue(10.0));
+    description.getInitialEfficacy().push_back(scnXml::DoubleValue(0.5));
+    description.getInitialEfficacy().push_back(scnXml::DoubleValue(0.7));
+    scnXml::VaccinePhenotype resistant;
+    resistant.setName("resistant");
+    resistant.getRestriction().push_back(scnXml::PhenotypeRestriction("x", "a"));
+    resistant.getRestriction().push_back(scnXml::PhenotypeRestriction("y", "b"));
+    resistant.getInitialEfficacy().push_back(scnXml::DoubleValue(0.1));
+    scnXml::VaccinePhenotype unnamed;
+    unnamed.getInitialEfficacy().push_back(scnXml::DoubleValue(0.9));
+    unnamed.getInitialEfficacy().push_back(scnXml::DoubleValue(0.8));
+    description.getPhenotype().push_back(resistant);
+    description.getPhenotype().push_back(unnamed);
+    const OM::config::Vaccine expected{
+        .decay = {.function = "exponential"},
+        .efficacy_b = 10.0,
+        .initial_efficacy = {0.5, 0.7},
+        .phenotypes = {{.name = "resistant",
+                        .restrictions = {{.on_locus = "x", .to_allele = "a"}, {.on_locus = "y", .to_allele = "b"}},
+                        .initial_efficacy = {0.1}},
+                       {.initial_efficacy = {0.9, 0.8}}},
+    };
+    CHECK(to_config(description) == expected);
+
+    scnXml::HumanInterventionComponent pev("pev");
+    pev.setPEV(description);
+    scnXml::HumanInterventionComponent bsv("bsv");
+    bsv.setBSV(description);
+    scnXml::HumanInterventionComponent tbv("tbv");
+    tbv.setTBV(description);
+    CHECK(to_config(pev).kind == OM::config::HumanComponent::Kind{OM::config::Pev{expected}});
+    CHECK(to_config(bsv).kind == OM::config::HumanComponent::Kind{OM::config::Bsv{expected}});
+    CHECK(to_config(tbv).kind == OM::config::HumanComponent::Kind{OM::config::Tbv{expected}});
+}
+
+namespace {
+
+scnXml::ITNKillingEffect xml_itn_killing(double base) { return {0.5, 0.1, 0.2, 0.3, 0.4, base}; }
+
+OM::config::ItnKillingEffect itn_killing(double base) {
+    return {.base_factor = base,
+            .hole_factor = 0.2,
+            .insecticide_factor = 0.5,
+            .interaction_factor = 0.3,
+            .hole_scaling_factor = 0.4,
+            .insecticide_scaling_factor = 0.1};
+}
+
+OM::config::ItnEffectLogit itn_logit(double base) {
+    return {.base_factor = base, .hole_factor = 0.2, .insecticide_factor = 0.5, .interaction_factor = 0.3};
+}
+
+}
+
+TEST_CASE("an XML ITN keeps each anopheles' deterrency, killing and fecundity choices", "[config][xml]") {
+    scnXml::ITNDescription itn(scnXml::SampledValueLN(0.9), scnXml::SampledValueLN(0.7), scnXml::DoubleValue(0.4),
+                               scnXml::SampledValueN(70.0), scnXml::DecayFunction("exponential"),
+                               scnXml::DecayFunction("smooth-compact"));
+    scnXml::AnophelesParams1 single("gambiae");
+    single.setDeterrency(scnXml::ITNDeterrency(0.67, 0.1, 0.5, 1.5, 0.2));
+    single.setPreprandialKillingEffect(xml_itn_killing(0.09));
+    single.setPostprandialKillingEffect(xml_itn_killing(0.1));
+    scnXml::AnophelesParams1 two_stage("funestus");
+    two_stage.setPropActive(0.0);
+    two_stage.setHoleIndexMax(scnXml::DoubleValue(145200.0));
+    scnXml::TwoStageDeterrency deterrency;
+    deterrency.setEnteringLogit(scnXml::ITNEnteringDeterrencyLogit(4.0, -2.9));
+    deterrency.setAttacking(xml_itn_killing(0.8));
+    two_stage.setTwoStageDeterrency(deterrency);
+    two_stage.setPreprandialKillingEffectLogit(scnXml::ITNEffectLogit(-3.0, 0.5, 0.2, 0.3));
+    two_stage.setPostprandialKillingEffectLogit(scnXml::ITNEffectLogit(-3.8, 0.5, 0.2, 0.3));
+    two_stage.setFecundityReduction(xml_itn_killing(0.05));
+    itn.getAnophelesParams().push_back(single);
+    itn.getAnophelesParams().push_back(two_stage);
+
+    const OM::config::Itn expected{
+        .hole_rate = to_config(scnXml::SampledValueLN(0.9)),
+        .rip_rate = to_config(scnXml::SampledValueLN(0.7)),
+        .rip_factor = 0.4,
+        .initial_insecticide = to_config(scnXml::SampledValueN(70.0)),
+        .insecticide_decay = {.function = "exponential"},
+        .attrition_of_nets = {.function = "smooth-compact"},
+        .anopheles_params = {{.mosquito = "gambiae",
+                              .deterrency = OM::config::ItnDeterrency{.hole_factor = 0.5,
+                                                                      .insecticide_factor = 0.67,
+                                                                      .interaction_factor = 1.5,
+                                                                      .hole_scaling_factor = 0.2,
+                                                                      .insecticide_scaling_factor = 0.1},
+                              .preprandial_killing_effect = itn_killing(0.09),
+                              .postprandial_killing_effect = itn_killing(0.1)},
+                             {.mosquito = "funestus",
+                              .prop_active = 0.0,
+                              .hole_index_max = 145200.0,
+                              .deterrency =
+                                  OM::config::ItnTwoStageDeterrency{
+                                      .entering = OM::config::ItnEnteringDeterrencyLogit{.base_factor = 4.0,
+                                                                                         .insecticide_factor = -2.9},
+                                      .attacking = itn_killing(0.8)},
+                              .preprandial_killing_effect = itn_logit(-3.0),
+                              .postprandial_killing_effect = itn_logit(-3.8),
+                              .fecundity_reduction = itn_killing(0.05)}},
+    };
+    CHECK(to_config(itn) == expected);
+
+    itn.setUsage(scnXml::DoubleValue(0.8));
+    itn.getAnophelesParams()[1].getTwoStageDeterrency()->setEntering(scnXml::IRSDeterrency(0.15, 0.27));
+    itn.getAnophelesParams()[1].getTwoStageDeterrency()->getEnteringLogit().reset();
+    itn.getAnophelesParams()[1].getTwoStageDeterrency()->getAttacking().reset();
+    itn.getAnophelesParams()[1].getTwoStageDeterrency()->setAttackingLogit(
+        scnXml::ITNEffectLogit(-0.75, 0.5, 0.2, 0.3));
+    itn.getAnophelesParams()[1].getFecundityReduction().reset();
+    itn.getAnophelesParams()[1].setFecundityReductionLogit(scnXml::ITNEffectLogit(-2.0, 0.5, 0.2, 0.3));
+    OM::config::Itn changed = expected;
+    changed.usage = 0.8;
+    changed.anopheles_params[1].deterrency = OM::config::ItnTwoStageDeterrency{
+        .entering = OM::config::IrsDeterrency{.insecticide_factor = 0.15, .insecticide_scaling_factor = 0.27},
+        .attacking = itn_logit(-0.75)};
+    changed.anopheles_params[1].fecundity_reduction = itn_logit(-2.0);
+    CHECK(to_config(itn) == changed);
+
+    itn.getAnophelesParams()[1].getFecundityReductionLogit().reset();
+    changed.anopheles_params[1].fecundity_reduction.reset();
+    CHECK(to_config(itn) == changed);
+}
+
+TEST_CASE("an XML IRS keeps its factors, propActive and fecundity reduction only if given", "[config][xml]") {
+    scnXml::IRSDescription irs(scnXml::SampledValueN(118.0), scnXml::DecayFunction("exponential"));
+    scnXml::AnophelesParams2 gambiae(scnXml::IRSDeterrency(0.12, 0.05), scnXml::IRSKillingEffect(0.25, 0.008, 0.01),
+                                     scnXml::IRSKillingEffect(0.5, 0.006, 0.02), "gambiae");
+    scnXml::AnophelesParams2 funestus = gambiae;
+    funestus.setMosquito("funestus");
+    funestus.setPropActive(0.0);
+    funestus.setFecundityReduction(scnXml::IRSKillingEffect(0.3, 0.004, 0.03));
+    irs.getAnophelesParams().push_back(gambiae);
+    irs.getAnophelesParams().push_back(funestus);
+    irs.setUsage(scnXml::DoubleValue(0.5));
+
+    const OM::config::IrsAnopheles gambiae_config{
+        .mosquito = "gambiae",
+        .deterrency = {.insecticide_factor = 0.12, .insecticide_scaling_factor = 0.05},
+        .preprandial_killing_effect = {.base_factor = 0.01,
+                                       .insecticide_factor = 0.25,
+                                       .insecticide_scaling_factor = 0.008},
+        .postprandial_killing_effect = {.base_factor = 0.02,
+                                        .insecticide_factor = 0.5,
+                                        .insecticide_scaling_factor = 0.006},
+    };
+    OM::config::IrsAnopheles funestus_config = gambiae_config;
+    funestus_config.mosquito = "funestus";
+    funestus_config.prop_active = 0.0;
+    funestus_config.fecundity_reduction = OM::config::IrsKillingEffect{
+        .base_factor = 0.03, .insecticide_factor = 0.3, .insecticide_scaling_factor = 0.004};
+    CHECK(to_config(irs) == OM::config::Irs{.usage = 0.5,
+                                            .initial_insecticide = to_config(scnXml::SampledValueN(118.0)),
+                                            .insecticide_decay = {.function = "exponential"},
+                                            .anopheles_params = {gambiae_config, funestus_config}});
+}
+
+TEST_CASE("an XML GVI keeps only the effects given and the propActive default", "[config][xml]") {
+    scnXml::GVIDescription gvi(scnXml::DecayFunction("step"));
+    scnXml::AnophelesParams11 gambiae("gambiae");
+    gambiae.setDeterrency(scnXml::DoubleValue(0.77));
+    gambiae.setPostprandialKillingEffect(scnXml::DoubleValue(0.05));
+    scnXml::AnophelesParams11 funestus("funestus");
+    funestus.setPropActive(0.0);
+    funestus.setPreprandialKillingEffect(scnXml::DoubleValue(0.2));
+    funestus.setFecundityReduction(scnXml::DoubleValue(0.3));
+    gvi.getAnophelesParams().push_back(gambiae);
+    gvi.getAnophelesParams().push_back(funestus);
+    CHECK(to_config(gvi) ==
+          OM::config::Gvi{
+              .decay = {.function = "step"},
+              .anopheles_params = {{.mosquito = "gambiae", .deterrency = 0.77, .postprandial_killing_effect = 0.05},
+                                   {.mosquito = "funestus",
+                                    .prop_active = 0.0,
+                                    .preprandial_killing_effect = 0.2,
+                                    .fecundity_reduction = 0.3}}});
+
+    gvi.setUsage(scnXml::DoubleValue(0.5));
+    CHECK(to_config(gvi).usage == 0.5);
 }

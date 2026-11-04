@@ -27,11 +27,15 @@
 
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class DecisionTree;
+class DTTreatPKPD;
+class DTTreatSimple;
 }
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 config::DecisionTree to_config(const scnXml::DecisionTree& tree);
+config::dt::TreatPkpd to_config(const scnXml::DTTreatPKPD& node);
+config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node);
 
 }
 

@@ -28,7 +28,17 @@
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
+config::dt::TreatPkpd to_config(const scnXml::DTTreatPKPD& node) {
+    return {.schedule = node.getSchedule(), .dosage = node.getDosage(), .delay_h = node.getDelay_h()};
+}
+
+config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node) {
+    return {.duration_liver = node.getDurationLiver(), .duration_blood = node.getDurationBlood()};
+}
+
 namespace {
+
+using xml::to_config;
 
 template <class Out, class Seq, class Convert> std::vector<Out> to_vector(const Seq& seq, Convert convert) {
     std::vector<Out> out;
@@ -83,14 +93,6 @@ config::dt::Cohort to_config(const scnXml::DTCohort& node) {
 }
 
 config::dt::Report to_config(const scnXml::DTReport& node) { return {.output_number = node.getOutputNumber()}; }
-
-config::dt::TreatPkpd to_config(const scnXml::DTTreatPKPD& node) {
-    return {.schedule = node.getSchedule(), .dosage = node.getDosage(), .delay_h = node.getDelay_h()};
-}
-
-config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node) {
-    return {.duration_liver = node.getDurationLiver(), .duration_blood = node.getDurationBlood()};
-}
 
 config::dt::Deploy to_config(const scnXml::DTDeploy& node) { return {.component = node.getComponent()}; }
 

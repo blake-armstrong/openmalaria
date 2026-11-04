@@ -112,6 +112,7 @@ set (Model_CPP
   io/xml/demography.cpp
   io/xml/entomology.cpp
   io/xml/health_system.cpp
+  io/xml/interventions.cpp
   io/xml/model_setup.cpp
   io/xml/pharmacology.cpp
   io/xml/sampled_value.cpp
