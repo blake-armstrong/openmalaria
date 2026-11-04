@@ -24,7 +24,7 @@
 #define OM_IMPORTED_INFECTIONS
 
 #include "Global.h"
-#include "schema/interventions.h"
+#include "config/interventions.h"
 #include "util/errors.h"
 #include "util/UnitParse.h"
 #include "Host/Human.h"
@@ -42,15 +42,15 @@ class ImportedInfections {
 public:
     /** Initialise, passing intervention description
          * 
-         * @param elt The scenario element with description of rates
+         * @param imported The description of rates
          * @returns True if any infections are imported
          */
-    void init(const scnXml::ImportedInfections& elt, const Clock& clock, const util::CommandLineOptions& command_line) {
+    void init(const config::ImportedInfections& imported, const Clock& clock,
+              const util::CommandLineOptions& command_line) {
         sim_clock = &clock;
-        const scnXml::ImportedInfections::TimedType& timed_elt = elt.getTimed();
         try {
             //NOTE: if changing XSD, this should not have a default unit:
-            period = unit_parse::read_duration(timed_elt.getPeriod(), unit_parse::STEPS, clock, command_line);
+            period = unit_parse::read_duration(imported.period, unit_parse::STEPS, clock, command_line);
             if (period < Sim::zero()) {
                 throw util::format_error("cannot be negative");
             }
@@ -58,14 +58,14 @@ public:
             throw util::xml_scenario_error(
                 string("interventions/importedInfections/timed/period: ").append(e.message()));
         }
-        rate.reserve(timed_elt.getRate().size());
+        rate.reserve(imported.rates.size());
         try {
-            for (const auto& rate_elt : timed_elt.getRate()) {
+            for (const config::ImportedInfectionRate& rate_elt : imported.rates) {
                 const SimTime date = unit_parse::read_date(
-                    rate_elt.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
+                    rate_elt.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
                     command_line);
                 // convert to per-time-step, per-person
-                const double rate_val = rate_elt.getValue() * clock.years_per_step() * (1.0 / 1000.0);
+                const double rate_val = rate_elt.value * clock.years_per_step() * (1.0 / 1000.0);
                 rate.emplace_back(date - clock.start_date(), rate_val);
             }
             std::ranges::sort(rate, {}, &Rate::time);

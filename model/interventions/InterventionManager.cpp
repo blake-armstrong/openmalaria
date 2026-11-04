@@ -309,8 +309,7 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
         }
     }
     if (interv_elt.getImportedInfections().present()) {
-        const scnXml::ImportedInfections& ii = interv_elt.getImportedInfections().get();
-        imported_infections.init(ii, clock, command_line);
+        imported_infections.init(io::xml::to_config(interv_elt.getImportedInfections().get()), clock, command_line);
     }
     // Must come after vaccines are initialised:
     if (interv_elt.getInsertR_0Case().present()) {
