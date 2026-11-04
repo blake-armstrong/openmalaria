@@ -268,6 +268,25 @@ def changehs_cfr_first_bound(s):
     return s[:i] + 'lowerbound="1"' + s[i + len('lowerbound="0"'):]
 
 
+def changehs_moved(s, time, bad):
+    i = s.index('<timedDeployment time="0">')
+    j = s.index("</timedDeployment>", i) + len("</timedDeployment>")
+    return s[:i] + bad(rep_first(s[i:j], 'time="0"', f'time="{time}"')) + s[j:]
+
+
+def changehs_bad_timesteps(s):
+    return rep_first(s, 'stage="blood" timesteps="1"', 'stage="blood" timesteps="0"')
+
+
+def changehs_two_bad_out_of_order(s):
+    i = s.index('<timedDeployment time="0">')
+    j = s.index("</timedDeployment>", i) + len("</timedDeployment>")
+    block = s[i:j]
+    late = changehs_bad_timesteps(rep_first(block, 'time="0"', 'time="10"'))
+    early = changehs_cfr_first_bound(rep_first(block, 'time="0"', 'time="5"'))
+    return s[:i] + late + early + s[j:]
+
+
 def dt5_section():
     return section("scenario1.xml", "<DecisionTree5Day", "</DecisionTree5Day>")
 
@@ -872,6 +891,13 @@ GROUPS = {
         Variant("io_changehs_bad_timesteps", "scenario4.xml",
                 lambda s: rep_first(s, 'stage="blood" timesteps="1"', 'stage="blood" timesteps="0"')),
         Variant("io_changehs_bad_cfr", "scenario4.xml", changehs_cfr_first_bound),
+        Variant("io_changehs_two_bad_out_of_order", "scenario4.xml", changehs_two_bad_out_of_order),
+        Variant("io_changehs_unknown_component", "scenario4.xml",
+                lambda s: rep(s, '<AQ name="clear blood-stage infections">',
+                              '<AQ name="clear blood-stage infections"><deploy><component id="no_such_component"/>'
+                              '</deploy>')),
+        Variant("io_changehs_bad_after_end", "scenario4.xml",
+                lambda s: changehs_moved(s, "1000", changehs_bad_timesteps)),
         Variant("io_missing_treatment_action", "scenario5.xml", lambda s: rep(s, 'inpatient="QN"', 'inpatient="SP"')),
         Variant("hs_memory_bad", "scenario5.xml", lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="abc"')),
         Variant("hs_memory_bad_no_param_17", "scenario5.xml",
