@@ -124,7 +124,8 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
                 msg << " baseFactor+holeFactor≥0";
             if (!(a.bf + a.pf * pmax >= 0.0))
                 msg << " baseFactor+" << pmax << "×insecticideFactor≥0";
-            if (!(a.pf + a.hf + (a.pf + a.IF) * pmax >= 0.0))
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+            if (!(a.bf + a.hf + (a.pf + a.IF) * pmax >= 0.0))
                 msg << " baseFactor+holeFactor+" << pmax << "×(insecticideFactor+interactionFactor)≥0";
             throw util::xml_scenario_error(msg.str());
         }
@@ -206,7 +207,8 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
                 msg << " baseFactor+" << pmax << "×insecticideFactor≤1";
             if (!(a.pf >= 0.0))
                 msg << " insecticideFactor≥0"; // if this fails, we know pmax>0 (since it is in any case non-negative) — well, or an NaN
-            if (!(a.pf + a.hf + (a.pf + a.IF) * pmax <= 1.0))
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
+            if (!(a.bf + a.hf + (a.pf + a.IF) * pmax <= 1.0))
                 msg << " baseFactor+holeFactor+" << pmax << "×(insecticideFactor+interactionFactor)≤1";
             if (!(a.hf + (a.pf + a.IF) * pmax >= 0.0))
                 msg << " holeFactor+" << pmax << "×(insecticideFactor+interactionFactor)≥0";
