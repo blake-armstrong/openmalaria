@@ -327,7 +327,7 @@ struct NonHumanHostsDeploy {
 struct NonHumanHosts {
     std::string name;
     std::vector<NonHumanHostsSpecies> anopheles;
-    std::optional<std::vector<NonHumanHostsDeploy>> timed;
+    std::vector<NonHumanHostsDeploy> timed;
     bool operator==(const NonHumanHosts&) const = default;
 };
 

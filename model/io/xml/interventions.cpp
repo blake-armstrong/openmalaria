@@ -382,10 +382,8 @@ config::NonHumanHosts to_config(const scnXml::NonHumanHosts2& hosts) {
     for (const scnXml::NonHumanHostsVectorSpecies& species : hosts.getDescription().getAnopheles())
         out.anopheles.push_back(non_human_hosts_species(species));
     if (hosts.getTimed().present()) {
-        std::vector<config::NonHumanHostsDeploy> deploys;
         for (const scnXml::Deploy2& deploy : hosts.getTimed().get().getDeploy())
-            deploys.push_back({.time = deploy.getTime(), .lifespan = deploy.getLifespan()});
-        out.timed = std::move(deploys);
+            out.timed.push_back({.time = deploy.getTime(), .lifespan = deploy.getLifespan()});
     }
     return out;
 }

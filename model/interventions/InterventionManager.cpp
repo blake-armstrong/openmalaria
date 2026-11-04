@@ -314,19 +314,15 @@ void InterventionManager::init(const config::Interventions& interventions,
     if (interventions.add_non_human_hosts.has_value()) {
         Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
-            size_t instance = 0;
             for (const config::NonHumanHosts& elt : *interventions.add_non_human_hosts) {
-                if (elt.timed.has_value()) {
-                    for (const config::NonHumanHostsDeploy& deploy : *elt.timed) {
-                        const SimTime date = unit_parse::read_date(
-                            deploy.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                            command_line);
-                        const SimTime lifespan =
-                            unit_parse::read_duration(deploy.lifespan, unit_parse::NONE, clock, command_line);
-                        timed.push_back(std::make_unique<TimedAddNonHumanHostsDeployment>(
-                            date, elt.name, lifespan, elt.anopheles, transmission, per_host_params, clock));
-                    }
-                    instance++;
+                for (const config::NonHumanHostsDeploy& deploy : elt.timed) {
+                    const SimTime date = unit_parse::read_date(
+                        deploy.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
+                        command_line);
+                    const SimTime lifespan =
+                        unit_parse::read_duration(deploy.lifespan, unit_parse::NONE, clock, command_line);
+                    timed.push_back(std::make_unique<TimedAddNonHumanHostsDeployment>(
+                        date, elt.name, lifespan, elt.anopheles, transmission, per_host_params, clock));
                 }
             }
         } else

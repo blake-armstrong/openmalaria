@@ -1271,7 +1271,7 @@ TEST_CASE("XML imported infections keep the period default and their rates in or
     CHECK(to_config(scnXml::ImportedInfections(timed)) == expected);
 }
 
-TEST_CASE("XML non-human hosts keep their species in order and their deploys only if timed is given", "[config][xml]") {
+TEST_CASE("XML non-human hosts keep their species and their deploys in order", "[config][xml]") {
     scnXml::Description3 description;
     description.getAnopheles().push_back(scnXml::NonHumanHostsVectorSpecies(
         scnXml::DoubleValue(1.0), scnXml::DoubleValue(0.95), scnXml::DoubleValue(0.9), scnXml::DoubleValue(0.99),
@@ -1298,7 +1298,6 @@ TEST_CASE("XML non-human hosts keep their species in order and their deploys onl
     CHECK(to_config(hosts) == expected);
 
     hosts.setTimed(scnXml::Timed1());
-    expected.timed.emplace();
     CHECK(to_config(hosts) == expected);
 
     hosts.getTimed().get().getDeploy().push_back(scnXml::Deploy2("10t", "1y"));
