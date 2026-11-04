@@ -70,7 +70,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E5 | split | E5a, E5b, E5c |
 | E5a | done | 1ad7eafd, 892eba41, f17d981e, 5a8e5134, 1e6d89b9, 4007e9f8, 518ce3ca, a77969a3, (this log entry) |
 | E5b | done | 18496868, eaaac726, 72179695, 026a76eb, 296def38, (this log entry) |
-| E5c | todo | |
+| E5c | done | 5810360f, d7b50e97, 9f58a3a0, 7ee809cd, 681a7d24, b3699942, (this log entry) |
 | E6 | todo | |
 | E7 | todo | |
 | F0 | todo | |
@@ -2630,3 +2630,38 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
   - With the base build as candidate (`f114`, `interventions`): 1 of 87 fails, exactly that one, so the check sees the old message.
 - Gates (at a8f74a11): G-exact / G-unit / G-two-sims 69/69 on `build-rework/` and `build-debug/`; G-style (since 4e8b1cec) clean; G-cli inside the `ab_expected` run above (its `cli` variants unchanged).
 - Next: E5c. Its base is the commit of this entry; move `../om-bench-base` to it.
+
+### E5c: every `changeHS` validated at load (F101) (done, 2026-11-04)
+- Base: f75105d9 (the E5b follow-up entry). `../om-bench-base` was moved to it and rebuilt.
+- Size: 8 files (`util/CommandLine.h`, `interventions/InterventionManager.{h,cpp}`, `interventions/Deployments.h`, `Clinical/ClinicalParams.h`, `Clinical/ClinicalModel.cpp`, `Simulation.cpp`, plus `util/ab_scenarios.py` and `util/ab_expected.py`); no split.
+- Commits:
+  - 5810360f: `CommandLineOptions::without(option)` returns a copy with one flag cleared. Why: the dry run must not print deprecation warnings or write `--sample-interpolations` CSVs a second time, and the flags are private to `CommandLine`.
+  - d7b50e97: `InterventionManager::health_system_changes()` lists the `changeHS` health systems in deployment order, walking the stable-sorted `timed` list with the `dynamic_cast` that `load_from_checkpoint` uses, plus a `health_system()` accessor on `TimedChangeHSDeployment`. Why: the dry run then replays in exactly the run's order (stable sort, ties in XML order) without parsing the dates again.
+  - 9f58a3a0: A/B variants, base-equal when added: `clinical/io_changehs_two_bad_out_of_order` (a bad CFR at 5t listed after bad timesteps at 10t; the run reports the CFR), `io_changehs_unknown_component` (a `changeHS` treatment deploys an undefined component, so the check must follow `InterventionManager::init`), `io_changehs_bad_after_end` (bad timesteps at 1000t, after the last survey; the base never deploys it and completes).
+  - 7ee809cd: **F101.** `Clinical::check_health_system_changes` (declared in `ClinicalParams.h`) builds a scratch `ClinicalParams` (same constructor arguments, the quiet command line), a scratch `DecisionTreeLibrary` and a default `WithinHostModel` with `vivax.deprecation_warnings` off, then calls `set_health_system` with the initial health system and with each change in turn. Initial first, so the vivax `pHumanCannotReceive` comparison and the clinical model's kind start from the real state. `Simulation` calls it right after the real `clinical.set_health_system(initial…)`. It returns at once when there is no `changeHS`. The real objects gain nothing. `util/ab_expected.py` transform `f101`: for the variants whose base fails in a `changeHS` deployment (or, for `io_changehs_bad_after_end`, never deploys it), the candidate prints what the base prints before `--checkpoint-stop` (minus its "checkpoint written" line), then the base's error (stated for the after-end variant), with exit code 69 and no files. `Context` gains `stopped_at_checkpoint()` and a `files` override.
+  - 681a7d24: A/B variant `vivax/changehs_diff_continuous` (F116). Why: a planted bug was not caught without it (below).
+  - b3699942: FINDINGS (F101 to § Closed, F116 new), PLAN (E5c as built), README (F101 in the G-cli row, the new variants in the A/B row).
+- Checks of correctness:
+  - `python3 util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f101` (every group, `cli` included): 0 of 466 variants differ from the expected change, 5 changed as expected: `io_changehs_bad_timesteps` and `io_changehs_unknown_component` (no longer print the deployment's own `duration "1"` deprecation warning before the error), `io_changehs_bad_after_end` (fails at load instead of completing), `dt5_wrong_section` and `vivax/changehs_diff_continuous` (no `ctsout.txt`). `io_changehs_bad_cfr`, `io_changehs_two_bad_out_of_order`, `io_changehs_wrong_section`, `es_changehs_wrong_section` and `vivax/changehs_diff` fail with identical text, only earlier.
+  - With the base build as candidate (`f101`, `clinical vivax`): 5 of 63 fail, exactly those five, so the check sees the old behaviour.
+- Gates (logged at 681a7d24, `util/gates.sh --cli --stat --tsan --style f75105d9 --perf`; plain `--ab` left out because the F101 variants differ on purpose, covered by the `ab_expected` run above):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`.
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-style (since f75105d9): clean.
+  - G-perf: median per-pair ratio 1.0148 (+1.48%), spreads 2.71% / 2.31%, load 6.44 at the start; only start-up code changed, and only for scenarios with a `changeHS`.
+  - Planted bugs (`util/plant.py`, A/B base: a copy of the unplanted candidate binary, so the intended F101 change does not count; each restored and rebuilt):
+    - the dry run uses the real command line: ctest 0; A/B `clinical vivax registries` 6 (the six bad-`changeHS` variants print the warnings twice), `units` 2 (`sample_interpolations_change_hs`, `change_hs_late_date`).
+    - vivax deprecation warnings left on in the scratch: A/B `vivax` 2 (`changehs_same`, `changehs_same_checkpoint`).
+    - the changes replayed into the real `clinical`, `decision_trees` and `within_host_model`, then the initial health system set again: ctest 0; A/B `clinical vivax` 10 (warnings twice, e.g. `io_plain`, `lsd_puse`).
+    - the initial health system not replayed: A/B `clinical vivax` 0, **not caught**; after 681a7d24, `vivax` 1 (`changehs_diff_continuous`).
+    - the changes replayed in reverse order: A/B `clinical vivax` 1 (`io_changehs_two_bad_out_of_order`).
+- Findings: F101 fixed. F116 (the A/B cannot see when an error happens if nothing is printed or written in between).
+- Surprises:
+  - Replaying every change into the real objects and then setting the initial health system again passes all 69 ctest scenarios: extra trees and treatments in the real libraries reach neither outputs nor the checkpoints ctest resumes. Only the duplicated warnings in the A/B show it. The PLAN row's reason for scratch objects (their order reaches checkpoints) is not something ctest can check.
+  - A bad `changeHS`'s deployment printed its own deprecation warnings (e.g. a unitless `clearInfections` duration) before the error. At load the dry run prints none, so those lines go.
+  - `--skip-simulation` is set by several options but read nowhere in the model, so it cannot mark the end of start-up; the transform uses `--checkpoint --checkpoint-stop` instead.
+- Follow-ups:
+  - E-stage bridges unchanged: `Simulation.cpp` (the loader); `Clock::init` and `util/XMLChecker.h` as after E4.
+  - F116: other error variants whose timing matters may need a continuous-output sibling.
+- Next: E6.
