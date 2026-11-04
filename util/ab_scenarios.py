@@ -591,6 +591,34 @@ def gvi_in_non_vector(s):
     j = m.index("</component>", i) + len("</component>")
     return rep(s, '<component id="TBV">', m[i:j] + '<component id="TBV">')
 
+def within(start, old, new):
+    def transform(s):
+        i = s.index(start)
+        return s[:i] + rep_first(s[i:], old, new)
+    return transform
+
+
+LIFENET1_POST = ('<postprandialKillingEffect baseFactor="0.01838159" holeFactor="0" holeScalingFactor="0" '
+                 'insecticideFactor="0.9816149" insecticideScalingFactor="0.4068023" interactionFactor="0"/>')
+LIFENET_POST_LOGIT = ('<postprandialKillingEffectLogit baseFactor="-3.800727" holeFactor="-0.011861" '
+                      'insecticideFactor="3.231888" interactionFactor="0.008622"/>')
+GAMBIAE_PARAMS = '<anophelesParams mosquito="gambiae_ss">'
+
+
+def irs_in_lifenet(fecundity=""):
+    component = ('<component id="IRS"><IRS><initialInsecticide mean="118"/>'
+                 '<insecticideDecay L="0.15" function="exponential"/><anophelesParams mosquito="flavirostris">'
+                 '<deterrency insecticideFactor="0.12" insecticideScalingFactor="0.05"/>'
+                 '<preprandialKillingEffect baseFactor="0.01" insecticideFactor="0.25" insecticideScalingFactor="0.008"/>'
+                 '<postprandialKillingEffect baseFactor="0.01" insecticideFactor="0.5" insecticideScalingFactor="0.006"/>'
+                 f'{fecundity}</anophelesParams></IRS></component>')
+    deployment = ('<deployment><component id="IRS"/><timed><deploy coverage="0.5" time="2017-04-01"/>'
+                  '<deploy coverage="0.5" time="2019-04-01"/></timed></deployment>')
+    return lambda s: rep(rep(s, '<deployment name="Intervention cohort deployment">',
+                             component + '<deployment name="Intervention cohort deployment">'),
+                         "</human>\n  </interventions>", deployment + "</human>\n  </interventions>")
+
+
 def vivax_with_component(component):
     def transform(s):
         i = s.index('<interventions name="no interventions">')
@@ -1106,6 +1134,27 @@ GROUPS = {
                 lambda s: rep(s, '<holeIndexMax value="145200"/>', '<holeIndexMax value="1e-300"/>')),
         Variant("itn_hole_index_max_zero", "scenarioLifeNet2.xml",
                 lambda s: rep(s, '<holeIndexMax value="145200"/>', '<holeIndexMax value="0"/>')),
+        Variant("itn_fecundity_reduction", "scenarioLifeNet1.xml",
+                lambda s: rep(s, LIFENET1_POST, LIFENET1_POST + '<fecundityReduction baseFactor="0.05" holeFactor="0" '
+                              'holeScalingFactor="0.1" insecticideFactor="0.5" insecticideScalingFactor="0.1" '
+                              'interactionFactor="0"/>')),
+        Variant("itn_fecundity_reduction_logit", "scenarioLifeNet2.xml",
+                lambda s: rep(s, LIFENET_POST_LOGIT, LIFENET_POST_LOGIT + '<fecundityReductionLogit baseFactor="-2.0" '
+                              'holeFactor="-0.01" insecticideFactor="2.5" interactionFactor="0.005"/>')),
+        Variant("itn_prop_active_zero", "scenarioLifeNet1.xml",
+                lambda s: rep(s, 'propActive="1.0"', 'propActive="0"')),
+        Variant("irs_simple_mpd", "scenarioLifeNet1.xml", irs_in_lifenet()),
+        Variant("irs_fecundity_reduction", "scenarioLifeNet1.xml",
+                irs_in_lifenet('<fecundityReduction baseFactor="0.01" insecticideFactor="0.3" '
+                               'insecticideScalingFactor="0.006"/>')),
+        Variant("irs_usage", "scenario2ITNs.xml",
+                lambda s: rep(s, '<initialInsecticide mean="118"/>', '<usage value="0.5"/><initialInsecticide mean="118"/>')),
+        Variant("irs_prop_active_zero", "scenario2ITNs.xml",
+                within("<IRS>", GAMBIAE_PARAMS, '<anophelesParams mosquito="gambiae_ss" propActive="0">')),
+        Variant("gvi_usage", "scenarioAvailabilityFilter.xml",
+                within("<GVI>", "<decay ", '<usage value="0.5"/><decay ')),
+        Variant("gvi_prop_active_zero", "scenarioAvailabilityFilter.xml",
+                within("<GVI>", GAMBIAE_PARAMS, '<anophelesParams mosquito="gambiae_ss" propActive="0">')),
         Variant("vivax_bsv", "scenarioVivax.xml", vivax_with_component(BSV_ELT)),
         Variant("vivax_treat_simple", "scenarioVivax.xml",
                 vivax_with_component('<treatSimple durationLiver="0" durationBlood="-1t"/>')),
