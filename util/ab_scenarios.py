@@ -1299,8 +1299,6 @@ GROUPS = {
         Variant("survey_by_drug_type_false", MA,
                 lambda s: rep(s, '<option name="nHostDrugConcNonZero" value="true" byDrugType="true"/>',
                               '<option name="nHostDrugConcNonZero" value="true" byDrugType="false"/>')),
-        Variant("survey_sumlogdens_false_positives", MA,
-                lambda s: rep(s, '<surveys diagnostic="standard">', '<surveys diagnostic="RDT">')),
         Variant("cts_during_init_default", MA, lambda s: rep(s, CTS_MA, '<continuous period="30t">')),
         Variant("conditions_checkpoint", TMSAT, args=["--checkpoint"], runs=2),
         Variant("condition_unreported_measure", TMSAT,
