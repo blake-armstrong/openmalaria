@@ -40,7 +40,7 @@ std::vector<config::ModelOption> to_config(const scnXml::OptionSet& options) {
 }
 
 config::ModelSetup model_setup_config(const scnXml::Model& model) {
-    config::ModelSetup out;
+    config::ModelSetup out{.iseed = model.getComputationParameters().getIseed()};
     if (model.getModelName().present())
         out.name = model.getModelName().get().getName();
     if (model.getParameters().present())

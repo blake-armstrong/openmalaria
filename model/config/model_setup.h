@@ -52,6 +52,7 @@ struct ModelSetup {
     std::optional<std::string> name;
     std::optional<ModelParameters> parameters;
     std::vector<ModelOption> options;
+    int iseed = 0;
     bool operator==(const ModelSetup&) const = default;
 };
 

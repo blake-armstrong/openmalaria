@@ -31,6 +31,7 @@
 #include "config/monitoring.h"
 #include "config/pharmacology.h"
 #include "config/sampled_value.h"
+#include "config/scenario.h"
 #include "config/vector_intervention.h"
 #include "config/within_host.h"
 #include "io/xml/age_group_values.h"
@@ -44,6 +45,7 @@
 #include "io/xml/monitoring.h"
 #include "io/xml/pharmacology.h"
 #include "io/xml/sampled_value.h"
+#include "io/xml/scenario.h"
 #include "io/xml/vector_intervention.h"
 #include "io/xml/within_host.h"
 #include "schema/demography.h"
@@ -906,11 +908,12 @@ TEST_CASE("XML human weight keeps its age groups and multiplicative standard dev
     CHECK(to_config(weight) == expected);
 }
 
-TEST_CASE("an XML model translates its name, parameters and options only if given, in order", "[config][xml]") {
+TEST_CASE("an XML model translates its seed, and its name, parameters and options only if given, in order",
+          "[config][xml]") {
     scnXml::Clinical clinical("5d");
     scnXml::Human human{scnXml::AgeGroupValues()};
     scnXml::Model model(clinical, human, scnXml::ComputationParameters(1));
-    CHECK(OM::io::xml::model_setup_config(model) == OM::config::ModelSetup{});
+    CHECK(OM::io::xml::model_setup_config(model) == OM::config::ModelSetup{.iseed = 1});
 
     model.setModelName(scnXml::ModelName("base"));
     scnXml::Parameters parameters(5, "3t");
@@ -931,6 +934,7 @@ TEST_CASE("an XML model translates its name, parameters and options only if give
                                         .latent_p = "3t",
                                         .values = {{.number = 31, .value = 2.5}, {.number = 1, .value = 0.05}}},
         .options = {{.name = "MAX_DENS_CORRECTION", .value = true}, {.name = "INNATE_MAX_DENS", .value = false}},
+        .iseed = 1,
     };
     CHECK(OM::io::xml::model_setup_config(model) == expected);
 }
@@ -1478,4 +1482,61 @@ TEST_CASE("XML interventions keep each list in order, and the vector lists and i
     CHECK_FALSE(translated.vector_trap.has_value());
     CHECK_FALSE(translated.imported_infections.has_value());
     CHECK(translated.change_hs.empty());
+}
+
+TEST_CASE("an XML scenario translates each part with its own translator, and the optional parts only if given",
+          "[config][xml]") {
+    scnXml::DemogAgeGroup demography_age_group(0.0);
+    demography_age_group.getGroup().push_back(scnXml::DemogGroupBounds(3.47, 1.0));
+    const scnXml::Demography demography(demography_age_group, "test", 137, 50.5);
+
+    scnXml::Surveys surveys;
+    surveys.getSurveyTime().push_back(scnXml::SurveyTime("1t"));
+    scnXml::MonAgeGroup monitoring_age_group(0.0);
+    monitoring_age_group.getGroup().push_back(scnXml::MonGroupBounds(99.0));
+    const scnXml::Monitoring monitoring(scnXml::MonitoringOptions(), surveys, monitoring_age_group, "test");
+
+    const scnXml::Interventions interventions("test");
+    scnXml::HealthSystem health_system(xml_age_groups(0.1), xml_age_groups(0.02));
+    health_system.setDecisionTree5Day(scnXml::HSDT5Day(
+        scnXml::DoubleValue(0.04), scnXml::DoubleValue(0.01), scnXml::DoubleValue(0.05), scnXml::DoubleValue(0.48),
+        xml_no_treatment(), xml_treat_failure(), scnXml::DoubleValue(0.99), xml_treatment("liver")));
+
+    scnXml::NonVector non_vector(10);
+    non_vector.getEIRDaily().push_back(scnXml::EIRDaily(0.5));
+    scnXml::Entomology entomology("forced", "forced");
+    entomology.setNonVector(non_vector);
+
+    scnXml::Human human{xml_age_groups(0.7)};
+    scnXml::Model model(scnXml::Clinical("5d"), human, scnXml::ComputationParameters(17));
+    model.setModelName(scnXml::ModelName("base"));
+
+    scnXml::Scenario scenario(demography, monitoring, interventions, health_system, entomology, model, 50, "test");
+    const OM::config::Scenario minimal = to_config(scenario);
+    CHECK(minimal.model_setup == OM::io::xml::model_setup_config(model));
+    CHECK(minimal.model_setup.iseed == 17);
+    CHECK(minimal.demography == to_config(demography));
+    CHECK(minimal.entomology == to_config(entomology));
+    CHECK(minimal.monitoring == to_config(monitoring));
+    CHECK(minimal.availability_to_mosquitoes == to_config(xml_age_groups(0.7)));
+    CHECK(minimal.clinical == to_config(scnXml::Clinical("5d")));
+    CHECK(minimal.within_host == OM::io::xml::within_host_config(scenario));
+    CHECK(minimal.health_system == to_config(health_system));
+    CHECK(minimal.interventions == to_config(interventions));
+    CHECK_FALSE(minimal.analysis_no.has_value());
+    CHECK_FALSE(minimal.parasite_genetics.has_value());
+    CHECK(minimal.diagnostics.empty());
+
+    scenario.setAnalysisNo(42);
+    const scnXml::ParasiteGenetics genetics("tracking");
+    scenario.setParasiteGenetics(genetics);
+    scnXml::Diagnostic microscopy("microscopy");
+    microscopy.setDeterministic(scnXml::Deterministic(40));
+    scnXml::Diagnostics diagnostics;
+    diagnostics.getDiagnostic().push_back(microscopy);
+    scenario.setDiagnostics(diagnostics);
+    const OM::config::Scenario full = to_config(scenario);
+    CHECK(full.analysis_no == 42);
+    CHECK(full.parasite_genetics == to_config(genetics));
+    CHECK(full.diagnostics == to_config(diagnostics));
 }
