@@ -26,34 +26,24 @@
 #include "util/SpeciesIndexChecker.h"
 #include "util/errors.h"
 #include "util/CommandLine.h"
-#include "io/xml/decay_function.h"
+#include "config/interventions.h"
 #include <cmath>
 
 namespace OM::interventions {
 
-GVIComponent::GVIComponent(ComponentId id, const scnXml::GVIDescription& elt,
-                           const map<string, size_t>& species_name_map, const Clock& clock,
-                           const util::CommandLineOptions& command_line)
+GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt, const map<string, size_t>& species_name_map,
+                           const Clock& clock, const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
-    decay = DecayFunction::make_object(io::xml::to_config(elt.getDecay()), "interventions.human.vector.decay", clock,
-                                       command_line);
-    // assume usage modifier is 100% if none is specified
-    double prop_use = NAN;
-    if (elt.getUsage().present()) {
-        prop_use = elt.getUsage().get().getValue();
-    } else {
-        prop_use = 1.0;
-    }
+    decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock, command_line);
+    const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
         throw util::xml_scenario_error("GVI.description.usage: must be within range [0,1]");
     }
 
-    using AP = scnXml::GVIDescription::AnophelesParamsSequence;
-    const AP& ap = elt.getAnophelesParams();
     species.resize(species_name_map.size());
     util::SpeciesIndexChecker checker("GVI intervention", species_name_map);
-    for (const auto& it : ap) {
-        species[checker.getIndex(it.getMosquito())].init(it, prop_use);
+    for (const config::GviAnopheles& it : elt.anopheles_params) {
+        species[checker.getIndex(it.mosquito)].init(it, prop_use);
     }
     checker.checkNoneMissed();
 }
@@ -74,16 +64,14 @@ unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(istream& strea
     return std::make_unique<HumanGVI>(stream, id, *this);
 }
 
-void GVIComponent::GVIAnopheles::init(const scnXml::GVIDescription::AnophelesParamsType& elt, double proportion_use) {
+void GVIComponent::GVIAnopheles::init(const config::GviAnopheles& elt, double proportion_use) {
     assert((std::isnan)(deterrency)); // double init
-    deterrency = elt.getDeterrency().present() ? elt.getDeterrency().get().getValue() : 0.0;
-    preprandial_killing =
-        elt.getPreprandialKillingEffect().present() ? elt.getPreprandialKillingEffect().get().getValue() : 0.0;
-    postprandial_killing =
-        elt.getPostprandialKillingEffect().present() ? elt.getPostprandialKillingEffect().get().getValue() : 0.0;
-    fecundity_reduction = elt.getFecundityReduction().present() ? elt.getFecundityReduction().get().getValue() : 0.0;
+    deterrency = elt.deterrency.value_or(0.0);
+    preprandial_killing = elt.preprandial_killing_effect.value_or(0.0);
+    postprandial_killing = elt.postprandial_killing_effect.value_or(0.0);
+    fecundity_reduction = elt.fecundity_reduction.value_or(0.0);
     // Simpler version of ITN usage/action:
-    const double prop_active = elt.getPropActive();
+    const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
         throw util::xml_scenario_error("GVI.description.propActive: must be either 0 or 1");
 

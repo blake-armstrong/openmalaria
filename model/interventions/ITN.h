@@ -27,7 +27,14 @@
 #include <cstdint>
 #include "Transmission/PerHost.h"
 #include "util/sampler.h"
-#include "schema/interventions.h"
+namespace OM::config { // NOLINT(readability-identifier-naming)
+struct Itn;
+struct ItnAnopheles;
+struct ItnDeterrency;
+struct ItnEffectLogit;
+struct ItnKillingEffect;
+struct ItnTwoStageDeterrency;
+}
 
 namespace OM::interventions {
 using Transmission::PerHostInterventionData;
@@ -51,7 +58,7 @@ public:
     /// @param eltName  Element name (used in error messages)
     /// @param isDeterrent True when used to describe a deterrency effect, false when used to
     ///     describe a killing effect.
-    void init(const scnXml::ITNKillingEffect& elt, double max_insecticide, const char* elt_name,
+    void init(const config::ItnKillingEffect& elt, double max_insecticide, const char* elt_name,
               bool attractiveness_constraints);
 
     /// Variant to set paramters for the logit model.
@@ -60,7 +67,7 @@ public:
     /// @param maxHoleIndex Parameter from parent element in XML
     /// @param isDeterrent True when used to describe a deterrency effect, false when used to
     ///     describe a killing effect.
-    void init_logit(const scnXml::ITNEffectLogit& elt, double max_hole_index, bool is_deterrent);
+    void init_logit(const config::ItnEffectLogit& elt, double max_hole_index, bool is_deterrent);
 
     /// Initialise the model to always return no effect (factor 1).
     void init1();
@@ -99,14 +106,14 @@ public:
          * It is checked that input parameters lie in a range such that
          * the relative availability is always in the range (0,1] — that is,
          * the deterrent can never be perfect, but can have zero effect. */
-    void init_single_stage(const scnXml::ITNDeterrency& elt, double max_insecticide);
+    void init_single_stage(const config::ItnDeterrency& elt, double max_insecticide);
 
     /** Set parameters for two-stage deterrency model.
          * 
          * It is checked that input parameters lie in a range such that
          * the relative availability is always in the range (0,1] — that is,
          * the deterrent can never be perfect, but can have zero effect. */
-    void init_two_stage(const scnXml::TwoStageDeterrency& elt, double max_insecticide, double hole_index_max,
+    void init_two_stage(const config::ItnTwoStageDeterrency& elt, double max_insecticide, double hole_index_max,
                         bool hole_index_max_present);
 
     /** Calculate effect. Range of output is any value ≥ 0.
@@ -142,7 +149,7 @@ private:
 
 class ITNComponent : public Transmission::HumanVectorInterventionComponent {
 public:
-    ITNComponent(ComponentId id, const scnXml::ITNDescription& elt, const map<string, size_t>& species_name_map,
+    ITNComponent(ComponentId id, const config::Itn& elt, const map<string, size_t>& species_name_map,
                  const Clock& clock, const util::CommandLineOptions& command_line);
 
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const override;
@@ -161,8 +168,7 @@ private:
         ITNAnopheles()
             : proportion_protected(numeric_limits<double>::signaling_NaN()),
               proportion_unprotected(numeric_limits<double>::signaling_NaN()) {}
-        void init(const scnXml::ITNDescription::AnophelesParamsType& elt, double proportion_use,
-                  double max_insecticide);
+        void init(const config::ItnAnopheles& elt, double proportion_use, double max_insecticide);
 
         /// Get deterrency. See ComponentParams::effect for a more detailed description.
         /// Range: ≥0 where 0=fullly deter, 1=no effect, >1 = attract

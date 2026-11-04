@@ -27,7 +27,10 @@
 #include "interventions/Interfaces.h"
 #include "util/DecayFunction.h"
 #include "util/sampler.h"
-#include "schema/interventions.h"
+namespace OM::config { // NOLINT(readability-identifier-naming)
+struct Gvi;
+struct GviAnopheles;
+}
 
 namespace OM::interventions {
 using Transmission::PerHostInterventionData;
@@ -43,8 +46,8 @@ public:
      * @param elt Component description from XML
      * @param species_name_map Map of species names to indices.
      */
-    GVIComponent(ComponentId, const scnXml::GVIDescription& elt, const map<string, size_t>& species_name_map,
-                 const Clock& clock, const util::CommandLineOptions& command_line);
+    GVIComponent(ComponentId, const config::Gvi& elt, const map<string, size_t>& species_name_map, const Clock& clock,
+                 const util::CommandLineOptions& command_line);
 
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const override;
 
@@ -66,7 +69,7 @@ private:
               preprandial_killing(numeric_limits<double>::signaling_NaN()),
               postprandial_killing(numeric_limits<double>::signaling_NaN()),
               fecundity_reduction(numeric_limits<double>::signaling_NaN()) {}
-        void init(const scnXml::GVIDescription::AnophelesParamsType& elt, double proportion_use);
+        void init(const config::GviAnopheles& elt, double proportion_use);
 
         /// Return x*proportionProtected + proportionUnprotected
         inline double by_protection(double x) const { return x * proportion_protected + proportion_unprotected; }

@@ -25,7 +25,12 @@
 
 #include "util/DecayFunction.h"
 #include "Transmission/PerHost.h"
-#include "schema/interventions.h"
+namespace OM::config { // NOLINT(readability-identifier-naming)
+struct Irs;
+struct IrsAnopheles;
+struct IrsDeterrency;
+struct IrsKillingEffect;
+}
 
 namespace OM::interventions {
 using Transmission::PerHostInterventionData;
@@ -36,7 +41,7 @@ using util::NormalSampler;
 
 class IRSComponent : public Transmission::HumanVectorInterventionComponent {
 public:
-    IRSComponent(ComponentId id, const scnXml::IRSDescription& elt, const map<string, size_t>& species_name_map,
+    IRSComponent(ComponentId id, const config::Irs& elt, const map<string, size_t>& species_name_map,
                  const Clock& clock, const util::CommandLineOptions& command_line);
 
     void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const override;
@@ -55,8 +60,7 @@ private:
         IRSAnopheles()
             : proportion_protected(numeric_limits<double>::signaling_NaN()),
               proportion_unprotected(numeric_limits<double>::signaling_NaN()) {}
-        void init(const scnXml::IRSDescription::AnophelesParamsType& elt, double proportion_use,
-                  double max_insecticide);
+        void init(const config::IrsAnopheles& elt, double proportion_use, double max_insecticide);
 
         /// Get deterrency. See ComponentParams::effect for a more detailed description.
         inline double relative_attractiveness(double insecticide_content) const {
@@ -90,7 +94,7 @@ private:
             * It is checked that input parameters lie in a range such that
             * the relative availability is always in the range (0,1] — that is,
             * the deterrent can never be perfect, but can have zero effect. */
-            void init(const scnXml::IRSDeterrency& elt);
+            void init(const config::IrsDeterrency& elt);
 
             /** Calculate effect. Positive is interpreted as having a positive effect
             * (thus decreasing availability or survival) and negative as having a
@@ -112,7 +116,7 @@ private:
             * 
             * It is checked that parameters lie in a suitible range, giving a
             * survival factor between 0 and 1. */
-            void init(const scnXml::IRSKillingEffect& elt, bool post_prandial, double max_insecticide);
+            void init(const config::IrsKillingEffect& elt, bool post_prandial, double max_insecticide);
             /// Initialise, such that factor returned is always 1 (i.e. no effect).
             void init1();
 

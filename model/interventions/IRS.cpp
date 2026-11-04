@@ -27,39 +27,28 @@
 #include "util/SpeciesIndexChecker.h"
 #include "util/CommandLine.h"
 #include "R_nmath/qnorm.h"
-#include "io/xml/decay_function.h"
-#include "io/xml/sampled_value.h"
+#include "config/interventions.h"
 #include <cmath>
 
 namespace OM::interventions {
 
-IRSComponent::IRSComponent(ComponentId id, const scnXml::IRSDescription& elt,
-                           const map<string, size_t>& species_name_map, const Clock& clock,
-                           const util::CommandLineOptions& command_line)
+IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<string, size_t>& species_name_map,
+                           const Clock& clock, const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
-    initial_insecticide.setParams(io::xml::to_config(elt.getInitialInsecticide()));
+    initial_insecticide.setParams(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
-    insecticide_decay =
-        DecayFunction::make_object(io::xml::to_config(elt.getInsecticideDecay()),
-                                   "interventions.human.IRS.description.insecticideDecay", clock, command_line);
-    // assume usage modifier is 100% if none is specified
-    double prop_use = NAN;
-    if (elt.getUsage().present()) {
-        prop_use = elt.getUsage().get().getValue();
-    } else {
-        prop_use = 1.0;
-    }
+    insecticide_decay = DecayFunction::make_object(
+        elt.insecticide_decay, "interventions.human.IRS.description.insecticideDecay", clock, command_line);
+    const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
         throw util::xml_scenario_error("ITN.description.usage: must be within range [0,1]");
     }
 
-    using AP = scnXml::IRSDescription::AnophelesParamsSequence;
-    const AP& ap = elt.getAnophelesParams();
     species.resize(species_name_map.size());
     util::SpeciesIndexChecker checker("IRS intervention", species_name_map);
-    for (const auto& it : ap) {
-        species[checker.getIndex(it.getMosquito())].init(it, prop_use, max_insecticide);
+    for (const config::IrsAnopheles& it : elt.anopheles_params) {
+        species[checker.getIndex(it.mosquito)].init(it, prop_use, max_insecticide);
     }
     checker.checkNoneMissed();
 }
@@ -80,19 +69,18 @@ unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(istream& strea
     return std::make_unique<HumanIRS>(stream, id, *this);
 }
 
-void IRSComponent::IRSAnopheles::init(const scnXml::IRSDescription::AnophelesParamsType& elt, double proportion_use,
-                                      double max_insecticide) {
-    rel_attractiveness.init(elt.getDeterrency());
-    preprandial_killing_effect.init(elt.getPreprandialKillingEffect(), false, max_insecticide);
-    postprandial_killing_effect.init(elt.getPostprandialKillingEffect(), true, max_insecticide);
-    if (elt.getFecundityReduction().present()) {
-        rel_fecundity_effect.init(elt.getFecundityReduction().get(), false /*TODO: err msg*/, max_insecticide);
+void IRSComponent::IRSAnopheles::init(const config::IrsAnopheles& elt, double proportion_use, double max_insecticide) {
+    rel_attractiveness.init(elt.deterrency);
+    preprandial_killing_effect.init(elt.preprandial_killing_effect, false, max_insecticide);
+    postprandial_killing_effect.init(elt.postprandial_killing_effect, true, max_insecticide);
+    if (elt.fecundity_reduction.has_value()) {
+        rel_fecundity_effect.init(*elt.fecundity_reduction, false /*TODO: err msg*/, max_insecticide);
     } else {
         rel_fecundity_effect.init1();
     }
     assert(proportion_use >= 0.0 && proportion_use <= 1.0);
     // Simpler version of ITN usage/action:
-    const double prop_active = elt.getPropActive();
+    const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
         throw util::xml_scenario_error("GVI.description.propActive: must be either 0 or 1");
 
@@ -103,9 +91,9 @@ void IRSComponent::IRSAnopheles::init(const scnXml::IRSDescription::AnophelesPar
 
 IRSComponent::IRSAnopheles::RelativeAttractiveness::RelativeAttractiveness()
     : l_pf(numeric_limits<double>::signaling_NaN()), insecticide_scaling(numeric_limits<double>::signaling_NaN()) {}
-void IRSComponent::IRSAnopheles::RelativeAttractiveness::init(const scnXml::IRSDeterrency& elt) {
-    const double pf = elt.getInsecticideFactor();
-    insecticide_scaling = elt.getInsecticideScalingFactor();
+void IRSComponent::IRSAnopheles::RelativeAttractiveness::init(const config::IrsDeterrency& elt) {
+    const double pf = elt.insecticide_factor;
+    insecticide_scaling = elt.insecticide_scaling_factor;
     if (!(pf > 0.0)) {
         throw util::xml_scenario_error(
             "IRS.description.anophelesParams.relativeAvailability: expected insecticideFactor to be positive.");
@@ -134,11 +122,11 @@ IRSComponent::IRSAnopheles::SurvivalFactor::SurvivalFactor()
     : bf(numeric_limits<double>::signaling_NaN()), pf(numeric_limits<double>::signaling_NaN()),
       insecticide_scaling(numeric_limits<double>::signaling_NaN()),
       inv_base_survival(numeric_limits<double>::signaling_NaN()) {}
-void IRSComponent::IRSAnopheles::SurvivalFactor::init(const scnXml::IRSKillingEffect& elt, bool post_prandial,
+void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEffect& elt, bool post_prandial,
                                                       double max_insecticide) {
-    bf = elt.getBaseFactor();
-    pf = elt.getInsecticideFactor();
-    insecticide_scaling = elt.getInsecticideScalingFactor();
+    bf = elt.base_factor;
+    pf = elt.insecticide_factor;
+    insecticide_scaling = elt.insecticide_scaling_factor;
     inv_base_survival = 1.0 / (1.0 - bf);
     if (!(bf >= 0.0 && bf < 1.0)) {
         ostringstream msg;

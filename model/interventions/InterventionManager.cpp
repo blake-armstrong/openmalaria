@@ -178,14 +178,14 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
                                                                   vaccines::TBV, std::exchange(first_vaccine, false),
                                                                   options, genotypes, clock, command_line);
             } else if (component.getITN().present()) {
-                hi_component = std::make_unique<ITNComponent>(id, component.getITN().get(), species_index_map, clock,
-                                                              command_line);
+                hi_component = std::make_unique<ITNComponent>(id, io::xml::to_config(component.getITN().get()),
+                                                              species_index_map, clock, command_line);
             } else if (component.getIRS().present()) {
-                hi_component = std::make_unique<IRSComponent>(id, component.getIRS().get(), species_index_map, clock,
-                                                              command_line);
+                hi_component = std::make_unique<IRSComponent>(id, io::xml::to_config(component.getIRS().get()),
+                                                              species_index_map, clock, command_line);
             } else if (component.getGVI().present()) {
-                hi_component = std::make_unique<GVIComponent>(id, component.getGVI().get(), species_index_map, clock,
-                                                              command_line);
+                hi_component = std::make_unique<GVIComponent>(id, io::xml::to_config(component.getGVI().get()),
+                                                              species_index_map, clock, command_line);
             } else if (component.getRecruitmentOnly().present()) {
                 hi_component = std::make_unique<RecruitmentOnlyComponent>(id);
             } else if (component.getClearImmunity().present()) {

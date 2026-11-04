@@ -28,23 +28,22 @@
 #include "Host/Human.h"
 #include "R_nmath/qnorm.h"
 #include "util/CommandLine.h"
-#include "io/xml/sampled_value.h"
-#include "io/xml/decay_function.h"
+#include "config/interventions.h"
 #include <cmath>
 
 namespace OM::interventions {
 
 // —————  utility classes (internal use only)  —————
 
-void factors::SurvivalFactor::init(const scnXml::ITNKillingEffect& elt, double max_insecticide, const char* elt_name,
+void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double max_insecticide, const char* elt_name,
                                    bool is_deterrent) {
     use_logit_eqns = false;
-    a.bf = elt.getBaseFactor();
-    a.hf = elt.getHoleFactor();
-    a.pf = elt.getInsecticideFactor();
-    a.IF = elt.getInteractionFactor();
-    a.hole_scaling = elt.getHoleScalingFactor();
-    a.insecticide_scaling = elt.getInsecticideScalingFactor();
+    a.bf = elt.base_factor;
+    a.hf = elt.hole_factor;
+    a.pf = elt.insecticide_factor;
+    a.IF = elt.interaction_factor;
+    a.hole_scaling = elt.hole_scaling_factor;
+    a.insecticide_scaling = elt.insecticide_scaling_factor;
     a.inv_base_survival = 1.0 / (1.0 - a.bf);
     if (!(a.bf >= 0.0 && a.bf < 1.0)) {
         ostringstream msg;
@@ -214,12 +213,12 @@ void factors::SurvivalFactor::init(const scnXml::ITNKillingEffect& elt, double m
     }
 }
 
-void factors::SurvivalFactor::init_logit(const scnXml::ITNEffectLogit& elt, double hole_index_max, bool is_deterrent) {
+void factors::SurvivalFactor::init_logit(const config::ItnEffectLogit& elt, double hole_index_max, bool is_deterrent) {
     use_logit_eqns = true;
-    b.bf = elt.getBaseFactor();
-    b.hf = elt.getHoleFactor();
-    b.pf = elt.getInsecticideFactor();
-    b.IF = elt.getInteractionFactor();
+    b.bf = elt.base_factor;
+    b.hf = elt.hole_factor;
+    b.pf = elt.insecticide_factor;
+    b.IF = elt.interaction_factor;
     b.h_max = log(hole_index_max + 1.0);
     const double x = exp(b.bf + b.hf * b.h_max);
     if (is_deterrent) {
@@ -297,13 +296,13 @@ double factors::SurvivalFactor::survival_factor(double hole_index, double insect
     }
 }
 
-void factors::RelativeAttractiveness::init_single_stage(const scnXml::ITNDeterrency& elt, double max_insecticide) {
+void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterrency& elt, double max_insecticide) {
     model = DeterrencyModel::SingleStage;
-    const double hf = elt.getHoleFactor();
-    const double pf = elt.getInsecticideFactor();
-    double IF = elt.getInteractionFactor();
-    a.hole_scaling = elt.getHoleScalingFactor();
-    a.insecticide_scaling = elt.getInsecticideScalingFactor();
+    const double hf = elt.hole_factor;
+    const double pf = elt.insecticide_factor;
+    double IF = elt.interaction_factor;
+    a.hole_scaling = elt.hole_scaling_factor;
+    a.insecticide_scaling = elt.insecticide_scaling_factor;
     if (!(a.hole_scaling >= 0.0 && a.insecticide_scaling >= 0.0)) {
         throw util::xml_scenario_error(
             "ITN.description.anophelesParams.deterrency: expected scaling factors to be non-negative");
@@ -363,13 +362,13 @@ void factors::RelativeAttractiveness::init_single_stage(const scnXml::ITNDeterre
     a.l_if = log(IF);
 }
 
-void factors::RelativeAttractiveness::init_two_stage(const scnXml::TwoStageDeterrency& elt, double max_insecticide,
+void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDeterrency& elt, double max_insecticide,
                                                      double hole_index_max, bool hole_index_max_present) {
     b.l_pf_entering = numeric_limits<double>::quiet_NaN();
-    if (elt.getEntering().present()) {
+    if (const auto* entering = std::get_if<config::IrsDeterrency>(&elt.entering)) {
         model = DeterrencyModel::TwoStage;
-        const double pf = elt.getEntering().get().getInsecticideFactor();
-        b.insecticide_scaling_entering = elt.getEntering().get().getInsecticideScalingFactor();
+        const double pf = entering->insecticide_factor;
+        b.insecticide_scaling_entering = entering->insecticide_scaling_factor;
         if (!(pf > 0.0)) {
             // we take the log of PF, so it must be positive
             throw util::xml_scenario_error(
@@ -398,10 +397,10 @@ void factors::RelativeAttractiveness::init_two_stage(const scnXml::TwoStageDeter
         }
         b.l_pf_entering = log(pf);
     } else {
-        assert(elt.getEnteringLogit().present());
+        const auto& entering_logit = std::get<config::ItnEnteringDeterrencyLogit>(elt.entering);
         model = DeterrencyModel::TwoStageLogit;
-        c.ent_base_factor = elt.getEnteringLogit().get().getBaseFactor();
-        c.ent_insecticide_factor = elt.getEnteringLogit().get().getInsecticideFactor();
+        c.ent_base_factor = entering_logit.base_factor;
+        c.ent_insecticide_factor = entering_logit.insecticide_factor;
         if (c.ent_insecticide_factor > 0.0) {
             logging::warn("ITN.description.anophelesParams.twoStageDeterrency.enteringLogit: \n"
                           "insecticideFactor should be negative to for nets to reduce chance of entering.");
@@ -411,16 +410,15 @@ void factors::RelativeAttractiveness::init_two_stage(const scnXml::TwoStageDeter
     }
 
     // Note: b.pAttacking and c.pAttacking overlap, so we can use either:
-    if (elt.getAttacking().present()) {
-        b.p_attacking.init(elt.getAttacking().get(), max_insecticide,
-                           "ITN.description.anophelesParams.twoStageDeterrency.attacking", true);
+    if (const auto* attacking = std::get_if<config::ItnKillingEffect>(&elt.attacking)) {
+        b.p_attacking.init(*attacking, max_insecticide, "ITN.description.anophelesParams.twoStageDeterrency.attacking",
+                           true);
     } else {
-        assert(elt.getAttackingLogit().present());
         if (!hole_index_max_present) {
             throw util::xml_scenario_error(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit attacking deterrency");
         }
-        b.p_attacking.init_logit(elt.getAttackingLogit().get(), hole_index_max, true);
+        b.p_attacking.init_logit(std::get<config::ItnEffectLogit>(elt.attacking), hole_index_max, true);
     }
 }
 
@@ -466,39 +464,30 @@ double factors::RelativeAttractiveness::relative_attractiveness(double hole_inde
 
 // —————  main, public classes  —————
 
-ITNComponent::ITNComponent(ComponentId id, const scnXml::ITNDescription& elt,
-                           const map<string, size_t>& species_name_map, const Clock& clock,
-                           const util::CommandLineOptions& command_line)
-    : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.getRipFactor().getValue()), sim_clock(&clock) {
-    initial_insecticide.setParams(io::xml::to_config(elt.getInitialInsecticide()));
+ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<string, size_t>& species_name_map,
+                           const Clock& clock, const util::CommandLineOptions& command_line)
+    : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor), sim_clock(&clock) {
+    initial_insecticide.setParams(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
-    hole_rate = util::createSampler(io::xml::to_config(elt.getHoleRate())); // per year
-    hole_rate->scaleMean(clock.years_per_step());                           // convert to per step
-    rip_rate = util::createSampler(io::xml::to_config(elt.getRipRate()));
+    hole_rate = util::createSampler(elt.hole_rate); // per year
+    hole_rate->scaleMean(clock.years_per_step());   // convert to per step
+    rip_rate = util::createSampler(elt.rip_rate);
     rip_rate->scaleMean(clock.years_per_step());
 
-    insecticide_decay = DecayFunction::make_object(io::xml::to_config(elt.getInsecticideDecay()),
-                                                   "ITNDescription.insecticideDecay", clock, command_line);
-    attrition_of_nets = DecayFunction::make_object(io::xml::to_config(elt.getAttritionOfNets()),
-                                                   "ITNDescription.attritionOfNets", clock, command_line);
-    // assume usage modifier is 100% if none is specified
-    double prop_use = NAN;
-    if (elt.getUsage().present()) {
-        prop_use = elt.getUsage().get().getValue();
-    } else {
-        prop_use = 1.0;
-    }
+    insecticide_decay =
+        DecayFunction::make_object(elt.insecticide_decay, "ITNDescription.insecticideDecay", clock, command_line);
+    attrition_of_nets =
+        DecayFunction::make_object(elt.attrition_of_nets, "ITNDescription.attritionOfNets", clock, command_line);
+    const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
         throw util::xml_scenario_error("ITN.description.proportionUse: must be within range [0,1]");
     }
 
-    using AP = scnXml::ITNDescription::AnophelesParamsSequence;
-    const AP& ap = elt.getAnophelesParams();
     species.resize(species_name_map.size());
     util::SpeciesIndexChecker checker("ITN", species_name_map);
-    for (const auto& it : ap) {
-        species[checker.getIndex(it.getMosquito())].init(it, prop_use, max_insecticide);
+    for (const config::ItnAnopheles& it : elt.anopheles_params) {
+        species[checker.getIndex(it.mosquito)].init(it, prop_use, max_insecticide);
     }
     checker.checkNoneMissed();
 }
@@ -519,60 +508,54 @@ unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(istream& strea
     return std::make_unique<HumanITN>(stream, id, *this);
 }
 
-void ITNComponent::ITNAnopheles::init(const scnXml::ITNDescription::AnophelesParamsType& elt, double proportion_use,
-                                      double max_insecticide) {
-    bool hole_index_max_present = false;
+void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double proportion_use, double max_insecticide) {
+    const bool hole_index_max_present = elt.hole_index_max.has_value();
+    const double hole_index_max = elt.hole_index_max.value_or(0.0);
 
-    double hole_index_max = 0.0;
-    if (elt.getHoleIndexMax().present()) {
-        hole_index_max = elt.getHoleIndexMax().get().getValue();
-        hole_index_max_present = true;
-    }
-
-    if (elt.getDeterrency().present()) {
-        rel_attractiveness.init_single_stage(elt.getDeterrency().get(), max_insecticide);
+    if (const auto* deterrency = std::get_if<config::ItnDeterrency>(&elt.deterrency)) {
+        rel_attractiveness.init_single_stage(*deterrency, max_insecticide);
     } else {
-        assert(elt.getTwoStageDeterrency().present());
-        rel_attractiveness.init_two_stage(elt.getTwoStageDeterrency().get(), max_insecticide, hole_index_max,
-                                          hole_index_max_present);
+        rel_attractiveness.init_two_stage(std::get<config::ItnTwoStageDeterrency>(elt.deterrency), max_insecticide,
+                                          hole_index_max, hole_index_max_present);
     }
-    if (elt.getPreprandialKillingEffect().present()) {
-        preprandial_killing_effect.init(elt.getPreprandialKillingEffect().get(), max_insecticide,
+    if (const auto* killing = std::get_if<config::ItnKillingEffect>(&elt.preprandial_killing_effect)) {
+        preprandial_killing_effect.init(*killing, max_insecticide,
                                         "ITN.description.anophelesParams.preprandialKillingFactor", false);
     } else {
-        assert(elt.getPreprandialKillingEffectLogit().present());
         if (!hole_index_max_present) {
             throw util::xml_scenario_error(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit killing effect");
         }
-        preprandial_killing_effect.init_logit(elt.getPreprandialKillingEffectLogit().get(), hole_index_max, false);
+        preprandial_killing_effect.init_logit(std::get<config::ItnEffectLogit>(elt.preprandial_killing_effect),
+                                              hole_index_max, false);
     }
-    if (elt.getPostprandialKillingEffect().present()) {
-        postprandial_killing_effect.init(elt.getPostprandialKillingEffect().get(), max_insecticide,
+    if (const auto* killing = std::get_if<config::ItnKillingEffect>(&elt.postprandial_killing_effect)) {
+        postprandial_killing_effect.init(*killing, max_insecticide,
                                          "ITN.description.anophelesParams.postprandialKillingFactor", false);
     } else {
-        assert(elt.getPostprandialKillingEffectLogit().present());
         if (!hole_index_max_present) {
             throw util::xml_scenario_error(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit killing effect");
         }
-        postprandial_killing_effect.init_logit(elt.getPostprandialKillingEffectLogit().get(), hole_index_max, false);
+        postprandial_killing_effect.init_logit(std::get<config::ItnEffectLogit>(elt.postprandial_killing_effect),
+                                               hole_index_max, false);
     }
-    if (elt.getFecundityReduction().present()) {
-        rel_fecundity_effect.init(elt.getFecundityReduction().get(), max_insecticide,
-                                  "ITN.description.anophelesParams.fecundityReduction", false);
-    } else if (elt.getFecundityReductionLogit().present()) {
+    if (!elt.fecundity_reduction.has_value()) {
+        rel_fecundity_effect.init1();
+    } else if (const auto* killing = std::get_if<config::ItnKillingEffect>(&*elt.fecundity_reduction)) {
+        rel_fecundity_effect.init(*killing, max_insecticide, "ITN.description.anophelesParams.fecundityReduction",
+                                  false);
+    } else {
         if (!hole_index_max_present) {
             throw util::xml_scenario_error(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit fecundity effect");
         }
-        rel_fecundity_effect.init_logit(elt.getFecundityReductionLogit().get(), hole_index_max, false);
-    } else {
-        rel_fecundity_effect.init1();
+        rel_fecundity_effect.init_logit(std::get<config::ItnEffectLogit>(*elt.fecundity_reduction), hole_index_max,
+                                        false);
     }
     // Nets only affect people while they're using the net. NOTE: we may want
     // to revise this at some point (heterogeneity, seasonal usage patterns).
-    const double prop_active = elt.getPropActive();
+    const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
         throw util::xml_scenario_error("GVI.description.propActive: must be either 0 or 1");
     assert(proportion_use >= 0.0 && proportion_use <= 1.0);
