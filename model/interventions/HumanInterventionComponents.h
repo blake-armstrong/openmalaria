@@ -36,7 +36,6 @@
 #include "PkPd/PkPdParams.h"
 #include "mon/Monitoring.h"
 #include "util/random.h"
-#include <schema/interventions.h>
 
 #include <algorithm>
 
@@ -49,12 +48,12 @@ using WithinHost::Diagnostic;
 bool component_cmp(const HumanInterventionComponent* a, const HumanInterventionComponent* b) {
     return a->component_type() < b->component_type();
 }
-HumanIntervention::HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Component>& component_list,
-                                     const xsd::cxx::tree::sequence<scnXml::Condition>& condition_list,
+HumanIntervention::HumanIntervention(const std::vector<std::string>& component_ids,
+                                     const std::vector<config::DeploymentCondition>& condition_list,
                                      const InterventionManager& manager, mon::MonitoringState& monitoring) {
-    components.reserve(component_list.size());
-    for (const auto& it : component_list) {
-        const ComponentId id = manager.get_component_id(it.getId());
+    components.reserve(component_ids.size());
+    for (const std::string& component_id : component_ids) {
+        const ComponentId id = manager.get_component_id(component_id);
         const HumanInterventionComponent* component = &manager.get_component(id);
         components.push_back(component);
     }
@@ -72,9 +71,9 @@ HumanIntervention::HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Comp
     std::ranges::stable_sort(components, component_cmp);
 
     for (const auto& it : condition_list) {
-        const double min = it.getMinValue().present() ? it.getMinValue().get() : -numeric_limits<double>::infinity();
-        const double max = it.getMaxValue().present() ? it.getMaxValue().get() : numeric_limits<double>::infinity();
-        conditions.push_back(mon::setup_condition(monitoring, it.getMeasure(), min, max, it.getInitialState()));
+        const double min = it.min_value.value_or(-numeric_limits<double>::infinity());
+        const double max = it.max_value.value_or(numeric_limits<double>::infinity());
+        conditions.push_back(mon::setup_condition(monitoring, it.measure, min, max, it.initial_state));
     }
 }
 HumanIntervention::HumanIntervention(const std::vector<config::dt::Deploy>& component_list,

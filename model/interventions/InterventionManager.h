@@ -28,7 +28,7 @@
 #include "interventions/HumanComponents.h"
 #include "Host/ImportedInfections.h"
 #include "Transmission/TransmissionModel.h"
-#include "schema/interventions.h"
+#include "config/interventions.h"
 
 #include <array>
 
@@ -64,8 +64,8 @@ public:
     InterventionManager& operator=(InterventionManager&&) = delete;
     ~InterventionManager();
 
-    /** Read XML descriptions. */
-    void init(const scnXml::Interventions& interv_elt, Transmission::TransmissionModel& transmission,
+    /** Set up from the scenario's interventions. */
+    void init(const config::Interventions& interventions, Transmission::TransmissionModel& transmission,
               const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
               const WithinHost::GenotypeRegistry& genotypes, WithinHost::WithinHostModel& within_host,
               Clinical::ClinicalParams& clinical, Clinical::DecisionTreeLibrary& decision_trees,

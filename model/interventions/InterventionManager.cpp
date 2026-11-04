@@ -35,10 +35,6 @@
 #include "Transmission/VectorModel.h"
 #include "Clinical/ClinicalParams.h"
 #include "Host/WithinHost/WithinHostModel.h"
-#include "io/xml/entomology.h"
-#include "io/xml/health_system.h"
-#include "io/xml/interventions.h"
-#include "io/xml/vector_intervention.h"
 
 #include <algorithm>
 #include <memory>
@@ -64,7 +60,8 @@ InterventionManager::InterventionManager() = default;
 
 InterventionManager::~InterventionManager() = default;
 
-void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmission::TransmissionModel& transmission,
+void InterventionManager::init(const config::Interventions& interventions,
+                               Transmission::TransmissionModel& transmission,
                                const Transmission::PerHostParams& per_host_params,
                                const WithinHost::DiagnosticRegistry& diagnostics,
                                const WithinHost::GenotypeRegistry& genotypes, WithinHost::WithinHostModel& within_host,
@@ -75,40 +72,24 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
     next_timed = 0;
     verbose = command_line.option(util::CommandLine::Verbose);
 
-    if (interv_elt.getChangeHS().present()) {
-        const scnXml::ChangeHS& chs = interv_elt.getChangeHS().get();
-        if (chs.getTimedDeployment().size() > 0) {
-            // timed deployments:
-            for (const auto& it : chs.getTimedDeployment()) {
-                try {
-                    const SimTime date = unit_parse::read_date(
-                        it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                        command_line);
-                    timed.push_back(std::make_unique<TimedChangeHSDeployment>(date, io::xml::to_config(it), clinical,
-                                                                              decision_trees, within_host, *this, clock,
-                                                                              command_line));
-                } catch (const util::format_error& e) {
-                    throw util::xml_scenario_error(
-                        string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
-                }
-            }
+    for (const config::TimedChangeHealthSystem& change : interventions.change_hs) {
+        try {
+            const SimTime date = unit_parse::read_date(
+                change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+            timed.push_back(std::make_unique<TimedChangeHSDeployment>(
+                date, change.health_system, clinical, decision_trees, within_host, *this, clock, command_line));
+        } catch (const util::format_error& e) {
+            throw util::xml_scenario_error(string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
         }
     }
-    if (interv_elt.getChangeEIR().present()) {
-        const scnXml::ChangeEIR& eir = interv_elt.getChangeEIR().get();
-        if (eir.getTimedDeployment().size() > 0) {
-            // timed deployments:
-            for (const auto& it : eir.getTimedDeployment()) {
-                try {
-                    const SimTime date = unit_parse::read_date(
-                        it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                        command_line);
-                    timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, io::xml::to_config(it), clock));
-                } catch (const util::format_error& e) {
-                    throw util::xml_scenario_error(
-                        string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
-                }
-            }
+    for (const config::TimedChangeEir& change : interventions.change_eir) {
+        try {
+            const SimTime date = unit_parse::read_date(
+                change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+            timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, change.eir, clock));
+        } catch (const util::format_error& e) {
+            throw util::xml_scenario_error(
+                string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
         }
     }
     // species_index_map is not available with the non-vector model or
@@ -121,240 +102,207 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
             species_index_map = vector_model->get_species_index_map();
     }
 
-    if (interv_elt.getHuman().present()) {
-        const scnXml::HumanInterventions& human = interv_elt.getHuman().get();
-        bool first_vaccine = true;
+    bool first_vaccine = true;
 
-        // 1. Read components
-        for (const auto& component_elt : human.getComponent()) {
-            const config::HumanComponent component = io::xml::to_config(component_elt);
-            if (identifier_map.count(component.id) > 0) {
-                throw util::xml_scenario_error(
-                    std::format("The id attribute of interventions.human.component elements must be unique; found "
-                                "\"{}\" twice.",
-                                component.id));
-            }
-            const ComponentId id(human_components.size()); // i.e. index of next item
-            identifier_map.insert(make_pair(component.id, id));
+    // 1. Read components
+    for (const config::HumanComponent& component : interventions.human.components) {
+        if (identifier_map.count(component.id) > 0) {
+            throw util::xml_scenario_error(
+                std::format("The id attribute of interventions.human.component elements must be unique; found "
+                            "\"{}\" twice.",
+                            component.id));
+        }
+        const ComponentId id(human_components.size()); // i.e. index of next item
+        identifier_map.insert(make_pair(component.id, id));
 
-            SimTime expire_after = Sim::future();
-            if (component.sub_pop_removal.has_value()) {
-                const config::SubPopRemoval& remove_opts = *component.sub_pop_removal;
-                if (remove_opts.on_first_bout) {
-                    remove_at_lists[sub_pop_remove::OnFirstBout].push_back(id);
-                }
-                if (remove_opts.on_first_infection) {
-                    remove_at_lists[sub_pop_remove::OnFirstInfection].push_back(id);
-                }
-                if (remove_opts.on_first_treatment) {
-                    remove_at_lists[sub_pop_remove::OnFirstTreatment].push_back(id);
-                }
-                if (remove_opts.after_years.has_value()) {
-                    expire_after = clock.from_years_n(*remove_opts.after_years);
-                }
+        SimTime expire_after = Sim::future();
+        if (component.sub_pop_removal.has_value()) {
+            const config::SubPopRemoval& remove_opts = *component.sub_pop_removal;
+            if (remove_opts.on_first_bout) {
+                remove_at_lists[sub_pop_remove::OnFirstBout].push_back(id);
             }
-
-            unique_ptr<HumanInterventionComponent> hi_component;
-            if (const auto* screen = std::get_if<config::Screen>(&component.kind)) {
-                hi_component = std::make_unique<ScreenComponent>(id, *screen, *this, diagnostics);
-            } else if (const auto* treat_simple = std::get_if<config::dt::TreatSimple>(&component.kind)) {
-                hi_component = std::make_unique<TreatSimpleComponent>(id, *treat_simple, options, clock, command_line);
-            } else if (const auto* treat_pkpd = std::get_if<config::dt::TreatPkpd>(&component.kind)) {
-                hi_component = std::make_unique<TreatPKPDComponent>(id, *treat_pkpd, within_host.common.pk_pd);
-            } else if (const auto* tree = std::get_if<config::DecisionTree>(&component.kind)) {
-                hi_component = std::make_unique<DecisionTreeComponent>(id, *tree, decision_trees);
-            } else if (const auto* pev = std::get_if<config::Pev>(&component.kind)) {
-                hi_component =
-                    std::make_unique<VaccineComponent>(id, *pev, vaccines::PEV, std::exchange(first_vaccine, false),
-                                                       options, genotypes, clock, command_line);
-            } else if (const auto* bsv = std::get_if<config::Bsv>(&component.kind)) {
-                hi_component =
-                    std::make_unique<VaccineComponent>(id, *bsv, vaccines::BSV, std::exchange(first_vaccine, false),
-                                                       options, genotypes, clock, command_line);
-            } else if (const auto* tbv = std::get_if<config::Tbv>(&component.kind)) {
-                hi_component =
-                    std::make_unique<VaccineComponent>(id, *tbv, vaccines::TBV, std::exchange(first_vaccine, false),
-                                                       options, genotypes, clock, command_line);
-            } else if (const auto* itn = std::get_if<config::Itn>(&component.kind)) {
-                hi_component = std::make_unique<ITNComponent>(id, *itn, species_index_map, clock, command_line);
-            } else if (const auto* irs = std::get_if<config::Irs>(&component.kind)) {
-                hi_component = std::make_unique<IRSComponent>(id, *irs, species_index_map, clock, command_line);
-            } else if (const auto* gvi = std::get_if<config::Gvi>(&component.kind)) {
-                hi_component = std::make_unique<GVIComponent>(id, *gvi, species_index_map, clock, command_line);
-            } else if (std::holds_alternative<config::RecruitmentOnly>(component.kind)) {
-                hi_component = std::make_unique<RecruitmentOnlyComponent>(id);
-            } else if (std::holds_alternative<config::ClearImmunity>(component.kind)) {
-                hi_component = std::make_unique<ClearImmunityComponent>(id);
-            } else {
-                throw util::xml_scenario_error("expected intervention.human.component element to have a "
-                                               "child, didn't find it (perhaps I need updating)");
+            if (remove_opts.on_first_infection) {
+                remove_at_lists[sub_pop_remove::OnFirstInfection].push_back(id);
             }
-            hi_component->set_expire_after(expire_after);
-            human_components.push_back(std::move(hi_component));
+            if (remove_opts.on_first_treatment) {
+                remove_at_lists[sub_pop_remove::OnFirstTreatment].push_back(id);
+            }
+            if (remove_opts.after_years.has_value()) {
+                expire_after = clock.from_years_n(*remove_opts.after_years);
+            }
         }
 
-        // 2. Read the list of deployments
-        for (const auto& elt : human.getDeployment()) {
-            // 2.a intervention components
-            auto intervention =
-                std::make_shared<HumanIntervention>(elt.getComponent(), elt.getCondition(), *this, monitoring);
+        unique_ptr<HumanInterventionComponent> hi_component;
+        if (const auto* screen = std::get_if<config::Screen>(&component.kind)) {
+            hi_component = std::make_unique<ScreenComponent>(id, *screen, *this, diagnostics);
+        } else if (const auto* treat_simple = std::get_if<config::dt::TreatSimple>(&component.kind)) {
+            hi_component = std::make_unique<TreatSimpleComponent>(id, *treat_simple, options, clock, command_line);
+        } else if (const auto* treat_pkpd = std::get_if<config::dt::TreatPkpd>(&component.kind)) {
+            hi_component = std::make_unique<TreatPKPDComponent>(id, *treat_pkpd, within_host.common.pk_pd);
+        } else if (const auto* tree = std::get_if<config::DecisionTree>(&component.kind)) {
+            hi_component = std::make_unique<DecisionTreeComponent>(id, *tree, decision_trees);
+        } else if (const auto* pev = std::get_if<config::Pev>(&component.kind)) {
+            hi_component = std::make_unique<VaccineComponent>(
+                id, *pev, vaccines::PEV, std::exchange(first_vaccine, false), options, genotypes, clock, command_line);
+        } else if (const auto* bsv = std::get_if<config::Bsv>(&component.kind)) {
+            hi_component = std::make_unique<VaccineComponent>(
+                id, *bsv, vaccines::BSV, std::exchange(first_vaccine, false), options, genotypes, clock, command_line);
+        } else if (const auto* tbv = std::get_if<config::Tbv>(&component.kind)) {
+            hi_component = std::make_unique<VaccineComponent>(
+                id, *tbv, vaccines::TBV, std::exchange(first_vaccine, false), options, genotypes, clock, command_line);
+        } else if (const auto* itn = std::get_if<config::Itn>(&component.kind)) {
+            hi_component = std::make_unique<ITNComponent>(id, *itn, species_index_map, clock, command_line);
+        } else if (const auto* irs = std::get_if<config::Irs>(&component.kind)) {
+            hi_component = std::make_unique<IRSComponent>(id, *irs, species_index_map, clock, command_line);
+        } else if (const auto* gvi = std::get_if<config::Gvi>(&component.kind)) {
+            hi_component = std::make_unique<GVIComponent>(id, *gvi, species_index_map, clock, command_line);
+        } else if (std::holds_alternative<config::RecruitmentOnly>(component.kind)) {
+            hi_component = std::make_unique<RecruitmentOnlyComponent>(id);
+        } else if (std::holds_alternative<config::ClearImmunity>(component.kind)) {
+            hi_component = std::make_unique<ClearImmunityComponent>(id);
+        } else {
+            throw util::xml_scenario_error("expected intervention.human.component element to have a "
+                                           "child, didn't find it (perhaps I need updating)");
+        }
+        hi_component->set_expire_after(expire_after);
+        human_components.push_back(std::move(hi_component));
+    }
 
-            // 2.b intervention deployments
-            for (const auto& cts_it : elt.getContinuous()) {
-                ComponentId sub_pop = ComponentId::whole_pop();
-                bool complement = false;
-                if (cts_it.getRestrictToSubPop().present()) {
-                    const string& sub_pop_str = cts_it.getRestrictToSubPop().get().getId();
-                    sub_pop = get_component_id(sub_pop_str);
-                    complement = cts_it.getRestrictToSubPop().get().getComplement();
-                }
-                const scnXml::ContinuousList::DeploySequence& cts_seq = cts_it.getDeploy();
-                for (const auto& it2 : cts_seq) {
-                    try {
-                        SimTime begin = clock.start_date();
-                        if (it2.getBegin().present()) {
-                            begin = unit_parse::read_date(
-                                it2.getBegin().get(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/,
-                                clock, command_line);
-                        }
-                        SimTime end = Sim::future();
-                        if (it2.getEnd().present()) {
-                            end = unit_parse::read_date(it2.getEnd().get(),
-                                                        unit_parse::STEPS /*STEPS is only for backwards compatibility*/,
-                                                        clock, command_line);
-                        }
-                        continuous.emplace_back(begin, end, it2, intervention, sub_pop, complement, per_host_params,
-                                                clock);
-                    } catch (const util::format_error& e) {
-                        throw util::xml_scenario_error(
-                            string("interventions/human/deployment/continuous/deploy: ").append(e.message()));
-                    }
-                }
+    // 2. Read the list of deployments
+    for (const config::HumanDeployment& deployment : interventions.human.deployments) {
+        // 2.a intervention components
+        auto intervention =
+            std::make_shared<HumanIntervention>(deployment.components, deployment.conditions, *this, monitoring);
+
+        // 2.b intervention deployments
+        for (const config::ContinuousList& cts_list : deployment.continuous) {
+            ComponentId sub_pop = ComponentId::whole_pop();
+            bool complement = false;
+            if (cts_list.restrict_to_sub_pop.has_value()) {
+                sub_pop = get_component_id(cts_list.restrict_to_sub_pop->id);
+                complement = cts_list.restrict_to_sub_pop->complement;
             }
-            for (auto timed_it = elt.getTimed().begin(); timed_it != elt.getTimed().end(); ++timed_it) {
-                ComponentId sub_pop = ComponentId::whole_pop();
-                bool complement = false;
-                if (timed_it->getRestrictToSubPop().present()) {
-                    const string& sub_pop_str = timed_it->getRestrictToSubPop().get().getId();
-                    sub_pop = get_component_id(sub_pop_str);
-                    complement = timed_it->getRestrictToSubPop().get().getComplement();
-                }
+            for (const config::ContinuousDeployment& cts : cts_list.deploy) {
                 try {
-                    multimap<SimTime, const scnXml::MassDeployment*> deploy_times;
-                    for (const auto& it2 : timed_it->getDeploy()) {
-                        SimTime date = unit_parse::read_date(
-                            it2.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                            command_line);
-
-                        if (it2.getRepeatStep().present() != it2.getRepeatEnd().present()) {
-                            throw util::xml_scenario_error("deploy: use of repeatStep or repeatEnd without other");
-                        }
-                        if (it2.getRepeatStep().present()) {
-                            const SimTime step = unit_parse::read_duration(it2.getRepeatStep().get(), unit_parse::NONE,
-                                                                           clock, command_line);
-                            if (step < clock.one_ts()) {
-                                throw util::xml_scenario_error("deploy: repeatStep must be >= 1");
-                            }
-                            const SimTime end =
-                                unit_parse::read_date(it2.getRepeatEnd().get(), unit_parse::NONE, clock, command_line);
-                            while (date < end) {
-                                deploy_times.insert(make_pair(date, &it2));
-                                date = date + step;
-                            }
-                        } else {
-                            deploy_times.insert(make_pair(date, &it2));
-                        }
+                    SimTime begin = clock.start_date();
+                    if (cts.begin.has_value()) {
+                        begin = unit_parse::read_date(*cts.begin,
+                                                      unit_parse::STEPS /*STEPS is only for backwards compatibility*/,
+                                                      clock, command_line);
                     }
-                    SimTime last_date = Sim::never();
-                    for (auto& deploy_time : deploy_times) {
-                        if (deploy_time.first == last_date) {
-                            ostringstream msg;
-                            msg << "Timed deployment of components ";
-                            bool first = true;
-                            for (const auto& cp : elt.getComponent()) {
-                                if (!first) {
-                                    msg << ", ";
-                                } else {
-                                    first = false;
-                                }
-                                msg << cp.getId();
-                            }
-                            msg << " has multiple deplyoments at date " << last_date << " (step "
-                                << clock.in_steps(last_date - clock.start_date()) << ')';
-                            throw util::xml_scenario_error(msg.str());
-                        }
-                        last_date = deploy_time.first;
+                    SimTime end = Sim::future();
+                    if (cts.end.has_value()) {
+                        end = unit_parse::read_date(*cts.end,
+                                                    unit_parse::STEPS /*STEPS is only for backwards compatibility*/,
+                                                    clock, command_line);
                     }
-
-                    if (timed_it->getCumulativeCoverage().present()) {
-                        const scnXml::CumulativeCoverage& cum_cov = timed_it->getCumulativeCoverage().get();
-                        const ComponentId cum_cov_component = get_component_id(cum_cov.getComponent());
-                        for (auto& deploy_time : deploy_times) {
-                            timed.push_back(std::make_unique<TimedCumulativeHumanDeployment>(
-                                deploy_time.first, *deploy_time.second, intervention, sub_pop, complement,
-                                cum_cov_component, per_host_params, clock));
-                        }
-                    } else {
-                        for (auto& deploy_time : deploy_times) {
-                            timed.push_back(std::make_unique<TimedHumanDeployment>(
-                                deploy_time.first, *deploy_time.second, intervention, sub_pop, complement,
-                                per_host_params, clock));
-                        }
-                    }
+                    continuous.emplace_back(begin, end, cts, intervention, sub_pop, complement, per_host_params, clock);
                 } catch (const util::format_error& e) {
                     throw util::xml_scenario_error(
-                        string("interventions/human/deployment/timed/deploy/time: ").append(e.message()));
+                        string("interventions/human/deployment/continuous/deploy: ").append(e.message()));
                 }
             }
         }
+        for (const config::MassList& mass_list : deployment.timed) {
+            ComponentId sub_pop = ComponentId::whole_pop();
+            bool complement = false;
+            if (mass_list.restrict_to_sub_pop.has_value()) {
+                sub_pop = get_component_id(mass_list.restrict_to_sub_pop->id);
+                complement = mass_list.restrict_to_sub_pop->complement;
+            }
+            try {
+                multimap<SimTime, const config::MassDeployment*> deploy_times;
+                for (const config::MassDeployment& mass : mass_list.deploy) {
+                    SimTime date = unit_parse::read_date(
+                        mass.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
+                        command_line);
+
+                    if (mass.repeat_step.has_value() != mass.repeat_end.has_value()) {
+                        throw util::xml_scenario_error("deploy: use of repeatStep or repeatEnd without other");
+                    }
+                    if (mass.repeat_step.has_value()) {
+                        const SimTime step =
+                            unit_parse::read_duration(*mass.repeat_step, unit_parse::NONE, clock, command_line);
+                        if (step < clock.one_ts()) {
+                            throw util::xml_scenario_error("deploy: repeatStep must be >= 1");
+                        }
+                        const SimTime end =
+                            unit_parse::read_date(*mass.repeat_end, unit_parse::NONE, clock, command_line);
+                        while (date < end) {
+                            deploy_times.insert(make_pair(date, &mass));
+                            date = date + step;
+                        }
+                    } else {
+                        deploy_times.insert(make_pair(date, &mass));
+                    }
+                }
+                SimTime last_date = Sim::never();
+                for (auto& deploy_time : deploy_times) {
+                    if (deploy_time.first == last_date) {
+                        ostringstream msg;
+                        msg << "Timed deployment of components ";
+                        bool first = true;
+                        for (const string& component_id : deployment.components) {
+                            if (!first) {
+                                msg << ", ";
+                            } else {
+                                first = false;
+                            }
+                            msg << component_id;
+                        }
+                        msg << " has multiple deplyoments at date " << last_date << " (step "
+                            << clock.in_steps(last_date - clock.start_date()) << ')';
+                        throw util::xml_scenario_error(msg.str());
+                    }
+                    last_date = deploy_time.first;
+                }
+
+                if (const std::optional<string>& cum_cov = mass_list.cumulative_coverage_component;
+                    cum_cov.has_value()) {
+                    const ComponentId cum_cov_component = get_component_id(*cum_cov);
+                    for (auto& deploy_time : deploy_times) {
+                        timed.push_back(std::make_unique<TimedCumulativeHumanDeployment>(
+                            deploy_time.first, *deploy_time.second, intervention, sub_pop, complement,
+                            cum_cov_component, per_host_params, clock));
+                    }
+                } else {
+                    for (auto& deploy_time : deploy_times) {
+                        timed.push_back(std::make_unique<TimedHumanDeployment>(deploy_time.first, *deploy_time.second,
+                                                                               intervention, sub_pop, complement,
+                                                                               per_host_params, clock));
+                    }
+                }
+            } catch (const util::format_error& e) {
+                throw util::xml_scenario_error(
+                    string("interventions/human/deployment/timed/deploy/time: ").append(e.message()));
+            }
+        }
     }
-    if (interv_elt.getImportedInfections().present()) {
-        imported_infections.init(io::xml::to_config(interv_elt.getImportedInfections().get()), clock, command_line);
+    if (interventions.imported_infections.has_value()) {
+        imported_infections.init(*interventions.imported_infections, clock, command_line);
     }
     // Must come after vaccines are initialised:
-    if (interv_elt.getInsertR_0Case().present()) {
+    if (interventions.insert_r0_case) {
         throw util::xml_scenario_error("R_0 code is disabled to reduce "
                                        "maintenance. If you need it, either use an old OpenMalaria "
                                        "version (pre 32) or request it be reenabled.");
-        // code disabled; search for R_0 to find more blocks like this:
-#if 0
-        const scnXml::InsertR_0Case& elt = intervElt.getInsertR_0Case().get();
-        if( elt.getTimedDeployment().size() > 0 ){
-            Vaccine::verifyEnabledForR_0();
-            // timed deployments:
-            for( auto it = elt.getTimedDeployment().begin(); it != elt.getTimedDeployment().end(); ++it ){
-                SimTime date = UnitParse::readDate(it->getTime(), UnitParse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
-                timed.push_back( new TimedR_0Deployment( date ) );
-            }
-        }
-#endif
     }
-    if (interv_elt.getUninfectVectors().present()) {
-        const scnXml::UninfectVectors& elt = interv_elt.getUninfectVectors().get();
-        if (elt.getTimedDeployment().size() > 0) {
-            // timed deployments:
-            for (const auto& it : elt.getTimedDeployment()) {
-                const SimTime date = unit_parse::read_date(
-                    it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
-                timed.push_back(std::make_unique<TimedUninfectVectorsDeployment>(date, clock));
-            }
-        }
+    for (const string& time : interventions.uninfect_vectors) {
+        const SimTime date = unit_parse::read_date(
+            time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+        timed.push_back(std::make_unique<TimedUninfectVectorsDeployment>(date, clock));
     }
-    if (interv_elt.getVectorPop().present()) {
+    if (interventions.vector_pop.has_value()) {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
-            using SeqT = scnXml::VectorPop::InterventionSequence;
-            const SeqT& seq = interv_elt.getVectorPop().get().getIntervention();
             size_t instance = 0;
-            for (const auto& elt : seq) {
-                if (elt.getTimed().present()) {
-                    vector_model->init_vector_interv(io::xml::to_config(elt), instance, clock, command_line);
+            for (const config::VectorPopIntervention& elt : *interventions.vector_pop) {
+                if (elt.timed.has_value()) {
+                    vector_model->init_vector_interv(elt.intervention, instance, clock, command_line);
 
-                    const scnXml::TimedBaseList::DeploySequence& seq = elt.getTimed().get().getDeploy();
-                    for (const auto& it : seq) {
+                    for (const string& time : *elt.timed) {
                         const SimTime date = unit_parse::read_date(
-                            it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                            command_line);
+                            time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
                         timed.push_back(std::make_unique<TimedVectorDeployment>(date, instance, clock));
                     }
                     instance++;
@@ -363,23 +311,20 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
         } else
             throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
     }
-    if (interv_elt.getAddNonHumanHosts().present()) {
+    if (interventions.add_non_human_hosts.has_value()) {
         Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
-            using SeqT = scnXml::AddNonHumanHosts::NonHumanHostsSequence;
-            const SeqT& seq = interv_elt.getAddNonHumanHosts().get().getNonHumanHosts();
             size_t instance = 0;
-            for (const auto& elt : seq) {
-                if (elt.getTimed().present()) {
-                    for (const scnXml::Deploy2& deploy : elt.getTimed().get().getDeploy()) {
+            for (const config::NonHumanHosts& elt : *interventions.add_non_human_hosts) {
+                if (elt.timed.has_value()) {
+                    for (const config::NonHumanHostsDeploy& deploy : *elt.timed) {
                         const SimTime date = unit_parse::read_date(
-                            deploy.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
+                            deploy.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
                             command_line);
                         const SimTime lifespan =
-                            unit_parse::read_duration(deploy.getLifespan(), unit_parse::NONE, clock, command_line);
+                            unit_parse::read_duration(deploy.lifespan, unit_parse::NONE, clock, command_line);
                         timed.push_back(std::make_unique<TimedAddNonHumanHostsDeployment>(
-                            date, elt.getName(), lifespan, elt.getDescription().getAnopheles(), transmission,
-                            per_host_params, clock));
+                            date, elt.name, lifespan, elt.anopheles, transmission, per_host_params, clock));
                     }
                     instance++;
                 }
@@ -387,23 +332,18 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
         } else
             throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
     }
-    if (interv_elt.getNonHumanHostsModifications().present()) {
+    if (interventions.non_human_hosts_modifications.has_value()) {
         Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
-            using SeqT = scnXml::NonHumanHostsModifications::InterventionSequence;
-            const SeqT& seq = interv_elt.getNonHumanHostsModifications().get().getIntervention();
             size_t instance = 0;
-            for (const auto& elt : seq) {
-                if (elt.getTimed().present()) {
-                    const scnXml::DecayFunction& decay = elt.getDecay();
-                    const scnXml::TimedBaseList::DeploySequence& seq = elt.getTimed().get().getDeploy();
-                    for (const auto& it : seq) {
+            for (const config::NonHumanHostsModification& elt : *interventions.non_human_hosts_modifications) {
+                if (elt.timed.has_value()) {
+                    for (const string& time : *elt.timed) {
                         const SimTime date = unit_parse::read_date(
-                            it.getTime(), unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                            command_line);
+                            time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
                         timed.push_back(std::make_unique<TimedNonHumanHostsDeployment>(
-                            date, instance, elt.getNonHumanHostsName(), elt.getDescription().getAnopheles(), decay,
-                            transmission, clock, command_line));
+                            date, instance, elt.non_human_hosts_name, elt.anopheles, elt.decay, transmission, clock,
+                            command_line));
                     }
                     instance++;
                 }
@@ -411,21 +351,18 @@ void InterventionManager::init(const scnXml::Interventions& interv_elt, Transmis
         } else
             throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
     }
-    if (interv_elt.getVectorTrap().present()) {
+    if (interventions.vector_trap.has_value()) {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
             size_t instance = 0;
-            for (const scnXml::VectorTrap& trap : interv_elt.getVectorTrap().get().getIntervention()) {
-                vector_model->init_vector_trap(io::xml::to_config(trap), instance, clock, command_line);
-                if (trap.getTimed().present()) {
-                    for (const scnXml::Deploy1& deploy : trap.getTimed().get().getDeploy()) {
-                        const SimTime date =
-                            unit_parse::read_date(deploy.getTime(), unit_parse::STEPS, clock, command_line);
-                        const double ratio = deploy.getRatioToHumans();
-                        const SimTime lifespan =
-                            unit_parse::read_duration(deploy.getLifespan(), unit_parse::NONE, clock, command_line);
-                        timed.push_back(std::make_unique<TimedTrapDeployment>(date, instance, ratio, lifespan, clock));
-                    }
+            for (const config::VectorTrapIntervention& trap : *interventions.vector_trap) {
+                vector_model->init_vector_trap(trap.trap, instance, clock, command_line);
+                for (const config::VectorTrapDeploy& deploy : trap.timed) {
+                    const SimTime date = unit_parse::read_date(deploy.time, unit_parse::STEPS, clock, command_line);
+                    const double ratio = deploy.ratio_to_humans;
+                    const SimTime lifespan =
+                        unit_parse::read_duration(deploy.lifespan, unit_parse::NONE, clock, command_line);
+                    timed.push_back(std::make_unique<TimedTrapDeployment>(date, instance, ratio, lifespan, clock));
                 }
                 instance += 1;
             }

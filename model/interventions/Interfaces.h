@@ -27,14 +27,15 @@
 #include "config/decision_tree.h"
 #include "config/health_system.h"
 #include "mon/Monitoring.h"
-#include <schema/interventions.h>
 #include <limits>
-
-namespace scnXml {
-class DeploymentBase;
-}
+#include <string>
+#include <vector>
 
 namespace OM {
+namespace config { // NOLINT(readability-identifier-naming)
+struct Deployment;
+struct DeploymentCondition;
+}
 class Clock;
 namespace Host {
 class Human;
@@ -67,7 +68,7 @@ enum Type {
  * vaccinate a human. */
 struct VaccineLimits {
     VaccineLimits() : max_cum_doses(numeric_limits<uint32_t>::max()) {}
-    void set(const scnXml::DeploymentBase&);
+    void set(const config::Deployment& deploy);
     uint32_t min_prev_doses{0}, max_cum_doses;
 };
 
@@ -152,10 +153,10 @@ public:
     // on selection of the correct overloaded constructor here, but doing so
     // would result in an extra copy without C++11's move semantics.
 
-    /** Create from a list of XML elements: list of intervention components
-     * and list of conditions of deployment. **/
-    HumanIntervention(const xsd::cxx::tree::sequence<scnXml::Component>& component_list,
-                      const xsd::cxx::tree::sequence<scnXml::Condition>& condition_list,
+    /** Create from a list of intervention component ids and a list of
+     * conditions of deployment. **/
+    HumanIntervention(const std::vector<std::string>& component_ids,
+                      const std::vector<config::DeploymentCondition>& condition_list,
                       const InterventionManager& manager, mon::MonitoringState& monitoring);
     /** Create from a list of XML elements: list of intervention components
      * with unconditional deployment (for triggered deployments). **/

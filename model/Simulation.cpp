@@ -27,6 +27,7 @@
 #include "io/xml/demography.h"
 #include "io/xml/entomology.h"
 #include "io/xml/health_system.h"
+#include "io/xml/interventions.h"
 #include "io/xml/model_setup.h"
 #include "io/xml/optional_attribute.h"
 #include "io/xml/within_host.h"
@@ -161,9 +162,10 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
 
     // Depends on transmission model (for species indexes):
     // MDA1D may depend on health system (too complex to verify)
-    intervention_manager.init(scenario_xml->getInterventions(), *transmission_model, per_host_params, diagnostics,
-                              genotypes, within_host_model, clinical, decision_trees, model_options, command_line,
-                              clock, monitoring);
+    const config::Interventions interventions = io::xml::to_config(scenario_xml->getInterventions());
+    intervention_manager.init(interventions, *transmission_model, per_host_params, diagnostics, genotypes,
+                              within_host_model, clinical, decision_trees, model_options, command_line, clock,
+                              monitoring);
     clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
                                command_line); // Depends on interventions, PK/PD (from humanPop)
     mon::init_cohorts(monitoring, scenario_xml->getMonitoring(), intervention_manager); // Depends on interventions
