@@ -38,12 +38,14 @@ namespace OM::interventions {
 void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double max_insecticide, const char* elt_name,
                                    bool is_deterrent) {
     use_logit_eqns = false;
+    // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
     a.bf = elt.base_factor;
     a.hf = elt.hole_factor;
     a.pf = elt.insecticide_factor;
     a.IF = elt.interaction_factor;
     a.hole_scaling = elt.hole_scaling_factor;
     a.insecticide_scaling = elt.insecticide_scaling_factor;
+    // NOLINTEND(cppcoreguidelines-pro-type-union-access)
     a.inv_base_survival = 1.0 / (1.0 - a.bf);
     if (!(a.bf >= 0.0 && a.bf < 1.0)) {
         ostringstream msg;
@@ -215,10 +217,12 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
 
 void factors::SurvivalFactor::init_logit(const config::ItnEffectLogit& elt, double hole_index_max, bool is_deterrent) {
     use_logit_eqns = true;
+    // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
     b.bf = elt.base_factor;
     b.hf = elt.hole_factor;
     b.pf = elt.insecticide_factor;
     b.IF = elt.interaction_factor;
+    // NOLINTEND(cppcoreguidelines-pro-type-union-access)
     b.h_max = log(hole_index_max + 1.0);
     const double x = exp(b.bf + b.hf * b.h_max);
     if (is_deterrent) {
@@ -300,9 +304,9 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
     model = DeterrencyModel::SingleStage;
     const double hf = elt.hole_factor;
     const double pf = elt.insecticide_factor;
-    double IF = elt.interaction_factor;
-    a.hole_scaling = elt.hole_scaling_factor;
-    a.insecticide_scaling = elt.insecticide_scaling_factor;
+    double IF = elt.interaction_factor;                     // NOLINT(readability-identifier-naming)
+    a.hole_scaling = elt.hole_scaling_factor;               // NOLINT(cppcoreguidelines-pro-type-union-access)
+    a.insecticide_scaling = elt.insecticide_scaling_factor; // NOLINT(cppcoreguidelines-pro-type-union-access)
     if (!(a.hole_scaling >= 0.0 && a.insecticide_scaling >= 0.0)) {
         throw util::xml_scenario_error(
             "ITN.description.anophelesParams.deterrency: expected scaling factors to be non-negative");
@@ -368,6 +372,7 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
     if (const auto* entering = std::get_if<config::IrsDeterrency>(&elt.entering)) {
         model = DeterrencyModel::TwoStage;
         const double pf = entering->insecticide_factor;
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
         b.insecticide_scaling_entering = entering->insecticide_scaling_factor;
         if (!(pf > 0.0)) {
             // we take the log of PF, so it must be positive
@@ -399,8 +404,8 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
     } else {
         const auto& entering_logit = std::get<config::ItnEnteringDeterrencyLogit>(elt.entering);
         model = DeterrencyModel::TwoStageLogit;
-        c.ent_base_factor = entering_logit.base_factor;
-        c.ent_insecticide_factor = entering_logit.insecticide_factor;
+        c.ent_base_factor = entering_logit.base_factor;               // NOLINT(cppcoreguidelines-pro-type-union-access)
+        c.ent_insecticide_factor = entering_logit.insecticide_factor; // NOLINT(cppcoreguidelines-pro-type-union-access)
         if (c.ent_insecticide_factor > 0.0) {
             logging::warn("ITN.description.anophelesParams.twoStageDeterrency.enteringLogit: \n"
                           "insecticideFactor should be negative to for nets to reduce chance of entering.");
@@ -410,6 +415,7 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
     }
 
     // Note: b.pAttacking and c.pAttacking overlap, so we can use either:
+    // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
     if (const auto* attacking = std::get_if<config::ItnKillingEffect>(&elt.attacking)) {
         b.p_attacking.init(*attacking, max_insecticide, "ITN.description.anophelesParams.twoStageDeterrency.attacking",
                            true);
@@ -420,6 +426,7 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
         }
         b.p_attacking.init_logit(std::get<config::ItnEffectLogit>(elt.attacking), hole_index_max, true);
     }
+    // NOLINTEND(cppcoreguidelines-pro-type-union-access)
 }
 
 double factors::RelativeAttractiveness::relative_attractiveness(double hole_index, double insecticide_content) const {
