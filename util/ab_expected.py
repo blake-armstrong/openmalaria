@@ -130,6 +130,10 @@ def f112_bounds_clauses(ctx, index, code, stdout, stderr):
     return code, stdout, stderr
 
 
+def f114_spelling(ctx, index, code, stdout, stderr):
+    return code, stdout, stderr.replace(" has multiple deplyoments at date ", " has multiple deployments at date ")
+
+
 TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
     "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
@@ -141,6 +145,7 @@ TRANSFORMS = {
     "f112": (f112_bounds_clauses, "F112: the ITN bounds message lists the "
                                   "baseFactor+holeFactor+pmax×(insecticideFactor+interactionFactor) clause when that "
                                   "bound fails, and only then"),
+    "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
                         "deployment and TSMD hit limit at debug, absent from a Release build"),

@@ -250,7 +250,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                             }
                             msg << component_id;
                         }
-                        msg << " has multiple deplyoments at date " << last_date << " (step "
+                        msg << " has multiple deployments at date " << last_date << " (step "
                             << clock.in_steps(last_date - clock.start_date()) << ')';
                         throw util::xml_scenario_error(msg.str());
                     }
