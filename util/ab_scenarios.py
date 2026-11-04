@@ -677,6 +677,8 @@ BSV_ELT = ('<BSV><decay L="7.32" k="0.69" function="weibull"/><efficacyB value="
 TMSAT = "scenarioTriggeredMSAT.xml"
 CTS_MA = '<continuous duringInit="false" period="30t">'
 COHORT_MA = '<subPop id="monitoringCohort" number="1"/>'
+MON_MA = '<monitoring name="All Monitoring Measures">'
+AGE_GROUP_MA = '<ageGroup lowerbound="0">\n      <group upperbound="0.25"/>'
 NHOST = '<option name="nHost" value="true"/>'
 
 
@@ -1271,6 +1273,35 @@ GROUPS = {
                 lambda s: rep(s, COHORT_MA, COHORT_MA + '<subPop id="monitoringCohort" number="2"/>')),
         Variant("cohort_number_not_power_of_2", MA,
                 lambda s: rep(s, COHORT_MA, '<subPop id="monitoringCohort" number="3"/>')),
+        Variant("cohort_number_too_large", MA,
+                lambda s: rep(s, COHORT_MA, '<subPop id="monitoringCohort" number="4194304"/>')),
+        Variant("cohort_number_above_32_bits", MA,
+                lambda s: rep(s, COHORT_MA, '<subPop id="monitoringCohort" number="4294967297"/>')),
+        Variant("start_date", MA, lambda s: rep(s, MON_MA, MON_MA[:-1] + ' startDate="1990-07-01">'),
+                ["--print-survey-times"]),
+        Variant("start_date_bad_format", MA, lambda s: rep(s, MON_MA, MON_MA[:-1] + ' startDate="abc">')),
+        Variant("start_date_bad_month", MA, lambda s: rep(s, MON_MA, MON_MA[:-1] + ' startDate="1990-13-01">')),
+        Variant("age_group_lowerbound_positive", MA,
+                lambda s: rep(s, AGE_GROUP_MA, AGE_GROUP_MA.replace('lowerbound="0"', 'lowerbound="1"'))),
+        Variant("survey_time_whitespace", MA,
+                lambda s: rep(s, "<surveyTime>365t</surveyTime>", "<surveyTime>\n  365t </surveyTime>")),
+        Variant("survey_negative_output_number", MA,
+                lambda s: rep(s, NHOST, '<option name="nHost" value="true" outputNumber="-1"/>')),
+        Variant("survey_by_age_false", MA, lambda s: rep(s, NHOST, '<option name="nHost" value="true" byAge="false"/>')),
+        Variant("survey_by_cohort_false", MA,
+                lambda s: rep(s, NHOST, '<option name="nHost" value="true" byCohort="false"/>')),
+        Variant("survey_by_species_false", MA,
+                lambda s: rep(s, '<option name="Vector_Nv0" value="true" bySpecies="true"/>',
+                              '<option name="Vector_Nv0" value="true" bySpecies="false"/>')),
+        Variant("survey_by_genotype_false", MA,
+                lambda s: rep(s, '<option name="nInfectByGenotype" value="true" byGenotype="true"/>',
+                              '<option name="nInfectByGenotype" value="true" byGenotype="false"/>')),
+        Variant("survey_by_drug_type_false", MA,
+                lambda s: rep(s, '<option name="nHostDrugConcNonZero" value="true" byDrugType="true"/>',
+                              '<option name="nHostDrugConcNonZero" value="true" byDrugType="false"/>')),
+        Variant("survey_sumlogdens_false_positives", MA,
+                lambda s: rep(s, '<surveys diagnostic="standard">', '<surveys diagnostic="RDT">')),
+        Variant("cts_during_init_default", MA, lambda s: rep(s, CTS_MA, '<continuous period="30t">')),
         Variant("conditions_checkpoint", TMSAT, args=["--checkpoint"], runs=2),
         Variant("condition_unreported_measure", TMSAT,
                 lambda s: rep(s, '<option name="nTreatments1" value="true"/>',
