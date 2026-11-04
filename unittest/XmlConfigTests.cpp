@@ -28,6 +28,7 @@
 #include "config/health_system.h"
 #include "config/interventions.h"
 #include "config/model_setup.h"
+#include "config/monitoring.h"
 #include "config/pharmacology.h"
 #include "config/sampled_value.h"
 #include "config/vector_intervention.h"
@@ -40,6 +41,7 @@
 #include "io/xml/health_system.h"
 #include "io/xml/interventions.h"
 #include "io/xml/model_setup.h"
+#include "io/xml/monitoring.h"
 #include "io/xml/pharmacology.h"
 #include "io/xml/sampled_value.h"
 #include "io/xml/vector_intervention.h"
@@ -944,6 +946,86 @@ TEST_CASE("XML demography keeps the population size, maximum age and age groups 
         .age_groups = {{.upper_bound = 1.0, .pop_percent = 3.47}, {.upper_bound = 5.0, .pop_percent = 12.1}},
     };
     CHECK(to_config(demography) == expected);
+}
+
+TEST_CASE("XML monitoring without its optional parts keeps the defaults and leaves them empty", "[config][xml]") {
+    scnXml::Surveys surveys;
+    surveys.getSurveyTime().push_back(scnXml::SurveyTime("1t"));
+    scnXml::MonAgeGroup age_group(0.0);
+    age_group.getGroup().push_back(scnXml::MonGroupBounds(99.0));
+    const scnXml::Monitoring monitoring(scnXml::MonitoringOptions(), surveys, age_group, "test");
+    const OM::config::Monitoring expected{
+        .surveys = {.times = {{.time = "1t"}}},
+        .age_groups = {.upper_bounds = {99.0}},
+    };
+    CHECK(to_config(monitoring) == expected);
+}
+
+TEST_CASE("XML monitoring keeps every option, survey, age group and sub-population in order", "[config][xml]") {
+    scnXml::Continuous continuous("5d");
+    continuous.setDuringInit(true);
+    continuous.getOption().push_back(scnXml::Option("input EIR"));
+    scnXml::Option hosts("hosts");
+    hosts.setValue(false);
+    continuous.getOption().push_back(hosts);
+
+    scnXml::MonitoringOptions options;
+    options.setOnlyNewEpisode(true);
+    scnXml::MonitoringOption n_host("nHost");
+    n_host.setOutputNumber(7);
+    n_host.setByAge(false);
+    n_host.setByCohort(true);
+    options.getOption().push_back(n_host);
+    scnXml::MonitoringOption vector_nv("Vector_Nv");
+    vector_nv.setValue(false);
+    vector_nv.setBySpecies(true);
+    vector_nv.setByGenotype(false);
+    vector_nv.setByDrugType(true);
+    options.getOption().push_back(vector_nv);
+
+    scnXml::Surveys surveys;
+    surveys.setDetectionLimit(40);
+    surveys.getSurveyTime().push_back(scnXml::SurveyTime(" 365t "));
+    scnXml::SurveyTime repeated("2000-01-01");
+    repeated.setReported(false);
+    repeated.setRepeatStep("1y");
+    repeated.setRepeatEnd("2005-01-01");
+    surveys.getSurveyTime().push_back(repeated);
+
+    scnXml::MonAgeGroup age_group(0.5);
+    age_group.getGroup().push_back(scnXml::MonGroupBounds(5.0));
+    age_group.getGroup().push_back(scnXml::MonGroupBounds(1.0));
+
+    scnXml::Cohorts cohorts;
+    cohorts.getSubPop().push_back(scnXml::CohortSubPop("ITN", 2));
+    cohorts.getSubPop().push_back(scnXml::CohortSubPop("cohort", 4294967297LL));
+
+    scnXml::Monitoring monitoring(options, surveys, age_group, "test");
+    monitoring.setStartDate("1990-07-01");
+    monitoring.setContinuous(continuous);
+    monitoring.setCohorts(cohorts);
+
+    const OM::config::Monitoring expected{
+        .start_date = "1990-07-01",
+        .continuous = OM::config::Continuous{.period = "5d",
+                                             .during_init = true,
+                                             .options = {{.name = "input EIR"}, {.name = "hosts", .value = false}}},
+        .survey_options = {.only_new_episode = true,
+                           .options = {{.name = "nHost", .output_number = 7, .by_age = false, .by_cohort = true},
+                                       {.name = "Vector_Nv",
+                                        .value = false,
+                                        .by_species = true,
+                                        .by_genotype = false,
+                                        .by_drug_type = true}}},
+        .surveys =
+            {.times = {{.time = " 365t "},
+                       {.time = "2000-01-01", .reported = false, .repeat_step = "1y", .repeat_end = "2005-01-01"}},
+             .diagnostic = {.detection_limit = 40}},
+        .age_groups = {.lower_bound = 0.5, .upper_bounds = {5.0, 1.0}},
+        .cohorts =
+            std::vector<OM::config::CohortSubPop>{{.id = "ITN", .number = 2}, {.id = "cohort", .number = 4294967297LL}},
+    };
+    CHECK(to_config(monitoring) == expected);
 }
 
 TEST_CASE("an XML human component keeps its id and kind, and its subPopRemoval only if given", "[config][xml]") {
