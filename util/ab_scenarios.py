@@ -771,6 +771,10 @@ GROUPS = {
                 ["--checkpoint"], runs=2),
         Variant("changehs_diff", V, with_change_hs(vivax_lsd(p_no="0.4"), with_lsd(vivax_lsd(), "-1t"))),
         Variant("changehs_from_none", V, with_change_hs(vivax_lsd(p_no="0.4"))),
+        Variant("changehs_diff_continuous", V,
+                lambda s: with_change_hs(vivax_lsd(p_no="0.4"), with_lsd(vivax_lsd(), "-1t"))(
+                    rep(s, '<SurveyOptions>', '<continuous period="1t"><option name="input EIR" value="true"/>'
+                                              '</continuous><SurveyOptions>'))),
         Variant("clin_b1j", V, clin_option("B1j")),
         Variant("clin_bad", V, clin_option("C1j")),
         Variant("second_release", V, second_release("0.4")),

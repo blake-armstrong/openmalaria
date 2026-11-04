@@ -146,7 +146,7 @@ def f114_spelling(ctx, index, code, stdout, stderr):
 CHECKPOINT_STOP_LINE = "Checkpoint test: checkpoint written; exiting...\n"
 F101_FAILS_AT_DEPLOY = {"io_changehs_bad_timesteps", "io_changehs_bad_cfr", "io_changehs_two_bad_out_of_order",
                         "io_changehs_unknown_component", "io_changehs_wrong_section", "es_changehs_wrong_section",
-                        "dt5_wrong_section", "changehs_diff"}
+                        "dt5_wrong_section", "changehs_diff", "changehs_diff_continuous"}
 F101_NEVER_DEPLOYED = {"io_changehs_bad_after_end": "Error: .../clearInfections/timesteps: timesteps must be ≥ 1 or "
                                                     "have special value -1\nIn: WORK/scenario.xml\n"}
 
