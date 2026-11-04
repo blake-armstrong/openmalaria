@@ -27,7 +27,6 @@
 #include "Clinical/CMDecisionTree.h" // needed for ESDecisionMap
 #include "Clinical/ClinicalParams.h"
 #include "Host/WithinHost/WHInterface.h"
-#include "schema/pharmacology.h"
 
 namespace OM::Clinical {
 using WithinHost::WHInterface;

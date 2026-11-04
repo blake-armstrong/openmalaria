@@ -27,7 +27,6 @@
 #include "util/CommandLine.h"
 #include "util/UnitParse.h"
 #include "util/logging.h"
-#include "schema/scenario.h"
 #include "mon/Monitoring.h"
 
 #include <cstdlib>

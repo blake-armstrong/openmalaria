@@ -33,7 +33,6 @@
 #include "Population.h"
 #include "interventions/InterventionManager.h"
 #include "mon/Monitoring.h"
-#include "schema/scenario.h"
 
 namespace OM::Host {
 using namespace OM::util;
