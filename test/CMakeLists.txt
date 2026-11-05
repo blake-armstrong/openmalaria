@@ -152,6 +152,8 @@ else ()
     message (STATUS "uv not found: stats_tool_generate_reference (needs numpy through uv) is not registered")
 endif ()
 
+add_test (NAME layers COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/util/layers.py)
+
 add_executable (openMalaria-two-sims two_sims.cpp)
 target_link_libraries (openMalaria-two-sims
   om_simulation
