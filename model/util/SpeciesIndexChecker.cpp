@@ -22,37 +22,30 @@
 
 #include "util/SpeciesIndexChecker.h"
 #include "util/errors.h"
-#include <sstream>
+#include <format>
 
 namespace OM::util {
-using std::ostringstream;
 
 size_t SpeciesIndexChecker::get_index(const string& species) {
     if (found.count(species) > 0) {
-        ostringstream msg;
-        msg << "Intervention \"" << interv_name << "\" has multiple descriptions for vector species \"" << species
-            << "\"";
-        throw util::XmlScenarioError(msg.str());
+        throw util::XmlScenarioError(std::format(
+            R"(Intervention "{}" has multiple descriptions for vector species "{}")", interv_name, species));
     }
     auto s_index = indices.find(species);
     if (s_index == indices.end()) {
-        ostringstream msg;
-        msg << "Intervention \"" << interv_name << "\" has a description for vector species \"" << species
-            << "\", but this species is not mentioned in the entomology section";
-        throw util::XmlScenarioError(msg.str());
+        throw util::XmlScenarioError(std::format(
+            R"(Intervention "{}" has a description for vector species "{}", but this species is not mentioned in the entomology section)",
+            interv_name, species));
     }
     found.insert(species);
     return s_index->second;
 }
 
 void SpeciesIndexChecker::check_none_missed() const {
-    for (const auto& indice : indices) {
-        if (found.count(indice.first) == 0) {
-            ostringstream msg;
-            msg << "Intervention \"" << interv_name << "\" has a no description for vector species \"" << indice.first
-                << "\"";
-            throw util::XmlScenarioError(msg.str());
-        }
+    for (const auto& [species, index] : indices) {
+        if (found.count(species) == 0)
+            throw util::XmlScenarioError(
+                std::format(R"(Intervention "{}" has a no description for vector species "{}")", interv_name, species));
     }
 }
 

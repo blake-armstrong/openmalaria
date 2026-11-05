@@ -23,10 +23,7 @@
 #ifndef OM_UTIL_CHECKPOINT_CONTAINERS
 #define OM_UTIL_CHECKPOINT_CONTAINERS
 
-#ifndef Hmod_Global
-#error "Please include Global.h first."
-// otherwise "using ..." declaration in Global.h won't work
-#endif
+#include "Global.h"
 
 /** Provides some extra functions. See checkpoint.h. */
 
@@ -55,7 +52,7 @@ template <class T> void operator&(vector<T>& x, ostream& stream) {
 template <class T> void operator&(vector<T>& x, istream& stream) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.resize(l);
     for (T& y : x) {
         y & stream;
@@ -66,7 +63,7 @@ template <class T> void operator&(vector<T>& x, istream& stream) {
 template <class T> void checkpoint(vector<T>& x, istream& stream, T template_instance) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.resize(l, template_instance);
     for (T& y : x) {
         y & stream;
@@ -82,7 +79,7 @@ template <class T> void operator&(list<T> x, ostream& stream) {
 template <class T> void operator&(list<T>& x, istream& stream) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.resize(l);
     for (T& y : x) {
         y & stream;
@@ -90,7 +87,7 @@ template <class T> void operator&(list<T>& x, istream& stream) {
 }
 
 template <class K, class V> void operator&(std::map<K, V> const& m, std::ostream& stream) {
-    size_t n = m.size();
+    const size_t n = m.size();
     n & stream; // write count
     for (auto const& kv : m) {
         kv.first & stream;
@@ -101,7 +98,7 @@ template <class K, class V> void operator&(std::map<K, V> const& m, std::ostream
 template <class K, class V> void operator&(std::map<K, V>& m, std::istream& stream) {
     size_t n = 0;
     n & stream; // read count
-    validate_list_size(n);
+    validate_list_size(static_cast<long>(n));
     m.clear();
     for (size_t i = 0; i < n; ++i) {
         K key{stream};

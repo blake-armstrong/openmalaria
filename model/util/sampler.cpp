@@ -31,15 +31,15 @@ double NormalSample::as_normal(double mu, double sigma) const { return sigma * x
 
 double NormalSample::as_lognormal(double mu, double sigma) const { return exp(sigma * x + mu); }
 
-NormalSample NormalSample::generate(LocalRng& rng) { return NormalSample(rng.gauss(0.0, 1.0)); }
+NormalSample NormalSample::generate(LocalRng& rng) { return {rng.gauss(0.0, 1.0)}; }
 
 NormalSample NormalSample::generate_correlated(NormalSample base, double correlation, double factor, LocalRng& rng) {
     if (correlation == 1.0) {
         return base;
     }
 
-    double e = rng.gauss(0.0, factor);
-    return NormalSample(base.x * correlation + e);
+    const double e = rng.gauss(0.0, factor);
+    return {base.x * correlation + e};
 }
 
 void NormalSampler::set_params(double m, double s) {
@@ -59,7 +59,7 @@ void NormalSampler::set_params(const config::SampledValueN& elt) {
 
     if (elt.distr != "normal") {
         throw util::XmlScenarioError(
-            "expected distr to be one of \"const\", \"lognormal\" (note: not all distributions are supported here)");
+            R"(expected distr to be one of "const", "lognormal" (note: not all distributions are supported here))");
     }
     if (!elt.sd.has_value()) {
         throw util::XmlScenarioError("attribute \"SD\" required for sampled normal value when distr is not const");
@@ -274,7 +274,7 @@ void BetaSampler::set_params_mv(double mean, double variance) {
         if (variance >= mean * (1.0 - mean))
             throw util::XmlScenarioError("BetaSampler::setParamsMV: require variance < mean(1.0 - mean)");
 
-        double c = mean * ((1.0 - mean) / variance) - 1.0;
+        const double c = mean * ((1.0 - mean) / variance) - 1.0;
         a = mean * c;
         b = c - a;
     } else if (variance == 0.0) {

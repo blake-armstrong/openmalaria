@@ -36,8 +36,6 @@
 
 namespace OM::util {
 
-const char* messages::switch_default = "no valid option selected in a switch statement or if/else tree";
-
 BaseException::BaseException(const string& msg, int code) : runtime_error(msg), err_code(code) {}
 
 TracedException::TracedException(const string& msg, const char* f, int l, int code, int s)
@@ -52,7 +50,7 @@ TracedException::TracedException(const string& msg, const char* f, int l, int co
     trace = backtrace_symbols(array, length);
 #endif
 }
-TracedException::~TracedException() throw() {
+TracedException::~TracedException() noexcept {
 #ifdef OM_GNU_STACK_TRACE
     free(trace);
 #endif

@@ -48,7 +48,7 @@ inline void scale(vector<double>& vec, double a) {
 /// Return sum of all elements
 inline double sum(const vector<double>& vec) {
     double r = 0.0;
-    for (double i : vec)
+    for (const double i : vec)
         r += i;
     return r;
 }
@@ -57,7 +57,7 @@ inline double sum(const vector<double>& vec) {
 //double sum (const gsl_vector *vec);
 
 /// Return arithmetric mean
-inline double mean(const vector<double>& vec) { return sum(vec) / vec.size(); }
+inline double mean(const vector<double>& vec) { return sum(vec) / static_cast<double>(vec.size()); }
 
 /// Add one vector into another (x += y)
 inline void add_to(vector<double>& x, vector<double>& y) {
@@ -74,7 +74,7 @@ inline void add_to(vector<double>& x, vector<double>& y) {
    *
    * In detail: true when (fabs(a-b) <= max(fabs(a),fabs(b)) * lim_fact). */
 inline bool approx_equal(const double a, const double b, const double lim_fact = 1e-6) {
-    bool equal = (fabs(a - b) <= max(fabs(a), fabs(b)) * lim_fact);
+    const bool equal = (fabs(a - b) <= max(fabs(a), fabs(b)) * lim_fact);
 #ifndef NDEBUG
     if (!equal) {
         logging::warn("not approx equal: {:g}, {:g}", a, b);
@@ -104,35 +104,35 @@ inline bool approx_equal(const vector<double>& vec1, const vector<double>& vec2,
    * components of component n over T. (I.e. the first imaginary component,
    * which is always zero, is not stored, and all components are divided by T).
    * 
-   * @param iArray Input values; a vector of size T.
-   * @param FC Output values. Should already be allocated, with length
+   * @param i_array Input values; a vector of size T.
+   * @param fc Output values. Should already be allocated, with length
    *    2*N-1 for 1 ≤ N ≤ T. */
 inline void log_dft(const vector<double>& i_array, vector<double>& fc) {
-    if (fc.size() > 2 * i_array.size() || mod_nn(fc.size(), 2) == 0)
+    if (fc.size() > 2 * i_array.size() || mod_nn(static_cast<int>(fc.size()), 2) == 0)
         throw TRACED_EXCEPTION_DEFAULT("Require DFT FC.size() to be 2*n-1 for n<=iArray.size()");
 
-    size_t n_samples = i_array.size();
-    size_t n_freqs = (fc.size() + 1) / 2;
+    const size_t n_samples = i_array.size();
+    const size_t n_freqs = (fc.size() + 1) / 2;
 
-    double w = 2.0 * M_PI / n_samples;
+    const double w = 2.0 * M_PI / static_cast<double>(n_samples);
     fc.assign(fc.size(), 0.0);
 
     for (size_t t = 0; t < n_samples; ++t) {
-        double val = log(i_array[t]);
+        const double val = log(i_array[t]);
         fc[0] += val;
         for (size_t n = 1; n < n_freqs; ++n) {
-            fc[2 * n - 1] += val * cos(w * n * t);
-            fc[2 * n] += val * sin(w * n * t);
+            fc[2 * n - 1] += val * cos(w * static_cast<double>(n) * static_cast<double>(t));
+            fc[2 * n] += val * sin(w * static_cast<double>(n) * static_cast<double>(t));
         }
     }
-    scale(fc, 1.0 / n_samples);
+    scale(fc, 1.0 / static_cast<double>(n_samples));
 }
 
 /** Calculate Fourier Series coefficients for log values; slightly different
    * method to (log) DFT.
    * 
-   * @param iArray Integrals of inputs on curve.
-   * @param FC Fourier Series coefficients.
+   * @param i_array Integrals of inputs on curve.
+   * @param fc Fourier Series coefficients.
    */
 inline void log_fourier_coefficients(const vector<double>& i_array, vector<double>& fc) {
     log_dft(i_array, fc);
@@ -146,29 +146,29 @@ inline void log_fourier_coefficients(const vector<double>& i_array, vector<doubl
    * (This was called calcExpFourierSeries, and does essentially the same
    * thing.)
    *
-   * @param tArray Array to fill with exponated values from Fourier series.
+   * @param t_array Array to fill with exponated values from Fourier series.
    * Length should already be set. Need not have the same length as the
    * array used to calculate FC.
-   * @param FC Fourier coefficients (a0, a1,b1, a2,b2, ...); can be any length
+   * @param fc Fourier coefficients (a0, a1,b1, a2,b2, ...); can be any length
    * so long as it is odd.
-   * @param rAngle Angle to rotate generated series by in radians: [0,2π] */
+   * @param r_angle Angle to rotate generated series by in radians: [0,2π] */
 inline void exp_idft(std::vector<double>& t_array, const std::vector<double>& fc, double r_angle) {
-    if (mod_nn(fc.size(), 2) == 0)
+    if (mod_nn(static_cast<int>(fc.size()), 2) == 0)
         throw TRACED_EXCEPTION_DEFAULT("The number of Fourier coefficents should be odd.");
 
-    size_t n_samples = t_array.size();
-    size_t n_freqs = (fc.size() + 1) / 2;
+    const size_t n_samples = t_array.size();
+    const size_t n_freqs = (fc.size() + 1) / 2;
 
-    double w = 2.0 * M_PI / n_samples;
+    const double w = 2.0 * M_PI / static_cast<double>(n_samples);
 
     // Calculate inverse discrete Fourier transform
     // TODO: This may not interpolate sensibly. See for example
     // https://en.wikipedia.org/wiki/Discrete_Fourier_transform#Trigonometric_interpolation_polynomial
     for (size_t t = 0; t < n_samples; t++) {
         double temp = fc[0];
-        double wt = w * t - r_angle;
+        const double wt = w * static_cast<double>(t) - r_angle;
         for (size_t n = 1; n < n_freqs; ++n) {
-            temp += fc[2 * n - 1] * cos(n * wt) + fc[2 * n] * sin(n * wt);
+            temp += fc[2 * n - 1] * cos(static_cast<double>(n) * wt) + fc[2 * n] * sin(static_cast<double>(n) * wt);
         }
         t_array[t] = exp(temp);
     }

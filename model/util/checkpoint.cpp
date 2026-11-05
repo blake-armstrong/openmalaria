@@ -26,7 +26,9 @@
 
 #include <cmath>
 #include <limits>
-#include <sstream>
+#include <bit>
+#include <cstdint>
+#include <format>
 #include <cassert>
 using namespace std;
 
@@ -41,11 +43,12 @@ const double HeaderNegZero = -0.0;
 const double HeaderNan = numeric_limits<double>::quiet_NaN();
 
 void validate_list_size(long length, long max) {
-    if (length < 0 || length > max) {
-        ostringstream s;
-        s << "List length out of range: " << length;
-        throw CheckpointError(s.str());
-    }
+    if (length < 0 || length > max)
+        throw CheckpointError(std::format("List length out of range: {}", length));
+}
+
+namespace {
+bool same_bits(double a, double b) { return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b); }
 }
 
 /** @brief Binary checkpointing
@@ -94,8 +97,8 @@ void header(istream& stream) {
     binary_read(nan, stream);
 
     // Check. Use binary check for doubles since it's not the same as numeric ==
-    if (bom != HeaderMagic || b != HeaderBool || c != HeaderChar || memcmp(&n0, &HeaderNegZero, sizeof(double)) ||
-        memcmp(&nan, &HeaderNan, sizeof(double)))
+    if (bom != HeaderMagic || b != HeaderBool || c != HeaderChar || !same_bits(n0, HeaderNegZero) ||
+        !same_bits(nan, HeaderNan))
         throw CheckpointError("invalid header");
 }
 
@@ -147,15 +150,15 @@ void operator&(long double& x, istream& stream) { binary_read(x, stream); }
 // string
 void operator&(const string& x, ostream& stream) {
     x.length() & stream;
-    stream.write(x.c_str(), x.length());
+    stream.write(x.c_str(), static_cast<streamsize>(x.length()));
 }
 void operator&(string& x, istream& stream) {
     size_t len = 0;
     len & stream;
-    validate_list_size(len);
+    validate_list_size(static_cast<long>(len));
     x.resize(len);
-    stream.read(&x[0], x.length());
-    if (!stream || stream.gcount() != streamsize(len))
+    stream.read(x.data(), static_cast<streamsize>(x.length()));
+    if (!stream || stream.gcount() != static_cast<streamsize>(len))
         throw CheckpointError("stream read error string");
 }
 
@@ -167,9 +170,9 @@ void operator&(const set<interventions::ComponentId>& x, ostream& stream) {
 void operator&(set<interventions::ComponentId>& x, istream& stream) {
     size_t len = 0;
     len & stream;
-    validate_list_size(len);
+    validate_list_size(static_cast<long>(len));
     for (size_t i = 0; i < len; ++i) {
-        interventions::ComponentId id(stream);
+        const interventions::ComponentId id(stream);
         x.insert(id);
     }
 }
@@ -185,7 +188,7 @@ void operator&(const map<string, double>& x, ostream& stream) {
 void operator&(map<string, double>& x, istream& stream) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
@@ -207,7 +210,7 @@ void operator&(const map<double, double>& x, ostream& stream) {
 void operator&(map<double, double>& x, istream& stream) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
@@ -222,18 +225,17 @@ void operator&(const map<interventions::ComponentId, SimTime>& x, ostream& strea
     x.size() & stream;
     for (auto pos : x) {
         pos.first & stream;
-        SimTime t = pos.second; // use a copy: avoid const restriction
-        t & stream;
+        pos.second & stream;
     }
 }
 void operator&(map<interventions::ComponentId, SimTime>& x, istream& stream) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
-        interventions::ComponentId s(stream);
+        const interventions::ComponentId s(stream);
         SimTime t = Sim::never();
         t & stream;
         pos = x.insert(pos, make_pair(s, t));
@@ -250,7 +252,7 @@ void operator&(const multimap<double, double>& x, ostream& stream) {
 void operator&(multimap<double, double>& x, istream& stream) {
     size_t l = 0;
     l & stream;
-    validate_list_size(l);
+    validate_list_size(static_cast<long>(l));
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {

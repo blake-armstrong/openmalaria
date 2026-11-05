@@ -36,8 +36,7 @@ using namespace std;
 #define TRACED_EXCEPTION(msg, code) ::OM::util::TracedException((msg), __FILE__, __LINE__, (code))
 #define TRACED_EXCEPTION_DEFAULT(msg) ::OM::util::TracedException((msg), __FILE__, __LINE__)
 #define SWITCH_DEFAULT_EXCEPTION                                                                                       \
-    ::OM::util::TracedException(OM::util::messages::switch_default, __FILE__, __LINE__,                                \
-                                ::OM::util::error::SwitchDefault)
+    ::OM::util::TracedException(OM::util::messages::SwitchDefault, __FILE__, __LINE__, ::OM::util::error::SwitchDefault)
 
 // #define OM_NO_STACK_TRACE
 
@@ -103,7 +102,7 @@ enum ErrorCodes {
 };
 }
 namespace messages {
-extern const char* switch_default;
+inline constexpr const char* SwitchDefault = "no valid option selected in a switch statement or if/else tree";
 }
 
 // As in the "Advanced Bash-Scripting Guide"; not directly relevant to C++
@@ -163,7 +162,7 @@ public:
          */
     explicit TracedException(const string& msg, const char* file, int line, int code = error::TracedDefault,
                              int start = 1);
-    ~TracedException() throw() override;
+    ~TracedException() noexcept override;
 
 private:
     const char* file;

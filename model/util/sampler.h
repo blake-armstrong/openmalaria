@@ -23,6 +23,7 @@
 #ifndef UTIL_SAMPLER
 #define UTIL_SAMPLER
 
+#include <format>
 #include <limits>
 #include <optional>
 
@@ -111,7 +112,6 @@ public:
 class LognormalSampler : public Sampler {
 public:
     LognormalSampler() = default;
-    LognormalSampler& operator=(const LognormalSampler&) = default;
 
     std::unique_ptr<Sampler> clone() const override { return std::make_unique<LognormalSampler>(*this); }
 
@@ -193,7 +193,6 @@ private:
 class GammaSampler : public Sampler {
 public:
     GammaSampler() = default;
-    GammaSampler& operator=(const GammaSampler&) = default;
 
     std::unique_ptr<Sampler> clone() const override { return std::make_unique<GammaSampler>(*this); }
 
@@ -277,15 +276,14 @@ inline unique_ptr<SamplerT> create_sampler(double mean, const config::SampledVal
     // 2. Special handling for the “const” alias (lognormal with CV = 0)
     if (d == "const") {
         if constexpr (!IsLognormal) // only allowed for lognormal
-            throw util::XmlScenarioError("\"distr=\"const\": expected \"lognormal\"");
+            throw util::XmlScenarioError(R"("distr="const": expected "lognormal")");
 
         if (elt.cv.has_value() && *elt.cv != 0.0)
-            throw util::XmlScenarioError(
-                "\"distr=" + d + "\": attribute \"CV\" must be zero or omitted when distr=\"const\" or is omitted");
+            throw util::XmlScenarioError(std::format(
+                R"("distr={}": attribute "CV" must be zero or omitted when distr="const" or is omitted)", d));
         if (elt.variance.has_value() && *elt.variance != 0.0)
-            throw util::XmlScenarioError(
-                "\"distr=" + d +
-                "\": attribute \"variance\" must be zero or omitted when distr=\"const\" or is omitted");
+            throw util::XmlScenarioError(std::format(
+                R"("distr={}": attribute "variance" must be zero or omitted when distr="const" or is omitted)", d));
 
         return SamplerT::from_mean_cv(mean, 0.0);
     }
@@ -295,15 +293,15 @@ inline unique_ptr<SamplerT> create_sampler(double mean, const config::SampledVal
         throw util::XmlScenarioError("create_sampler<SamplerT>: expected SamplerT to be a valid Sampler");
 
     if (d != ExpectedDistr)
-        throw util::XmlScenarioError("\"distr=" + d + "\": expected \"" + ExpectedDistr + "\" or \"const\"");
+        throw util::XmlScenarioError(std::format(R"("distr={}": expected "{}" or "const")", d, ExpectedDistr));
 
     // 4. Exactly one of CV / variance must be supplied
     const bool has_cv = elt.cv.has_value();
     const bool has_var = elt.variance.has_value();
 
     if (has_cv == has_var) // both present or both absent
-        throw util::XmlScenarioError("\"distr=" + d +
-                                     "\": exactly one of attributes \"CV\" or \"variance\" must be specified");
+        throw util::XmlScenarioError(
+            std::format(R"("distr={}": exactly one of attributes "CV" or "variance" must be specified)", d));
 
     // 5. Check for the optional truncation parameter
     const std::optional<double> truncate = elt.truncate;
@@ -324,7 +322,7 @@ inline std::unique_ptr<util::Sampler> create_sampler(double mean, const config::
     else if (d == "gamma")
         return create_sampler<util::GammaSampler>(mean, elt);
     else
-        throw util::XmlScenarioError("\"distr=" + d + "\": expected \"const\", \"lognormal\" or \"gamma\"");
+        throw util::XmlScenarioError(std::format(R"("distr={}": expected "const", "lognormal" or "gamma")", d));
 }
 
 /** Create a LognormalSampler from a SampledValueLN configuration. */
