@@ -24,7 +24,7 @@
 #define Hmod_XoshiroSuite
 
 #include <cxxtest/TestSuite.h>
-#include "util/xoshiro.h"
+#include "core/util/xoshiro.h"
 
 class XoshiroSuite : public CxxTest::TestSuite {
 public:

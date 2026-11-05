@@ -26,8 +26,8 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "Host/WithinHost/Infection/PennyInfection.h"
-#include "util/random.h"
+#include "components/infection/PennyInfection.h"
+#include "core/util/random.h"
 #include <limits>
 #include <fstream>
 #include <iomanip>

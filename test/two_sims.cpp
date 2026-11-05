@@ -20,10 +20,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "Simulation.h"
-#include "util/CommandLine.h"
+#include "core/Simulation.h"
+#include "core/util/CommandLine.h"
 #include "io/xml/scenario.h"
-#include "util/errors.h"
+#include "core/util/errors.h"
 
 #include <algorithm>
 #include <atomic>

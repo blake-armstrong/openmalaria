@@ -26,8 +26,8 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "Host/WithinHost/Infection/MolineauxInfection.h"
-#include "util/random.h"
+#include "components/infection/MolineauxInfection.h"
+#include "core/util/random.h"
 #include <limits>
 #include <fstream>
 #include <iomanip>

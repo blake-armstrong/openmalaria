@@ -26,8 +26,8 @@
 #define Hmod_CMDecisionTreeSuite
 
 #include <cxxtest/TestSuite.h>
-#include "Clinical/CMDecisionTree.h"
-#include "util/random.h"
+#include "components/clinical/CMDecisionTree.h"
+#include "core/util/random.h"
 #include "UnittestUtil.h"
 #include "WHMock.h"
 #include <limits>

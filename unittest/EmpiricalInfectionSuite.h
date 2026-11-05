@@ -26,9 +26,9 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "Host/WithinHost/Infection/EmpiricalInfection.h"
-#include "Host/WithinHost/CommonWithinHost.h"
-#include "util/random.h"
+#include "components/infection/EmpiricalInfection.h"
+#include "components/within_host/CommonWithinHost.h"
+#include "core/util/random.h"
 #include <iomanip>
 #include <limits>
 

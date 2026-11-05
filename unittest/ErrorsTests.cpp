@@ -20,7 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "util/errors.h"
+#include "core/util/errors.h"
 
 #include <catch2/catch_test_macros.hpp>
 

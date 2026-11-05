@@ -51,7 +51,7 @@
 #ifndef Hmod_ExtraAsserts
 #define Hmod_ExtraAsserts
 
-#include "Global.h"
+#include "core/Global.h"
 #include <cxxtest/TestSuite.h>
 #include <limits>
 #include <cmath>

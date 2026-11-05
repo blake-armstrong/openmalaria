@@ -1,0 +1,44 @@
+/* This file is part of OpenMalaria.
+ * 
+ * Copyright (C) 2005-2026 Swiss Tropical and Public Health Institute
+ * Copyright (C) 2005-2015 Liverpool School Of Tropical Medicine
+ * Copyright (C) 2020-2026 University of Basel
+ * Copyright (C) 2025-2026 The Kids Research Institute Australia
+ *
+ * OpenMalaria is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or (at
+ * your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ */
+
+#ifndef HMOD_ES_CASE_MANAGEMENT
+#define HMOD_ES_CASE_MANAGEMENT
+
+#include "core/Global.h"
+#include "components/clinical/CMDecisionTree.h" // needed for ESDecisionMap
+#include "components/clinical/ClinicalParams.h"
+#include "components/within_host/WHInterface.h"
+
+namespace OM::Clinical {
+using WithinHost::WHInterface;
+
+/** Tracks clinical status (sickness), does case management for new events,
+ * medicates treatment, determines patient recovery, death and sequelae.
+ *****************************************************************************/
+class ESCaseManagement {
+public:
+    static CMDTOut execute(const EventSchedulerParams& params, const CMHostData& host_data);
+};
+
+}
+
+#endif

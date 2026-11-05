@@ -23,7 +23,7 @@
 #ifndef Hmod_AnophelesModelSuite
 #define Hmod_AnophelesModelSuite
 
-#include "Global.h"
+#include "core/Global.h"
 #include "configured/TestPaths.h" // from config; but must be included from the build dir
 #include <cxxtest/TestSuite.h>
 #include "ExtraAsserts.h"
@@ -33,10 +33,10 @@
 #include <list>
 #include <xsd/cxx/tree/exceptions.hxx>
 
-#include "Host/Human.h"
-#include "Transmission/VectorModel.h"
-#include "Transmission/Anopheles/AnophelesModel.h"
-#include "util/vectors.h"
+#include "components/host/Human.h"
+#include "components/transmission/VectorModel.h"
+#include "components/transmission/anopheles/AnophelesModel.h"
+#include "core/util/vectors.h"
 
 /** Read an array into a vector. */
 template <class T> void operator>>(const YAML::Node& node, vector<T>& vec) {

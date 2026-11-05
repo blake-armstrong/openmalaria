@@ -138,9 +138,9 @@ endif (NOT PYTHON_EXECUTABLE)
 include (Dependencies)
 
 # -----  Compile-time optional features  -----
-# (must come before add_subdirectory (model))
+# (must come before add_subdirectory (src))
 
-option (OM_STREAM_VALIDATOR "Compile in StreamValidator (see model/util/StreamValidator.h for usage notes)" OFF)
+option (OM_STREAM_VALIDATOR "Compile in StreamValidator (see src/core/util/StreamValidator.h for usage notes)" OFF)
 if (OM_STREAM_VALIDATOR)
   add_definitions (-DOM_STREAM_VALIDATOR)
 endif (OM_STREAM_VALIDATOR)
@@ -150,7 +150,7 @@ endif (OM_STREAM_VALIDATOR)
 
 add_subdirectory (contrib)
 add_subdirectory (schema)
-add_subdirectory (model)
+add_subdirectory (src)
 # add_subdirectory (util/SchemaTranslator)
 
 # -----  generate openMalaria  -----
@@ -171,10 +171,10 @@ include_directories (SYSTEM
   ${CMAKE_SOURCE_DIR}/contrib
 )
 include_directories (
-  ${CMAKE_SOURCE_DIR}/model ${CMAKE_BINARY_DIR}
+  ${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}
 )
 
-add_executable (openMalaria model/main.cpp)
+add_executable (openMalaria apps/cli/main.cpp)
 
 target_link_libraries (openMalaria
   io_xml

@@ -26,8 +26,8 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "util/AgeGroupInterpolation.h"
-#include "config/age_group_values.h"
+#include "core/util/AgeGroupInterpolation.h"
+#include "core/config/age_group_values.h"
 
 using util::AgeGroupInterpolator;
 

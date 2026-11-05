@@ -25,30 +25,30 @@
 #ifndef Hmod_UnittestUtil
 #define Hmod_UnittestUtil
 
-#include "Global.h"
-#include "config/pharmacology.h"
-#include "config/within_host.h"
-#include "util/CommandLine.h"
-#include "util/ModelOptions.h"
+#include "core/Global.h"
+#include "core/config/pharmacology.h"
+#include "core/config/within_host.h"
+#include "core/util/CommandLine.h"
+#include "core/util/ModelOptions.h"
 
 #include <cxxtest/TestSuite.h>
 
-#include "Clinical/ClinicalModel.h"
-#include "Host/Human.h"
-#include "PkPd/LSTMModel.h"
-#include "PkPd/PkPdParams.h"
-#include "Host/WithinHost/WHInterface.h"
-#include "Host/WithinHost/Infection/Infection.h"
-#include "Host/WithinHost/WHFalciparum.h"
-#include "Host/WithinHost/WithinHostModel.h"
-#include "Host/WithinHost/Infection/MolineauxInfection.h"
-#include "Host/WithinHost/Genotypes.h"
-#include "Host/WithinHost/Diagnostic.h"
-#include "interventions/InterventionManager.h"
-#include "mon/Monitoring.h"
-#include "mon/init.h"
+#include "components/clinical/ClinicalModel.h"
+#include "components/host/Human.h"
+#include "components/pkpd/LSTMModel.h"
+#include "components/pkpd/PkPdParams.h"
+#include "components/within_host/WHInterface.h"
+#include "components/infection/Infection.h"
+#include "components/within_host/WHFalciparum.h"
+#include "components/within_host/WithinHostModel.h"
+#include "components/infection/MolineauxInfection.h"
+#include "components/within_host/Genotypes.h"
+#include "components/within_host/Diagnostic.h"
+#include "components/interventions/InterventionManager.h"
+#include "monitoring/Monitoring.h"
+#include "monitoring/init.h"
 
-#include "config/monitoring.h"
+#include "core/config/monitoring.h"
 
 using namespace OM;
 using namespace WithinHost;

@@ -20,9 +20,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "util/random.h"
-#include "util/random_variates.h"
-#include "util/xoshiro.h"
+#include "core/util/random.h"
+#include "core/util/random_variates.h"
+#include "core/util/xoshiro.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <gsl/gsl_cdf.h>

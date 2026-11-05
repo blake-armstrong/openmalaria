@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "util/SpeciesIndexChecker.h"
-#include "util/errors.h"
+#include "core/util/SpeciesIndexChecker.h"
+#include "core/util/errors.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_exception.hpp>

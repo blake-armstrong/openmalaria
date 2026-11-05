@@ -21,9 +21,9 @@
  */
 
 #include "WHMock.h"
-#include "Host/WithinHost/Diagnostic.h"
-#include "PkPd/PkPdParams.h"
-#include "util/errors.h"
+#include "components/within_host/Diagnostic.h"
+#include "components/pkpd/PkPdParams.h"
+#include "core/util/errors.h"
 
 using namespace std;
 

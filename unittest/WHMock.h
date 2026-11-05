@@ -23,9 +23,9 @@
 #ifndef Hmod_WithinHost_Mock
 #define Hmod_WithinHost_Mock
 
-#include "Global.h"
-#include "Host/WithinHost/WHInterface.h"
-#include "PkPd/LSTMModel.h"
+#include "core/Global.h"
+#include "components/within_host/WHInterface.h"
+#include "components/pkpd/LSTMModel.h"
 
 using namespace std;
 

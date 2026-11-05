@@ -26,8 +26,8 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "config/decay_function.h"
-#include "util/DecayFunction.h"
+#include "core/config/decay_function.h"
+#include "core/util/DecayFunction.h"
 
 using ::OM::util::DecayFunction;
 

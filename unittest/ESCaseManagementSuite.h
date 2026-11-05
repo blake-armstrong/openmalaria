@@ -26,7 +26,7 @@
 #define Hmod_ESCaseManagementSuite
 
 #include <cxxtest/TestSuite.h>
-#include "Clinical/ESCaseManagement.h"
+#include "components/clinical/ESCaseManagement.h"
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
 #include <list>

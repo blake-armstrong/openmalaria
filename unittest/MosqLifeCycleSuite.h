@@ -31,7 +31,7 @@
 #include "Transmission/Anopheles/LCEmergence.h"
 #include "Transmission/Anopheles/ResourceFitter.h"
 #include "schema/entomology.h"
-#include "util/errors.h"
+#include "core/util/errors.h"
 
 #include <gsl/gsl_vector.h>
 #include <fstream>

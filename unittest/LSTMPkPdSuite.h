@@ -26,8 +26,8 @@
 #define Hmod_LSTMPkPdSuite
 
 #include <cxxtest/TestSuite.h>
-#include "PkPd/LSTMModel.h"
-#include "Host/WithinHost/Infection/DummyInfection.h"
+#include "components/pkpd/LSTMModel.h"
+#include "components/infection/DummyInfection.h"
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
 #include <limits>

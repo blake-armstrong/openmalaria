@@ -26,8 +26,8 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "Host/WithinHost/DescriptiveWithinHost.h"
-#include "Host/WithinHost/Pathogenesis/PathogenesisModel.h"
+#include "components/within_host/DescriptiveWithinHost.h"
+#include "components/clinical/pathogenesis/PathogenesisModel.h"
 #include <limits>
 
 using namespace OM::WithinHost;

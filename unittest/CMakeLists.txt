@@ -24,7 +24,7 @@ include_directories( SYSTEM
     ${CMAKE_SOURCE_DIR}/contrib
 )
 include_directories (
-  ${CMAKE_SOURCE_DIR}/model
+  ${CMAKE_SOURCE_DIR}/src
   ${CMAKE_SOURCE_DIR}/unittest
   ${CMAKE_BINARY_DIR}/unittest
 )

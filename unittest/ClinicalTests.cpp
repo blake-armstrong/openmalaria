@@ -20,15 +20,15 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "Clinical/ClinicalModel.h"
-#include "Clinical/ClinicalParams.h"
-#include "Clinical/DecisionTree5Day.h"
-#include "Clinical/EventScheduler.h"
-#include "Clinical/ImmediateOutcomes.h"
-#include "config/age_group_values.h"
-#include "config/health_system.h"
-#include "util/AgeGroupInterpolation.h"
-#include "util/CommandLine.h"
+#include "components/clinical/ClinicalModel.h"
+#include "components/clinical/ClinicalParams.h"
+#include "components/clinical/DecisionTree5Day.h"
+#include "components/clinical/EventScheduler.h"
+#include "components/clinical/ImmediateOutcomes.h"
+#include "core/config/age_group_values.h"
+#include "core/config/health_system.h"
+#include "core/util/AgeGroupInterpolation.h"
+#include "core/util/CommandLine.h"
 
 #include <catch2/catch_test_macros.hpp>
 

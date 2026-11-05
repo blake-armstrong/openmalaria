@@ -24,7 +24,7 @@
 #define Hmod_CheckpointSuite
 
 #include <cxxtest/TestSuite.h>
-#include "util/checkpoint.h"
+#include "core/util/checkpoint.h"
 #include <sstream>
 #include <limits>
 #include <climits>

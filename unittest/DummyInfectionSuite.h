@@ -26,8 +26,8 @@
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
 #include "ExtraAsserts.h"
-#include "Host/WithinHost/Infection/DummyInfection.h"
-#include "Host/WithinHost/CommonWithinHost.h"
+#include "components/infection/DummyInfection.h"
+#include "components/within_host/CommonWithinHost.h"
 #include <limits>
 
 using namespace OM::WithinHost;

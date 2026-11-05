@@ -25,12 +25,12 @@
 
 #include <cxxtest/TestSuite.h>
 #include "UnittestUtil.h"
-#include "config/entomology.h"
-#include "config/within_host.h"
-#include "Host/WithinHost/Genotypes.h"
-#include "PkPd/Drug/LSTMDrugType.h"
-#include "util/CommandLine.h"
-#include "util/logging.h"
+#include "core/config/entomology.h"
+#include "core/config/within_host.h"
+#include "components/within_host/Genotypes.h"
+#include "components/pkpd/drug/LSTMDrugType.h"
+#include "core/util/CommandLine.h"
+#include "core/util/logging.h"
 
 #include <array>
 #include <set>

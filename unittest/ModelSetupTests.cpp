@@ -20,11 +20,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "Parameters.h"
-#include "config/model_setup.h"
-#include "util/CommandLine.h"
-#include "util/ModelOptions.h"
-#include "util/errors.h"
+#include "core/Parameters.h"
+#include "core/config/model_setup.h"
+#include "core/util/CommandLine.h"
+#include "core/util/ModelOptions.h"
+#include "core/util/errors.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_exception.hpp>
