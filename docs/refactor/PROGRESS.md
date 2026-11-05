@@ -77,7 +77,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E7 | done | 4c5dc092, 0f724142, 7d886fce, 969a392b, 0cd9a007, 129a92e8, f8eb7846, (this log entry) |
 | F0 | split | F0a, F0b |
 | F0a | done | c1da31f7, 023defe7, 38abf731, 575fd78c, 6535f41b, a2135c71, cd0d580e, 4c4f44bd, 9d965496, 48c2e401, 29a66b40, b480a082, 6b607e4f, (this log entry); F122 fix 8f7cdcc0, 6c01e342, a404a646, 0d58d186, b3a9a477, (its log entry) |
-| F0b | todo | |
+| F0b | done | b895c75a, 967cae6d, 67f8effe, 7f7d98e5, 35637415, 994f7b5f, 8db1f29d, 2296bf67, afc917c3, 898a756f, (this log entry) |
 | F1 | todo | |
 | F2 | todo | |
 | F3 | todo | |
@@ -2826,3 +2826,36 @@ The user asked to fix F122 and to leave F121 until the whole refactor is done. T
   - G-exact / G-unit / G-two-sims: 69/69 in `build-rework` and `build-debug`. G-cli: 0 of 34. G-style (since 4322725a): clean.
 - Next: F0b.
 
+### F0b: the move into src/ and apps/ (done, 2026-11-05)
+- Base: 6fe61af0. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to 6fe61af0 and rebuilt.
+- Commits:
+  - b895c75a: `Clock::init` no longer calls `mon::read_survey_dates`. PLAN's order (read the survey dates first, pass the end to `init`) cannot work: the read parses dates with the clock's start date and interval. So `init` sets everything but the end, and `Simulation` (and `UnittestUtil::initTime`) read the surveys right after it and pass the end to the new `Clock::set_end_date`. Same calls, same order.
+  - 967cae6d: `util/UnitParse.cpp`'s `mon/Monitoring.h` include was unused.
+  - 67f8effe: the `ComponentId` checkpoint overloads were dropped from `util`, not moved. The `set<ComponentId>` pair had no user. The `map<ComponentId, SimTime>` pair (only `Human::sub_pop_exp`) writes and reads what the generic `map<K, V>` templates do, which already serve two other `ComponentId` maps. G-cli showed the checkpoint files byte-identical (0 of 34). The maps are empty in every checkpoint the tests write (F78), so the per-entry loop is covered by review only.
+  - 7f7d98e5: `util/move_layout.py`, the move tool, kept so the move can be rerun from its base. A dry run in a scratch worktree showed five same-directory includes (`"Episode.h"` in `ClinicalModel.h`, `"CalcNvO.h"`, …), so the tool resolves each include as the compiler does (the includer's directory first, then `model/`). The moved tree then configured and built from scratch before the real run.
+  - 35637415 (tool move, blame-ignored in 994f7b5f): 230 files moved by PLAN's mapping, every include of a `model/` file rewritten relative to `src/`, CMake paths updated; still the targets `model` and `io_xml`. `git log --follow` crosses it. `unittest/MosqLifeCycleSuite.h`'s includes of three files that no longer exist stay as they were (F124).
+  - 8db1f29d: tools, hooks, skills and docs name `src/` and `apps/`. It came straight after the move: until then the format hooks, `style.sh` and `.clang-tidy` matched only `model|unittest`. `.clang-tidy` also excludes `_deps/`, because Catch2's `_deps/catch2-src/src/` would match the new header filter. `test/stats/foi_scale.patch` was regenerated: it had not applied since the D renames (F123).
+  - 2296bf67: CMake targets `om_core`, `om_components` (with monitoring), `om_simulation` (`Simulation.cpp`, `io/checkpoint`) and `om_io_xml`. Include dirs became target usage requirements. `om_core` exports `src/`, the generated `core/util/version.h` root, GSL and `contrib/`, because core's `random.h` includes `chacha.h`. `openMalaria` is built in `apps/cli/` with its output at the build root. `nm`: `libom_core.a` needs no symbol from the upper libraries, `libom_io_xml.a` nothing from components or simulation, and `libom_components.a` nothing from simulation or io_xml.
+  - afc917c3: `util/layers.py` and the ctest `layers`. The 52 allowlisted edges are `Simulation.h`/`.cpp` → components and monitoring (18), components ↔ monitoring (25), `io/checkpoint` → monitoring (2), and `main.cpp` → core, `Simulation`, `io/xml` and `<xsd/…>` (7).
+  - 898a756f: FINDINGS (F120 and F118 notes, F123 closed, F124), PLAN F0b as built, refactor README (paths, the layout, a Layers row).
+- Gates (`util/gates.sh --all 6fe61af0` at afc917c3):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug` (69 plus `layers`); 69/69 after each earlier code commit.
+  - A/B (base 6fe61af0): 0 of 455 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 6fe61af0): clean. The tidy filter blames through the blame-ignored move, so only lines from this chunk's other commits are checked. clang-format found nothing to change in any of the 228 moved C++ files.
+  - G-perf: median per-pair ratio 1.0089 (+0.89%), spreads 12.35% / 11.41% (base / candidate), load 8.24 at the start. The load was high, but the ratio is far from the limit, and no compiled code changed beyond the Clock split and the overload removal.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - `#include "components/host/Human.h"` in `src/core/Clock.cpp`: caught by `layers` (1 of 70).
+    - a stale allowlist entry (`src/core/Clock.cpp -> monitoring/init.h`): caught by `layers` (1 of 70).
+- Findings: F123 (`foi_scale.patch` had not applied since the D renames; fixed), F124 (`MosqLifeCycleSuite.h` includes files that no longer exist; the suite is not compiled). Notes on F120 (three core edges removed, the rest allowlisted, plus `main.cpp`'s) and F118 (`layers` now guards the `schema/`, XSD and Xerces includes).
+- Surprises:
+  - PLAN's F0b order for the Clock change could not work (above).
+  - Five same-directory includes, which the planning graph (resolving against `model/` only) did not print.
+  - The binary location is assumed in eight places (`test/run.py`, gates.sh, bench.sh, plant.py, ab_scenarios.py, ab_cli.sh, build.sh, the Dockerfile), so `apps/cli` sets `RUNTIME_OUTPUT_DIRECTORY` rather than moving it.
+  - A scratch worktree used for the move's dry run is still registered (`git worktree list`). It lives under the session scratchpad and was not deleted.
+- Follow-ups:
+  - G1: remove components ↔ monitoring; `layers` will then fail until those 25 allowlist lines go, and `om_components` can split.
+  - F2–F5 / H3: `Simulation` and `io/checkpoint` → components and monitoring. J: `main.cpp` on the public API.
+  - The untracked `python/` directory was not read or touched. If it links the old `model` / `io_xml` targets or `model/` paths, it needs `om_simulation` / `om_io_xml` and `src/`.
+  - Nothing checks `foi_scale.patch`; a later rename of `num_new_infections` breaks it again (F123).
+- Next: F1.
