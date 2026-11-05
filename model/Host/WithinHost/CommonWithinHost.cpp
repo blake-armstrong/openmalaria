@@ -236,8 +236,8 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
     cumulative_h += n_new_infs_i + n_new_infs_l;
     cumulative_y += total_density;
 
-    util::streamValidate(total_density);
-    util::streamValidate(hrp2_density);
+    util::stream_validate(total_density);
+    util::stream_validate(hrp2_density);
     assert((std::isfinite)(total_density)); // inf probably wouldn't be a problem but NaN would be
 
     // Cache total density for infectiousness calculations
@@ -261,7 +261,7 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
 
 void CommonWithinHost::add_prophylactic_effects(const vector<double>& p_clearance_by_time) {
     // this should actually be easy; it just isn't needed yet
-    throw util::unimplemented_exception("prophylactic effects on 1-day time step");
+    throw util::UnimplementedException("prophylactic effects on 1-day time step");
 }
 
 InfectionOrigin CommonWithinHost::infection_origin() const { return get_infection_origin(infections); }

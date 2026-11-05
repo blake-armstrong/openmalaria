@@ -82,7 +82,7 @@ WHFalciparum::~WHFalciparum() = default;
 double WHFalciparum::immunity_survival_factor(double age_in_years, double cumulative_exposure_j) {
     if (std::isnan(age_in_years) || std::isnan(cumulative_exposure_j) || std::isnan(cumulative_h) ||
         std::isnan(cumulative_y)) {
-        throw base_exception("nan in immunitySurvivalFactor");
+        throw BaseException("nan in immunitySurvivalFactor");
     }
 
     // Documentation: AJTMH pp22-23
@@ -99,7 +99,7 @@ double WHFalciparum::immunity_survival_factor(double age_in_years, double cumula
     // Effect of age-dependent maternal immunity (named Dm in AJTM)
     const double d_a = 1.0 - params().alpha_m * exp(-params().decay_m * age_in_years);
 
-    return util::streamValidate(std::min(d_y * d_h * d_a, 1.0));
+    return util::stream_validate(std::min(d_y * d_h * d_a, 1.0));
 }
 
 // Infectiousness parameters: see AJTMH p.33; tau=1/sigmag**2
@@ -171,7 +171,7 @@ double WHFalciparum::prob_transmission_to_mosquito(vector<double>& prob_trans_ge
     }
 
     // Include here the effect of transmission-blocking vaccination:
-    util::streamValidate(p_transmit);
+    util::stream_validate(p_transmit);
     return p_transmit;
 }
 

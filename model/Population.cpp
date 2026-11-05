@@ -69,7 +69,7 @@ void Population::create_initial_humans() {
         const int target_pop = age_structure->target_cum_pop(iage, static_cast<int>(size));
         while (cumulative_pop < target_pop) {
             const SimTime dob = Sim::zero() - clock().from_ts(static_cast<int>(iage));
-            util::streamValidate(dob);
+            util::stream_validate(dob);
             humans.emplace_back(dob, human_params, *rng);
             ++cumulative_pop;
         }
@@ -121,7 +121,7 @@ void Population::checkpoint(istream& stream) {
         humans.back().checkpoint(stream);
     }
     if (humans.size() != size)
-        throw util::checkpoint_error("Population: out of data (read " + to_string(humans.size()) + " humans)");
+        throw util::CheckpointError("Population: out of data (read " + to_string(humans.size()) + " humans)");
 }
 
 void Population::checkpoint(ostream& stream) {

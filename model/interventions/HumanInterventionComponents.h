@@ -237,13 +237,12 @@ public:
             }
             if (options.option(util::VivaxSimpleModel)) {
                 if (dur_l != Sim::zero() || dur_b != neg1)
-                    throw util::unimplemented_exception(
-                        "vivax model only supports timestepsLiver=0, timestepsBlood=-1");
+                    throw util::UnimplementedException("vivax model only supports timestepsLiver=0, timestepsBlood=-1");
                 // Actually, the model ignores these parameters; we just don't want somebody thinking it doesn't.
             }
             time_liver = dur_l;
             time_blood = dur_b;
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(string("treatSimple: ").append(e.message()));
         }
     }

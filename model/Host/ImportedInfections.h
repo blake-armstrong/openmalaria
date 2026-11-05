@@ -52,9 +52,9 @@ public:
             //NOTE: if changing XSD, this should not have a default unit:
             period = unit_parse::read_duration(imported.period, unit_parse::STEPS, clock, command_line);
             if (period < Sim::zero()) {
-                throw util::format_error("cannot be negative");
+                throw util::FormatError("cannot be negative");
             }
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(
                 string("interventions/importedInfections/timed/period: ").append(e.message()));
         }
@@ -77,7 +77,7 @@ public:
                 const auto repeated = std::ranges::unique(rate, {}, &Rate::value);
                 rate.erase(repeated.begin(), repeated.end());
             }
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(string("interventions/importedInfections/timed/time: ").append(e.message()));
         }
     }

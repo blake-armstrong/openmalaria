@@ -101,7 +101,7 @@ public:
      * @throws util::base_exception if the index is out-of-range */
     const HumanInterventionComponent& get_component(ComponentId id) const {
         if (id.id >= human_components.size())
-            throw util::base_exception("invalid component id");
+            throw util::BaseException("invalid component id");
         return *human_components[id.id];
     }
 

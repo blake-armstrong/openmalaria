@@ -267,12 +267,12 @@ void write_text(const MonitoringState& state, ostream& stream, const Clinical::I
 template <class Stream, class Writer> void write_output(const string& filename, ios::openmode mode, Writer writer) {
     Stream stream(filename.c_str(), mode);
     if (!stream.rdbuf()->is_open()) {
-        throw util::base_exception("Unable to open monitoring output file \"" + filename + "\"", util::Error::FileIO);
+        throw util::BaseException("Unable to open monitoring output file \"" + filename + "\"", util::Error::FileIO);
     }
     writer(stream);
     stream.close();
     if (!stream) {
-        throw util::base_exception("Unable to write monitoring output file \"" + filename + "\"", util::Error::FileIO);
+        throw util::BaseException("Unable to write monitoring output file \"" + filename + "\"", util::Error::FileIO);
     }
 }
 
@@ -369,9 +369,9 @@ template <typename Stream> void checkpoint(MonitoringState& state, Stream& strea
                 size_t stored_size = expected_size;
                 stored_size & stream;
                 if (stored_size != expected_size) {
-                    throw util::checkpoint_error("Monitoring report size mismatch: checkpoint has " +
-                                                 std::to_string(stored_size) + ", expected " +
-                                                 std::to_string(expected_size));
+                    throw util::CheckpointError("Monitoring report size mismatch: checkpoint has " +
+                                                std::to_string(stored_size) + ", expected " +
+                                                std::to_string(expected_size));
                 }
                 for (auto& report : reports)
                     report & stream;

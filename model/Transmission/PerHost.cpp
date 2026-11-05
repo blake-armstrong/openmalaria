@@ -189,7 +189,7 @@ void PerHost::checkpoint_intervs(ostream& stream) {
 void PerHost::checkpoint_intervs(istream& stream, const interventions::InterventionManager& interventions) {
     size_t l = 0;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     active_components.clear();
     for (size_t i = 0; i < l; ++i) {
         const interventions::ComponentId id(stream);
@@ -197,11 +197,11 @@ void PerHost::checkpoint_intervs(istream& stream, const interventions::Intervent
             const interventions::HumanInterventionComponent& gen_params = interventions.get_component(id); // may throw
             const auto* params = dynamic_cast<const HumanVectorInterventionComponent*>(&gen_params);
             if (params == nullptr)
-                throw util::base_exception(""); // see catch block below
+                throw util::BaseException(""); // see catch block below
             active_components.push_back(params->make_human_part(stream, id));
-        } catch (util::base_exception& e) {
+        } catch (util::BaseException& e) {
             // two causes, both boil down to index being wrong
-            throw util::checkpoint_error("bad value in checkpoint file");
+            throw util::CheckpointError("bad value in checkpoint file");
         }
     }
 }

@@ -139,7 +139,7 @@ public:
             oss << "Error: SimpleMPD model: negative emergence at t=" << d0 << ": " << emergence << ". ";
             oss << "Check the seasonality and make sure it does not go too low. For monthly EIR values, the lowest "
                    "point should not be below 1% of the peak EIR.";
-            throw util::base_exception(oss.str());
+            throw util::BaseException(oss.str());
         }
 
         return std::max(emergence, 0.0);

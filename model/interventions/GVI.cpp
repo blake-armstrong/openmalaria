@@ -43,9 +43,9 @@ GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt, const map<str
     species.resize(species_name_map.size());
     util::SpeciesIndexChecker checker("GVI intervention", species_name_map);
     for (const config::GviAnopheles& it : elt.anopheles_params) {
-        species[checker.getIndex(it.mosquito)].init(it, prop_use);
+        species[checker.get_index(it.mosquito)].init(it, prop_use);
     }
-    checker.checkNoneMissed();
+    checker.check_none_missed();
 }
 
 void GVIComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const {

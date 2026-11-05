@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef Hmod_UtilVectors
-#define Hmod_UtilVectors
+#ifndef HMOD_UTIL_VECTORS
+#define HMOD_UTIL_VECTORS
 
 #include "Global.h"
 #include "util/errors.h"
@@ -61,7 +61,7 @@ inline double sum(const vector<double>& vec) {
 inline double mean(const vector<double>& vec) { return sum(vec) / vec.size(); }
 
 /// Add one vector into another (x += y)
-inline void addTo(vector<double>& x, vector<double>& y) {
+inline void add_to(vector<double>& x, vector<double>& y) {
     assert(x.size() == y.size());
     for (size_t i = 0; i < x.size(); ++i) {
         x[i] += y[i];
@@ -74,23 +74,23 @@ inline void addTo(vector<double>& x, vector<double>& y) {
 /** Return true if, approximately, a == b
    *
    * In detail: true when (fabs(a-b) <= max(fabs(a),fabs(b)) * lim_fact). */
-inline bool approxEqual(const double a, const double b, const double lim_fact = 1e-6) {
-    bool aE = (fabs(a - b) <= max(fabs(a), fabs(b)) * lim_fact);
+inline bool approx_equal(const double a, const double b, const double lim_fact = 1e-6) {
+    bool equal = (fabs(a - b) <= max(fabs(a), fabs(b)) * lim_fact);
 #ifndef NDEBUG
-    if (!aE) {
+    if (!equal) {
         logging::warn("not approx equal: {:g}, {:g}", a, b);
     }
 #endif
-    return aE;
+    return equal;
 }
 
 /// Returns true if vec1 and vec2 have equal length and all elements are
 /// approximately equal (see approxEqual for double parameters).
-inline bool approxEqual(const vector<double>& vec1, const vector<double>& vec2, const double lim_fact) {
+inline bool approx_equal(const vector<double>& vec1, const vector<double>& vec2, const double lim_fact) {
     if (vec1.size() != vec2.size())
         return false;
     for (size_t i = 0; i < vec1.size(); ++i) {
-        if (!approxEqual(vec1[i], vec2[i], lim_fact))
+        if (!approx_equal(vec1[i], vec2[i], lim_fact))
             return false;
     }
     return true;
@@ -108,25 +108,25 @@ inline bool approxEqual(const vector<double>& vec1, const vector<double>& vec2, 
    * @param iArray Input values; a vector of size T.
    * @param FC Output values. Should already be allocated, with length
    *    2*N-1 for 1 ≤ N ≤ T. */
-inline void logDFT(const vector<double>& iArray, vector<double>& FC) {
-    if (FC.size() > 2 * iArray.size() || mod_nn(FC.size(), 2) == 0)
+inline void log_dft(const vector<double>& i_array, vector<double>& fc) {
+    if (fc.size() > 2 * i_array.size() || mod_nn(fc.size(), 2) == 0)
         throw TRACED_EXCEPTION_DEFAULT("Require DFT FC.size() to be 2*n-1 for n<=iArray.size()");
 
-    size_t T = iArray.size();
-    size_t N = (FC.size() + 1) / 2;
+    size_t n_samples = i_array.size();
+    size_t n_freqs = (fc.size() + 1) / 2;
 
-    double w = 2.0 * M_PI / T;
-    FC.assign(FC.size(), 0.0);
+    double w = 2.0 * M_PI / n_samples;
+    fc.assign(fc.size(), 0.0);
 
-    for (size_t t = 0; t < T; ++t) {
-        double val = log(iArray[t]);
-        FC[0] += val;
-        for (size_t n = 1; n < N; ++n) {
-            FC[2 * n - 1] += val * cos(w * n * t);
-            FC[2 * n] += val * sin(w * n * t);
+    for (size_t t = 0; t < n_samples; ++t) {
+        double val = log(i_array[t]);
+        fc[0] += val;
+        for (size_t n = 1; n < n_freqs; ++n) {
+            fc[2 * n - 1] += val * cos(w * n * t);
+            fc[2 * n] += val * sin(w * n * t);
         }
     }
-    scale(FC, 1.0 / T);
+    scale(fc, 1.0 / n_samples);
 }
 
 /** Calculate Fourier Series coefficients for log values; slightly different
@@ -135,10 +135,10 @@ inline void logDFT(const vector<double>& iArray, vector<double>& FC) {
    * @param iArray Integrals of inputs on curve.
    * @param FC Fourier Series coefficients.
    */
-inline void logFourierCoefficients(const vector<double>& iArray, vector<double>& FC) {
-    logDFT(iArray, FC);
-    for (size_t i = 1; i < FC.size(); ++i)
-        FC[i] *= 2;
+inline void log_fourier_coefficients(const vector<double>& i_array, vector<double>& fc) {
+    log_dft(i_array, fc);
+    for (size_t i = 1; i < fc.size(); ++i)
+        fc[i] *= 2;
 }
 
 /** The inverse of logDFT (or an approximation, when N&lt;T or
@@ -153,25 +153,25 @@ inline void logFourierCoefficients(const vector<double>& iArray, vector<double>&
    * @param FC Fourier coefficients (a0, a1,b1, a2,b2, ...); can be any length
    * so long as it is odd.
    * @param rAngle Angle to rotate generated series by in radians: [0,2π] */
-inline void expIDFT(std::vector<double>& tArray, const std::vector<double>& FC, double rAngle) {
-    if (mod_nn(FC.size(), 2) == 0)
+inline void exp_idft(std::vector<double>& t_array, const std::vector<double>& fc, double r_angle) {
+    if (mod_nn(fc.size(), 2) == 0)
         throw TRACED_EXCEPTION_DEFAULT("The number of Fourier coefficents should be odd.");
 
-    size_t T2 = tArray.size();
-    size_t N = (FC.size() + 1) / 2;
+    size_t n_samples = t_array.size();
+    size_t n_freqs = (fc.size() + 1) / 2;
 
-    double w = 2.0 * M_PI / T2;
+    double w = 2.0 * M_PI / n_samples;
 
     // Calculate inverse discrete Fourier transform
     // TODO: This may not interpolate sensibly. See for example
     // https://en.wikipedia.org/wiki/Discrete_Fourier_transform#Trigonometric_interpolation_polynomial
-    for (size_t t = 0; t < T2; t++) {
-        double temp = FC[0];
-        double wt = w * t - rAngle;
-        for (size_t n = 1; n < N; ++n) {
-            temp += FC[2 * n - 1] * cos(n * wt) + FC[2 * n] * sin(n * wt);
+    for (size_t t = 0; t < n_samples; t++) {
+        double temp = fc[0];
+        double wt = w * t - r_angle;
+        for (size_t n = 1; n < n_freqs; ++n) {
+            temp += fc[2 * n - 1] * cos(n * wt) + fc[2 * n] * sin(n * wt);
         }
-        tArray[t] = exp(temp);
+        t_array[t] = exp(temp);
     }
 }
 }

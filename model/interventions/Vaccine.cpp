@@ -149,7 +149,7 @@ VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine&
       n_genotypes(genotypes.count()), efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments),
       sim_clock(&clock) {
     if (type == vaccines::BSV && options.option(util::VivaxSimpleModel))
-        throw util::unimplemented_exception("blood stage vaccines (BSV) cannot be used with vivax model");
+        throw util::UnimplementedException("blood stage vaccines (BSV) cannot be used with vivax model");
 
     opt_vaccine_genotype = options.option(util::VaccineGenotype);
 
@@ -210,14 +210,14 @@ double VaccineComponent::get_initial_efficacy(LocalRng& rng, size_t num_prev_dos
         num_prev_doses = per_genotype_initial_mean_efficacy[genotype].size() - 1;
     const double ime = per_genotype_initial_mean_efficacy[genotype][num_prev_doses];
     //NOTE(validation): With extra valiadation in random, the first difference is noticed here:
-    util::streamValidate(ime);
-    util::streamValidate(efficacy_b);
+    util::stream_validate(ime);
+    util::stream_validate(efficacy_b);
     if (ime == 0.0) {
         return 0.0;
     } else if (ime < 1.0) {
         const double result = rng.beta_with_mean(ime, efficacy_b);
         //NOTE(validation):: Without extra validation in random, the first difference is noticed here:
-        util::streamValidate(result);
+        util::stream_validate(result);
         //TODO(validation):: Why the difference? Bug in/limitation of StreamValidatior?
         // Extra memory allocation due to the extra logging causes some bad
         // memory usage to manifest differently? Am I forgetting to initialise
@@ -260,7 +260,7 @@ void PerEffectPerHumanVaccine::checkpoint_het(istream& stream, const Interventio
 void PerHumanVaccine::checkpoint(istream& stream, const InterventionManager& interventions) {
     size_t l = 0;
     l & stream;
-    validateListSize(static_cast<long>(l));
+    validate_list_size(static_cast<long>(l));
     effects.resize(l);
     for (PerEffectPerHumanVaccine& effect : effects) {
         effect.checkpoint(stream, interventions);
@@ -305,7 +305,7 @@ bool PerHumanVaccine::possibly_vaccinate(Host::Human& human, const VaccineCompon
         effect->per_genotype_initial_efficacy[g] =
             params.get_initial_efficacy(human.intervention_rng, num_doses_administered, g);
 
-    util::streamValidate(effect->per_genotype_initial_efficacy);
+    util::stream_validate(effect->per_genotype_initial_efficacy);
 
     effect->num_doses_administered = num_doses_administered + 1;
     effect->time_last_deployment = params.clock().now_or_ts1();

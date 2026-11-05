@@ -78,7 +78,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
             timed.push_back(std::make_unique<TimedChangeHSDeployment>(
                 date, change.health_system, clinical, decision_trees, within_host, *this, clock, command_line));
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
         }
     }
@@ -87,7 +87,7 @@ void InterventionManager::init(const config::Interventions& interventions,
             const SimTime date = unit_parse::read_date(
                 change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
             timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, change.eir, clock));
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(
                 string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
         }
@@ -197,7 +197,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                                                     clock, command_line);
                     }
                     continuous.emplace_back(begin, end, cts, intervention, sub_pop, complement, per_host_params, clock);
-                } catch (const util::format_error& e) {
+                } catch (const util::FormatError& e) {
                     throw util::xml_scenario_error(
                         string("interventions/human/deployment/continuous/deploy: ").append(e.message()));
                 }
@@ -272,7 +272,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                                                                                per_host_params, clock));
                     }
                 }
-            } catch (const util::format_error& e) {
+            } catch (const util::FormatError& e) {
                 throw util::xml_scenario_error(
                     string("interventions/human/deployment/timed/deploy/time: ").append(e.message()));
             }

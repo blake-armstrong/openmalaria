@@ -36,15 +36,15 @@ WHMock::WHMock(const pk_pd::PkPdParams& pk_pd)
 WHMock::~WHMock() {}
 
 double WHMock::prob_transmission_to_mosquito(vector<double>&, vector<double>&) const {
-    throw util::unimplemented_exception("not needed in unit test");
+    throw util::UnimplementedException("not needed in unit test");
 }
 
-bool WHMock::summarize(Host::Human& human) const { throw util::unimplemented_exception("not needed in unit test"); }
+bool WHMock::summarize(Host::Human& human) const { throw util::UnimplementedException("not needed in unit test"); }
 
-void WHMock::import_infection(LocalRng& rng) { throw util::unimplemented_exception("not needed in unit test"); }
+void WHMock::import_infection(LocalRng& rng) { throw util::UnimplementedException("not needed in unit test"); }
 
 void WHMock::optional_pq_treatment(Host::Human& human) {
-    throw util::unimplemented_exception("not needed in unit test");
+    throw util::UnimplementedException("not needed in unit test");
 }
 
 bool WHMock::treat_simple(Host::Human& human, SimTime timeLiver, SimTime timeBlood) {
@@ -61,7 +61,7 @@ void WHMock::treat_pk_pd(size_t schedule, size_t dosages, double age, double del
 
 void WHMock::update(Host::Human& human, LocalRng& rng, int& nNewInfs_i, int& nNewInfs_l,
                     vector<double>& genotype_weights_i, vector<double>& genotype_weights_l, double ageInYears) {
-    throw util::unimplemented_exception("not needed in unit test");
+    throw util::UnimplementedException("not needed in unit test");
 }
 
 inline double WHMock::get_total_density() const { return totalDensity; }
@@ -73,19 +73,19 @@ bool WHMock::diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) cons
 void WHMock::treatment(Host::Human& human, TreatmentId treatId) { nTreatments += 1; }
 
 Pathogenesis::StatePair WHMock::determine_morbidity(Host::Human& human, double ageYears, bool isDoomed) {
-    throw util::unimplemented_exception("not needed in unit test");
+    throw util::UnimplementedException("not needed in unit test");
 }
 
-void WHMock::clear_immunity() { throw util::unimplemented_exception("not needed in unit test"); }
+void WHMock::clear_immunity() { throw util::UnimplementedException("not needed in unit test"); }
 
-double WHMock::get_cumulative_h() const { throw util::unimplemented_exception("not needed in unit test"); }
+double WHMock::get_cumulative_h() const { throw util::UnimplementedException("not needed in unit test"); }
 
-double WHMock::get_cumulative_y() const { throw util::unimplemented_exception("not needed in unit test"); }
+double WHMock::get_cumulative_y() const { throw util::UnimplementedException("not needed in unit test"); }
 
 InfectionOrigin WHMock::infection_origin() const { return InfectionOrigin::Indigenous; }
 
-void WHMock::checkpoint(istream& stream) { throw util::unimplemented_exception("not needed in unit test"); }
-void WHMock::checkpoint(ostream& stream) { throw util::unimplemented_exception("not needed in unit test"); }
+void WHMock::checkpoint(istream& stream) { throw util::UnimplementedException("not needed in unit test"); }
+void WHMock::checkpoint(ostream& stream) { throw util::UnimplementedException("not needed in unit test"); }
 
 }
 }

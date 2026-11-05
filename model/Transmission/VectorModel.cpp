@@ -275,9 +275,9 @@ void VectorModel::init_vector_interv(const config::VectorIntervention& intervent
                                      const Clock& clock, const util::CommandLineOptions& command_line) {
     SpeciesIndexChecker checker(intervention.name, species_index);
     for (const config::VectorSpeciesIntervention& anoph : intervention.anopheles) {
-        species[checker.getIndex(anoph.mosquito)]->init_vector_interv(anoph, instance, clock, command_line);
+        species[checker.get_index(anoph.mosquito)]->init_vector_interv(anoph, instance, clock, command_line);
     }
-    checker.checkNoneMissed();
+    checker.check_none_missed();
 }
 void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock,
                                    const util::CommandLineOptions& command_line) {
@@ -289,9 +289,9 @@ void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instan
     const string name = name_ss.str();
     SpeciesIndexChecker checker(name, species_index);
     for (const config::VectorTrapSpecies& anoph : trap.description) {
-        species[checker.getIndex(anoph.mosquito)]->init_vector_trap(anoph, instance, clock, command_line);
+        species[checker.get_index(anoph.mosquito)]->init_vector_trap(anoph, instance, clock, command_line);
     }
-    checker.checkNoneMissed();
+    checker.check_none_missed();
 }
 void VectorModel::scale_eir(double factor) {
     for (size_t i = 0; i < species_index.size(); ++i)

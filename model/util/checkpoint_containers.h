@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef OM_util_checkpoint_containers
-#define OM_util_checkpoint_containers
+#ifndef OM_UTIL_CHECKPOINT_CONTAINERS
+#define OM_UTIL_CHECKPOINT_CONTAINERS
 
 #ifndef Hmod_Global
 #error "Please include Global.h first."
@@ -56,7 +56,7 @@ template <class T> void operator&(vector<T>& x, ostream& stream) {
 template <class T> void operator&(vector<T>& x, istream& stream) {
     size_t l;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     x.resize(l);
     for (T& y : x) {
         y & stream;
@@ -64,11 +64,11 @@ template <class T> void operator&(vector<T>& x, istream& stream) {
 }
 
 /// Version of above taking an element to initialize each element from.
-template <class T> void checkpoint(vector<T>& x, istream& stream, T templateInstance) {
+template <class T> void checkpoint(vector<T>& x, istream& stream, T template_instance) {
     size_t l;
     l & stream;
-    validateListSize(l);
-    x.resize(l, templateInstance);
+    validate_list_size(l);
+    x.resize(l, template_instance);
     for (T& y : x) {
         y & stream;
     }
@@ -83,7 +83,7 @@ template <class T> void operator&(list<T> x, ostream& stream) {
 template <class T> void operator&(list<T>& x, istream& stream) {
     size_t l;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     x.resize(l);
     for (T& y : x) {
         y & stream;
@@ -102,7 +102,7 @@ template <class K, class V> void operator&(std::map<K, V> const& m, std::ostream
 template <class K, class V> void operator&(std::map<K, V>& m, std::istream& stream) {
     size_t n;
     n & stream; // read count
-    validateListSize(n);
+    validate_list_size(n);
     m.clear();
     for (size_t i = 0; i < n; ++i) {
         K key{stream};

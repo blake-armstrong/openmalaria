@@ -38,10 +38,10 @@ namespace util {
 
 const char* Messages::SwitchDefault = "no valid option selected in a switch statement or if/else tree";
 
-base_exception::base_exception(const string& msg, int code) : runtime_error(msg), errCode(code) {}
+BaseException::BaseException(const string& msg, int code) : runtime_error(msg), err_code(code) {}
 
 traced_exception::traced_exception(const string& msg, const char* f, int l, int code, int s)
-    : base_exception(msg, code), file(f), line(l), start(s) {
+    : BaseException(msg, code), file(f), line(l), start(s) {
 #ifdef OM_GNU_STACK_TRACE
     // http://www.gnu.org/software/libc/manual/html_node/Backtraces.html
 // probably 100 is big enough
@@ -121,16 +121,16 @@ ostream& operator<<(ostream& stream, const traced_exception& e) {
     return stream;
 }
 
-unimplemented_exception::unimplemented_exception(const string& msg)
-    : base_exception("Sorry, this feature hasn't been implemented by OpenMalaria yet: " + msg, Error::NotImplemented) {}
+UnimplementedException::UnimplementedException(const string& msg)
+    : BaseException("Sorry, this feature hasn't been implemented by OpenMalaria yet: " + msg, Error::NotImplemented) {}
 
-xml_scenario_error::xml_scenario_error(const string& msg) : base_exception(msg, Error::XmlScenario) {}
+xml_scenario_error::xml_scenario_error(const string& msg) : BaseException(msg, Error::XmlScenario) {}
 
-format_error::format_error(const string& msg) : xml_scenario_error(msg) {}
+FormatError::FormatError(const string& msg) : xml_scenario_error(msg) {}
 
-checkpoint_error::checkpoint_error(const string& msg) : traced_exception(msg, 0, 0, Error::Checkpoint) {}
+CheckpointError::CheckpointError(const string& msg) : traced_exception(msg, 0, 0, Error::Checkpoint) {}
 
-cmd_exception::cmd_exception(const string& msg, int code) : base_exception(msg, code) {}
+CmdException::CmdException(const string& msg, int code) : BaseException(msg, code) {}
 
 void gsl_handler(const char* reason, const char* file, int line, int gsl_errno) {
     throw traced_exception(reason, file, line, Error::GSL, 2);

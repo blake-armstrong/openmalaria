@@ -42,10 +42,10 @@ public:
     NormalSample() : x(numeric_limits<double>::signaling_NaN()) {}
 
     /// convert sample to N(mu,sigma)
-    double asNormal(double mu, double sigma) const;
+    double as_normal(double mu, double sigma) const;
 
     /// convert sample to lnN(mu,sigma)
-    double asLognormal(double mu, double sigma) const;
+    double as_lognormal(double mu, double sigma) const;
 
     static NormalSample generate(LocalRng& rng);
 
@@ -84,13 +84,13 @@ public:
     double sample(LocalRng& rng) const;
 
     /** Create a log-normal sample from an existing normal sample. */
-    inline double sample(NormalSample sample) const { return sample.asNormal(mu, sigma); }
+    inline double sample(NormalSample sample) const { return sample.as_normal(mu, sigma); }
 
     /// Return mu / mean of distribution
-    inline double getMu() const { return mu; }
+    inline double get_mu() const { return mu; }
 
     /// Return sigma / standard deviation of distribution
-    inline double getSigma() const { return sigma; }
+    inline double get_sigma() const { return sigma; }
 
 private:
     double mu, sigma;
@@ -132,7 +132,7 @@ public:
          * @param CV    Desired coefficient of variation (must be ≥ 0).
          * @throws util::xml_scenario_error  If mean < 0 or CV < 0, or if mean > 0 but CV == 0 is invalid.
          */
-    static unique_ptr<util::LognormalSampler> fromMeanCV(double mean, double CV,
+    static unique_ptr<util::LognormalSampler> fromMeanCV(double mean, double cv,
                                                          std::optional<double> truncate = std::nullopt);
 
     /**
@@ -157,7 +157,7 @@ public:
          * 
          * Note that sigma (when specified via CV) is independent of the mean,
          * so one can safely multiply the mean without affecting CV. */
-    void scaleMean(double scalar);
+    void scale_mean(double scalar);
 
     /** Get the mean. */
     double mean() const override;
@@ -166,7 +166,7 @@ public:
     double sample(LocalRng& rng) const override;
 
     /** Create a log-normal sample from an existing normal sample. */
-    double sample(NormalSample sample) const override { return sample.asLognormal(mu, sigma); }
+    double sample(NormalSample sample) const override { return sample.as_lognormal(mu, sigma); }
 
     /**
          * Compute the cumulative distribution function (CDF) of this log-normal sampler.
@@ -186,7 +186,7 @@ private:
     // log-space parameters
     double mu = std::numeric_limits<double>::signaling_NaN();
     double sigma = std::numeric_limits<double>::signaling_NaN();
-    double CV = std::numeric_limits<double>::signaling_NaN();
+    double cv = std::numeric_limits<double>::signaling_NaN();
     std::optional<double> truncate = std::nullopt;
 };
 
@@ -213,7 +213,7 @@ public:
          * @param CV    Desired coefficient of variation (must be ≥ 0).
          * @throws util::xml_scenario_error  If mean ≤ 0 or CV < 0.
          */
-    static unique_ptr<util::GammaSampler> fromMeanCV(double mean, double CV,
+    static unique_ptr<util::GammaSampler> fromMeanCV(double mean, double cv,
                                                      std::optional<double> truncate = std::nullopt);
 
     /**
@@ -261,7 +261,7 @@ private:
     double k = std::numeric_limits<double>::signaling_NaN();
     double theta = std::numeric_limits<double>::signaling_NaN();
     double variance = std::numeric_limits<double>::signaling_NaN();
-    double CV = std::numeric_limits<double>::signaling_NaN();
+    double cv = std::numeric_limits<double>::signaling_NaN();
     std::optional<double> truncate = std::nullopt;
 };
 
@@ -270,15 +270,15 @@ template <typename SamplerT>
 inline unique_ptr<SamplerT> createSampler(double mean, // NOLINT(readability-identifier-naming)
                                           const config::SampledValueCV& elt) {
     // 1.  Compile‑time identify which concrete sampler we are handling ─────
-    constexpr bool isLognormal = std::is_same_v<SamplerT, LognormalSampler>;
-    constexpr bool isGamma = std::is_same_v<SamplerT, GammaSampler>;
-    constexpr const char* expectedDistr = isLognormal ? "lognormal" : isGamma ? "gamma" : nullptr;
+    constexpr bool IsLognormal = std::is_same_v<SamplerT, LognormalSampler>;
+    constexpr bool IsGamma = std::is_same_v<SamplerT, GammaSampler>;
+    constexpr const char* ExpectedDistr = IsLognormal ? "lognormal" : IsGamma ? "gamma" : nullptr;
 
     const std::string& d = elt.distr;
 
     // 2. Special handling for the “const” alias (lognormal with CV = 0)
     if (d == "const") {
-        if constexpr (!isLognormal) // only allowed for lognormal
+        if constexpr (!IsLognormal) // only allowed for lognormal
             throw util::xml_scenario_error("\"distr=\"const\": expected \"lognormal\"");
 
         if (elt.cv.has_value() && *elt.cv != 0.0)
@@ -293,11 +293,11 @@ inline unique_ptr<SamplerT> createSampler(double mean, // NOLINT(readability-ide
     }
 
     // 3. Check that XML 'distr' matches the compile‑time sampler type
-    if (expectedDistr == nullptr)
+    if (ExpectedDistr == nullptr)
         throw util::xml_scenario_error("createSampler<SamplerT>: expected SamplerT to be a valid Sampler");
 
-    if (d != expectedDistr)
-        throw util::xml_scenario_error("\"distr=" + d + "\": expected \"" + expectedDistr + "\" or \"const\"");
+    if (d != ExpectedDistr)
+        throw util::xml_scenario_error("\"distr=" + d + "\": expected \"" + ExpectedDistr + "\" or \"const\"");
 
     // 4. Exactly one of CV / variance must be supplied
     const bool has_cv = elt.cv.has_value();
@@ -356,11 +356,11 @@ public:
     /** Set parameters: alpha and beta are calculated such that the mean
          * and variance are as given. Variance may be zero, in which case the
          * mean is returned directly without sampling. */
-    void setParamsMV(double mean, double variance);
+    void set_params_mv(double mean, double variance);
 
     /** Set parameters from a BetaMeanSample configuration. */
     void setParams(const config::BetaMeanSample& elt) { // NOLINT(readability-identifier-naming)
-        setParamsMV(elt.mean, elt.variance);
+        set_params_mv(elt.mean, elt.variance);
     }
 
     /** Sample a value. */
@@ -378,13 +378,13 @@ public:
     WeibullSampler() : scale(numeric_limits<double>::signaling_NaN()), shape(numeric_limits<double>::signaling_NaN()) {}
 
     /** Set parameters from scale, shape. */
-    inline void setScaleShape(double lambda, double k) {
+    inline void set_scale_shape(double lambda, double k) {
         scale = lambda;
         shape = k;
     }
 
     inline void setParams(const config::WeibullSample& sample) { // NOLINT(readability-identifier-naming)
-        setScaleShape(sample.scale, sample.shape);
+        set_scale_shape(sample.scale, sample.shape);
     }
 
     /** Sample a value. */

@@ -49,7 +49,7 @@ int read_checkpoint_num(const string& checkpoint_file_name) {
     checkpoint_file >> checkpoint_num;
     checkpoint_file.close();
     if (!checkpoint_file)
-        throw util::checkpoint_error("error reading from file \"checkpoint\"");
+        throw util::CheckpointError("error reading from file \"checkpoint\"");
     return checkpoint_num;
 }
 
@@ -85,18 +85,18 @@ void checkpoint(istream& stream, const util::CommandLineOptions& command_line, C
         // to be negative
         clock.checkpoint_step_times(stream);
         master_rngs.checkpoint(stream);
-    } catch (const util::checkpoint_error& e) { // append " (pos X of Y bytes)"
+    } catch (const util::CheckpointError& e) { // append " (pos X of Y bytes)"
         const streamoff pos = stream.tellg();
         stream.ignore(numeric_limits<streamsize>::max() - 1); // skip to end of file
         const streamoff size = stream.tellg();
-        throw util::checkpoint_error(std::format("{} (pos {} of {} bytes)", e.what(), pos, size));
+        throw util::CheckpointError(std::format("{} (pos {} of {} bytes)", e.what(), pos, size));
     }
 
     stream.ignore(numeric_limits<streamsize>::max() - 1); // skip to end of file
     if (stream.gcount() != 0) {
-        throw util::checkpoint_error(std::format("Checkpointing file has {} bytes remaining.\n", stream.gcount()));
+        throw util::CheckpointError(std::format("Checkpointing file has {} bytes remaining.\n", stream.gcount()));
     } else if (stream.fail())
-        throw util::checkpoint_error("stream read error");
+        throw util::CheckpointError("stream read error");
 }
 
 void checkpoint(ostream& stream, const util::CommandLineOptions& command_line, Clock& clock,
@@ -108,7 +108,7 @@ void checkpoint(ostream& stream, const util::CommandLineOptions& command_line, C
                 interventions::InterventionManager& intervention_manager) {
     util::checkpoint::header(stream);
     if (!stream.good())
-        throw util::checkpoint_error("Unable to write to file");
+        throw util::CheckpointError("Unable to write to file");
 
     command_line.checkpoint(stream);
     neonatal_mortality.checkpoint(stream);
@@ -132,7 +132,7 @@ void checkpoint(ostream& stream, const util::CommandLineOptions& command_line, C
     master_rngs.checkpoint(stream);
 
     if (stream.fail())
-        throw util::checkpoint_error("stream write error");
+        throw util::CheckpointError("stream write error");
 }
 
 void write_checkpoint(const bool started_from_checkpoint, const string& checkpoint_file_name,
@@ -166,7 +166,7 @@ void write_checkpoint(const bool started_from_checkpoint, const string& checkpoi
         checkpoint_file << checkpoint_num;
         checkpoint_file.close();
         if (!checkpoint_file)
-            throw util::checkpoint_error("error writing to file \"checkpoint\"");
+            throw util::CheckpointError("error writing to file \"checkpoint\"");
     }
 
     // Truncate the old checkpoint to save disk space, when it existed
@@ -191,7 +191,7 @@ void read_checkpoint(const string& checkpoint_file_name, const util::CommandLine
     igzstream in(name.c_str(), ios::in | ios::binary);
     //Note: gzstreams are considered "good" when file not open!
     if (!(in.good() && in.rdbuf()->is_open()))
-        throw util::checkpoint_error("Unable to read file");
+        throw util::CheckpointError("Unable to read file");
     checkpoint(in, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections, infant_mortality,
                continuous, monitoring, end_time, est_end_time, population, transmission, intervention_manager);
     in.close();

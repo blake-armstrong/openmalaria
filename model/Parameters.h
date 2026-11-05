@@ -183,7 +183,7 @@ public:
                                                    " required but not described.");
                 }
             }
-            throw util::base_exception(
+            throw util::BaseException(
                 "A parameter required by this simulation is missing a definition for its ID in C++ code.");
         }
 

@@ -34,18 +34,18 @@ namespace util {
 namespace checkpoint {
 
 // Header test constants
-const unsigned int h_BOM = 0x50434D4F; // "OMCP" in little-endian: OpenMalaria CheckPoint
-const bool h_b = true;
-const unsigned char h_c =
+const unsigned int HeaderMagic = 0x50434D4F; // "OMCP" in little-endian: OpenMalaria CheckPoint
+const bool HeaderBool = true;
+const unsigned char HeaderChar =
     0xA5; // binary: 10100101; don't care if char is signed as long as first bit is read and written correctly
-const double h_n0 = -0.0;
-const double h_nan = numeric_limits<double>::quiet_NaN();
+const double HeaderNegZero = -0.0;
+const double HeaderNan = numeric_limits<double>::quiet_NaN();
 
-void validateListSize(long length, long max) {
+void validate_list_size(long length, long max) {
     if (length < 0 || length > max) {
         ostringstream s;
         s << "List length out of range: " << length;
-        throw checkpoint_error(s.str());
+        throw CheckpointError(s.str());
     }
 }
 
@@ -59,11 +59,11 @@ template <class T> void binary_write(T x, ostream& stream) { stream.write(reinte
 template <class T> void binary_read(T& x, istream& stream) {
     stream.read(reinterpret_cast<char*>(&x), sizeof(x));
     if (!stream || stream.gcount() != sizeof(x))
-        throw checkpoint_error("stream read error binary");
+        throw CheckpointError("stream read error binary");
 }
 //@}
 
-void staticChecks() {
+void static_checks() {
     static_assert(sizeof(char) == 1, "sizeof(char) == 1");
     static_assert(sizeof(short int) == 2, "sizeof(short int) == 2");
     static_assert(sizeof(int) == 4, "sizeof(int) == 4");
@@ -72,32 +72,32 @@ void staticChecks() {
 }
 
 void header(ostream& stream) {
-    staticChecks();
+    static_checks();
 
-    binary_write(h_BOM, stream);
-    binary_write(h_b, stream);
-    binary_write(h_c, stream);
-    binary_write(h_n0, stream);
-    binary_write(h_nan, stream);
+    binary_write(HeaderMagic, stream);
+    binary_write(HeaderBool, stream);
+    binary_write(HeaderChar, stream);
+    binary_write(HeaderNegZero, stream);
+    binary_write(HeaderNan, stream);
 }
 void header(istream& stream) {
-    staticChecks();
-    unsigned int BOM;
+    static_checks();
+    unsigned int bom;
     bool b;
     unsigned char c;
     double n0;
     double nan;
 
-    binary_read(BOM, stream);
+    binary_read(bom, stream);
     binary_read(b, stream);
     binary_read(c, stream);
     binary_read(n0, stream);
     binary_read(nan, stream);
 
     // Check. Use binary check for doubles since it's not the same as numeric ==
-    if (BOM != h_BOM || b != h_b || c != h_c || memcmp(&n0, &h_n0, sizeof(double)) ||
-        memcmp(&nan, &h_nan, sizeof(double)))
-        throw checkpoint_error("invalid header");
+    if (bom != HeaderMagic || b != HeaderBool || c != HeaderChar || memcmp(&n0, &HeaderNegZero, sizeof(double)) ||
+        memcmp(&nan, &HeaderNan, sizeof(double)))
+        throw CheckpointError("invalid header");
 }
 
 ///@brief Operator& for simple data-types
@@ -153,11 +153,11 @@ void operator&(string x, ostream& stream) {
 void operator&(string& x, istream& stream) {
     size_t len;
     len & stream;
-    validateListSize(len);
+    validate_list_size(len);
     x.resize(len);
     stream.read(&x[0], x.length());
     if (!stream || stream.gcount() != streamsize(len))
-        throw checkpoint_error("stream read error string");
+        throw CheckpointError("stream read error string");
 }
 
 void operator&(const set<interventions::ComponentId>& x, ostream& stream) {
@@ -168,7 +168,7 @@ void operator&(const set<interventions::ComponentId>& x, ostream& stream) {
 void operator&(set<interventions::ComponentId>& x, istream& stream) {
     size_t len;
     len & stream;
-    validateListSize(len);
+    validate_list_size(len);
     for (size_t i = 0; i < len; ++i) {
         interventions::ComponentId id(stream);
         x.insert(id);
@@ -186,7 +186,7 @@ void operator&(const map<string, double>& x, ostream& stream) {
 void operator&(map<string, double>& x, istream& stream) {
     size_t l;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
@@ -208,7 +208,7 @@ void operator&(const map<double, double>& x, ostream& stream) {
 void operator&(map<double, double>& x, istream& stream) {
     size_t l;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
@@ -230,7 +230,7 @@ void operator&(const map<interventions::ComponentId, SimTime>& x, ostream& strea
 void operator&(map<interventions::ComponentId, SimTime>& x, istream& stream) {
     size_t l;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
@@ -251,7 +251,7 @@ void operator&(const multimap<double, double>& x, ostream& stream) {
 void operator&(multimap<double, double>& x, istream& stream) {
     size_t l;
     l & stream;
-    validateListSize(l);
+    validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {

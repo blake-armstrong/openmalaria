@@ -140,7 +140,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
     const EventSchedulerParams& es = params().event_scheduler;
     WHInterface& within_host_model = *human.within_host_model;
     const auto new_state = static_cast<Episode::State>(pg.state);
-    util::streamValidate((new_state << 16) & pg_state);
+    util::stream_validate((new_state << 16) & pg_state);
 
     if (params().clock().ts0() == time_of_recovery) {
         if (pg_state & Episode::DirectDeath) {

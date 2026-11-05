@@ -227,7 +227,7 @@ void update(Human& human, Transmission::TransmissionModel& transmission, const N
         return;
     }
 
-    util::streamValidate(age0);
+    util::stream_validate(age0);
 
     // monitoringAgeGroup is the group for the start of the time step.
     mon::update_age_group(human.monitoring(), human.monitoring_age_group, age0);

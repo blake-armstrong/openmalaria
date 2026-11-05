@@ -34,15 +34,15 @@ constexpr std::string_view Prefix = "Sorry, this feature hasn't been implemented
 }
 
 TEST_CASE("an unimplemented_exception's message is the prefix and its own text", "[errors][F99]") {
-    const OM::util::unimplemented_exception longer("a long description of a missing feature");
-    const OM::util::unimplemented_exception shorter("short");
+    const OM::util::UnimplementedException longer("a long description of a missing feature");
+    const OM::util::UnimplementedException shorter("short");
     CHECK(std::string(longer.message()) == std::string(Prefix) + "a long description of a missing feature");
     CHECK(std::string(shorter.message()) == std::string(Prefix) + "short");
 }
 
 TEST_CASE("each unimplemented_exception keeps its message after another's is read", "[errors][F93]") {
-    const OM::util::unimplemented_exception first("first");
-    const OM::util::unimplemented_exception second("second");
+    const OM::util::UnimplementedException first("first");
+    const OM::util::UnimplementedException second("second");
     const char* first_message = first.message();
     CHECK(std::string(second.message()) == std::string(Prefix) + "second");
     CHECK(std::string(first_message) == std::string(Prefix) + "first");

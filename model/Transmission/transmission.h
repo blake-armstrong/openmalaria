@@ -140,13 +140,13 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
 
         // Now we rescale to get an EIR of targetEIR.
         // Calculate current sum as is usually done.
-        vectors::expIDFT(init_eir365, fs_coeffic, eir_rotate_angle);
+        vectors::exp_idft(init_eir365, fs_coeffic, eir_rotate_angle);
 
         // And scale (also acts as a unit conversion):
         fs_coeffic[0] += log(target_eir / vectors::sum(init_eir365));
 
         // Calculate forced EIR for pre-intervention phase from FSCoeffic:
-        vectors::expIDFT(init_eir365, fs_coeffic, eir_rotate_angle);
+        vectors::exp_idft(init_eir365, fs_coeffic, eir_rotate_angle);
     } else if (const auto* seas_m = std::get_if<config::MonthlyValues>(&seasonality.values)) {
         if (seas_m->smoothing == "fourier") {
             const size_t n_m = 12;
@@ -171,7 +171,7 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
             // Discrete Fourier Transform. Former is designed for integrals (which
             // roughly what we have?), the latter for discrete values. DFT doesn't
             // work well when number of intervals changes?
-            util::vectors::logFourierCoefficients(months, fs_coeffic);
+            util::vectors::log_fourier_coefficients(months, fs_coeffic);
 
             // Assume the values are for the start of the month
             eir_rotate_angle = seas_m->eir_rotate_angle.value_or(0.0);
@@ -181,12 +181,12 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
 
             // Now we rescale to get an EIR of targetEIR.
             // Calculate current sum as is usually done.
-            vectors::expIDFT(init_eir365, fs_coeffic, eir_rotate_angle);
+            vectors::exp_idft(init_eir365, fs_coeffic, eir_rotate_angle);
             // And scale (also acts as a unit conversion):
             fs_coeffic[0] += log(target_eir / vectors::sum(init_eir365));
 
             // Calculate forced EIR for pre-intervention phase from FSCoeffic:
-            vectors::expIDFT(init_eir365, fs_coeffic, eir_rotate_angle);
+            vectors::exp_idft(init_eir365, fs_coeffic, eir_rotate_angle);
         } else if (seas_m->smoothing == "none") {
             if (intervention_mode != ForcedEir) {
                 throw util::xml_scenario_error("entomology.anopheles.seasonality.monthlyValues.smoothing: smoothing "
@@ -373,7 +373,7 @@ create_transmission_model(const config::Entomology& ento_data, int population_si
 
     if (ento_data.scaled_annual_eir.has_value()) {
         model->scale_eir(*ento_data.scaled_annual_eir / model->annual_eir);
-        assert(util::vectors::approxEqual(model->annual_eir, *ento_data.scaled_annual_eir));
+        assert(util::vectors::approx_equal(model->annual_eir, *ento_data.scaled_annual_eir));
     }
 
     if (command_line.option(util::CommandLine::PrintAnnualEir)) {

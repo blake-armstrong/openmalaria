@@ -43,9 +43,9 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
             // on failure, this throws or returns sim::never()
             start = unit_parse::parse_date(*monitoring_config.start_date, *this);
             if (start == Sim::never()) {
-                throw util::format_error("invalid format (expected YYYY-MM-DD)");
+                throw util::FormatError("invalid format (expected YYYY-MM-DD)");
             }
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(string("monitoring/startDate: ").append(e.message()));
         }
     }

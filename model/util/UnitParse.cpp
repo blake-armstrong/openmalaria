@@ -39,7 +39,7 @@ namespace OM::unit_parse {
 template <typename T> int cast_to_int(T x) {
     const int y = static_cast<int>(x);
     if (static_cast<T>(y) != x) {
-        throw util::format_error("underflow/overflow");
+        throw util::FormatError("underflow/overflow");
     }
     return y;
 }
@@ -56,7 +56,7 @@ SimTime read_short_duration(const std::string& str, DefaultUnit def_unit, const 
         if (v == 0) { // don't need a unit in this case
             return Sim::zero();
         } else if (def_unit == NONE) {
-            throw util::format_error("unit required but not given (try e.g. 5d or 12t)");
+            throw util::FormatError("unit required but not given (try e.g. 5d or 12t)");
         } else {
             if (command_line.option(util::CommandLine::DeprecationWarnings)) {
                 logging::warn("Deprecation warning: duration \"{}\" specified without unit; it is recommended to do "
@@ -81,7 +81,7 @@ SimTime read_short_duration(const std::string& str, DefaultUnit def_unit, const 
         }
         // otherwise, fall through to below
     }
-    throw util::format_error(string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s)"));
+    throw util::FormatError(string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s)"));
 }
 
 // Parses str, returns v and may set unit
@@ -102,20 +102,20 @@ double parse_duration_and_unit(const std::string& str, DefaultUnit& unit,
         else if (u == 't' || u == 'T')
             unit = STEPS;
         else {
-            throw util::format_error(string("unknown unit: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
+            throw util::FormatError(string("unknown unit: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
         }
     } else if (len == str.size()) {
         if (v == 0.0)
             unit = DAYS; // special case: 0 does not require a unit; pretend the unit is days
         else if (unit == NONE /*no default set for this value*/) {
-            throw util::format_error("unit required but not given (try e.g. 5d or 12t or 2.3y)");
+            throw util::FormatError("unit required but not given (try e.g. 5d or 12t or 2.3y)");
         } else if (command_line.option(util::CommandLine::DeprecationWarnings)) {
             logging::warn("Deprecation warning: duration \"{}\" specified without unit; it is recommended to do so "
                           "(e.g. 5d or 1t or 0.5y)",
                           str);
         }
     } else {
-        throw util::format_error(string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
+        throw util::FormatError(string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
     }
     return v;
 }
@@ -127,7 +127,7 @@ SimTime read_duration(const std::string& str, DefaultUnit unit, const Clock& clo
     if (unit == YEARS)
         return clock.from_years_n(v);
     else if (v != std::floor(v)) {
-        throw util::format_error("fractional values are only allowed when the unit is years (e.g. 0.25y)");
+        throw util::FormatError("fractional values are only allowed when the unit is years (e.g. 0.25y)");
     } else if (unit == DAYS)
         return clock.round_to_ts_from_days(v);
     else if (unit == STEPS)
@@ -160,7 +160,7 @@ SimTime parse_date(const std::string& str, const Clock& clock) {
         int year = std::atoi(rx_what[1].str().c_str()), month = std::atoi(rx_what[2].str().c_str()),
             day = std::atoi(rx_what[3].str().c_str());
         if (month < 1 || month > 12 || day < 1 || day > MonthLen[month - 1]) {
-            throw util::format_error(string(str).append(
+            throw util::FormatError(string(str).append(
                 " does not look like a date (expected YYYY-MM-DD with 1≤MM≤12 and 1≤DD≤(days in month))"));
         }
         // We can't overflow: the largest year possible is 9999 which is about
@@ -182,7 +182,7 @@ SimTime read_date(const std::string& str, DefaultUnit def_unit, const Clock& clo
         if (date > clock.start_date() + Sim::from_years_i(500)) {
             logging::warn("Warning: date is a long time after start date. Did you forget to set monitoring/startDate?");
         } else if (date < clock.start_date()) {
-            throw util::format_error("date of event is before the start of monitoring");
+            throw util::FormatError("date of event is before the start of monitoring");
         }
         return date;
     } else {

@@ -478,11 +478,11 @@ ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<str
     : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor), sim_clock(&clock) {
     initial_insecticide.setParams(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
-    max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
+    max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
     hole_rate = util::createSampler(elt.hole_rate); // per year
-    hole_rate->scaleMean(clock.years_per_step());   // convert to per step
+    hole_rate->scale_mean(clock.years_per_step());  // convert to per step
     rip_rate = util::createSampler(elt.rip_rate);
-    rip_rate->scaleMean(clock.years_per_step());
+    rip_rate->scale_mean(clock.years_per_step());
 
     insecticide_decay =
         DecayFunction::make_object(elt.insecticide_decay, "ITNDescription.insecticideDecay", clock, command_line);
@@ -496,9 +496,9 @@ ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<str
     species.resize(species_name_map.size());
     util::SpeciesIndexChecker checker("ITN", species_name_map);
     for (const config::ItnAnopheles& it : elt.anopheles_params) {
-        species[checker.getIndex(it.mosquito)].init(it, prop_use, max_insecticide);
+        species[checker.get_index(it.mosquito)].init(it, prop_use, max_insecticide);
     }
-    checker.checkNoneMissed();
+    checker.check_none_missed();
 }
 
 void ITNComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const {

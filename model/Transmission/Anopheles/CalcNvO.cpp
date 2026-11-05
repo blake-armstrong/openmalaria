@@ -425,8 +425,8 @@ double calc_init_mosq_emerge_rate(
     // For this model, all the eigenvalues should be in the unit circle. However,
     // as we cannot show that analytically, we need to check it numerically.
     if (sr_xtp >= 1.0) {
-        throw ::OM::util::base_exception("Spectral radius of Xtp >= 1.0: no stable periodic orbit exists",
-                                         ::OM::util::Error::VectorFitting);
+        throw ::OM::util::BaseException("Spectral radius of Xtp >= 1.0: no stable periodic orbit exists",
+                                        ::OM::util::Error::VectorFitting);
     }
 
     // Calculate the inverse of (I-Xtp).
@@ -461,7 +461,7 @@ double calc_init_mosq_emerge_rate(
     free(xp);
 
     if (has_negative_nv0) {
-        throw ::OM::util::base_exception(
+        throw ::OM::util::BaseException(
             "The exact emergence solver produced negative emergence rates. "
             "With the current mosquito mortality/survival parameters, the requested EIR likely "
             "falls faster than the infectious mosquito population can decline biologically; "

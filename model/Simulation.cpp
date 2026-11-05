@@ -254,7 +254,7 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
                          neonatal_mortality, new_infections, infant_mortality, continuous, monitoring, end_time,
                          est_end_time, *population_model, *transmission_model, intervention_manager);
         if (checkpointing.stop_after_write)
-            throw util::cmd_exception("Checkpoint test: checkpoint written", util::Error::None);
+            throw util::CmdException("Checkpoint test: checkpoint written", util::Error::None);
     }
 }
 

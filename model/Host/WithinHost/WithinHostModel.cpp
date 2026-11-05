@@ -50,7 +50,7 @@ SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parame
             latent_p =
                 unit_parse::read_short_duration(model_parameters->latent_p, unit_parse::NONE, clock, command_line);
         }
-    } catch (const util::format_error& e) {
+    } catch (const util::FormatError& e) {
         throw util::xml_scenario_error(std::string("model/parameters/latentP: ").append(e.message()));
     }
     return latent_p;

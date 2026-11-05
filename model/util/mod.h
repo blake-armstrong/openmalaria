@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef Hmod_util_mod
-#define Hmod_util_mod
+#ifndef HMOD_UTIL_MOD
+#define HMOD_UTIL_MOD
 
 #include <cassert>
 

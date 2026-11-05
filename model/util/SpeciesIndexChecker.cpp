@@ -28,29 +28,29 @@ namespace OM {
 namespace util {
 using std::ostringstream;
 
-size_t SpeciesIndexChecker::getIndex(string species) {
+size_t SpeciesIndexChecker::get_index(string species) {
     if (found.count(species) > 0) {
         ostringstream msg;
-        msg << "Intervention \"" << _intervName << "\" has multiple descriptions for vector species \"" << species
+        msg << "Intervention \"" << interv_name << "\" has multiple descriptions for vector species \"" << species
             << "\"";
         throw util::xml_scenario_error(msg.str());
     }
-    auto sIndex = _indices.find(species);
-    if (sIndex == _indices.end()) {
+    auto s_index = indices.find(species);
+    if (s_index == indices.end()) {
         ostringstream msg;
-        msg << "Intervention \"" << _intervName << "\" has a description for vector species \"" << species
+        msg << "Intervention \"" << interv_name << "\" has a description for vector species \"" << species
             << "\", but this species is not mentioned in the entomology section";
         throw util::xml_scenario_error(msg.str());
     }
     found.insert(species);
-    return sIndex->second;
+    return s_index->second;
 }
 
-void SpeciesIndexChecker::checkNoneMissed() const {
-    for (auto it = _indices.begin(); it != _indices.end(); ++it) {
+void SpeciesIndexChecker::check_none_missed() const {
+    for (auto it = indices.begin(); it != indices.end(); ++it) {
         if (found.count(it->first) == 0) {
             ostringstream msg;
-            msg << "Intervention \"" << _intervName << "\" has a no description for vector species \"" << it->first
+            msg << "Intervention \"" << interv_name << "\" has a no description for vector species \"" << it->first
                 << "\"";
             throw util::xml_scenario_error(msg.str());
         }

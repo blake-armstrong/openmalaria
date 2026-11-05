@@ -193,8 +193,8 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
     cumulative_h += n_new_infs_i + n_new_infs_l;
     cumulative_y += clock().one_ts() * total_density;
 
-    util::streamValidate(total_density);
-    util::streamValidate(hrp2_density);
+    util::stream_validate(total_density);
+    util::stream_validate(hrp2_density);
     assert((std::isfinite)(total_density)); // inf probably wouldn't be a problem but NaN would be
 
     // Cache total density for infectiousness calculations

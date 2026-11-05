@@ -57,7 +57,7 @@ ClinicalParams::ClinicalParams(const OM::Parameters& parameters, const util::Mod
             unit_parse::read_short_duration(clinical.health_system_memory, unit_parse::STEPS, clock, command_line);
         odds_ratio_threshold = exp(parameters[Parameter::LogOddsRatioCfCommunity]);
         non_malaria_infant_mortality = parameters[Parameter::NonMalariaInfantMortality];
-    } catch (const util::format_error& e) {
+    } catch (const util::FormatError& e) {
         throw util::xml_scenario_error(string("model/clinical/healthSystemMemory: ").append(e.message()));
     }
 

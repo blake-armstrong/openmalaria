@@ -292,7 +292,7 @@ void LSTMDrugConversion::update_concentration(double body_mass) {
     qty_p = p.qty_p;
     qty_g = p.qty_g;
 
-    util::streamValidate(qty_m);
+    util::stream_validate(qty_m);
     if (qty_p < parent_type.get_negligible_concentration() * body_mass * vol_dist &&
         qty_m < metabolite_type.get_negligible_concentration() * body_mass * vol_dist_metabolite) {
         // once negligible, try to optimise so that we don't have to do

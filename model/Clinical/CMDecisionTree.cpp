@@ -521,7 +521,7 @@ public:
                 }
                 time_liver.push_back(dur_l);
                 time_blood.push_back(dur_b);
-            } catch (const util::format_error& e) {
+            } catch (const util::FormatError& e) {
                 throw util::xml_scenario_error(string("treatSimple: ").append(e.message()));
             }
         }

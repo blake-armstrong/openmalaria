@@ -59,7 +59,7 @@ inline double find_angle(const double eir_rotate_angle, const std::vector<double
                          const std::vector<double>& sim) {
     std::vector<double> temp(sim.size(), 0.0);
     const auto squared_distance = [&](double angle) {
-        vectors::expIDFT(temp, fs_coeffic, eir_rotate_angle + angle);
+        vectors::exp_idft(temp, fs_coeffic, eir_rotate_angle + angle);
         double sum = 0.0;
         for (int i = 0; i < Sim::one_year(); i++) {
             const double difference = temp[i] - sim[i];
@@ -110,10 +110,10 @@ public:
         // cout << "Pre-calced Sv, dynamic Sv:\t"<<sumAnnualForcedS_v<<'\t'<<vectors::sum(annualS_v)<<endl;
         if (!(factor > 1e-6 && factor < 1e6)) {
             if (factor > 1e6 && vectors::sum(m.quinquennial_s_v) < 1e-3) {
-                throw util::base_exception("Simulated S_v is approx 0 (i.e.\
+                throw util::BaseException("Simulated S_v is approx 0 (i.e.\
      mosquitoes are not infectious, before interventions). Simulator cannot handle this; perhaps\
      increase EIR or change the entomology model.",
-                                           util::Error::VectorFitting);
+                                          util::Error::VectorFitting);
             }
             if (vectors::sum(m.forced_s_v) == 0.0) {
                 return false; // no EIR desired: nothing to do
@@ -139,7 +139,7 @@ public:
         rotated = std::fabs(rotation) <= RotationLimit;
 
         // Compute forced_sv from the Fourrier Coeffs EIR
-        vectors::expIDFT(m.mosq_emerge_rate, m.fs_coeffic, -shift_angle);
+        vectors::exp_idft(m.mosq_emerge_rate, m.fs_coeffic, -shift_angle);
 
         // Scale the vector according to initSvFromEIR and initNv0FromSv to get the mosqEmergerate
         // scaleFactor scales the vector to correct the ratio between simulated and input EIR

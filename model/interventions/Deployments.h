@@ -446,7 +446,7 @@ public:
             util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
             for (const config::NonHumanHostsSpeciesModification& anoph : list) {
                 const string& mosq_name = anoph.mosquito;
-                const size_t i = checker.getIndex(mosq_name);
+                const size_t i = checker.get_index(mosq_name);
 
                 Transmission::Anopheles::AnophelesModel* anoph_model = vector_model->species[i].get();
 
@@ -502,7 +502,7 @@ public:
                                                                              clock, command_line);
                 }
             }
-            checker.checkNoneMissed();
+            checker.check_none_missed();
         }
     }
     void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
@@ -547,7 +547,7 @@ public:
             util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
             for (const config::NonHumanHostsSpecies& anoph : list) {
                 const string& mosq_name = anoph.mosquito;
-                checker.getIndex(mosq_name);
+                checker.get_index(mosq_name);
 
                 NhhParamsInterv nhh{};
                 nhh.mosq_relative_availability_human = anoph.mosq_relative_availability_human;
@@ -557,7 +557,7 @@ public:
                 nhh.host_fecundity_factor = anoph.host_fecundity_factor;
                 nhh_params[mosq_name] = nhh;
             }
-            checker.checkNoneMissed();
+            checker.check_none_missed();
         }
     }
 

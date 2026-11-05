@@ -45,8 +45,8 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
         //NOTE: if changing XSD, this should not have a default unit:
         cts_period = unit_parse::read_short_duration(options->period, unit_parse::STEPS, clock, command_line);
         if (cts_period < clock.one_ts())
-            throw util::format_error("must be >= 1 time step");
-    } catch (const util::format_error& e) {
+            throw util::FormatError("must be >= 1 time step");
+    } catch (const util::FormatError& e) {
         throw xml_scenario_error(string("monitoring/continuous/period: ").append(e.message()));
     }
 
@@ -66,7 +66,7 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
         // When loading a check-point, we resume reporting to this file.
         cts_stream.open(command_line.ctsout_name(), ios::binary | ios::ate | ios::in | ios::out);
         if (cts_stream.fail())
-            throw util::checkpoint_error("Continuous: resume error (no file)");
+            throw util::CheckpointError("Continuous: resume error (no file)");
         return; // checkpoint() sets the saved output position later
     }
 
@@ -102,7 +102,7 @@ void Continuous::checkpoint(istream& stream) {
     cts_stream.seekp(stream_offset, ios_base::beg);
 
     if (cts_stream.fail())
-        throw util::checkpoint_error("Continuous: resume error (bad pos/file)");
+        throw util::CheckpointError("Continuous: resume error (bad pos/file)");
 }
 
 void Continuous::register_callback(const string& opt_name, const string& titles, const function<void(ostream&)>& f) {

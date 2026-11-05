@@ -76,13 +76,13 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
         Simulation simulation(io::xml::load_scenario(scenario_file), std::move(command_line));
         simulation.run(checkpointing);
-    } catch (const OM::util::cmd_exception& e) {
-        if (e.getCode() == 0) {
+    } catch (const OM::util::CmdException& e) {
+        if (e.get_code() == 0) {
             // this is not an error, but exiting due to command line
             logging::warn("{}; exiting...", e.what());
         } else {
             logging::error("Command-line error: {}", e.what());
-            exit_status = e.getCode();
+            exit_status = e.get_code();
         }
     } catch (const ::xsd::cxx::tree::exception<char>& e) {
         if (errno ==
@@ -101,22 +101,22 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
                            "scenario does not conform to the schema.");
         }
         exit_status = OM::util::Error::XSD;
-    } catch (const OM::util::checkpoint_error& e) {
+    } catch (const OM::util::CheckpointError& e) {
         logging::error("Checkpoint error: {}", e.what());
         logging::error("{}", without_final_newline(streamed(e)));
-        exit_status = e.getCode();
+        exit_status = e.get_code();
     } catch (const OM::util::traced_exception& e) {
         logging::error("Code error: {}", e.what());
         logging::error("{}", without_final_newline(streamed(e)));
         logging::error("This is likely an error in the C++ code. Please report!");
-        exit_status = e.getCode();
+        exit_status = e.get_code();
     } catch (const OM::util::xml_scenario_error& e) {
         logging::error("Error: {}", e.what());
         logging::error("In: {}", scenario_file);
-        exit_status = e.getCode();
-    } catch (const OM::util::base_exception& e) {
+        exit_status = e.get_code();
+    } catch (const OM::util::BaseException& e) {
         logging::error("Error: {}", e.message());
-        exit_status = e.getCode();
+        exit_status = e.get_code();
     } catch (const exception& e) {
         logging::error("Error: {}", e.what());
         exit_status = EXIT_FAILURE;

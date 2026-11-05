@@ -193,9 +193,9 @@ int main(int argc, char* argv[]) {
             for (const std::vector<char*>& run_args : runs)
                 run_one(run_args);
         }
-    } catch (const OM::util::base_exception& e) {
+    } catch (const OM::util::BaseException& e) {
         std::cerr << "Error: " << e.message() << '\n';
-        return e.getCode();
+        return e.get_code();
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n';
         return EXIT_FAILURE;

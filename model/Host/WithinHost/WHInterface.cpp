@@ -31,7 +31,7 @@ void WHInterface::checkpoint(istream& stream) {
     num_infs & stream;
 
     if (num_infs > MaxInfections)
-        throw util::checkpoint_error("numInfs: " + to_string(num_infs));
+        throw util::CheckpointError("numInfs: " + to_string(num_infs));
 }
 void WHInterface::checkpoint(ostream& stream) { num_infs & stream; }
 

@@ -28,9 +28,9 @@
 namespace OM {
 namespace util {
 
-double NormalSample::asNormal(double mu, double sigma) const { return sigma * x + mu; }
+double NormalSample::as_normal(double mu, double sigma) const { return sigma * x + mu; }
 
-double NormalSample::asLognormal(double mu, double sigma) const { return exp(sigma * x + mu); }
+double NormalSample::as_lognormal(double mu, double sigma) const { return exp(sigma * x + mu); }
 
 NormalSample NormalSample::generate(LocalRng& rng) { return NormalSample(rng.gauss(0.0, 1.0)); }
 
@@ -75,13 +75,13 @@ double NormalSampler::sample(LocalRng& rng) const {
     return rng.gauss(mu, sigma);
 }
 
-unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanCV(double mean, double CV,
+unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanCV(double mean, double cv,
                                                                 std::optional<double> truncate) {
     unique_ptr<LognormalSampler> sampler = std::make_unique<LognormalSampler>();
     sampler->truncate = truncate;
 
     // The distribution is "const"
-    if (CV == 0.0) {
+    if (cv == 0.0) {
         sampler->sigma = 0.0;
         // as a special case, we can support mean == CV == 0
         if (mean == 0.0)
@@ -96,7 +96,7 @@ unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanCV(double mean, dou
     // The distribution is not "const"
     if (mean <= 0)
         throw util::xml_scenario_error("log-normal: required mean > 0");
-    if (CV < 0)
+    if (cv < 0)
         throw util::xml_scenario_error("log-normal: required CV >= 0");
 
     // The following formulae are derived from:
@@ -104,9 +104,9 @@ unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanCV(double mean, dou
     // E(X) = exp(μ + σ² / 2)
     // Var(X) = exp(σ² + 2μ)(exp(σ²) - 1)
     // Var = (CV * mean)²
-    const double a = 1 + (CV * CV);
+    const double a = 1 + (cv * cv);
 
-    sampler->CV = CV;
+    sampler->cv = cv;
     sampler->mu = log(mean / sqrt(a));
     sampler->sigma = sqrt(log(a));
 
@@ -139,15 +139,15 @@ unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanVariance(double mea
     // E(X) = exp(μ + σ² / 2)
     // Var(X) = exp(σ² + 2μ)(exp(σ²) - 1)
     // Var = (CV * mean)²
-    const double CV = variance / mean;
-    const double a = 1 + (CV * CV);
+    const double cv = variance / mean;
+    const double a = 1 + (cv * cv);
     sampler->mu = log(mean / sqrt(a));
     sampler->sigma = sqrt(log(a));
 
     return sampler;
 }
 
-void LognormalSampler::scaleMean(double scalar) { mu += log(scalar); }
+void LognormalSampler::scale_mean(double scalar) { mu += log(scalar); }
 
 double LognormalSampler::mean() const { return exp(mu + 0.5 * sigma * sigma); }
 
@@ -180,24 +180,24 @@ double LognormalSampler::cdf(double x) const {
     return gsl_cdf_lognormal_P(x, mu, sigma);
 }
 
-unique_ptr<util::GammaSampler> GammaSampler::fromMeanCV(double mean, double CV, std::optional<double> truncate) {
+unique_ptr<util::GammaSampler> GammaSampler::fromMeanCV(double mean, double cv, std::optional<double> truncate) {
     if (mean <= 0)
         throw util::xml_scenario_error("gamma: required mean > 0");
-    if (CV < 0)
+    if (cv < 0)
         throw util::xml_scenario_error("gamma: required CV >= 0");
 
     unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
     sampler->truncate = truncate;
     sampler->mu = mean;
-    sampler->CV = CV;
+    sampler->cv = cv;
 
-    if (CV == 0.0)
+    if (cv == 0.0)
         return sampler;
 
     // 1 / sqrt(k) = CV
     // sqrt(k) = 1/CV
     // k = 1 / CV^2
-    sampler->k = 1.0 / (CV * CV);
+    sampler->k = 1.0 / (cv * cv);
     // k * theta = mean
     // theta = mean / k
     sampler->theta = sampler->mu / sampler->k;
@@ -264,7 +264,7 @@ double GammaSampler::cdf(double x) const {
     return gsl_cdf_gamma_P(x, k, theta);
 }
 
-void BetaSampler::setParamsMV(double mean, double variance) {
+void BetaSampler::set_params_mv(double mean, double variance) {
     if (variance > 0.0) {
         // double c = mean / (1.0 - mean);
         // double cp1 = c + 1.0;

@@ -109,7 +109,7 @@ void LSTMDrugOneComp::update_concentration(double body_mass) {
     //NOTE: would be faster if elements were stored in reverse order — though prescribing would probably be slower
     doses.erase(doses.begin(), doses.begin() + static_cast<ptrdiff_t>(doses_taken));
 
-    util::streamValidate(concentration);
+    util::stream_validate(concentration);
     if (concentration < type_data.get_negligible_concentration()) {
         // once negligible, try to optimise so that we don't have to do
         // anything next time step

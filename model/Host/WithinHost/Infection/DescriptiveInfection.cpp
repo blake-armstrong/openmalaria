@@ -64,7 +64,7 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
     const string densities_filename = command_line.lookup_resource("densities.csv");
     ifstream f_m_therapy_densities(densities_filename.c_str());
     if (!f_m_therapy_densities.good()) {
-        throw util::base_exception(string("Cannot read ").append(densities_filename), util::Error::FileIO);
+        throw util::BaseException(string("Cannot read ").append(densities_filename), util::Error::FileIO);
     }
 
     //read header of file (unused)
@@ -95,7 +95,7 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
         csv_num3 >> meanlogdens;
 
         if (i < 1 || i > NumDurations || j < 1 || j > NumDurations) {
-            throw util::base_exception(string("error in data file: ").append(densities_filename), Error::InputResource);
+            throw util::BaseException(string("error in data file: ").append(densities_filename), Error::InputResource);
         }
 
         //fill initial matrix

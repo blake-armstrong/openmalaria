@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef OM_util_checkpoint
-#define OM_util_checkpoint
+#ifndef OM_UTIL_CHECKPOINT
+#define OM_UTIL_CHECKPOINT
 
 #ifndef Hmod_Global
 #error "Please include Global.h not checkpoint.h directly."
@@ -42,7 +42,7 @@ struct ComponentId;
 namespace util {
 namespace checkpoint {
 
-const long DEFAULT_MAX_LENGTH = 2000;
+const long DefaultMaxLength = 2000;
 
 ///@brief Utility functions
 //@{
@@ -64,7 +64,7 @@ void header(istream& stream); ///< ditto
    * variables often get completely wrong values which can cause memory
    * allocation to grind the computer to a halt. In this case the values are
    * usually bad enough that a lenient check will still catch them. */
-void validateListSize(long length, long max = DEFAULT_MAX_LENGTH);
+void validate_list_size(long length, long max = DefaultMaxLength);
 //@}
 
 ///@brief Operator& for simple data-types

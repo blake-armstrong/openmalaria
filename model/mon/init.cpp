@@ -159,7 +159,7 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
             } else {
                 add_survey(cur, reporting);
             }
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(std::string("surveyTime: ").append(e.message()));
         }
     }

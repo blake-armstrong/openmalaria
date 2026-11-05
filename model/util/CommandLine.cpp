@@ -37,7 +37,7 @@ namespace OM::util {
 string parse_next_arg(std::span<char* const> args, size_t& i) {
     ++i;
     if (i >= args.size())
-        throw cmd_exception("Expected an argument following the last option");
+        throw CmdException("Expected an argument following the last option");
     return args[i];
 }
 
@@ -50,7 +50,7 @@ void resolve_output_name(string& name, CommandLine::OutputFormat format, bool co
     if (!filesystem::path(name).has_extension()) {
         name.append(extension);
     } else if (!name.ends_with(extension)) {
-        throw cmd_exception("Output filename \"" + name + "\" must end in \"" + extension + "\"");
+        throw CmdException("Output filename \"" + name + "\" must end in \"" + extension + "\"");
     }
 }
 
@@ -87,16 +87,16 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
                 result.flags.set(Progress);
             } else if (clo == "resource-path") {
                 if (result.resource_path.size())
-                    throw cmd_exception("--resource-path (or -p) may only be given once");
+                    throw CmdException("--resource-path (or -p) may only be given once");
                 result.resource_path = parse_next_arg(args, i).append("/");
             } else if (clo == "scenario") {
                 if (scenario_file != "") {
-                    throw cmd_exception("--scenario argument may only be given once");
+                    throw CmdException("--scenario argument may only be given once");
                 }
                 scenario_file = parse_next_arg(args, i);
             } else if (clo == "output") {
                 if (result.output != "") {
-                    throw cmd_exception("--output argument may only be given once");
+                    throw CmdException("--output argument may only be given once");
                 }
                 result.output = parse_next_arg(args, i);
             } else if (clo == "output-format") {
@@ -106,18 +106,18 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
                 } else if (format == "bin") {
                     result.format = OutputFormat::Bin;
                 } else {
-                    throw cmd_exception("--output-format must be txt or bin");
+                    throw CmdException("--output-format must be txt or bin");
                 }
             } else if (clo == "compress-output") {
                 result.flags.set(CompressOutput);
             } else if (clo == "ctsout") {
                 if (result.ctsout != "") {
-                    throw cmd_exception("--ctsout argument may only be given once");
+                    throw CmdException("--ctsout argument may only be given once");
                 }
                 result.ctsout = parse_next_arg(args, i);
             } else if (clo == "name") {
                 if (result.ctsout != "" || result.output != "" || scenario_file != "") {
-                    throw cmd_exception("--name may not be used along with --scenario, --output or --ctsout");
+                    throw CmdException("--name may not be used along with --scenario, --output or --ctsout");
                 }
                 const string name = parse_next_arg(args, i);
                 (scenario_file = "scenario").append(name).append(".xml");
@@ -149,7 +149,7 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
                 result.flags.set(Checkpoint);
             } else if (clo == "checkpoint-file") {
                 if (result.checkpoint_file != "") {
-                    throw cmd_exception("--checkpoint-file argument may only be given once");
+                    throw CmdException("--checkpoint-file argument may only be given once");
                 }
                 result.flags.set(Checkpoint);
                 result.checkpoint_file = parse_next_arg(args, i);
@@ -178,26 +178,26 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
                     result.flags.set(Verbose);
                 } else if (clo[j] == 'p') {
                     if (j + 1 != clo.size())
-                        throw cmd_exception("a path must be given as next argument after -p");
+                        throw CmdException("a path must be given as next argument after -p");
                     if (result.resource_path.size())
-                        throw cmd_exception("--resource-path (or -p) may only be given once");
+                        throw CmdException("--resource-path (or -p) may only be given once");
                     result.resource_path = parse_next_arg(args, i).append("/");
                 } else if (clo[j] == 'm') {
                     result.flags.set(PrintModelOptions);
                     result.flags.set(SkipSimulation);
                 } else if (clo[j] == 's') {
                     if (scenario_file != "") {
-                        throw cmd_exception("-s argument may only be given once");
+                        throw CmdException("-s argument may only be given once");
                     }
                     scenario_file = parse_next_arg(args, i);
                 } else if (clo[j] == 'o') {
                     if (result.output != "") {
-                        throw cmd_exception("-o argument may only be given once");
+                        throw CmdException("-o argument may only be given once");
                     }
                     result.output = parse_next_arg(args, i);
                 } else if (clo[j] == 'n') {
                     if (result.ctsout != "" || result.output != "" || scenario_file != "") {
-                        throw cmd_exception("--name may not be used along with --scenario, --output or --ctsout");
+                        throw CmdException("--name may not be used along with --scenario, --output or --ctsout");
                     }
                     const string name = parse_next_arg(args, i);
                     (scenario_file = "scenario").append(name).append(".xml");
@@ -303,10 +303,10 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
              << " -h --help              Print this message." << endl
              << endl;
         if (clo_error)
-            throw cmd_exception("bad argument");
+            throw CmdException("bad argument");
     }
     if (clo_version || clo_help) {
-        throw cmd_exception("Printed help", Error::None);
+        throw CmdException("Printed help", Error::None);
     }
 
 #ifdef OM_STREAM_VALIDATOR

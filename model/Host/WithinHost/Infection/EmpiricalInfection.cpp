@@ -48,7 +48,7 @@ EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOption
     const string fname = command_line.lookup_resource("autoRegressionParameters.csv");
     fstream f_auto_regression_parameters(fname.c_str(), ios::in);
     if (!f_auto_regression_parameters.is_open())
-        throw base_exception(string("file not found: ").append(fname), util::Error::FileIO);
+        throw BaseException(string("file not found: ").append(fname), util::Error::FileIO);
 
     //read header of file (unused)
     string csv_line;

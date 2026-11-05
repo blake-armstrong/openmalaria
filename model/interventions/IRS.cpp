@@ -37,7 +37,7 @@ IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<str
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
     initial_insecticide.setParams(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
-    max_insecticide = R::qnorm5(max_prop, initial_insecticide.getMu(), initial_insecticide.getSigma(), true, false);
+    max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
     insecticide_decay = DecayFunction::make_object(
         elt.insecticide_decay, "interventions.human.IRS.description.insecticideDecay", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
@@ -48,9 +48,9 @@ IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<str
     species.resize(species_name_map.size());
     util::SpeciesIndexChecker checker("IRS intervention", species_name_map);
     for (const config::IrsAnopheles& it : elt.anopheles_params) {
-        species[checker.getIndex(it.mosquito)].init(it, prop_use, max_insecticide);
+        species[checker.get_index(it.mosquito)].init(it, prop_use, max_insecticide);
     }
-    checker.checkNoneMissed();
+    checker.check_none_missed();
 }
 
 void IRSComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const {

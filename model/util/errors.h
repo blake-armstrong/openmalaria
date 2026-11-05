@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef OM_util_errors
-#define OM_util_errors
+#ifndef OM_UTIL_ERRORS
+#define OM_UTIL_ERRORS
 
 #include <stdexcept>
 #include <vector>
@@ -118,27 +118,27 @@ static_assert(Error::Max <= 113, "Error::Max <= 113");
      * When throwing this or a subclass, give a message which should be
      * informative and clear from a user-perspective, unless the result is a
      * code error. In this case use traced_exception. */
-class base_exception : public runtime_error {
+class BaseException : public runtime_error {
 public:
     // for common errors, specify a unique TRACED_DEFAULT to help segregate
     // errors in BOINC server summaries; otherwise leave the default
-    explicit base_exception(const string& msg, int code = Error::Default);
+    explicit BaseException(const string& msg, int code = Error::Default);
     /** Get the classification. This should be some value of the
          * Error::ErrorCodes enum. */
-    inline int getCode() const { return errCode; }
+    inline int get_code() const { return err_code; }
     /** Get the message. Use this as opposed to what() to enable overriding
          * (without dealing with the messy details of how exactly each standard
          * library defines what()). */
     virtual const char* message() const { return what(); }
 
 private:
-    int errCode;
+    int err_code;
 };
 
 /** Extension of base_exception for not-yet-implemented features. */
-class unimplemented_exception : public base_exception {
+class UnimplementedException : public BaseException {
 public:
-    explicit unimplemented_exception(const string& msg);
+    explicit UnimplementedException(const string& msg);
 };
 
 /** Extension of base_exception which tries to get a stack trace. Also
@@ -146,7 +146,7 @@ public:
      * 
      * Should be used when catching code errors to get extra debugging
      * information. */
-class traced_exception : public base_exception {
+class traced_exception : public BaseException {
 public:
     /** Create a stack-trace and store in this object.
          * 
@@ -181,30 +181,30 @@ ostream& operator<<(ostream& stream, const traced_exception& e);
      * 
      * Since such errors are always user-input errors, collecting a stack
      * trace doesn't help. Just provide a useful message! */
-class xml_scenario_error : public base_exception {
+class xml_scenario_error : public BaseException {
 public:
     explicit xml_scenario_error(const string& msg);
 };
 
 /** Thrown to indicate a badly formatted parameter. */
-class format_error : public xml_scenario_error {
+class FormatError : public xml_scenario_error {
 public:
-    explicit format_error(const string& what_arg);
+    explicit FormatError(const string& what_arg);
 };
 
 /** Thrown to indicate an error while loading/saving a checkpoint.
     *
     * Prepends "Error reading checkpoint: " to the message. */
-class checkpoint_error : public traced_exception {
+class CheckpointError : public traced_exception {
 public:
-    explicit checkpoint_error(const string& msg);
+    explicit CheckpointError(const string& msg);
 };
 
 /** Thrown due to command-line error or to halt, when a command-line
      * argument prompts an early exit. Not an error when errCode==0. */
-class cmd_exception : public base_exception {
+class CmdException : public BaseException {
 public:
-    explicit cmd_exception(const string& msg, int code = Error::CommandLine);
+    explicit CmdException(const string& msg, int code = Error::CommandLine);
 };
 
 /** Set up a GSL handler to throw a traced exception. */

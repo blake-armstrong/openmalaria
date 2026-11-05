@@ -48,7 +48,7 @@ Treatments::Stages stage_from_string(const std::string& str) {
         return Treatments::BLOOD;
     if (str == "both")
         return Treatments::BOTH;
-    throw util::format_error(std::string("stage must be liver, blood or both, not ").append(str));
+    throw util::FormatError(std::string("stage must be liver, blood or both, not ").append(str));
 }
 Treatments::Treatments(const config::TreatmentOption& elt, const interventions::InterventionManager& interventions,
                        const Clock& clock, const util::CommandLineOptions& command_line)
@@ -58,20 +58,20 @@ Treatments::Treatments(const config::TreatmentOption& elt, const interventions::
             //NOTE: if changing XSD, this should not be called "timesteps" or have a default unit
             const SimTime len = unit_parse::read_short_duration(it.timesteps, unit_parse::STEPS, clock, command_line);
             if (len < -clock.one_ts() || len == Sim::zero()) {
-                throw util::format_error("timesteps must be ≥ 1 or have special value -1");
+                throw util::FormatError("timesteps must be ≥ 1 or have special value -1");
             }
             const Stages stage = stage_from_string(it.stage);
             if (stage & LIVER) {
                 if (time_liver != Sim::zero()) // existing treatment configuration
-                    throw util::format_error("multiple specification of liver stage effect");
+                    throw util::FormatError("multiple specification of liver stage effect");
                 time_liver = len;
             }
             if (stage & BLOOD) {
                 if (time_blood != Sim::zero()) // existing treatment configuration
-                    throw util::format_error("multiple specification of blood stage effect");
+                    throw util::FormatError("multiple specification of blood stage effect");
                 time_blood = len;
             }
-        } catch (const util::format_error& e) {
+        } catch (const util::FormatError& e) {
             throw util::xml_scenario_error(string(".../clearInfections/timesteps: ").append(e.message()));
         }
     }

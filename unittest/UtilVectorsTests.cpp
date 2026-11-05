@@ -39,9 +39,9 @@ constexpr double AbsTolerance = 1e-7;
 TEST_CASE("expIDFT inverts logDFT", "[util][vectors]") {
     const std::vector<double> input{10, 8, 6, 6, 4, 3};
     std::vector<double> freq_domain(input.size() * 2 - 1);
-    OM::util::vectors::logDFT(input, freq_domain);
+    OM::util::vectors::log_dft(input, freq_domain);
     std::vector<double> result(input.size());
-    OM::util::vectors::expIDFT(result, freq_domain, 0);
+    OM::util::vectors::exp_idft(result, freq_domain, 0);
 
     REQUIRE(result.size() == input.size());
     for (std::size_t i = 0; i < result.size(); ++i) {

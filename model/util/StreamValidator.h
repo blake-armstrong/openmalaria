@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef Hmod_StreamValidator
-#define Hmod_StreamValidator
+#ifndef HMOD_STREAM_VALIDATOR
+#define HMOD_STREAM_VALIDATOR
 
 // Compile-time optional
 #ifdef OM_STREAM_VALIDATOR
@@ -118,7 +118,7 @@ extern StreamValidatorType StreamValidator;
 
 /// Use this function at validation points in code. If validator is not compile-
 /// time enabled, it will have no effect and should be optimised out.
-template <class T> inline T streamValidate(T x) {
+template <class T> inline T stream_validate(T x) {
 #ifdef OM_STREAM_VALIDATOR
     StreamValidator(x);
 #endif
@@ -127,4 +127,4 @@ template <class T> inline T streamValidate(T x) {
 
 }
 }
-#endif //Hmod_StreamValidator
+#endif //HMOD_STREAM_VALIDATOR
