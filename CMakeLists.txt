@@ -152,7 +152,6 @@ add_subdirectory (contrib)
 add_subdirectory (schema)
 add_subdirectory (model)
 # add_subdirectory (util/SchemaTranslator)
-add_dependencies (model schema)
 
 # -----  generate openMalaria  -----
 
@@ -178,8 +177,7 @@ include_directories (
 add_executable (openMalaria model/main.cpp)
 
 target_link_libraries (openMalaria
-  model
-  schema
+  io_xml
   contrib
   ${GSL_LIBRARIES}
   ${XERCESC_LIBRARIES}

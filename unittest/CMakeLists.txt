@@ -89,6 +89,7 @@ add_executable (unittest
   ${OM_CXXTEST_HEADERS} # for IDEs
 )
 target_link_libraries (unittest
+  io_xml
   model
   schema
   contrib
@@ -124,6 +125,7 @@ add_executable (unittest-catch2
 )
 target_link_libraries (unittest-catch2
   Catch2::Catch2WithMain
+  io_xml
   model
   schema
   contrib

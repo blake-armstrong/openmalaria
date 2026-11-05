@@ -104,7 +104,9 @@ set (Model_CPP
   interventions/IRS.cpp
   interventions/GVI.cpp
   interventions/Vaccine.cpp
-  
+)
+
+set (IO_XML_CPP
   io/xml/age_group_values.cpp
   io/xml/decay_function.cpp
   io/xml/decision_tree.cpp
@@ -130,8 +132,6 @@ file (GLOB_RECURSE Model_H "${CMAKE_SOURCE_DIR}/model/*.h")
 
 
 include_directories (SYSTEM
-  ${XSD_INCLUDE_DIRS}
-  ${XERCESC_INCLUDE_DIRS}
   ${GSL_INCLUDE_DIRS}
   ${Z_INCLUDE_DIRS}
   # ${SPIRIT_INCLUDE_DIRS}
@@ -141,7 +141,7 @@ include_directories (SYSTEM
   # ${CMAKE_SOURCE_DIR}/contrib/floating_point_utilities_v3
 )
 include_directories (
-  ${CMAKE_SOURCE_DIR}/model ${CMAKE_BINARY_DIR}
+  ${CMAKE_SOURCE_DIR}/model
 )
 
 add_library (model
@@ -160,8 +160,13 @@ om_dependency (spdlog VERSION 1.17.0 NO_FIND_PACKAGE
 target_link_libraries (model PRIVATE spdlog::spdlog)
 target_compile_definitions (model PUBLIC SPDLOG_ACTIVE_LEVEL=$<IF:$<CONFIG:Debug>,1,2>)
 
+add_library (io_xml ${IO_XML_CPP})
+target_include_directories (io_xml SYSTEM PRIVATE ${XSD_INCLUDE_DIRS} ${XERCESC_INCLUDE_DIRS})
+target_include_directories (io_xml PRIVATE ${CMAKE_BINARY_DIR})
+target_link_libraries (io_xml PUBLIC model PRIVATE schema)
+
 if (MSVC)
-  set_target_properties (model PROPERTIES
+  set_target_properties (model io_xml PROPERTIES
     LINK_FLAGS "${OM_LINK_FLAGS}"
     COMPILE_FLAGS "${OM_COMPILE_FLAGS}"
   )
