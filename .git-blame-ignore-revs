@@ -94,3 +94,7 @@ fa76d53c3870f1a2eded8a00857acaea01dea0bf
 57363da88aa04c59df4bf45604e9297910cec6b4
 # D9e2: model/Host/ImportedInfections.h safe modernize fix-its (util/style.sh modernize)
 4c19967007238a22bd8c34f64c82d303fcdd6cd8
+# F0a: rename model/util leftover identifiers (util/style.sh rename)
+023defe73e580e49b01a8a2b0a3f38111573243d
+# F0a: rename the model/util symbols the tool skipped (hand, text replacement)
+38abf73139cfd63a249bf09c8f54c69c1c65a55a
