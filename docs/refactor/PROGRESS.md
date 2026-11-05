@@ -76,7 +76,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E6b | done | 069fd90b, 4940a64a, 64f7110b, faeb4422, 839d62df, a790c335, 5c5641a3, 1d3ca67b, (this log entry) |
 | E7 | done | 4c5dc092, 0f724142, 7d886fce, 969a392b, 0cd9a007, 129a92e8, f8eb7846, (this log entry) |
 | F0 | split | F0a, F0b |
-| F0a | done | c1da31f7, 023defe7, 38abf731, 575fd78c, 6535f41b, a2135c71, cd0d580e, 4c4f44bd, 9d965496, 48c2e401, 29a66b40, b480a082, 6b607e4f, (this log entry) |
+| F0a | done | c1da31f7, 023defe7, 38abf731, 575fd78c, 6535f41b, a2135c71, cd0d580e, 4c4f44bd, 9d965496, 48c2e401, 29a66b40, b480a082, 6b607e4f, (this log entry); F122 fix 8f7cdcc0, 6c01e342, a404a646, 0d58d186, b3a9a477, (its log entry) |
 | F0b | todo | |
 | F1 | todo | |
 | F2 | todo | |
@@ -2810,5 +2810,19 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
   - F121: fix in a chunk that can build on Linux (CI or a container).
   - H3: a test that rejects a checkpoint header with wrong float bits (the `same_bits` plant was not caught).
   - `rename_module.py`: rename identifiers in `#define` bodies of the module's files, so names used in macros need no hand commit.
+- Next: F0b.
+
+### F0a follow-up: F122 fixed, F121 deferred (2026-11-05, after F0a)
+The user asked to fix F122 and to leave F121 until the whole refactor is done. The A/B base is still 5c9ae2d8.
+- Commits:
+  - 8f7cdcc0: A/B variants `transmission/species_params_unknown_irs` (IRS30's IRS) and `species_params_unknown_gvi` (TriggeredVectors' GVI), so every `SpeciesIndexChecker` built from a string literal (ITN, IRS, GVI) is reached.
+  - 6c01e342: `util/ab_expected.py` transform `f122`: those variants, and `interventions/vector_component_non_vector` (a GVI in a non-vector model, found by the first check), name their intervention instead of `""`.
+  - a404a646: **F122.** The checker takes the name by value into a `string` member. The species map stays a reference; every caller passes one that outlives the checker. New Catch2 suite `unittest/SpeciesIndexCheckerTests.cpp`: the `[F122]` case failed before the fix (`Intervention ""`) and passes after.
+  - 0d58d186: the suite's species map comes from a function, not a throwing static (G-style, as in E7). Each test keeps it in a local, since the checker holds it by reference.
+  - b3a9a477: FINDINGS (F122 to § Closed; F121 deferred), README (F122 in the G-cli row's list of deliberate changes).
+  - (this entry's commit): PROGRESS.
+- Checks:
+  - `python3 util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f122`: 0 of 489 variants differ from the expected change, 6 changed as expected.
+  - G-exact / G-unit / G-two-sims: 69/69 in `build-rework` and `build-debug`. G-cli: 0 of 34. G-style (since 4322725a): clean.
 - Next: F0b.
 
