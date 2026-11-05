@@ -73,7 +73,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E5c | done | 5810360f, d7b50e97, 9f58a3a0, 7ee809cd, 681a7d24, b3699942, (this log entry) |
 | E6 | split | E6a, E6b |
 | E6a | done | 54f3ffe7, 8ccbd30e, b44ffa62, 65c5be0a, 45d468fc, e895b997, 8596d73d, (this log entry) |
-| E6b | todo | |
+| E6b | done | 069fd90b, 4940a64a, 64f7110b, faeb4422, 839d62df, a790c335, 5c5641a3, 1d3ca67b, (this log entry) |
 | E7 | todo | |
 | F0 | todo | |
 | F1 | todo | |
@@ -2699,3 +2699,36 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
   - E-stage bridges now: `Simulation.cpp` (the loader; it still holds `scnXml::Scenario` and translates each area), `util/XMLChecker.h`, `util/DocumentLoader.*`. `Clock::init` reads config only.
   - E6b: `config::Scenario`, `io::xml::load_scenario`, `Simulation` on config, the `io_xml` library, and the stray `schema/` includes (`Clinical/ESCaseManagement.h`, `Host/Human.cpp`, `util/UnitParse.cpp`, `util/CommandLine.cpp` through `DocumentLoader.h`).
 - Next: E6b.
+
+### E6b: the XML boundary (done, 2026-11-05)
+- Base: 93a9f805 (the E6a entry). `../om-bench-base` was at it already.
+- Interrupted: the session stopped after 4940a64a with 64f7110b's change in the tree, built but uncommitted; the next session checked the diff, ran ctest and committed it.
+- Size: 26 files (`config/scenario.h`, `config/model_setup.h`, `io/xml/scenario.{h,cpp}`, `io/xml/model_setup.cpp`, `Simulation.{h,cpp}`, `main.cpp`, `util/DocumentLoader.{h,cpp}` and `util/XMLChecker.h` deleted, `util/version.h.in`, `util/CommandLine.cpp`, four stray includes, `test/two_sims.cpp`, `unittest/XmlConfigTests.cpp`, four `CMakeLists.txt`, `util/ab_scenarios.py`, `README.md`, `schema/policy.md`). No E-stage bridges left (`git grep 'io::xml::to_config' -- model ':!model/io'` is empty).
+- Commits:
+  - 069fd90b: `ESCaseManagement.h`, `Human.cpp` and `UnitParse.cpp` drop schema includes they do not use; `AgeGroupInterpolation.cpp`'s commented-out GSL spline class, the last `scnXml` in `util/`, goes.
+  - 4940a64a: `config::Scenario` and `io::xml::to_config(const scnXml::Scenario&)`, built from each area's existing translator (none throws, so translating up front keeps the order of errors). `computationParameters@iseed` sits under `<model>`, so it joins `config::ModelSetup`. Catch2 checks each part against its own translator and the optional parts (`analysisNo`, parasite genetics, diagnostics) absent and present.
+  - 64f7110b: `io::xml::load_scenario(path)`: the old `util::loadScenario` (open, parse, schema-version warning or error), then the old `XMLChecker` check (a model name, or both `<ModelOptions>` and `<parameters>`), then `to_config`; messages unchanged. `Simulation` takes `const config::Scenario&` and drops `scenario_xml` and `scenario()` (no callers). The subsystems already received config values that died with the constructor, so the temporary `config::Scenario` in `main` changes no lifetime. `main.cpp` and `test/two_sims.cpp` call `load_scenario`; `checkpoint_options` moved before the load cannot throw. `SCHEMA_VERSION` moves to `util/version.h.in`, so `CommandLine.cpp` no longer includes a schema header (E6a surprise).
+  - faeb4422: A/B group `loading`, for the loader's error paths no variant reached: `new_schema_version` (51), `no_name_no_model_options` (the old XMLChecker error) and `schema_invalid` (an unknown element, the xsd exception path in `main`). Run against the base build: 0 of 3 differ; each was run by hand to confirm it reaches its message.
+  - 839d62df: `Population.cpp` drops its unused `schema/scenario.h` include.
+  - a790c335: `model/io/xml/*.cpp` become the library `io_xml` (`PUBLIC model`, `PRIVATE schema`: its headers only forward-declare `scnXml`), with the XSD/Xerces include dirs and the binary dir (for `schema/*.h`, kept non-SYSTEM as before) on `io_xml` alone. `model` loses those include dirs; `add_dependencies(model schema)` goes. `openMalaria` and `openMalaria-two-sims` link `io_xml`; the unit tests link `io_xml` and keep `schema`, since `XmlConfigTests.cpp`, `MosqLifeCycleSuite.h` and `ESCaseManagementSuite.h` build `scnXml` objects. A planted `#include "schema/scenario.h"` compiled with `model`'s flags fails ("file not found") and compiles with `io_xml`'s.
+  - 5c5641a3: `README.md` and `schema/policy.md` name `model/util/version.h.in` for `SCHEMA_VERSION`.
+  - 1d3ca67b: FINDINGS F118, PLAN (E6b as built), README (the `loading` group in the A/B row; no E-stage bridges left).
+- End state: `git grep scnXml -- model ':!model/io/xml'` and `git grep -E '#include ["<]schema/' -- model ':!model/io/xml'` are empty; `test/two_sims.cpp` and `unittest/UnittestUtil.h` name no `scnXml`.
+- Gates (logged at 5c5641a3, `util/gates.sh --all 93a9f805`; 1d3ca67b changes only docs):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`.
+  - A/B: 0 of 449. G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - G-style (since 93a9f805): clean.
+  - G-perf: median per-pair ratio 1.0208 (+2.08%) at load 7.59 with spreads 16.26% / 18.46%; rerun at load 3.91: 1.0094 (+0.94%), spreads 7.70% / 6.85%. Only start-up code changed.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - loader skips the model-name check: ctest 0; A/B `loading` 1 (`no_name_no_model_options`).
+    - loader accepts a schema version one above the current: ctest 0; A/B `loading` 1 (`new_schema_version`).
+    - translator drops `analysisNo`: ctest 1 (`unittest-catch2`); A/B `registries` 1 (`diagnostics_analysis_no_22`).
+    - translator drops the diagnostics: ctest 52; A/B `registries` 23.
+    - `Simulation` takes `only_new_episode` as false: ctest 1 (`MolPairwise`); A/B `monitoring` 0.
+- Findings: F118 (the XSD and Xerces headers stay reachable from `model` where they share an include prefix with GSL, as on Homebrew; nothing outside `io/xml` and `main.cpp` includes them).
+- Surprises:
+  - Before faeb4422 no A/B variant or scenario reached the newer-schema-version error or the XMLChecker check; the two loader plants above are caught only by the new group.
+- Follow-ups:
+  - Stage E is complete except E7 (F107). `model` no longer links `schema`; only `io_xml`, the executables and the unit tests do.
+- Next: E7.
