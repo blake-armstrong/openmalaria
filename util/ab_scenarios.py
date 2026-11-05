@@ -1326,6 +1326,9 @@ GROUPS = {
     "model_setup": [
         Variant("name_unknown", "scenarioModelNameNoOverrides.xml",
                 lambda s: rep(s, '<ModelName name="base"/>', '<ModelName name="nope"/>')),
+        Variant("name_unknown_bad_start_date", "scenarioModelNameNoOverrides.xml",
+                lambda s: rep(rep(s, '<ModelName name="base"/>', '<ModelName name="nope"/>'),
+                              'startDate="1970-01-01"', 'startDate="abc"')),
         Variant("name_base_with_overrides", "scenario5.xml",
                 lambda s: rep(s, "<ModelOptions>", '<ModelName name="base"/>\n    <ModelOptions>')),
         Variant("option_unknown", "scenario5.xml", model_option("NOPE")),
