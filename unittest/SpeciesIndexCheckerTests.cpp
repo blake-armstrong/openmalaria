@@ -32,12 +32,13 @@
 
 namespace {
 
-const std::map<std::string, std::size_t> Species{{"gambiae_ss", 0}, {"funestus", 1}};
+std::map<std::string, std::size_t> two_species() { return {{"gambiae_ss", 0}, {"funestus", 1}}; }
 
 }
 
 TEST_CASE("A species checker built from a string literal names its intervention", "[species_index_checker][F122]") {
-    OM::util::SpeciesIndexChecker checker("ITN", Species);
+    const auto species = two_species();
+    OM::util::SpeciesIndexChecker checker("ITN", species);
     CHECK(checker.get_index("funestus") == 1);
     CHECK_THROWS_MATCHES(
         checker.get_index("funestus"), OM::util::XmlScenarioError,
@@ -52,7 +53,8 @@ TEST_CASE("A species checker built from a string literal names its intervention"
 }
 
 TEST_CASE("A species checker accepts every species once", "[species_index_checker]") {
-    OM::util::SpeciesIndexChecker checker("GVI intervention", Species);
+    const auto species = two_species();
+    OM::util::SpeciesIndexChecker checker("GVI intervention", species);
     CHECK(checker.get_index("gambiae_ss") == 0);
     CHECK(checker.get_index("funestus") == 1);
     CHECK_NOTHROW(checker.check_none_missed());
