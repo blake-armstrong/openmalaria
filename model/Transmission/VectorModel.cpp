@@ -313,7 +313,7 @@ SimTime VectorModel::init_iterate() {
     }
 
     if (++init_iterations > 30) {
-        throw TRACED_EXCEPTION("Transmission warmup exceeded 30 iterations!", util::Error::VectorWarmup);
+        throw TRACED_EXCEPTION("Transmission warmup exceeded 30 iterations!", util::error::VectorWarmup);
     }
 
     const vector<double> kappa = mean_annual_kappa();
@@ -473,7 +473,7 @@ constexpr const char* VecModeErr = "vector interventions can only be used in "
 
 void VectorModel::deploy_vector_pop_interv(size_t instance) {
     if (intervention_mode != DynamicEir) {
-        throw xml_scenario_error(VecModeErr);
+        throw XmlScenarioError(VecModeErr);
     }
     for (auto& specie : species) {
         specie->deploy_vector_pop_interv(rng, instance);
@@ -481,7 +481,7 @@ void VectorModel::deploy_vector_pop_interv(size_t instance) {
 }
 void VectorModel::deploy_vector_trap(size_t instance, double number, SimTime lifespan) {
     if (intervention_mode != DynamicEir) {
-        throw xml_scenario_error(VecModeErr);
+        throw XmlScenarioError(VecModeErr);
     }
     for (size_t i = 0; i < species_index.size(); ++i) {
         species[i]->deploy_vector_trap(rng, i, instance, number, lifespan);
@@ -490,12 +490,12 @@ void VectorModel::deploy_vector_trap(size_t instance, double number, SimTime lif
 
 void VectorModel::change_eir_intervention(const config::NonVector& non_vector_data) {
     if ((simulation_mode != ForcedEir) && (simulation_mode != TransientEirKnown))
-        throw util::xml_scenario_error("changeEIR intervention can only be used in forced EIR mode");
+        throw util::XmlScenarioError("changeEIR intervention can only be used in forced EIR mode");
 
     simulation_mode = TransientEirKnown;
 
     if (species_index.size() != 1)
-        throw util::xml_scenario_error("changeEIR intervention can only be used with a single anopheles species");
+        throw util::XmlScenarioError("changeEIR intervention can only be used with a single anopheles species");
 
     species[0]->change_eir_intervention(non_vector_data);
 }

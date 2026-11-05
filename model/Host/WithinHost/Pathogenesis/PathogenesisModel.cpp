@@ -42,7 +42,7 @@ PathogenesisParams::PathogenesisParams(const OM::Parameters& parameters, const u
                                        const util::CommandLineOptions& command_line) {
     if (options.option(util::NonMalariaFevers)) {
         if (!clinical.non_malaria_fevers) {
-            throw util::xml_scenario_error("NonMalariaFevers element of model->clinical required");
+            throw util::XmlScenarioError("NonMalariaFevers element of model->clinical required");
         }
         nmf_incidence.set(clinical.non_malaria_fevers->incidence, "incidence", clock, command_line);
     }

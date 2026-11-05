@@ -46,7 +46,7 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
                 throw util::FormatError("invalid format (expected YYYY-MM-DD)");
             }
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(string("monitoring/startDate: ").append(e.message()));
+            throw util::XmlScenarioError(string("monitoring/startDate: ").append(e.message()));
         }
     }
 

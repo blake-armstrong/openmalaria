@@ -49,7 +49,7 @@ inline SimulationMode read_mode(const string& str) {
     else
         // Note: originally 3 (transientEIRknown) could be specified; now it's
         // set automatically.
-        throw util::xml_scenario_error(string("mode attribute invalid: ").append(str));
+        throw util::XmlScenarioError(string("mode attribute invalid: ").append(str));
 }
 
 inline std::unique_ptr<NonVectorModel> create_non_vector_model(const config::Entomology& ento_data, size_t n_genotypes,
@@ -79,36 +79,36 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
     std::unique_ptr<Anopheles::AnophelesModel> anoph_model;
 
     if (options.option(util::VectorLifeCycleModel)) {
-        throw util::xml_scenario_error("VECTOR_LIFE_CYCLE_MODEL not yet "
-                                       "implemented. Use VECTOR_SIMPLE_MPD_MODEL instead.");
+        throw util::XmlScenarioError("VECTOR_LIFE_CYCLE_MODEL not yet "
+                                     "implemented. Use VECTOR_SIMPLE_MPD_MODEL instead.");
         // TODO
         //  * Note: this model is older than SimpleMPD and more complicated.
         //  * Difficulties are in parameterisation and estimation of resources.
         // if (!lcOpt.present())
-        //     throw util::xml_scenario_error(
+        //     throw util::XmlScenarioError(
         //         "VECTOR_LIFE_CYCLE_MODEL: requires <lifeCycle> element with "
         //         "model parameters for each anopheles species");
         // emergence = unique_ptr<EmergenceModel>( new LCEmergence() );
         // emergence->initLifeCycle( lcOpt.get() );
     } else if (options.option(util::VectorSimpleMpdModel)) {
         if (!anoph.simple_mpd.has_value())
-            throw util::xml_scenario_error("VECTOR_SIMPLE_MPD_MODEL: requires <simpleMPD> element with "
-                                           "model parameters for each anopheles species");
+            throw util::XmlScenarioError("VECTOR_SIMPLE_MPD_MODEL: requires <simpleMPD> element with "
+                                         "model parameters for each anopheles species");
 
         const config::SimpleMpd& smpd = *anoph.simple_mpd;
 
         const SimTime development_duration = Sim::from_days(smpd.development_duration);
         if (!(development_duration > Sim::zero()))
-            throw util::xml_scenario_error("entomology.vector.simpleMPD.developmentDuration: "
-                                           "must be positive");
+            throw util::XmlScenarioError("entomology.vector.simpleMPD.developmentDuration: "
+                                         "must be positive");
         const double prob_preadult_survival = smpd.development_survival;
         if (!(0.0 <= prob_preadult_survival && prob_preadult_survival <= 1.0))
-            throw util::xml_scenario_error("entomology.vector.simpleMPD.developmentSurvival: "
-                                           "must be a probability (in range [0,1]");
+            throw util::XmlScenarioError("entomology.vector.simpleMPD.developmentSurvival: "
+                                         "must be a probability (in range [0,1]");
         const double f_eggs_laid_by_oviposit = smpd.female_eggs_laid_by_oviposit;
         if (!(f_eggs_laid_by_oviposit > 0.0))
-            throw util::xml_scenario_error("entomology.vector.simpleMPD.femaleEggsLaidByOviposit: "
-                                           "must be positive");
+            throw util::XmlScenarioError("entomology.vector.simpleMPD.femaleEggsLaidByOviposit: "
+                                         "must be positive");
 
         anoph_model = std::make_unique<Anopheles::SimpleMPDAnophelesModel>(
             clock, development_duration, prob_preadult_survival, f_eggs_laid_by_oviposit);
@@ -118,7 +118,7 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
     const config::Seasonality& seasonality = anoph.seasonality;
 
     if (seasonality.input != "EIR")
-        throw util::xml_scenario_error("entomology.anopheles.seasonality.input: must be EIR (for now)");
+        throw util::XmlScenarioError("entomology.anopheles.seasonality.input: must be EIR (for now)");
 
     vector<double> init_eir365;
     vector<double> fs_coeffic;
@@ -189,18 +189,18 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
             vectors::exp_idft(init_eir365, fs_coeffic, eir_rotate_angle);
         } else if (seas_m->smoothing == "none") {
             if (intervention_mode != ForcedEir) {
-                throw util::xml_scenario_error("entomology.anopheles.seasonality.monthlyValues.smoothing: smoothing "
-                                               "mode \"none\" is not allowed with monthly EIR values");
+                throw util::XmlScenarioError("entomology.anopheles.seasonality.monthlyValues.smoothing: smoothing "
+                                             "mode \"none\" is not allowed with monthly EIR values");
             }
         } else {
             if (intervention_mode != ForcedEir) {
-                throw util::xml_scenario_error(
+                throw util::XmlScenarioError(
                     "entomology.anopheles.seasonality.monthlyValues.smoothing: unknown smoothing mode");
             }
         }
     } else {
         if (intervention_mode != ForcedEir) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "entomology.anopheles.seasonality.dailyValues: daily values are only allowed with forced EIR");
         }
 
@@ -211,7 +211,7 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
         const double min_eir = 0.01 * average_eir(daily_values);
 
         if (daily.size() < static_cast<size_t>(Sim::one_year()))
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "entomology.anopheles.seasonality.dailyValues insufficient daily data for a year");
 
         // EIR for this species, with index 0 refering to value over first interval
@@ -257,7 +257,7 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, vector<do
     if (Sim::one_day() > mosq_params.rest_duration || mosq_params.rest_duration * 2 >= mosq_params.eip_duration) {
         // TODO: limit was EIPDuration >= mosqRestDuration >= 1
         // but in usage of ftauArray this wasn't enough. Check why.
-        throw util::xml_scenario_error("Code expects EIPDuration > 2*mosqRestDuration >= 2");
+        throw util::XmlScenarioError("Code expects EIPDuration > 2*mosqRestDuration >= 2");
     }
 
     vector<Anopheles::NhhParams> nhhs;
@@ -307,12 +307,12 @@ create_vector_model(const config::Entomology& ento_data, int population_size, Pe
     const size_t num_species = anopheles_list.size();
 
     if (num_species < 1)
-        throw util::xml_scenario_error("Can't use Vector model without data for at least one anopheles species!");
+        throw util::XmlScenarioError("Can't use Vector model without data for at least one anopheles species!");
 
     if (std::ranges::any_of(anopheles_list, [](const config::AnophelesParams& anoph) {
             return !anoph.seasonality.annual_eir.has_value();
         }))
-        throw util::xml_scenario_error("entomology.anopheles.seasonality.annualEIR is required at the moment");
+        throw util::XmlScenarioError("entomology.anopheles.seasonality.annualEIR is required at the moment");
 
     // Sort Anopheles by Decreasing EIR
     std::ranges::sort(anopheles_list, anopheles_compare);
@@ -365,7 +365,7 @@ create_transmission_model(const config::Entomology& ento_data, int population_si
                                     clock, command_line, continuous);
     else {
         if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "VECTOR_*_MODEL is only compatible with the vector model (and non-vector data is present).");
         model = create_non_vector_model(ento_data, genotypes.count(), per_host_params.adult_age(clock),
                                         options.option(util::VaccineGenotype), clock, continuous);

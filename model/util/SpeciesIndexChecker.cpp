@@ -33,14 +33,14 @@ size_t SpeciesIndexChecker::get_index(string species) {
         ostringstream msg;
         msg << "Intervention \"" << interv_name << "\" has multiple descriptions for vector species \"" << species
             << "\"";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
     auto s_index = indices.find(species);
     if (s_index == indices.end()) {
         ostringstream msg;
         msg << "Intervention \"" << interv_name << "\" has a description for vector species \"" << species
             << "\", but this species is not mentioned in the entomology section";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
     found.insert(species);
     return s_index->second;
@@ -52,7 +52,7 @@ void SpeciesIndexChecker::check_none_missed() const {
             ostringstream msg;
             msg << "Intervention \"" << interv_name << "\" has a no description for vector species \"" << it->first
                 << "\"";
-            throw util::xml_scenario_error(msg.str());
+            throw util::XmlScenarioError(msg.str());
         }
     }
 }

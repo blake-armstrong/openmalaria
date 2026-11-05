@@ -137,7 +137,7 @@ config::Entomology to_config(const scnXml::Entomology& entomology) {
     } else if (entomology.getNonVector().present())
         out.data = to_config(entomology.getNonVector().get());
     else
-        throw util::xml_scenario_error("Neither vector nor non-vector data present in the XML!");
+        throw util::XmlScenarioError("Neither vector nor non-vector data present in the XML!");
     return out;
 }
 

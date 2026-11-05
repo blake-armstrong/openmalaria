@@ -95,7 +95,7 @@ public:
 
     /** Look up a diagnostic by name and get a reference to it.
      * 
-     * @throws util::xml_scenario_error on failure
+     * @throws util::XmlScenarioError on failure
      */
     const Diagnostic& get(const std::string& name) const;
 

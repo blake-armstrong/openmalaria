@@ -144,7 +144,7 @@ double LSTMDrugConversion::calculate_factor(const ParamsConvFactor& p, double du
     const int r = gsl_integration_qag(&f, 0.0, duration, abs_eps, rel_eps, GslIntgConvMaxIter, qag_rule,
                                       integration_workspace(), &intf_c, &err_eps);
     if (r != 0) {
-        throw TRACED_EXCEPTION("calculateFactor: error from gsl_integration_qag", util::Error::GSL);
+        throw TRACED_EXCEPTION("calculateFactor: error from gsl_integration_qag", util::error::GSL);
     }
     // Testing err_eps is redundant with GSL's built-in tests
     //     cout << "integration steps: " << intg_steps << endl;

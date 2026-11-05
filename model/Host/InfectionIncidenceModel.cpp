@@ -72,7 +72,7 @@ InfectionIncidenceParams::InfectionIncidenceParams(const Parameters& parameters,
         inf_rate_shape_param = std::max(inf_rate_shape_param, 0.0);
         inf_rate_offset = 0.5 * pow(inf_rate_shape_param, 2);
         if ((std::isnan)(inf_rate_shape_param)) {
-            throw util::xml_scenario_error("bad parameter 16 (BASELINE_AVAILABILITY_SHAPE)");
+            throw util::XmlScenarioError("bad parameter 16 (BASELINE_AVAILABILITY_SHAPE)");
         }
     } else {
         if (model_options.option(util::TransHet) || model_options.option(util::ComorbTransHet) ||
@@ -170,7 +170,7 @@ double InfectionIncidenceModel::expected_num_new_infections(OM::Host::Human& hum
     // error check (should be OK if kappa is checked, for nonVector model):
     if (!(std::isfinite)(effective_eir)) {
         throw TRACED_EXCEPTION(std::format("effectiveEIR is not finite: {:g}\n", effective_eir),
-                               util::Error::EffectiveEIR);
+                               util::error::EffectiveEIR);
     }
 
     double expected_num_infections =
@@ -205,7 +205,7 @@ int InfectionIncidenceModel::num_new_infections(Human& human, double expected_nu
 
     if ((std::isnan)(expected_num_infections)) { // check for not-a-number
         // bad Params::BASELINE_AVAILABILITY_SHAPE ?
-        throw TRACED_EXCEPTION("numNewInfections: NaN", util::Error::NumNewInfections);
+        throw TRACED_EXCEPTION("numNewInfections: NaN", util::error::NumNewInfections);
     }
     return 0;
 }

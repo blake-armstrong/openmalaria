@@ -36,11 +36,11 @@
 namespace OM {
 namespace util {
 
-const char* Messages::SwitchDefault = "no valid option selected in a switch statement or if/else tree";
+const char* messages::switch_default = "no valid option selected in a switch statement or if/else tree";
 
 BaseException::BaseException(const string& msg, int code) : runtime_error(msg), err_code(code) {}
 
-traced_exception::traced_exception(const string& msg, const char* f, int l, int code, int s)
+TracedException::TracedException(const string& msg, const char* f, int l, int code, int s)
     : BaseException(msg, code), file(f), line(l), start(s) {
 #ifdef OM_GNU_STACK_TRACE
     // http://www.gnu.org/software/libc/manual/html_node/Backtraces.html
@@ -52,12 +52,12 @@ traced_exception::traced_exception(const string& msg, const char* f, int l, int 
     trace = backtrace_symbols(array, length);
 #endif
 }
-traced_exception::~traced_exception() throw() {
+TracedException::~TracedException() throw() {
 #ifdef OM_GNU_STACK_TRACE
     free(trace);
 #endif
 }
-ostream& operator<<(ostream& stream, const traced_exception& e) {
+ostream& operator<<(ostream& stream, const TracedException& e) {
     stream << "Call stack";
     if (e.file != 0)
         stream << ", starting from " << e.file << ':' << e.line;
@@ -69,7 +69,7 @@ ostream& operator<<(ostream& stream, const traced_exception& e) {
     // spec: http://www.ib.cnea.gov.ar/~oop/biblio/libstdc++/namespaceabi.html
 
     //string binary;
-    // Usually e.start=1: we skip the first frame (traced_exception constructor)
+    // Usually e.start=1: we skip the first frame (TracedException constructor)
     for (size_t i = e.start; i < e.length; ++i) {
         char* line = e.trace[i];
         char* lb = strchr(line, '(');
@@ -122,18 +122,18 @@ ostream& operator<<(ostream& stream, const traced_exception& e) {
 }
 
 UnimplementedException::UnimplementedException(const string& msg)
-    : BaseException("Sorry, this feature hasn't been implemented by OpenMalaria yet: " + msg, Error::NotImplemented) {}
+    : BaseException("Sorry, this feature hasn't been implemented by OpenMalaria yet: " + msg, error::NotImplemented) {}
 
-xml_scenario_error::xml_scenario_error(const string& msg) : BaseException(msg, Error::XmlScenario) {}
+XmlScenarioError::XmlScenarioError(const string& msg) : BaseException(msg, error::XmlScenario) {}
 
-FormatError::FormatError(const string& msg) : xml_scenario_error(msg) {}
+FormatError::FormatError(const string& msg) : XmlScenarioError(msg) {}
 
-CheckpointError::CheckpointError(const string& msg) : traced_exception(msg, 0, 0, Error::Checkpoint) {}
+CheckpointError::CheckpointError(const string& msg) : TracedException(msg, 0, 0, error::Checkpoint) {}
 
 CmdException::CmdException(const string& msg, int code) : BaseException(msg, code) {}
 
 void gsl_handler(const char* reason, const char* file, int line, int gsl_errno) {
-    throw traced_exception(reason, file, line, Error::GSL, 2);
+    throw TracedException(reason, file, line, error::GSL, 2);
 }
 
 void set_gsl_handler() { gsl_set_error_handler(&gsl_handler); }

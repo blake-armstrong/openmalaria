@@ -51,13 +51,13 @@ double get_health_system_acr_by_name(const config::TreatmentDetails& td, const s
     else if (drug == "selfTreatment")
         val = td.self_treatment;
     else {
-        throw util::xml_scenario_error("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
+        throw util::XmlScenarioError("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
     }
 
     if (!(val >= 0.0 && val <= 1.0)) {
-        throw util::xml_scenario_error(string("healthSystem initialACR/compliance/nonCompliersEffective: ")
-                                           .append(drug)
-                                           .append(" value must be in range [0,1]"));
+        throw util::XmlScenarioError(string("healthSystem initialACR/compliance/nonCompliersEffective: ")
+                                         .append(drug)
+                                         .append(" value must be in range [0,1]"));
     }
     return val;
 }
@@ -76,7 +76,7 @@ get_health_system_treatment_optional(const config::TreatmentActions& treat_acts,
         return treat_acts.act;
     if (drug == "QN")
         return treat_acts.qn;
-    throw util::xml_scenario_error("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
+    throw util::XmlScenarioError("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
 }
 WithinHost::TreatmentId get_health_system_treatment_by_name(const config::TreatmentActions& treat_acts,
                                                             const string& drug,
@@ -86,7 +86,7 @@ WithinHost::TreatmentId get_health_system_treatment_by_name(const config::Treatm
                                                             const util::CommandLineOptions& command_line) {
     const std::optional<config::TreatmentOption>& elt = get_health_system_treatment_optional(treat_acts, drug);
     if (!elt.has_value())
-        throw util::xml_scenario_error(string("healthSystem.treatmentActions: description required for ").append(drug));
+        throw util::XmlScenarioError(string("healthSystem.treatmentActions: description required for ").append(drug));
     return within_host.treatments.add(*elt, interventions, clock, command_line);
 }
 
@@ -115,11 +115,11 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
         five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
         five_day.access_uc_self_treat[SecondLine] < 0.0 || five_day.access_uc_any[SecondLine] > 1.0 ||
         five_day.access_severe < 0.0 || five_day.access_severe > 1.0) {
-        throw util::xml_scenario_error("healthSystem: "
-                                       "pSeekOfficialCareUncomplicated1 and pSelfTreatUncomplicated must be"
-                                       " at least 0 and their sum must be at most 1, and"
-                                       "pSeekOfficialCareUncomplicated2 and pSeekOfficialCareSevere must "
-                                       "be in range [0,1]");
+        throw util::XmlScenarioError("healthSystem: "
+                                     "pSeekOfficialCareUncomplicated1 and pSelfTreatUncomplicated must be"
+                                     " at least 0 and their sum must be at most 1, and"
+                                     "pSeekOfficialCareUncomplicated2 and pSeekOfficialCareSevere must "
+                                     "be in range [0,1]");
     }
 
     // ———  calculate probability of clearing parasites  ———
@@ -139,7 +139,7 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
     const double cure_rate_self_treatment = hs_description.initial_acr.self_treatment;
     if (!(compliance_self_treatment >= 0.0 && compliance_self_treatment <= 1.0 && cure_rate_self_treatment >= 0.0 &&
           cure_rate_self_treatment <= 1.0)) {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "healthSystem initialACR/compliance/nonCompliersEffective: pSelfTreatment must be in range [0,1]");
     }
 
@@ -178,7 +178,7 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
         within_host.vivax.set_health_system(
             hs_description.liver_stage_drug.has_value() ? &*hs_description.liver_stage_drug : nullptr);
     } else if (hs_description.liver_stage_drug.has_value()) {
-        throw util::xml_scenario_error("health-system's liverStageDrug element only supported by vivax");
+        throw util::XmlScenarioError("health-system's liverStageDrug element only supported by vivax");
     }
 }
 

@@ -75,10 +75,10 @@ public:
          * @param m Mean of sampled variates
          * @param s Square-root of variance of sampled variates
          */
-    void setParams(double m, double s);
+    void set_params(double m, double s);
 
     /** As above, from a sampled value's configuration. */
-    void setParams(const config::SampledValueN& elt); // NOLINT(readability-identifier-naming)
+    void set_params(const config::SampledValueN& elt);
 
     /** Sample a value. */
     double sample(LocalRng& rng) const;
@@ -130,10 +130,10 @@ public:
          *
          * @param mean  Desired mean of X (must be ≥ 0; if mean == 0 then CV must be 0).
          * @param CV    Desired coefficient of variation (must be ≥ 0).
-         * @throws util::xml_scenario_error  If mean < 0 or CV < 0, or if mean > 0 but CV == 0 is invalid.
+         * @throws util::XmlScenarioError  If mean < 0 or CV < 0, or if mean > 0 but CV == 0 is invalid.
          */
-    static unique_ptr<util::LognormalSampler> fromMeanCV(double mean, double cv,
-                                                         std::optional<double> truncate = std::nullopt);
+    static unique_ptr<util::LognormalSampler> from_mean_cv(double mean, double cv,
+                                                           std::optional<double> truncate = std::nullopt);
 
     /**
          * Configure the log-normal distribution from a target mean and variance.
@@ -148,7 +148,7 @@ public:
          *
          * @param mean      Desired mean of X (must be > 0).
          * @param variance  Desired variance of X (must be ≥ 0).
-         * @throws util::xml_scenario_error  If mean ≤ 0 or variance < 0.
+         * @throws util::XmlScenarioError  If mean ≤ 0 or variance < 0.
          */
     static unique_ptr<util::LognormalSampler> fromMeanVariance(double mean, double variance,
                                                                std::optional<double> truncate = std::nullopt);
@@ -211,10 +211,10 @@ public:
          *
          * @param mean  Desired mean of the distribution (must be > 0).
          * @param CV    Desired coefficient of variation (must be ≥ 0).
-         * @throws util::xml_scenario_error  If mean ≤ 0 or CV < 0.
+         * @throws util::XmlScenarioError  If mean ≤ 0 or CV < 0.
          */
-    static unique_ptr<util::GammaSampler> fromMeanCV(double mean, double cv,
-                                                     std::optional<double> truncate = std::nullopt);
+    static unique_ptr<util::GammaSampler> from_mean_cv(double mean, double cv,
+                                                       std::optional<double> truncate = std::nullopt);
 
     /**
          * Configure the gamma distribution from a target mean and variance.
@@ -229,7 +229,7 @@ public:
          *
          * @param mean      Desired mean of the distribution (must be > 0).
          * @param variance  Desired variance of the distribution (must be ≥ 0).
-         * @throws util::xml_scenario_error  If mean ≤ 0 or variance < 0.
+         * @throws util::XmlScenarioError  If mean ≤ 0 or variance < 0.
          */
     static unique_ptr<util::GammaSampler> fromMeanVariance(double mean, double variance,
                                                            std::optional<double> truncate = std::nullopt);
@@ -267,8 +267,7 @@ private:
 
 /** Create a new <SamplerT> from a sampled value's configuration. */
 template <typename SamplerT>
-inline unique_ptr<SamplerT> createSampler(double mean, // NOLINT(readability-identifier-naming)
-                                          const config::SampledValueCV& elt) {
+inline unique_ptr<SamplerT> create_sampler(double mean, const config::SampledValueCV& elt) {
     // 1.  Compile‑time identify which concrete sampler we are handling ─────
     constexpr bool IsLognormal = std::is_same_v<SamplerT, LognormalSampler>;
     constexpr bool IsGamma = std::is_same_v<SamplerT, GammaSampler>;
@@ -279,61 +278,59 @@ inline unique_ptr<SamplerT> createSampler(double mean, // NOLINT(readability-ide
     // 2. Special handling for the “const” alias (lognormal with CV = 0)
     if (d == "const") {
         if constexpr (!IsLognormal) // only allowed for lognormal
-            throw util::xml_scenario_error("\"distr=\"const\": expected \"lognormal\"");
+            throw util::XmlScenarioError("\"distr=\"const\": expected \"lognormal\"");
 
         if (elt.cv.has_value() && *elt.cv != 0.0)
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "\"distr=" + d + "\": attribute \"CV\" must be zero or omitted when distr=\"const\" or is omitted");
         if (elt.variance.has_value() && *elt.variance != 0.0)
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "\"distr=" + d +
                 "\": attribute \"variance\" must be zero or omitted when distr=\"const\" or is omitted");
 
-        return SamplerT::fromMeanCV(mean, 0.0);
+        return SamplerT::from_mean_cv(mean, 0.0);
     }
 
     // 3. Check that XML 'distr' matches the compile‑time sampler type
     if (ExpectedDistr == nullptr)
-        throw util::xml_scenario_error("createSampler<SamplerT>: expected SamplerT to be a valid Sampler");
+        throw util::XmlScenarioError("create_sampler<SamplerT>: expected SamplerT to be a valid Sampler");
 
     if (d != ExpectedDistr)
-        throw util::xml_scenario_error("\"distr=" + d + "\": expected \"" + ExpectedDistr + "\" or \"const\"");
+        throw util::XmlScenarioError("\"distr=" + d + "\": expected \"" + ExpectedDistr + "\" or \"const\"");
 
     // 4. Exactly one of CV / variance must be supplied
     const bool has_cv = elt.cv.has_value();
     const bool has_var = elt.variance.has_value();
 
     if (has_cv == has_var) // both present or both absent
-        throw util::xml_scenario_error("\"distr=" + d +
-                                       "\": exactly one of attributes \"CV\" or \"variance\" must be specified");
+        throw util::XmlScenarioError("\"distr=" + d +
+                                     "\": exactly one of attributes \"CV\" or \"variance\" must be specified");
 
     // 5. Check for the optional truncation parameter
     const std::optional<double> truncate = elt.truncate;
 
     // 6. Build the sampler
     if (has_cv)
-        return SamplerT::fromMeanCV(mean, *elt.cv, truncate);
+        return SamplerT::from_mean_cv(mean, *elt.cv, truncate);
     else
         return SamplerT::fromMeanVariance(mean, *elt.variance, truncate);
 }
 
 /** Create a Sampler from a SampledValueCV configuration. */
-inline std::unique_ptr<util::Sampler> createSampler(double mean, // NOLINT(readability-identifier-naming)
-                                                    const config::SampledValueCV& elt) {
+inline std::unique_ptr<util::Sampler> create_sampler(double mean, const config::SampledValueCV& elt) {
     const std::string& d = elt.distr;
 
     if (d == "const" || d == "lognormal")
-        return createSampler<util::LognormalSampler>(mean, elt);
+        return create_sampler<util::LognormalSampler>(mean, elt);
     else if (d == "gamma")
-        return createSampler<util::GammaSampler>(mean, elt);
+        return create_sampler<util::GammaSampler>(mean, elt);
     else
-        throw util::xml_scenario_error("\"distr=" + d + "\": expected \"const\", \"lognormal\" or \"gamma\"");
+        throw util::XmlScenarioError("\"distr=" + d + "\": expected \"const\", \"lognormal\" or \"gamma\"");
 }
 
 /** Create a LognormalSampler from a SampledValueLN configuration. */
-inline std::unique_ptr<LognormalSampler> createSampler( // NOLINT(readability-identifier-naming)
-    const config::SampledValueLN& elt) {
-    return createSampler<LognormalSampler>(elt.mean, elt);
+inline std::unique_ptr<LognormalSampler> create_sampler(const config::SampledValueLN& elt) {
+    return create_sampler<LognormalSampler>(elt.mean, elt);
 }
 
 /** Sampler for the Beta distribution.
@@ -348,7 +345,7 @@ public:
          * 
          * As a special case, when beta=0, alpha is interpreted as the mean and
          * is returned without sampling. */
-    inline void setParams(double alpha, double beta) {
+    inline void set_params(double alpha, double beta) {
         a = alpha;
         b = beta;
     }
@@ -359,9 +356,7 @@ public:
     void set_params_mv(double mean, double variance);
 
     /** Set parameters from a BetaMeanSample configuration. */
-    void setParams(const config::BetaMeanSample& elt) { // NOLINT(readability-identifier-naming)
-        set_params_mv(elt.mean, elt.variance);
-    }
+    void set_params(const config::BetaMeanSample& elt) { set_params_mv(elt.mean, elt.variance); }
 
     /** Sample a value. */
     double sample(LocalRng& rng) const;
@@ -383,9 +378,7 @@ public:
         shape = k;
     }
 
-    inline void setParams(const config::WeibullSample& sample) { // NOLINT(readability-identifier-naming)
-        set_scale_shape(sample.scale, sample.shape);
-    }
+    inline void set_params(const config::WeibullSample& sample) { set_scale_shape(sample.scale, sample.shape); }
 
     /** Sample a value. */
     inline double sample(LocalRng& rng) const { return rng.weibull(scale, shape); }

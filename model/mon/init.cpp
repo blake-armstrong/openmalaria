@@ -49,7 +49,7 @@ constexpr uint32_t MaxCohortNumber = uint32_t{1} << 21;
 void init_age_groups(MonitoringState& state, const config::MonitoringAgeGroups& age_groups, const Clock& clock) {
     const std::vector<double>& upper_bounds = age_groups.upper_bounds;
     if (!(age_groups.lower_bound <= 0.0)) {
-        throw util::xml_scenario_error("Expected survey age-group lowerbound of 0");
+        throw util::XmlScenarioError("Expected survey age-group lowerbound of 0");
     }
 
     state.age_group_upper_bound.resize(upper_bounds.size() + 1);
@@ -76,22 +76,21 @@ void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_
         OutMeasure om = find_out_measure(option.name);
         if (om.measure == InvalidMeasure) {
             if (is_obsolete_measure(option.name)) {
-                throw util::xml_scenario_error("obsolete survey option: " + option.name);
+                throw util::XmlScenarioError("obsolete survey option: " + option.name);
             }
-            throw util::xml_scenario_error("unrecognised survey option: " + option.name);
+            throw util::XmlScenarioError("unrecognised survey option: " + option.name);
         }
         if ((om.measure == measure("sumlogDens") || om.measure == measure("logDensByGenotype")) &&
             diagnostics.monitoring_diagnostic().allows_false_positives()) {
-            throw util::xml_scenario_error("measure " + option.name +
-                                           " may not be used when monitoring diagnostic sensitivity < 1");
+            throw util::XmlScenarioError("measure " + option.name +
+                                         " may not be used when monitoring diagnostic sensitivity < 1");
         }
 
         auto apply_category = [&](Dim flag, const std::optional<bool>& category, const char* label) {
             if (!category.has_value())
                 return;
             if (*category && !(om.dims & flag)) {
-                throw util::xml_scenario_error("measure " + option.name + " does not support categorisation by " +
-                                               label);
+                throw util::XmlScenarioError("measure " + option.name + " does not support categorisation by " + label);
             }
             if (!*category)
                 om.dims &= ~flag;
@@ -105,11 +104,11 @@ void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_
         if (option.output_number.has_value())
             om.out_id = *option.output_number;
         if (om.out_id < 0) {
-            throw util::xml_scenario_error("monitoring output number must not be negative");
+            throw util::XmlScenarioError("monitoring output number must not be negative");
         }
         if (!out_ids.insert(om.out_id).second) {
-            throw util::xml_scenario_error("monitoring output number " + std::to_string(om.out_id) +
-                                           " used more than once");
+            throw util::XmlScenarioError("monitoring output number " + std::to_string(om.out_id) +
+                                         " used more than once");
         }
         if (om.measure == AllCauseImr) {
             state.report_imr = om.out_id;
@@ -143,13 +142,13 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
             SimTime cur = unit_parse::read_date(s, unit_parse::STEPS, clock, command_line);
             const bool reporting = surv.reported;
             if (surv.repeat_step.has_value() != surv.repeat_end.has_value()) {
-                throw util::xml_scenario_error("surveyTime: use of repeatStep or repeatEnd without other");
+                throw util::XmlScenarioError("surveyTime: use of repeatStep or repeatEnd without other");
             }
             if (surv.repeat_step.has_value()) {
                 const SimTime step =
                     unit_parse::read_duration(*surv.repeat_step, unit_parse::NONE, clock, command_line);
                 if (step < clock.one_ts()) {
-                    throw util::xml_scenario_error("surveyTime: repeatStep must be >= 1");
+                    throw util::XmlScenarioError("surveyTime: repeatStep must be >= 1");
                 }
                 const SimTime end = unit_parse::read_date(*surv.repeat_end, unit_parse::NONE, clock, command_line);
                 while (cur < end) {
@@ -160,7 +159,7 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
                 add_survey(cur, reporting);
             }
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(std::string("surveyTime: ").append(e.message()));
+            throw util::XmlScenarioError(std::string("surveyTime: ").append(e.message()));
         }
     }
 
@@ -172,7 +171,7 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
         state.survey_dates.push_back({.date = date, .num = num});
     }
     if (state.survey_dates.empty()) {
-        throw util::xml_scenario_error("Scenario defines no surveys; at least one is required.");
+        throw util::XmlScenarioError("Scenario defines no surveys; at least one is required.");
     }
     if (!state.survey_dates.back().is_reported()) {
         logging::warn("Warning: the last survey is unreported. Having surveys beyond the last reported survey is "
@@ -209,17 +208,17 @@ void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
         const interventions::ComponentId comp_id = interventions.get_component_id(sub_pop.id);
         const bool inserted = state.cohort_sub_pop_ids.insert(std::make_pair(comp_id, next_id)).second;
         if (!inserted) {
-            throw util::xml_scenario_error(std::string("cohort specification uses sub-population \"")
-                                               .append(sub_pop.id)
-                                               .append("\" more than once"));
+            throw util::XmlScenarioError(std::string("cohort specification uses sub-population \"")
+                                             .append(sub_pop.id)
+                                             .append("\" more than once"));
         }
         const long long number = sub_pop.number;
         if (number < 1 || std::cmp_greater(number, MaxCohortNumber) ||
             !std::has_single_bit(static_cast<uint32_t>(number))) {
-            throw util::xml_scenario_error(std::string("cohort specification assigns sub-population \"")
-                                               .append(sub_pop.id)
-                                               .append("\" a number which is not a power of 2 between 1 and ")
-                                               .append(std::to_string(MaxCohortNumber)));
+            throw util::XmlScenarioError(std::string("cohort specification assigns sub-population \"")
+                                             .append(sub_pop.id)
+                                             .append("\" a number which is not a power of 2 between 1 and ")
+                                             .append(std::to_string(MaxCohortNumber)));
         }
         state.cohort_sub_pop_numbers.push_back(number);
         next_id += 1;

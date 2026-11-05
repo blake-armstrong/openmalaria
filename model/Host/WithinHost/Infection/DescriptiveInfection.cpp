@@ -47,7 +47,7 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
         // To support non-5-day time-step models, either different data would
         // be needed or times need to be adjusted when accessing
         // mean_log_parasite_count. Probably the rest would be fine.
-        throw util::xml_scenario_error("DescriptiveInfection only supports using an interval of 5");
+        throw util::XmlScenarioError("DescriptiveInfection only supports using an interval of 5");
     }
     // Bug fixes: these are enabled by default but may be off in old parameterisations
     bugfix_innate_max_dens = options.option(util::InnateMaxDens);
@@ -64,7 +64,7 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
     const string densities_filename = command_line.lookup_resource("densities.csv");
     ifstream f_m_therapy_densities(densities_filename.c_str());
     if (!f_m_therapy_densities.good()) {
-        throw util::BaseException(string("Cannot read ").append(densities_filename), util::Error::FileIO);
+        throw util::BaseException(string("Cannot read ").append(densities_filename), util::error::FileIO);
     }
 
     //read header of file (unused)
@@ -95,7 +95,7 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
         csv_num3 >> meanlogdens;
 
         if (i < 1 || i > NumDurations || j < 1 || j > NumDurations) {
-            throw util::BaseException(string("error in data file: ").append(densities_filename), Error::InputResource);
+            throw util::BaseException(string("error in data file: ").append(densities_filename), error::InputResource);
         }
 
         //fill initial matrix

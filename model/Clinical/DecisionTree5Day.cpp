@@ -51,11 +51,11 @@ void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_d
         five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
         five_day.access_uc_self_treat[SecondLine] < 0.0 || five_day.access_uc_any[SecondLine] > 1.0 ||
         five_day.access_severe < 0.0 || five_day.access_severe > 1.0) {
-        throw util::xml_scenario_error("healthSystem: "
-                                       "pSeekOfficialCareUncomplicated1 and pSelfTreatUncomplicated must be"
-                                       " at least 0 and their sum must be at most 1, and"
-                                       "pSeekOfficialCareUncomplicated2 and pSeekOfficialCareSevere must "
-                                       "be in range [0,1]");
+        throw util::XmlScenarioError("healthSystem: "
+                                     "pSeekOfficialCareUncomplicated1 and pSelfTreatUncomplicated must be"
+                                     " at least 0 and their sum must be at most 1, and"
+                                     "pSeekOfficialCareUncomplicated2 and pSeekOfficialCareSevere must "
+                                     "be in range [0,1]");
     }
 
     decision_tree_5day.tree_uc_official = &decision_trees.create(hs_description.tree_uc_official, true);
@@ -69,7 +69,7 @@ void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_d
         within_host.vivax.set_health_system(
             hs_description.liver_stage_drug.has_value() ? &*hs_description.liver_stage_drug : nullptr);
     } else if (hs_description.liver_stage_drug.has_value()) {
-        throw util::xml_scenario_error("health-system's liverStageDrug element only supported by vivax");
+        throw util::XmlScenarioError("health-system's liverStageDrug element only supported by vivax");
     }
 }
 

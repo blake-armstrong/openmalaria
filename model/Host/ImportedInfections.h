@@ -55,8 +55,7 @@ public:
                 throw util::FormatError("cannot be negative");
             }
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(
-                string("interventions/importedInfections/timed/period: ").append(e.message()));
+            throw util::XmlScenarioError(string("interventions/importedInfections/timed/period: ").append(e.message()));
         }
         rate.reserve(imported.rates.size());
         try {
@@ -71,14 +70,14 @@ public:
             std::ranges::sort(rate, {}, &Rate::time);
             if (!rate.empty()) {
                 if (period != Sim::zero() && rate[0].time != Sim::zero()) {
-                    throw util::xml_scenario_error("must specify rate at time zero when period is not zero");
+                    throw util::XmlScenarioError("must specify rate at time zero when period is not zero");
                 }
                 // remove useless repeated entries from list
                 const auto repeated = std::ranges::unique(rate, {}, &Rate::value);
                 rate.erase(repeated.begin(), repeated.end());
             }
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(string("interventions/importedInfections/timed/time: ").append(e.message()));
+            throw util::XmlScenarioError(string("interventions/importedInfections/timed/time: ").append(e.message()));
         }
     }
 

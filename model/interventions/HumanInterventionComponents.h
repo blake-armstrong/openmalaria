@@ -154,11 +154,11 @@ TriggeredDeployments::SubList::SubList(const config::TriggeredDeploy& elt, const
         max_age = clock.from_years_n(*elt.max_age);
 
     if (min_age < Sim::zero() || max_age < min_age) {
-        throw util::xml_scenario_error("triggered intervention must have 0 <= minAge <= maxAge");
+        throw util::XmlScenarioError("triggered intervention must have 0 <= minAge <= maxAge");
     }
 
     if (coverage < 0.0 || coverage > 1.0) {
-        throw util::xml_scenario_error("triggered intervention must have 0 <= coverage <= 1");
+        throw util::XmlScenarioError("triggered intervention must have 0 <= coverage <= 1");
     }
 
     // Zero coverage: optimise
@@ -233,7 +233,7 @@ public:
                     dur_b = unit_parse::read_short_duration(elt.duration_blood, unit_parse::NONE, clock, command_line);
             const SimTime neg1 = -clock.one_ts();
             if (dur_l < neg1 || dur_b < neg1) {
-                throw util::xml_scenario_error("treatSimple: cannot have durationBlood or durationLiver less than -1");
+                throw util::XmlScenarioError("treatSimple: cannot have durationBlood or durationLiver less than -1");
             }
             if (options.option(util::VivaxSimpleModel)) {
                 if (dur_l != Sim::zero() || dur_b != neg1)
@@ -243,7 +243,7 @@ public:
             time_liver = dur_l;
             time_blood = dur_b;
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(string("treatSimple: ").append(e.message()));
+            throw util::XmlScenarioError(string("treatSimple: ").append(e.message()));
         }
     }
 

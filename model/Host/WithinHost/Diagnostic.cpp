@@ -53,14 +53,14 @@ Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlag
         } else {
             specificity = stochastic.specificity;
             if (specificity < 0.0 || specificity > 1.0) {
-                throw util::xml_scenario_error(string("diagnostics/diagnostic(")
-                                                   .append(diagnostic.name)
-                                                   .append("): specificity must be in range [0,1]"));
+                throw util::XmlScenarioError(string("diagnostics/diagnostic(")
+                                                 .append(diagnostic.name)
+                                                 .append("): specificity must be in range [0,1]"));
             }
         }
     }
     if (dens_lim < 0.0) {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             string("diagnostics/diagnostic(").append(diagnostic.name).append("): must have density ≥ 0"));
     }
 
@@ -73,7 +73,7 @@ Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlag
             // User must be explicit in this case, because presumably the Garki
             // bias is to be used for some diagnostics but likely not all
             // (e.g. neonatal mortality).
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "diagnostics/diagnostic(*)/units: must specify this attribute when GARKI_DENSITY_BIAS is set");
         }
         // otherwise we assume "Other"
@@ -124,7 +124,7 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
         const bool inserted =
             diagnostic_set.insert(make_pair(diagnostic.name, Diagnostic(parameters, options, diagnostic))).second;
         if (!inserted) {
-            throw util::xml_scenario_error(string("diagnostic with this name already set: ").append(diagnostic.name));
+            throw util::XmlScenarioError(string("diagnostic with this name already set: ").append(diagnostic.name));
         }
     }
 
@@ -134,8 +134,8 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
         monitoring = &make_deterministic(numeric_limits<double>::quiet_NaN());
     } else if (surveys.detection_limit) {
         if (surveys.diagnostic) {
-            throw util::xml_scenario_error("monitoring/surveys: do not "
-                                           "specify both detectionLimit and diagnostic");
+            throw util::XmlScenarioError("monitoring/surveys: do not "
+                                         "specify both detectionLimit and diagnostic");
         }
         if (command_line.option(util::CommandLine::DeprecationWarnings)) {
             logging::warn("Deprecation warning: monitoring/surveys: "
@@ -161,26 +161,26 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
         monitoring = &make_deterministic(detection_limit);
     } else {
         if (!surveys.diagnostic) {
-            throw util::xml_scenario_error("monitoring/surveys: require "
-                                           "either detectionLimit or diagnostic");
+            throw util::XmlScenarioError("monitoring/surveys: require "
+                                         "either detectionLimit or diagnostic");
         }
         if (options.option(util::GarkiDensityBias)) {
-            throw util::xml_scenario_error("Use of GARKI_DENSITY_BIAS is not "
-                                           "appropriate when monitoring/surveys/diagnostic is used.");
+            throw util::XmlScenarioError("Use of GARKI_DENSITY_BIAS is not "
+                                         "appropriate when monitoring/surveys/diagnostic is used.");
         }
         monitoring = &get(*surveys.diagnostic);
     }
 
     if (monitoring->uses_hrp2) {
-        throw util::xml_scenario_error("the diagnostic used for "
-                                       "monitoring may not use HRP2 as its mechanism");
+        throw util::XmlScenarioError("the diagnostic used for "
+                                     "monitoring may not use HRP2 as its mechanism");
     }
 }
 
 const Diagnostic& DiagnosticRegistry::get(const string& name) const {
     auto it = diagnostic_set.find(name);
     if (it == diagnostic_set.end()) {
-        throw util::xml_scenario_error(string("diagnostic not found: ").append(name));
+        throw util::XmlScenarioError(string("diagnostic not found: ").append(name));
     }
     return it->second;
 }

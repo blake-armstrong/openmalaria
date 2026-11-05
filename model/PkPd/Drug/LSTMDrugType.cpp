@@ -40,7 +40,7 @@ namespace OM::pk_pd {
 using namespace OM::util;
 
 LSTMDrugPD::LSTMDrugPD(const config::pkpd::Phenotype& phenotype)
-    : n(phenotype.slope), ic50(util::createSampler(phenotype.ic50)), v(phenotype.max_killing_rate) {}
+    : n(phenotype.slope), ic50(util::create_sampler(phenotype.ic50)), v(phenotype.max_killing_rate) {}
 
 double LSTMDrugPD::calc_factor(double kn, double neg_elim_rate, double& conc, double duration) const {
     const double c0 = conc;
@@ -96,7 +96,7 @@ void DrugRegistry::drug_is_used(size_t index) {
 size_t DrugRegistry::find_drug(const string& abbreviation) {
     auto iter = drug_type_names.find(abbreviation);
     if (iter == drug_type_names.end())
-        throw util::xml_scenario_error(string("attempt to use drug without description: ").append(abbreviation));
+        throw util::XmlScenarioError(string("attempt to use drug without description: ").append(abbreviation));
     const size_t index = iter->second;
 
     // We assume that drugs are used when and only when findDrug returns their
@@ -135,66 +135,65 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
     negligible_concentration = pk.negligible_concentration;
     if (pk.half_life) {
         if (pk.k || pk.m_exponent) {
-            throw util::xml_scenario_error(
-                "PK data must specify one of half_life or (k, m_exponent); it specifies both");
+            throw util::XmlScenarioError("PK data must specify one of half_life or (k, m_exponent); it specifies both");
         }
-        elimination_rate = LognormalSampler::fromMeanCV(std::numbers::ln2 / *pk.half_life, 0.0);
+        elimination_rate = LognormalSampler::from_mean_cv(std::numbers::ln2 / *pk.half_life, 0.0);
         neg_m_exp = 0.0; // no dependence on body mass
     } else {
         if (!(pk.k && pk.m_exponent)) {
-            throw util::xml_scenario_error("PK data must include either half_life or (k and m_exponent)");
+            throw util::XmlScenarioError("PK data must include either half_life or (k and m_exponent)");
         }
-        elimination_rate = util::createSampler(*pk.k);
+        elimination_rate = util::create_sampler(*pk.k);
         neg_m_exp = -*pk.m_exponent;
     }
-    vol_dist = util::createSampler(pk.vol_dist);
+    vol_dist = util::create_sampler(pk.vol_dist);
     if (pk.compartment2) {
-        k12 = util::createSampler(pk.compartment2->k12);
-        k21 = util::createSampler(pk.compartment2->k21);
+        k12 = util::create_sampler(pk.compartment2->k12);
+        k21 = util::create_sampler(pk.compartment2->k21);
         if (pk.compartment3) {
-            k13 = util::createSampler(pk.compartment3->k13);
-            k31 = util::createSampler(pk.compartment3->k31);
+            k13 = util::create_sampler(pk.compartment3->k13);
+            k31 = util::create_sampler(pk.compartment3->k31);
         } else {
             // 2-compartment model: use 3-compartment code with these parameters set to zero
             // LognormalSampler supports 0,0 as a special case
-            k13 = LognormalSampler::fromMeanCV(0.0, 0.0);
-            k31 = LognormalSampler::fromMeanCV(0.0, 0.0);
+            k13 = LognormalSampler::from_mean_cv(0.0, 0.0);
+            k31 = LognormalSampler::from_mean_cv(0.0, 0.0);
         }
     } else if (pk.compartment3) {
-        throw util::xml_scenario_error("PK model specifies parameters for "
-                                       "compartment3 without compartment2");
+        throw util::XmlScenarioError("PK model specifies parameters for "
+                                     "compartment3 without compartment2");
     }
     if (pk.conversion) {
         if (k12) {
-            throw util::xml_scenario_error("PK conversion model is incompatible with 2/3-compartment model");
+            throw util::XmlScenarioError("PK conversion model is incompatible with 2/3-compartment model");
         }
         const config::pkpd::Conversion& conv = *pk.conversion;
         try {
             metabolite = registry.find_drug(conv.metabolite);
-        } catch (util::xml_scenario_error& e) {
-            throw util::xml_scenario_error(
+        } catch (util::XmlScenarioError& e) {
+            throw util::XmlScenarioError(
                 "PK: metabolite drug not found; metabolite must be defined *before* parent drug!");
         }
-        conversion_rate = util::createSampler(conv.rate);
+        conversion_rate = util::create_sampler(conv.rate);
         mwr = conv.mol_ratio;
         const double correlation = conv.ic50_log_correlation;
         if (correlation < 0.0 || correlation > 1.0) {
-            throw util::xml_scenario_error("PK conversion model: IC50 correlation must be between 0 and 1");
+            throw util::XmlScenarioError("PK conversion model: IC50 correlation must be between 0 and 1");
         }
         ic50_log_corr = correlation;
         ic50_corr_factor = sqrt(1.0 - correlation * correlation);
     }
     if (pk.k_a) {
         if (!k12 && !conversion_rate) {
-            throw util::xml_scenario_error("PK models only allow an "
-                                           "absorption rate parameter (k_a) when compartment2 or "
-                                           "conversion parameters are present");
+            throw util::XmlScenarioError("PK models only allow an "
+                                         "absorption rate parameter (k_a) when compartment2 or "
+                                         "conversion parameters are present");
         }
-        absorption_rate = util::createSampler(*pk.k_a);
+        absorption_rate = util::create_sampler(*pk.k_a);
     } else {
         if (k12) {
-            throw util::xml_scenario_error("PK models require an absorption "
-                                           "rate parameter (k_a) when compartment2 is present");
+            throw util::XmlScenarioError("PK models require an absorption "
+                                         "rate parameter (k_a) when compartment2 is present");
         }
     }
 
@@ -229,11 +228,11 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
                         this_phenotype_name = *phenotype.name;
                     else
                         this_phenotype_name = to_string(i);
-                    throw util::xml_scenario_error("pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
-                                                   "locus " +
-                                                   restriction.on_locus + " included in restriction of phenotype " +
-                                                   string(this_phenotype_name) + " but not " +
-                                                   string(first_phenotype_name));
+                    throw util::XmlScenarioError("pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
+                                                 "locus " +
+                                                 restriction.on_locus + " included in restriction of phenotype " +
+                                                 string(this_phenotype_name) + " but not " +
+                                                 string(first_phenotype_name));
                 }
             }
             if (!expected_loci.empty()) {
@@ -242,11 +241,10 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
                     this_phenotype_name = *phenotype.name;
                 else
                     this_phenotype_name = to_string(i);
-                throw util::xml_scenario_error("pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
-                                               "locus " +
-                                               string(*expected_loci.begin()) +
-                                               " included in restriction of phenotype " + string(first_phenotype_name) +
-                                               " but not " + string(this_phenotype_name));
+                throw util::XmlScenarioError("pharmacology/drugs/drug/pd/phenotype/restriction/onLocus:"
+                                             "locus " +
+                                             string(*expected_loci.begin()) + " included in restriction of phenotype " +
+                                             string(first_phenotype_name) + " but not " + string(this_phenotype_name));
             }
         }
         map<string, size_t> loci;
@@ -254,11 +252,11 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
         for (const config::pkpd::Restriction& restriction : phenotype.restrictions) {
             const uint32_t allele = genotypes.find_allele_code(restriction.on_locus, restriction.to_allele);
             if (allele == numeric_limits<uint32_t>::max()) {
-                throw util::xml_scenario_error("phenotype has "
-                                               "restriction on locus " +
-                                               restriction.on_locus + " allele " + restriction.to_allele +
-                                               " but this locus/allele "
-                                               "has not been defined in parasiteGenetics section");
+                throw util::XmlScenarioError("phenotype has "
+                                             "restriction on locus " +
+                                             restriction.on_locus + " allele " + restriction.to_allele +
+                                             " but this locus/allele "
+                                             "has not been defined in parasiteGenetics section");
             }
             auto iter = loci.find(restriction.on_locus);
             if (iter == loci.end()) {
@@ -274,8 +272,8 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
 
     if (loci_per_phenotype.size() == 0) {
         if (pd.size() > 1) {
-            throw util::xml_scenario_error("pharmacology/drugs/drug/pd/phenotype:"
-                                           " restrictions required when num. phenotypes > 1");
+            throw util::XmlScenarioError("pharmacology/drugs/drug/pd/phenotype:"
+                                         " restrictions required when num. phenotypes > 1");
         } else {
             // All genotypes map to phenotype 0
             genotype_mapping.assign(genotypes.genotypes().size(), 0);
@@ -309,17 +307,17 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
                     } else {
                         // We could try to convert genotype's allele codes to
                         // locus/allele names, but requires several lookups
-                        throw util::xml_scenario_error("phenotype restrictions "
-                                                       "not restrictive enough: multiple phenotypes match "
-                                                       "some genotype");
+                        throw util::XmlScenarioError("phenotype restrictions "
+                                                     "not restrictive enough: multiple phenotypes match "
+                                                     "some genotype");
                     }
                 }
             }
             if (phenotype == numeric_limits<uint32_t>::max()) {
                 // We could try to convert genotype's allele codes to
                 // locus/allele names, but requires several lookups
-                throw util::xml_scenario_error("phenotype restrictions too "
-                                               "restrictive: no phenotype matching some genotype");
+                throw util::XmlScenarioError("phenotype restrictions too "
+                                             "restrictive: no phenotype matching some genotype");
             }
             genotype_mapping[j] = phenotype;
         }

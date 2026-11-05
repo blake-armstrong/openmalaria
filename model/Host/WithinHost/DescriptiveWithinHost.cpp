@@ -324,7 +324,7 @@ void DescriptiveWithinHostModel::checkpoint(ostream& stream) {
 
 char const* const NotImpl = "feature not available with the \"descriptive\" within-host model";
 void DescriptiveWithinHostModel::treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d) {
-    throw TRACED_EXCEPTION(NotImpl, util::Error::WHFeatures);
+    throw TRACED_EXCEPTION(NotImpl, util::error::WHFeatures);
 }
 
 }

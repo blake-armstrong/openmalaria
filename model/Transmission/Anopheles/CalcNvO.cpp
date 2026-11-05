@@ -426,7 +426,7 @@ double calc_init_mosq_emerge_rate(
     // as we cannot show that analytically, we need to check it numerically.
     if (sr_xtp >= 1.0) {
         throw ::OM::util::BaseException("Spectral radius of Xtp >= 1.0: no stable periodic orbit exists",
-                                        ::OM::util::Error::VectorFitting);
+                                        ::OM::util::error::VectorFitting);
     }
 
     // Calculate the inverse of (I-Xtp).
@@ -470,7 +470,7 @@ double calc_init_mosq_emerge_rate(
             "Alternatively, remove <option name=\"USE_EXACT_NV0_SOLVER\" value=\"true\"/> "
             "to use the legacy adaptive fitter. This may allow the simulation to run, "
             "but be aware that the simulated EIR may deviate more from the input EIR.",
-            ::OM::util::Error::VectorFitting);
+            ::OM::util::error::VectorFitting);
     }
 
     return 0.0;

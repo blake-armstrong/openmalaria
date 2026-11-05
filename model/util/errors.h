@@ -30,14 +30,14 @@
 
 using namespace std;
 
-/* Macros to ease use of traced_exception.
+/* Macros to ease use of TracedException.
  * msg should be obvious, and code is the program exit code.
  */
-#define TRACED_EXCEPTION(msg, code) ::OM::util::traced_exception((msg), __FILE__, __LINE__, (code))
-#define TRACED_EXCEPTION_DEFAULT(msg) ::OM::util::traced_exception((msg), __FILE__, __LINE__)
+#define TRACED_EXCEPTION(msg, code) ::OM::util::TracedException((msg), __FILE__, __LINE__, (code))
+#define TRACED_EXCEPTION_DEFAULT(msg) ::OM::util::TracedException((msg), __FILE__, __LINE__)
 #define SWITCH_DEFAULT_EXCEPTION                                                                                       \
-    ::OM::util::traced_exception(OM::util::Messages::SwitchDefault, __FILE__, __LINE__,                                \
-                                 ::OM::util::Error::SwitchDefault)
+    ::OM::util::TracedException(OM::util::messages::switch_default, __FILE__, __LINE__,                                \
+                                ::OM::util::error::SwitchDefault)
 
 // #define OM_NO_STACK_TRACE
 
@@ -50,7 +50,7 @@ using namespace std;
 // Macro to make checking XML inputs easier
 #define XML_ASSERT(cond, msg)                                                                                          \
     if (!(cond))                                                                                                       \
-    throw ::OM::util::xml_scenario_error(msg)
+    throw ::OM::util::XmlScenarioError(msg)
 
 #define OM_ASSERT_EQ(a, b) ::OM::util::do_assertion((a), (b), __FILE__, __LINE__)
 #define OM_ASSERT_EQ_TOL(a, b, tol) ::OM::util::do_assertion_tol((a), (b), (tol), __FILE__, __LINE__)
@@ -69,7 +69,7 @@ namespace util {
      * aware, linux is the only platform targetted which has such narrow ranges
      * of exit codes available (hence these codes should work on Windows and
      * Mac OS X too). */
-namespace Error {
+namespace error {
 enum ErrorCodes {
     /// no error (exit code 0)
     None = 0,
@@ -102,13 +102,13 @@ enum ErrorCodes {
     Max
 };
 }
-namespace Messages {
-extern const char* SwitchDefault;
+namespace messages {
+extern const char* switch_default;
 }
 
 // As in the "Advanced Bash-Scripting Guide"; not directly relevant to C++
 // but gives some idea what codes make sense to use.
-static_assert(Error::Max <= 113, "Error::Max <= 113");
+static_assert(error::Max <= 113, "error::Max <= 113");
 
 /** Base OpenMalaria exception class.
      * 
@@ -117,14 +117,14 @@ static_assert(Error::Max <= 113, "Error::Max <= 113");
      * 
      * When throwing this or a subclass, give a message which should be
      * informative and clear from a user-perspective, unless the result is a
-     * code error. In this case use traced_exception. */
+     * code error. In this case use TracedException. */
 class BaseException : public runtime_error {
 public:
     // for common errors, specify a unique TRACED_DEFAULT to help segregate
     // errors in BOINC server summaries; otherwise leave the default
-    explicit BaseException(const string& msg, int code = Error::Default);
+    explicit BaseException(const string& msg, int code = error::Default);
     /** Get the classification. This should be some value of the
-         * Error::ErrorCodes enum. */
+         * error::ErrorCodes enum. */
     inline int get_code() const { return err_code; }
     /** Get the message. Use this as opposed to what() to enable overriding
          * (without dealing with the messy details of how exactly each standard
@@ -135,18 +135,18 @@ private:
     int err_code;
 };
 
-/** Extension of base_exception for not-yet-implemented features. */
+/** Extension of BaseException for not-yet-implemented features. */
 class UnimplementedException : public BaseException {
 public:
     explicit UnimplementedException(const string& msg);
 };
 
-/** Extension of base_exception which tries to get a stack trace. Also
+/** Extension of BaseException which tries to get a stack trace. Also
      * prints a message indicating that this is likely a code error.
      * 
      * Should be used when catching code errors to get extra debugging
      * information. */
-class traced_exception : public BaseException {
+class TracedException : public BaseException {
 public:
     /** Create a stack-trace and store in this object.
          * 
@@ -161,9 +161,9 @@ public:
          * See TRACED_EXCEPTION and TRACED_EXCEPTION_DEFAULT macros which
          * reduce the number of arguments which need to be passed.
          */
-    explicit traced_exception(const string& msg, const char* file, int line, int code = Error::TracedDefault,
-                              int start = 1);
-    virtual ~traced_exception() throw();
+    explicit TracedException(const string& msg, const char* file, int line, int code = error::TracedDefault,
+                             int start = 1);
+    virtual ~TracedException() throw();
 
 private:
     const char* file;
@@ -172,22 +172,22 @@ private:
     size_t length;
     char** trace;
 #endif
-    friend ostream& operator<<(ostream& stream, const traced_exception& e);
+    friend ostream& operator<<(ostream& stream, const TracedException& e);
 };
 /// Print trace to stream (a series of lines, each with \\n appended)
-ostream& operator<<(ostream& stream, const traced_exception& e);
+ostream& operator<<(ostream& stream, const TracedException& e);
 
 /** Thrown to indicate an error in the scenario.xml file.
      * 
      * Since such errors are always user-input errors, collecting a stack
      * trace doesn't help. Just provide a useful message! */
-class xml_scenario_error : public BaseException {
+class XmlScenarioError : public BaseException {
 public:
-    explicit xml_scenario_error(const string& msg);
+    explicit XmlScenarioError(const string& msg);
 };
 
 /** Thrown to indicate a badly formatted parameter. */
-class FormatError : public xml_scenario_error {
+class FormatError : public XmlScenarioError {
 public:
     explicit FormatError(const string& what_arg);
 };
@@ -195,7 +195,7 @@ public:
 /** Thrown to indicate an error while loading/saving a checkpoint.
     *
     * Prepends "Error reading checkpoint: " to the message. */
-class CheckpointError : public traced_exception {
+class CheckpointError : public TracedException {
 public:
     explicit CheckpointError(const string& msg);
 };
@@ -204,7 +204,7 @@ public:
      * argument prompts an early exit. Not an error when errCode==0. */
 class CmdException : public BaseException {
 public:
-    explicit CmdException(const string& msg, int code = Error::CommandLine);
+    explicit CmdException(const string& msg, int code = error::CommandLine);
 };
 
 /** Set up a GSL handler to throw a traced exception. */
@@ -214,7 +214,7 @@ template <typename A, typename B> void do_assertion(A a, B b, const char* file, 
     if (a != b) {
         ostringstream oss;
         oss << "Expected " << a << " == " << b;
-        throw traced_exception(oss.str(), file, line, Error::Assertion);
+        throw TracedException(oss.str(), file, line, error::Assertion);
     }
 }
 
@@ -222,7 +222,7 @@ template <typename T> void do_assertion_tol(T a, T b, T tol, const char* file, i
     if (!((a < b + tol) && (b < a + tol))) {
         ostringstream oss;
         oss << "Expected " << a << " == " << b << " to tolerance " << tol;
-        throw traced_exception(oss.str(), file, line, Error::Assertion);
+        throw TracedException(oss.str(), file, line, error::Assertion);
     }
 }
 }

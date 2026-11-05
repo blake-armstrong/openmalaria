@@ -43,7 +43,7 @@ class DecayFunction {
 public:
     DecayFunction(const Clock& clock, bool increasing, double initial_efficacy, double cv)
         : clock(&clock), increasing(increasing), initial_efficacy(initial_efficacy),
-          het(std::move(LognormalSampler::fromMeanCV(1.0, cv))) {}
+          het(std::move(LognormalSampler::from_mean_cv(1.0, cv))) {}
 
     DecayFunction(const DecayFunction& other)
         : clock(other.clock), increasing(other.increasing), initial_efficacy(other.initial_efficacy),

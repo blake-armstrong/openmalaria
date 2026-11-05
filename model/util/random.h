@@ -146,7 +146,7 @@ template <class T> struct RNG {
     int poisson(double lambda) {
         if (!(std::isfinite)(lambda)) {
             //This would lead to an inifinite loop
-            throw TRACED_EXCEPTION("lambda is inf", Error::InfLambda);
+            throw TRACED_EXCEPTION("lambda is inf", error::InfLambda);
         }
         return variates::poisson(rng, lambda);
     }

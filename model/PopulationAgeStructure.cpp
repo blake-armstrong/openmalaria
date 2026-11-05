@@ -75,7 +75,7 @@ void minimize_calc_rss(DemographyFit& fit, double param1, double param2) {
 
     for (size_t iter = 0; iter < 100; ++iter) {
         if (gsl_multimin_fminimizer_iterate(minimizer))
-            throw TRACED_EXCEPTION("gsl_multimin_fminimizer_iterate failed", util::Error::GSL);
+            throw TRACED_EXCEPTION("gsl_multimin_fminimizer_iterate failed", util::error::GSL);
 
         const double size = gsl_multimin_fminimizer_size(minimizer);
         const int status = gsl_multimin_test_size(size, 1e-2);

@@ -79,7 +79,7 @@ void InterventionManager::init(const config::Interventions& interventions,
             timed.push_back(std::make_unique<TimedChangeHSDeployment>(
                 date, change.health_system, clinical, decision_trees, within_host, *this, clock, command_line));
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
+            throw util::XmlScenarioError(string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
         }
     }
     for (const config::TimedChangeEir& change : interventions.change_eir) {
@@ -88,8 +88,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
             timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, change.eir, clock));
         } catch (const util::FormatError& e) {
-            throw util::xml_scenario_error(
-                string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
+            throw util::XmlScenarioError(string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
         }
     }
     // species_index_map is not available with the non-vector model or
@@ -107,7 +106,7 @@ void InterventionManager::init(const config::Interventions& interventions,
     // 1. Read components
     for (const config::HumanComponent& component : interventions.human.components) {
         if (identifier_map.count(component.id) > 0) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 std::format("The id attribute of interventions.human.component elements must be unique; found "
                             "\"{}\" twice.",
                             component.id));
@@ -161,8 +160,8 @@ void InterventionManager::init(const config::Interventions& interventions,
         } else if (std::holds_alternative<config::ClearImmunity>(component.kind)) {
             hi_component = std::make_unique<ClearImmunityComponent>(id);
         } else {
-            throw util::xml_scenario_error("expected intervention.human.component element to have a "
-                                           "child, didn't find it (perhaps I need updating)");
+            throw util::XmlScenarioError("expected intervention.human.component element to have a "
+                                         "child, didn't find it (perhaps I need updating)");
         }
         hi_component->set_expire_after(expire_after);
         human_components.push_back(std::move(hi_component));
@@ -198,7 +197,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                     }
                     continuous.emplace_back(begin, end, cts, intervention, sub_pop, complement, per_host_params, clock);
                 } catch (const util::FormatError& e) {
-                    throw util::xml_scenario_error(
+                    throw util::XmlScenarioError(
                         string("interventions/human/deployment/continuous/deploy: ").append(e.message()));
                 }
             }
@@ -218,13 +217,13 @@ void InterventionManager::init(const config::Interventions& interventions,
                         command_line);
 
                     if (mass.repeat_step.has_value() != mass.repeat_end.has_value()) {
-                        throw util::xml_scenario_error("deploy: use of repeatStep or repeatEnd without other");
+                        throw util::XmlScenarioError("deploy: use of repeatStep or repeatEnd without other");
                     }
                     if (mass.repeat_step.has_value()) {
                         const SimTime step =
                             unit_parse::read_duration(*mass.repeat_step, unit_parse::NONE, clock, command_line);
                         if (step < clock.one_ts()) {
-                            throw util::xml_scenario_error("deploy: repeatStep must be >= 1");
+                            throw util::XmlScenarioError("deploy: repeatStep must be >= 1");
                         }
                         const SimTime end =
                             unit_parse::read_date(*mass.repeat_end, unit_parse::NONE, clock, command_line);
@@ -252,7 +251,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                         }
                         msg << " has multiple deployments at date " << last_date << " (step "
                             << clock.in_steps(last_date - clock.start_date()) << ')';
-                        throw util::xml_scenario_error(msg.str());
+                        throw util::XmlScenarioError(msg.str());
                     }
                     last_date = deploy_time.first;
                 }
@@ -273,7 +272,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                     }
                 }
             } catch (const util::FormatError& e) {
-                throw util::xml_scenario_error(
+                throw util::XmlScenarioError(
                     string("interventions/human/deployment/timed/deploy/time: ").append(e.message()));
             }
         }
@@ -283,9 +282,9 @@ void InterventionManager::init(const config::Interventions& interventions,
     }
     // Must come after vaccines are initialised:
     if (interventions.insert_r0_case) {
-        throw util::xml_scenario_error("R_0 code is disabled to reduce "
-                                       "maintenance. If you need it, either use an old OpenMalaria "
-                                       "version (pre 32) or request it be reenabled.");
+        throw util::XmlScenarioError("R_0 code is disabled to reduce "
+                                     "maintenance. If you need it, either use an old OpenMalaria "
+                                     "version (pre 32) or request it be reenabled.");
     }
     for (const string& time : interventions.uninfect_vectors) {
         const SimTime date = unit_parse::read_date(
@@ -309,7 +308,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 }
             }
         } else
-            throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
+            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
     }
     if (interventions.add_non_human_hosts.has_value()) {
         Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
@@ -326,7 +325,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 }
             }
         } else
-            throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
+            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
     }
     if (interventions.non_human_hosts_modifications.has_value()) {
         Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
@@ -345,7 +344,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 }
             }
         } else
-            throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
+            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
     }
     if (interventions.vector_trap.has_value()) {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
@@ -363,7 +362,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 instance += 1;
             }
         } else
-            throw util::xml_scenario_error("vector model interventions can not be used with the non-vector model");
+            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
     }
 
     // lists must be sorted, increasing
@@ -393,7 +392,7 @@ void InterventionManager::init(const config::Interventions& interventions,
 ComponentId InterventionManager::get_component_id(const string& text_id) const {
     auto it = identifier_map.find(text_id);
     if (it == identifier_map.end()) {
-        throw util::xml_scenario_error(std::format(
+        throw util::XmlScenarioError(std::format(
             "unable to find an intervention component with id \"{}\" (wrong name, no definition or used before "
             "definition?)",
             text_id));

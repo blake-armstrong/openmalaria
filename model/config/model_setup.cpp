@@ -69,7 +69,7 @@ ExpandedModelSetup named_model(const std::optional<std::string>& name) {
         return {};
     if (*name == "base")
         return base_model();
-    throw util::xml_scenario_error("Unrecognized model name: " + *name);
+    throw util::XmlScenarioError("Unrecognized model name: " + *name);
 }
 
 }

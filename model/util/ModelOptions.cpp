@@ -94,14 +94,14 @@ public:
         }
 
         if (s == "PENALISATION_EPISODES" || s == "ATTENUATION_ASEXUAL_DENSITY")
-            throw xml_scenario_error(std::format(
+            throw XmlScenarioError(std::format(
                 "Please use schema 31 or earlier to use option {}; it is not available in later versions.", s));
         if (s == "IPTI_SP_MODEL")
-            throw xml_scenario_error("The IPT model is no longer available. Use MDA instead.");
+            throw XmlScenarioError("The IPT model is no longer available. Use MDA instead.");
         if (s == "REPORT_ONLY_AT_RISK")
-            throw xml_scenario_error(
+            throw XmlScenarioError(
                 std::format("Option {} has been replaced by <SurveyOptions onlyNewEpisode=\"true\">.", s));
-        throw xml_scenario_error(std::format("Unrecognised model option: {}", s));
+        throw XmlScenarioError(std::format("Unrecognised model option: {}", s));
     }
     // reverse-lookup in map; only used for error/debug printing so efficiency is unimportant
     // doesn't ensure code is unique in the map either
@@ -226,18 +226,18 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
                 if (incompat[j])
                     msg += std::format("\t{}={:d}", code_map.to_string(OptionCodes(j)), options.test(j));
             }
-            throw xml_scenario_error(msg);
+            throw XmlScenarioError(msg);
         }
     }
 
     // Required options (above table can't check these):
     if (options[InnateMaxDens] && !options[MaxDensCorrection])
-        throw xml_scenario_error("INNATE_MAX_DENS requires MAX_DENS_CORRECTION");
+        throw XmlScenarioError("INNATE_MAX_DENS requires MAX_DENS_CORRECTION");
     if (!options[MolineauxWithinHostModel] &&
         (options[FirstLocalMaximumGamma] || options[MeanDurationGamma] || options[ParasiteReplicationGamma]))
-        throw xml_scenario_error("Molineaux model option used without MOLINEAUX_WITHIN_HOST_MODEL option");
+        throw XmlScenarioError("Molineaux model option used without MOLINEAUX_WITHIN_HOST_MODEL option");
     if (!options[PennyWithinHostModel] && (options[ImmuneThresholdGamma] || options[UpdateDensityGamma]))
-        throw xml_scenario_error("Penny model option used without PENNY_WITHIN_HOST_MODEL option");
+        throw XmlScenarioError("Penny model option used without PENNY_WITHIN_HOST_MODEL option");
 
     if (one_ts == Sim::from_days(5)) {
         // 5 day TS is okay; some tests specific to this TS:
@@ -246,14 +246,14 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
 
         for (size_t i = 0; i < NumOptions; ++i) {
             if (options[i] && require_one_day_ts[i]) {
-                throw xml_scenario_error(std::format("Model option {} is only compatible with a 1-day time step.",
-                                                     code_map.to_string(OptionCodes(i))));
+                throw XmlScenarioError(std::format("Model option {} is only compatible with a 1-day time step.",
+                                                   code_map.to_string(OptionCodes(i))));
             }
         }
     } else if (one_ts == Sim::from_days(1)) {
         // 1 day TS is also okay
     } else {
-        throw xml_scenario_error(std::format("Time step set to {} days but only 1 and 5 days are supported.", one_ts));
+        throw XmlScenarioError(std::format("Time step set to {} days but only 1 and 5 days are supported.", one_ts));
     }
 }
 

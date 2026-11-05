@@ -267,12 +267,12 @@ void write_text(const MonitoringState& state, ostream& stream, const Clinical::I
 template <class Stream, class Writer> void write_output(const string& filename, ios::openmode mode, Writer writer) {
     Stream stream(filename.c_str(), mode);
     if (!stream.rdbuf()->is_open()) {
-        throw util::BaseException("Unable to open monitoring output file \"" + filename + "\"", util::Error::FileIO);
+        throw util::BaseException("Unable to open monitoring output file \"" + filename + "\"", util::error::FileIO);
     }
     writer(stream);
     stream.close();
     if (!stream) {
-        throw util::BaseException("Unable to write monitoring output file \"" + filename + "\"", util::Error::FileIO);
+        throw util::BaseException("Unable to write monitoring output file \"" + filename + "\"", util::error::FileIO);
     }
 }
 
@@ -290,11 +290,11 @@ size_t setup_condition(MonitoringState& state, const string& measure_name, doubl
                        bool initial_state) {
     const OutMeasure om = find_out_measure(measure_name);
     if (om.measure == InvalidMeasure) {
-        throw util::xml_scenario_error("unrecognised measure: " + measure_name);
+        throw util::XmlScenarioError("unrecognised measure: " + measure_name);
     }
 
     if (!is_valid_condition(om.measure)) {
-        throw util::xml_scenario_error("cannot use measure " + measure_name + " as condition of deployment");
+        throw util::XmlScenarioError("cannot use measure " + measure_name + " as condition of deployment");
     }
     internal::ensure_condition_store(state, om);
 

@@ -98,7 +98,7 @@ public:
 
     /** Get a constant reference to a component class with a certain index.
      * 
-     * @throws util::base_exception if the index is out-of-range */
+     * @throws util::BaseException if the index is out-of-range */
     const HumanInterventionComponent& get_component(ComponentId id) const {
         if (id.id >= human_components.size())
             throw util::BaseException("invalid component id");
@@ -107,7 +107,7 @@ public:
 
     /** Get a numeric ComponentId from the textual identifier used in the XML.
      * 
-     * If textId is unknown, an xml_scenario_error is thrown. */
+     * If textId is unknown, an XmlScenarioError is thrown. */
     ComponentId get_component_id(const std::string& text_id) const;
 
     /** The sub-populations for which the given removal option is enabled. */

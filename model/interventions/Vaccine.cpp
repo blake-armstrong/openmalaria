@@ -58,9 +58,9 @@ set<string> restricted_loci(const config::VaccinePhenotype& phenotype) {
     return loci;
 }
 
-util::xml_scenario_error loci_mismatch(const string& locus, const string& restricting, const string& other) {
-    return util::xml_scenario_error("Vaccine phenotype: locus " + locus + " included in restriction of phenotype " +
-                                    restricting + " but not " + other);
+util::XmlScenarioError loci_mismatch(const string& locus, const string& restricting, const string& other) {
+    return util::XmlScenarioError("Vaccine phenotype: locus " + locus + " included in restriction of phenotype " +
+                                  restricting + " but not " + other);
 }
 
 LocusAlleles read_restrictions(const config::VaccinePhenotype& phenotype,
@@ -71,15 +71,15 @@ LocusAlleles read_restrictions(const config::VaccinePhenotype& phenotype,
         const uint32_t allele_code = genotypes.find_allele_code(restriction.on_locus, restriction.to_allele);
 
         if (allele_code == numeric_limits<uint32_t>::max()) {
-            throw util::xml_scenario_error("phenotype has "
-                                           "restriction on locus " +
-                                           restriction.on_locus + " allele " + restriction.to_allele +
-                                           " but this locus/allele "
-                                           "has not been defined in parasiteGenetics section");
+            throw util::XmlScenarioError("phenotype has "
+                                         "restriction on locus " +
+                                         restriction.on_locus + " allele " + restriction.to_allele +
+                                         " but this locus/allele "
+                                         "has not been defined in parasiteGenetics section");
         }
 
         if (phenotype.initial_efficacy.empty())
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "Vaccine phenotype: initialEfficacy is required but is missing for phenotype: " + restriction.on_locus +
                 " " + restriction.to_allele);
 
@@ -116,7 +116,7 @@ vector<vector<double>> per_genotype_efficacy(const vector<config::VaccinePhenoty
     }
 
     if (loci.empty() && phenotypes.size() > 1)
-        throw util::xml_scenario_error("Vaccine phenotype: restrictions required when num. phenotypes > 1");
+        throw util::XmlScenarioError("Vaccine phenotype: restrictions required when num. phenotypes > 1");
 
     const vector<WithinHost::Genotype>& genotype_list = genotypes.genotypes();
     vector<vector<double>> efficacy(genotype_list.size());
@@ -126,12 +126,12 @@ vector<vector<double>> per_genotype_efficacy(const vector<config::VaccinePhenoty
             if (!matches(restrictions[i], genotype_list[g]))
                 continue;
             if (phenotype.has_value())
-                throw util::xml_scenario_error("Vaccine phenotype: phenotype restrictions not restrictive enough: "
-                                               "multiple phenotypes match some genotype");
+                throw util::XmlScenarioError("Vaccine phenotype: phenotype restrictions not restrictive enough: "
+                                             "multiple phenotypes match some genotype");
             phenotype = i;
         }
         if (!phenotype.has_value())
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "Vaccine phenotype: missing restriction for at least one locus and allele pair");
         efficacy[g] = phenotypes[*phenotype].initial_efficacy;
     }
@@ -158,14 +158,14 @@ VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine&
     //cout << ies.size() << " " << ps.size() << " " << WithinHost::Genotypes::N() << endl;
 
     if (opt_vaccine_genotype == false && ies.size() == 0)
-        throw util::xml_scenario_error("Vaccine: initialEfficacy is required but is missing");
+        throw util::XmlScenarioError("Vaccine: initialEfficacy is required but is missing");
 
     if (opt_vaccine_genotype == true && ies.size() != 0)
-        throw util::xml_scenario_error("Vaccine: initialEfficacy outside of phenotype definition with VACCINE_GENOTYPE "
-                                       "option enabled is not allowed");
+        throw util::XmlScenarioError("Vaccine: initialEfficacy outside of phenotype definition with VACCINE_GENOTYPE "
+                                     "option enabled is not allowed");
 
     /*    if(opt_vaccine_genotype == true && ies.size() == 0 && ps.size() != WithinHost::Genotypes::N())
-        throw util::xml_scenario_error( "Vaccine: Phenotype sequence must reference all genotypes" );
+        throw util::XmlScenarioError( "Vaccine: Phenotype sequence must reference all genotypes" );
     */
     if (opt_vaccine_genotype == true) {
         per_genotype_initial_mean_efficacy = per_genotype_efficacy(vaccine.phenotypes, genotypes);
@@ -234,7 +234,7 @@ double VaccineComponent::get_initial_efficacy(LocalRng& rng, size_t num_prev_dos
  * that TBV is given to everyone after enabling the intervention, etc. */
 void Vaccine::verifyEnabledForR_0 (){
     if( !types[PEV].active || !types[TBV].active )
-        throw util::xml_scenario_error("PEV and TBV vaccines must have a "
+        throw util::XmlScenarioError("PEV and TBV vaccines must have a "
                 "description to use the insertR_0Case intervention");
 }
 #endif

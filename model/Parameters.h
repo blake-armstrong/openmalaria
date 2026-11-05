@@ -179,8 +179,8 @@ public:
             for (const std::pair<int, Parameter> pair : id_code_to_name_map()) {
                 if (pair.second == name) {
                     const int param_code = pair.first;
-                    throw util::xml_scenario_error("Parameter with index " + to_string(param_code) +
-                                                   " required but not described.");
+                    throw util::XmlScenarioError("Parameter with index " + to_string(param_code) +
+                                                 " required but not described.");
                 }
             }
             throw util::BaseException(
@@ -229,8 +229,8 @@ private:
 
             const bool param_value_already_set = !param_ids_set_by_user.insert(param_id).second;
             if (param_value_already_set) {
-                throw util::xml_scenario_error("Parameter with index " + to_string(param_id) +
-                                               " described twice in XML.");
+                throw util::XmlScenarioError("Parameter with index " + to_string(param_id) +
+                                             " described twice in XML.");
             }
 
             name_to_value_map[name_of_param_to_set] = param_value_from_xml;
@@ -252,9 +252,9 @@ private:
                 return id_code_to_name_map().at(id);
             } catch (const exception& e) {
                 logging::error("Error: {}", e.what());
-                throw util::traced_exception("Base model attempted to set a value for a parameter with id: " +
-                                                 std::to_string(id) + ", which is not currently supported.",
-                                             __FILE__, __LINE__);
+                throw util::TracedException("Base model attempted to set a value for a parameter with id: " +
+                                                std::to_string(id) + ", which is not currently supported.",
+                                            __FILE__, __LINE__);
             }
         };
         name_to_value_map[retrieve_param_name(param_id)] = value;

@@ -34,13 +34,13 @@ namespace util {
 typedef uint32_t SVType;
 
 // ———  Our cross-platform consistent-result hasing functions  ——
-namespace CPCH {
-SVType toSVType(uint32_t x);
-SVType toSVType(int32_t x);
-SVType toSVType(uint64_t x);
-SVType toSVType(int64_t x);
-SVType toSVType(float x);
-SVType toSVType(double x);
+namespace cpch {
+SVType to_sv_type(uint32_t x);
+SVType to_sv_type(int32_t x);
+SVType to_sv_type(uint64_t x);
+SVType to_sv_type(int64_t x);
+SVType to_sv_type(float x);
+SVType to_sv_type(double x);
 }
 
 // Compile-time optional
@@ -88,7 +88,7 @@ public:
     void loadStream(const string& path);
 
     /** Templated function to take a value, hash it, and call handle. */
-    template <class T> void operator()(T value) { handle(CPCH::toSVType(value)); }
+    template <class T> void operator()(T value) { handle(cpch::to_sv_type(value)); }
 
     /// Either store in reference stream or validate against reference stream.
     void handle(SVType value);

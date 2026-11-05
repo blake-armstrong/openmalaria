@@ -51,9 +51,9 @@ struct LocusSet {
             alleles.emplace_back(allele_code, allele.initial_frequency, allele.fitness, allele.hrp2_deletion);
         }
         if (cum_p < 0.999 || cum_p > 1.001)
-            throw util::xml_scenario_error("expected sum of initial probabilities of alleles to be 1, but for the " +
-                                           to_string(alleles.size()) + " alleles under locus " + locus.name +
-                                           " this is " + to_string(cum_p));
+            throw util::XmlScenarioError("expected sum of initial probabilities of alleles to be 1, but for the " +
+                                         to_string(alleles.size()) + " alleles under locus " + locus.name +
+                                         " this is " + to_string(cum_p));
 
         alleles[0].init_freq += 1.0 - cum_p; // account for any small errors by adjusting the first frequency
     }
@@ -97,17 +97,17 @@ GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>
         } else if (genetics->sampling_mode == "tracking") {
             interv_mode = SampleMode::Tracking;
             if (!std::holds_alternative<config::Vector>(entomology.data)) {
-                throw util::xml_scenario_error("incompatibility; either use "
-                                               "entomology/vector (not nonVector) or set "
-                                               "parasiteGenetics/samplingMode to \"initial\" (not \"tracking\")");
+                throw util::XmlScenarioError("incompatibility; either use "
+                                             "entomology/vector (not nonVector) or set "
+                                             "parasiteGenetics/samplingMode to \"initial\" (not \"tracking\")");
             }
             if (entomology.mode != "dynamic") {
-                throw util::xml_scenario_error("incompatibility; either set "
-                                               "entomology/mode to \"dynamic\" (not \"forced\") or set "
-                                               "parasiteGenetics/samplingMode to \"initial\" (not \"tracking\")");
+                throw util::XmlScenarioError("incompatibility; either set "
+                                             "entomology/mode to \"dynamic\" (not \"forced\") or set "
+                                             "parasiteGenetics/samplingMode to \"initial\" (not \"tracking\")");
             }
         } else {
-            throw util::xml_scenario_error(R"(parasiteGenetics/samplingMode: expected "initial" or "tracking")");
+            throw util::XmlScenarioError(R"(parasiteGenetics/samplingMode: expected "initial" or "tracking")");
         }
 
         // Build the list of all allele combinations by iterating over loci (plural of locus):
@@ -129,8 +129,8 @@ GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>
 
         // Test cum_p is approx. 1.0 in case the input tree is wrong.
         if (cum_p < 0.999 || cum_p > 1.001)
-            throw util::xml_scenario_error(
-                "decision tree (random node): expected probability sum to be 1.0 but found " + to_string(cum_p));
+            throw util::XmlScenarioError("decision tree (random node): expected probability sum to be 1.0 but found " +
+                                         to_string(cum_p));
 
         // last cum_p might be slightless less than 1 due to arithmetic errors; add a failsafe:
         cum_initial_freqs[1.0] = genotype_list.size() - 1;

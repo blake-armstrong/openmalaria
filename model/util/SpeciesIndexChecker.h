@@ -31,7 +31,7 @@ namespace OM {
 namespace util {
 using std::set;
 
-/** Checks keys exist and that all are used. Fails with an xml_scenario_error
+/** Checks keys exist and that all are used. Fails with an XmlScenarioError
  * and a suitable error message. */
 class SpeciesIndexChecker {
 public:

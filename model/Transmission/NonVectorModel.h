@@ -48,7 +48,7 @@ public:
 
         const vector<double>& daily = non_vector_data.eir_daily;
         if (daily.size() < static_cast<size_t>(Sim::one_year()))
-            throw util::xml_scenario_error("insufficient EIRDaily data for a year");
+            throw util::XmlScenarioError("insufficient EIRDaily data for a year");
 
         for (SimTime mpcday = Sim::zero(), end_day = Sim::from_days(daily.size()); mpcday < end_day;
              mpcday = mpcday + Sim::one_day()) {
@@ -102,7 +102,7 @@ public:
             i *= factor;
             // error check:
             if (!(i > 0.0)) // if not positive
-                throw TRACED_EXCEPTION("initialKappa is invalid", util::Error::InitialKappa);
+                throw TRACED_EXCEPTION("initialKappa is invalid", util::error::InitialKappa);
         }
 
         return Sim::zero(); // nothing to do
@@ -114,7 +114,7 @@ public:
         simulation_mode = TransientEirKnown;
 
         if (n_spore != Sim::from_days(non_vector_data.eip_duration))
-            throw util::xml_scenario_error("change-of-EIR intervention cannot change EIP duration");
+            throw util::XmlScenarioError("change-of-EIR intervention cannot change EIP duration");
 
         const vector<double>& daily = non_vector_data.eir_daily;
         vector<int> n_days(clock().in_steps(Sim::from_days(static_cast<int>(daily.size()) - 1)) + 1, 0);
@@ -122,7 +122,7 @@ public:
         const auto required_days = static_cast<size_t>(clock().end_date() - clock().start_date()) + 1;
         if (daily.size() < required_days) {
             logging::warn("Days: {}\nIntervals: {}\nRequired: {}", daily.size(), n_days.size(), required_days);
-            throw util::xml_scenario_error("Insufficient intervention phase EIR values provided");
+            throw util::XmlScenarioError("Insufficient intervention phase EIR values provided");
         }
         // The minimum EIR allowed in the array. The product of the average EIR and a constant.
         const double min_eir = min_eir_mult * average_eir(non_vector_data);
@@ -183,7 +183,7 @@ public:
                     initial_kappa[clock().modulo_year_steps(spore_start)];
             }
         } else {
-            throw util::xml_scenario_error("Invalid simulation mode");
+            throw util::XmlScenarioError("Invalid simulation mode");
         }
 #ifndef NDEBUG
         if (!(std::isfinite)(genotype_eir_l[0])) {
@@ -192,7 +192,7 @@ public:
             msg << "Error: non-vect eir is: " << genotype_eir_l[0] << "\nlaggedKappa:\t"
                 << lagged_kappa[clock().modulo_steps(spore_start, static_cast<int>(lagged_kappa.size()))]
                 << "\ninitialKappa:\t" << initial_kappa[clock().modulo_year_steps(spore_start)] << endl;
-            throw TRACED_EXCEPTION(msg.str(), util::Error::InitialKappa);
+            throw TRACED_EXCEPTION(msg.str(), util::error::InitialKappa);
         }
 #endif
         genotype_eir_l[0] *= human.per_host_transmission.relative_availability_het_age(age_years);

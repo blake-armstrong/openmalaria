@@ -34,15 +34,15 @@ using namespace OM::util;
 PerHostAnophParams::PerHostAnophParams(const config::Mosq& mosq, const util::ModelOptionFlags& options) {
     if (mosq.availability.distr != "const" && (options.option(NegativeBinomialMassAction) ||
                                                options.option(LognormalMassAction) || options.option(ComorbTransHet)))
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "PerHostAnophParams::PerHostAnophParams(): ModelOptions NEGATIVE_BINOMIAL_MASS_ACTION, "
             "LOGNORMAL_MASS_ACTION, COMORB_TRANS_HET are not compatible with ento-availability heterogeneity "
             "distributions other than \"const\"");
 
-    ento_availability = util::createSampler(1.0, mosq.availability);
-    prob_mosq_biting.setParams(mosq.prob_biting);
-    prob_mosq_find_rest_site.setParams(mosq.prob_find_rest_site);
-    prob_mosq_survival_resting.setParams(mosq.prob_resting);
+    ento_availability = util::create_sampler(1.0, mosq.availability);
+    prob_mosq_biting.set_params(mosq.prob_biting);
+    prob_mosq_find_rest_site.set_params(mosq.prob_find_rest_site);
+    prob_mosq_survival_resting.set_params(mosq.prob_resting);
 }
 
 PerHostParams::PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
@@ -86,7 +86,7 @@ double PerHostParams::ento_availability_percentile(int p) const {
     else if (p == 100)
         return std::numeric_limits<double>::max();
     else
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "Availability percentiles in intervention specifications can only be in [0 and 100]");
 }
 

@@ -161,7 +161,7 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
 #ifdef OM_STREAM_VALIDATOR
             } else if (clo == "stream-validator") {
                 if (sVFile.size())
-                    throw cmd_exception("--stream-validator may only be given once");
+                    throw CmdException("--stream-validator may only be given once");
                 sVFile = parse_next_arg(args, i);
 #endif
             } else if (clo == "version") {
@@ -306,7 +306,7 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
             throw CmdException("bad argument");
     }
     if (clo_version || clo_help) {
-        throw CmdException("Printed help", Error::None);
+        throw CmdException("Printed help", error::None);
     }
 
 #ifdef OM_STREAM_VALIDATOR

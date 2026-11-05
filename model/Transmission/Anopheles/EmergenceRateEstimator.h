@@ -113,14 +113,14 @@ public:
                 throw util::BaseException("Simulated S_v is approx 0 (i.e.\
      mosquitoes are not infectious, before interventions). Simulator cannot handle this; perhaps\
      increase EIR or change the entomology model.",
-                                          util::Error::VectorFitting);
+                                          util::error::VectorFitting);
             }
             if (vectors::sum(m.forced_s_v) == 0.0) {
                 return false; // no EIR desired: nothing to do
             }
             logging::warn("Input S_v for this vector:\t{:g}", vectors::sum(m.forced_s_v));
             logging::warn("Simulated S_v:\t\t\t{:g}", vectors::sum(m.quinquennial_s_v) / 5.0);
-            throw TRACED_EXCEPTION("factor out of bounds", util::Error::VectorFitting);
+            throw TRACED_EXCEPTION("factor out of bounds", util::error::VectorFitting);
         }
 
         const double limit = 0.1;

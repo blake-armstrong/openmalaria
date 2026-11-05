@@ -100,17 +100,17 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
             logging::error("Parsing scenario file failed.\n\tLikely the XSD schema is named/located correctly but the "
                            "scenario does not conform to the schema.");
         }
-        exit_status = OM::util::Error::XSD;
+        exit_status = OM::util::error::XSD;
     } catch (const OM::util::CheckpointError& e) {
         logging::error("Checkpoint error: {}", e.what());
         logging::error("{}", without_final_newline(streamed(e)));
         exit_status = e.get_code();
-    } catch (const OM::util::traced_exception& e) {
+    } catch (const OM::util::TracedException& e) {
         logging::error("Code error: {}", e.what());
         logging::error("{}", without_final_newline(streamed(e)));
         logging::error("This is likely an error in the C++ code. Please report!");
         exit_status = e.get_code();
-    } catch (const OM::util::xml_scenario_error& e) {
+    } catch (const OM::util::XmlScenarioError& e) {
         logging::error("Error: {}", e.what());
         logging::error("In: {}", scenario_file);
         exit_status = e.get_code();

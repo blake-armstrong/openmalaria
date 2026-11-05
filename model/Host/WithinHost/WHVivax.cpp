@@ -43,7 +43,7 @@ namespace OM::WithinHost {
 using namespace OM::util;
 
 HypnozoiteReleaseDistribution::HypnozoiteReleaseDistribution(const config::HypnozoiteReleaseDistribution& distribution)
-    : sampler(createSampler(distribution)), latent_relapse(distribution.latent_relapse) {}
+    : sampler(create_sampler(distribution)), latent_relapse(distribution.latent_relapse) {}
 
 SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const Clock& clock) const {
     const double liver_stage_maximum_days = 16.0 * 30.0; // maximum of about 16 months in liver stage
@@ -56,7 +56,7 @@ SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const
         count += 1;
 
         if (count >= maxcount) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "<vivax><hypnozoiteRelease>  [random delay calculation causes probably an indefinite loop]:\n The "
                 "hypnozoite release distribution seems off, sigma of secondRelease could be too high. We except "
                 "the hypnozoite to reside a maximum of 16 months in the liver stage. Sigma choose well, dear "
@@ -79,7 +79,7 @@ VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime late
                          const Clock& clock)
     : latent_p(latent_p), deprecation_warnings(deprecation_warnings), clock(&clock) {
     if (!vivax)
-        throw util::xml_scenario_error("no vivax model description in scenario XML");
+        throw util::XmlScenarioError("no vivax model description in scenario XML");
     prob_blood_stage_infectious_to_mosq = vivax->prob_blood_stage_infectious_to_mosq;
     const config::HypnozoiteRelease& hr = vivax->hypnozoite_release;
     const int max_number_hypnozoites = hr.max_number_hypnozoites;
@@ -91,7 +91,7 @@ VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime late
         assert(p_second_release >= 0 && p_second_release <= 1);
     } // else p_second_release is NaN and other values don't get used
     blood_stage_protection_latency = clock.round_to_ts_from_days(vivax->blood_stage_protection_latency);
-    blood_stage_length.setParams(vivax->blood_stage_length_days);
+    blood_stage_length.set_params(vivax->blood_stage_length_days);
 
     const config::VivaxClinicalEvents& ce = vivax->clinical_events;
     p_primary_a = ce.p_primary_infection.a;
@@ -108,8 +108,8 @@ VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime late
 
     // Check if vivaxClinOption is valid
     if (accepted_options.find(vivax_clin_option) == accepted_options.end()) {
-        throw util::xml_scenario_error("Invalid vivaxClinOption: " + vivax_clin_option +
-                                       ". Accepted values are: A1j, A2j, B1j, B2j.");
+        throw util::XmlScenarioError("Invalid vivaxClinOption: " + vivax_clin_option +
+                                     ". Accepted values are: A1j, A2j, B1j, B2j.");
     }
 
     // number of hypnozoites per brood:
@@ -148,7 +148,7 @@ void VivaxParams::set_health_system(const config::LiverStageDrug* elt) {
     }
 
     if (!std::isnan(old_p_het_no_pq) && old_p_het_no_pq != hs.p_het_no_pq) {
-        throw util::xml_scenario_error("changeHS cannot change pHumanCannotReceive value");
+        throw util::XmlScenarioError("changeHS cannot change pHumanCannotReceive value");
     }
 }
 
@@ -512,10 +512,9 @@ bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_
     if (time_liver != Sim::zero()) {
         if (hs.p_receive_pq > 0.0) {
             // This is only really disallowed to prevent simultaneous treatment through both methods
-            throw util::xml_scenario_error(
-                "simple treatment for vivax liver "
-                "stages is incompatible with case-management pUseUncomplicated "
-                "(liverStageDrug) option; it is suggested to use the former over the latter");
+            throw util::XmlScenarioError("simple treatment for vivax liver "
+                                         "stages is incompatible with case-management pUseUncomplicated "
+                                         "(liverStageDrug) option; it is suggested to use the former over the latter");
         }
         if ((hs.ignore_no_pq || !no_pq) &&
             (hs.effectiveness_pq == 1.0 || human.host_rng.bernoulli(hs.effectiveness_pq))) {
@@ -581,10 +580,10 @@ void WHVivax::checkpoint(ostream& stream) {
 
 char const* const NotImpl = "feature not available in Vivax model";
 void WHVivax::treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d) {
-    throw TRACED_EXCEPTION(NotImpl, util::Error::WHFeatures);
+    throw TRACED_EXCEPTION(NotImpl, util::error::WHFeatures);
 }
-double WHVivax::get_total_density() const { throw TRACED_EXCEPTION(NotImpl, util::Error::WHFeatures); }
-double WHVivax::get_cumulative_h() const { throw TRACED_EXCEPTION(NotImpl, util::Error::WHFeatures); }
-double WHVivax::get_cumulative_y() const { throw TRACED_EXCEPTION(NotImpl, util::Error::WHFeatures); }
+double WHVivax::get_total_density() const { throw TRACED_EXCEPTION(NotImpl, util::error::WHFeatures); }
+double WHVivax::get_cumulative_h() const { throw TRACED_EXCEPTION(NotImpl, util::error::WHFeatures); }
+double WHVivax::get_cumulative_y() const { throw TRACED_EXCEPTION(NotImpl, util::error::WHFeatures); }
 
 }

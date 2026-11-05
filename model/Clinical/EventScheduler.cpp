@@ -40,25 +40,25 @@ EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, con
                                            const config::Clinical& clinical, const Clock& clock,
                                            const util::CommandLineOptions& command_line) {
     if (clock.one_ts() != Sim::one_day())
-        throw util::xml_scenario_error("ClinicalEventScheduler is only designed for a 1-day time step.");
+        throw util::XmlScenarioError("ClinicalEventScheduler is only designed for a 1-day time step.");
 
     non_malaria_fevers = options.option(util::NonMalariaFevers);
 
     alpha = exp(-parameters[Parameter::CfrNegLogAlpha]);
     if (!(0.0 <= alpha && alpha <= 1.0)) {
-        throw util::xml_scenario_error("Clinical outcomes: propDeathsFirstDay should be within range [0,1]");
+        throw util::XmlScenarioError("Clinical outcomes: propDeathsFirstDay should be within range [0,1]");
     }
     neg_v = -parameters[Parameter::CfrScaleFactor];
 
     if (options.option(util::NonMalariaFevers)) {
         if (!clinical.non_malaria_fevers.has_value()) {
-            throw util::xml_scenario_error("NonMalariaFevers element of model->clinical required");
+            throw util::XmlScenarioError("NonMalariaFevers element of model->clinical required");
         }
         const config::ClinicalNmf& nmf_desc2 = *clinical.non_malaria_fevers;
         if (!nmf_desc2.pr_need_treatment_mf.has_value() || !nmf_desc2.pr_need_treatment_nmf.has_value()) {
-            throw util::xml_scenario_error("prNeedTreatmentMF and "
-                                           "prNeedTreatmentNMF elements required in model->clinical->"
-                                           "NonMalariaFevers");
+            throw util::XmlScenarioError("prNeedTreatmentMF and "
+                                         "prNeedTreatmentNMF elements required in model->clinical->"
+                                         "NonMalariaFevers");
         }
         nmf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_nmf, "prNeedTreatmentNMF", clock, command_line);
         mf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_mf, "prNeedTreatmentMF", clock, command_line);
@@ -79,7 +79,7 @@ void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
         extra_days_at_risk + complicated_case_duration < Sim::from_days(1) // at risk at least 1 day
         || extra_days_at_risk > Sim::zero()                                // at risk longer than case duration
     ) {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "Clinical outcomes: constraints on case/risk/memory duration not met (see documentation)");
     }
 
@@ -91,7 +91,7 @@ void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
         cum_daily_pr_imm_ucts.push_back(cum_p);
     }
     if (cum_p < 0.999 || cum_p > 1.001) {
-        throw util::xml_scenario_error("Event scheduler: dailyPrImmUCTS seq must add up to 1");
+        throw util::XmlScenarioError("Event scheduler: dailyPrImmUCTS seq must add up to 1");
     }
     cum_daily_pr_imm_ucts.back() = 1.0;
 
@@ -99,7 +99,7 @@ void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
 
     if (non_malaria_fevers) {
         if (!es_data.non_malaria_fevers.has_value()) {
-            throw util::xml_scenario_error("NonMalariaFevers element of healthSystem->EventScheduler required");
+            throw util::XmlScenarioError("NonMalariaFevers element of healthSystem->EventScheduler required");
         }
         const config::EventSchedulerNmf& nmf_desc = *es_data.non_malaria_fevers;
 
@@ -123,7 +123,7 @@ ClinicalEventScheduler::ClinicalEventScheduler(const ClinicalParams& params, dou
     if (tsf != 1.0) {
         // p(treatment seeking) is part of tree & handled generically, so we
         // don't have a way of modifying it.
-        throw xml_scenario_error("treatment seeking heterogeneity not supported");
+        throw XmlScenarioError("treatment seeking heterogeneity not supported");
     }
 }
 

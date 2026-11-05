@@ -79,7 +79,7 @@ TEST_CASE("The scenario's interval and options follow the base model's", "[model
 }
 
 TEST_CASE("An unknown model name is an error", "[model_setup]") {
-    CHECK_THROWS_MATCHES(expand_named_model(ModelSetup{.name = "nope"}), util::xml_scenario_error,
+    CHECK_THROWS_MATCHES(expand_named_model(ModelSetup{.name = "nope"}), util::XmlScenarioError,
                          Catch::Matchers::Message("Unrecognized model name: nope"));
 }
 

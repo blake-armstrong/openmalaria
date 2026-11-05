@@ -47,7 +47,7 @@ CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::Human
     : infection(infection) {
     if (!weight) {
         // Technically this is needed by the PK/PD and Molineaux models
-        throw util::xml_scenario_error("model->human->weight element required by certain models");
+        throw util::XmlScenarioError("model->human->weight element required by certain models");
     }
     mass_by_age.set(*weight, "weight", clock, command_line);
     het_mass_mult_std_dev = weight->mult_std_dev;

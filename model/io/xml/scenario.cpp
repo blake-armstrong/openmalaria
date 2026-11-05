@@ -52,7 +52,7 @@ std::unique_ptr<scnXml::Scenario> parse_scenario(const std::string& path) {
     // the XML file in that case.
     std::ifstream file_stream(path, std::ios::binary);
     if (!file_stream.good()) {
-        throw util::xml_scenario_error("Error: unable to open " + path);
+        throw util::XmlScenarioError("Error: unable to open " + path);
     }
     std::unique_ptr<scnXml::Scenario> scenario = scnXml::parseScenario(file_stream);
     file_stream.close();
@@ -64,7 +64,7 @@ std::unique_ptr<scnXml::Scenario> parse_scenario(const std::string& path) {
         // loading will not succeed anyway.
         logging::warn("Warning: {} uses an old schema version (latest is {}).", path, util::SCHEMA_VERSION);
     } else if (scenario_version > util::SCHEMA_VERSION)
-        throw util::xml_scenario_error("Error: new schema version unsupported");
+        throw util::XmlScenarioError("Error: new schema version unsupported");
 
     return scenario;
 }
@@ -74,7 +74,7 @@ void check_model_options_and_params(const scnXml::Model& model) {
     const bool parameters = model.getParameters().present();
     const bool model_options = model.getModelOptions().present();
     if (!model_name && (!parameters || !model_options)) {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "If a model name is not specified then both <ModelOptions> and <parameters> must be specified");
     }
 }

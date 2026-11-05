@@ -66,7 +66,7 @@ public:
     AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
                               const CommandLineOptions& command_line) {
         if (age_groups.groups.empty()) {
-            throw util::xml_scenario_error(string(elt_name) + ": at least one age group required");
+            throw util::XmlScenarioError(string(elt_name) + ": at least one age group required");
         }
 
         auto pos = data_groups.begin();
@@ -79,13 +79,13 @@ public:
                 greatest_lbound = lbound;
                 pos = data_groups.insert(pos, make_pair(lbound, group.value));
             } else
-                throw util::xml_scenario_error(string(elt_name) + ": lower bound " + to_string(lbound) +
-                                               " not greater than previous " + to_string(greatest_lbound));
+                throw util::XmlScenarioError(string(elt_name) + ": lower bound " + to_string(lbound) +
+                                             " not greater than previous " + to_string(greatest_lbound));
         }
 
         // first lower-bound must be 0
         if (data_groups.begin()->first != 0.0)
-            throw util::xml_scenario_error(string(elt_name) + ": first lower-bound must be 0");
+            throw util::XmlScenarioError(string(elt_name) + ": first lower-bound must be 0");
 
         output_samples(elt_name, clock, command_line);
     }
@@ -129,11 +129,11 @@ public:
         auto it = age_groups.groups.begin();
 
         if (it == age_groups.groups.end())
-            throw util::xml_scenario_error(string(elt_name) + ": at least one age group required");
+            throw util::XmlScenarioError(string(elt_name) + ": at least one age group required");
 
         // first lower-bound must be 0
         if (it->lower_bound != 0.0)
-            throw util::xml_scenario_error(string(elt_name) + ": first lower-bound must be 0");
+            throw util::XmlScenarioError(string(elt_name) + ": first lower-bound must be 0");
 
         // Our insert iterator (used for performance)
         auto pos = data_points.begin();
@@ -149,8 +149,8 @@ public:
                 greatest_lbound = lbound;
                 last_value = it->value; // always insert previous value
             } else
-                throw util::xml_scenario_error(string(elt_name) + ": lower bound " + to_string(lbound) +
-                                               " less than previous " + to_string(greatest_lbound));
+                throw util::XmlScenarioError(string(elt_name) + ": lower bound " + to_string(lbound) +
+                                             " less than previous " + to_string(greatest_lbound));
         }
 
         // add a point in middle of last age group (taking upper bound as max-age-years:
@@ -236,7 +236,7 @@ void AgeGroupInterpolator::set(const config::AgeGroupValues& age_groups, const c
     } else if (*interp == "none") {
         obj = new AgeGroupPiecewiseConstant(age_groups, elt_name, clock, command_line);
     } else
-        throw util::xml_scenario_error(string("age group interpolation ") + *interp + " not implemented");
+        throw util::XmlScenarioError(string("age group interpolation ") + *interp + " not implemented");
 }
 void AgeGroupInterpolator::reset() {
     assert(obj != nullptr); // should not do that

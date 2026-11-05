@@ -59,7 +59,7 @@ public:
     /// Create, passing time of deployment
     TimedDeployment(SimTime deploy_date, const Clock& clock) : date(deploy_date), sim_clock(&clock) {
         if (deploy_date < clock.start_date()) {
-            throw util::xml_scenario_error("timed intervention deployment: may not be negative");
+            throw util::XmlScenarioError("timed intervention deployment: may not be negative");
         } else if (deploy_date >= clock.end_date()) {
             logging::warn("Warning: timed intervention deployment at date {} happens after last survey", deploy_date);
         }
@@ -145,13 +145,13 @@ void VaccineLimits::set(const config::Deployment& deploy) {
     if (deploy.vacc_min_prev_doses.has_value()) {
         const int v = *deploy.vacc_min_prev_doses;
         if (v < 0)
-            throw util::xml_scenario_error("vaccMinPrevDoses: min value is 0");
+            throw util::XmlScenarioError("vaccMinPrevDoses: min value is 0");
         min_prev_doses = v;
     }
     if (deploy.vacc_max_cum_doses.has_value()) {
         const int v = *deploy.vacc_max_cum_doses;
         if (v < 0)
-            throw util::xml_scenario_error("vaccMaxCumDoses: min value is 0");
+            throw util::XmlScenarioError("vaccMaxCumDoses: min value is 0");
         max_cum_doses = v;
     }
 }
@@ -171,15 +171,15 @@ protected:
         : coverage(deploy.coverage), sub_pop(sub_pop), complement(complement), intervention(std::move(intervention)),
           host_params(&per_host_params) {
         if (!(coverage >= 0.0 && coverage <= 1.0)) {
-            throw util::xml_scenario_error("intervention deployment coverage must be in range [0,1]");
+            throw util::XmlScenarioError("intervention deployment coverage must be in range [0,1]");
         }
         // If coverageCorr or coverageVar is present, then the user is asking for the copula
         if (deploy.coverage_corr.has_value() || deploy.coverage_var.has_value()) {
             if (!(deploy.coverage_corr.has_value() && deploy.coverage_var.has_value()))
-                throw util::xml_scenario_error("[Gaussian copula]: both coverageCorr and coverageVar must be present");
+                throw util::XmlScenarioError("[Gaussian copula]: both coverageCorr and coverageVar must be present");
 
             if (*deploy.coverage_var < 0)
-                throw util::xml_scenario_error("[Gaussian copula]: negative variance is not allowed");
+                throw util::XmlScenarioError("[Gaussian copula]: negative variance is not allowed");
 
             // if variance is 0, then no copula and fall back to probability = coverage
             if (*deploy.coverage_var > 0) {
@@ -230,7 +230,7 @@ public:
             max_age = clock.from_years_n(*mass.max_age);
 
         if (min_age < Sim::zero() || max_age < min_age)
-            throw util::xml_scenario_error("timed intervention must have 0 <= minAge <= maxAge");
+            throw util::XmlScenarioError("timed intervention must have 0 <= minAge <= maxAge");
 
         if (mass.max_availability.has_value())
             max_availability = *mass.max_availability;
@@ -239,8 +239,7 @@ public:
             min_availability = *mass.min_availability;
 
         if (min_availability < Sim::zero() || max_availability < min_availability)
-            throw util::xml_scenario_error(
-                "timed intervention must have 0 <= minAvailability <= maxAvailability <= 100");
+            throw util::XmlScenarioError("timed intervention must have 0 <= minAvailability <= maxAvailability <= 100");
     }
 
     void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
@@ -464,15 +463,14 @@ public:
                 if (anoph.availability_reduction.has_value()) {
                     const double initial = *anoph.availability_reduction;
                     if (initial > 1.0)
-                        throw util::xml_scenario_error(
-                            "availabilityReduction intervention: initial effect must be <= 1");
+                        throw util::XmlScenarioError("availabilityReduction intervention: initial effect must be <= 1");
                     anoph_model->reduce_nhh_availability[interv_name][instance].set(
                         initial, decay_config, "availabilityReduction", clock, command_line);
                 }
                 if (anoph.preprandial_killing_effect.has_value()) {
                     const double initial = *anoph.preprandial_killing_effect;
                     if (initial < 0 || initial > 1)
-                        throw util::xml_scenario_error(
+                        throw util::XmlScenarioError(
                             "PreprandialKillingEffect intervention: initial effect must be between 0 and 1");
                     anoph_model->reduce_p_b_i[interv_name][instance].set(initial, decay_config, "reduceP_B_I", clock,
                                                                          command_line);
@@ -480,7 +478,7 @@ public:
                 if (anoph.postprandial_killing_effect.has_value()) {
                     const double initial = *anoph.postprandial_killing_effect;
                     if (initial < 0 || initial > 1)
-                        throw util::xml_scenario_error(
+                        throw util::XmlScenarioError(
                             "PostprandialKillingEffect intervention: initial effect must be between 0 and 1");
                     anoph_model->reduce_p_c_i[interv_name][instance].set(initial, decay_config, "reduceP_C_I", clock,
                                                                          command_line);
@@ -488,7 +486,7 @@ public:
                 if (anoph.resting_killing_effect.has_value()) {
                     const double initial = *anoph.resting_killing_effect;
                     if (initial < 0 || initial > 1)
-                        throw util::xml_scenario_error(
+                        throw util::XmlScenarioError(
                             "RestingKillingEffect intervention: initial effect must be be between 0 and 1");
                     anoph_model->reduce_p_d_i[interv_name][instance].set(initial, decay_config, "reduceP_D_I", clock,
                                                                          command_line);
@@ -496,7 +494,7 @@ public:
                 if (anoph.fecundity_reduction.has_value()) {
                     const double initial = *anoph.fecundity_reduction;
                     if (initial < 0 || initial > 1)
-                        throw util::xml_scenario_error(
+                        throw util::XmlScenarioError(
                             "FecundityReduction intervention: initial effect must be be between 0 and 1");
                     anoph_model->reduce_fecundity[interv_name][instance].set(initial, decay_config, "reduceFecundity",
                                                                              clock, command_line);
@@ -513,8 +511,8 @@ public:
                 Transmission::Anopheles::AnophelesModel* anoph_model = vector_model->species[i].get();
 
                 if (anoph_model->nhh_instances.count(interv_name) == 0)
-                    throw util::xml_scenario_error("non human hosts type " + interv_name +
-                                                   " not deployed during non human hosts intervention deployment");
+                    throw util::XmlScenarioError("non human hosts type " + interv_name +
+                                                 " not deployed during non human hosts intervention deployment");
 
                 anoph_model->reduce_nhh_availability[interv_name][instance].deploy(vector_model->rng, now);
                 anoph_model->reduce_p_b_i[interv_name][instance].deploy(vector_model->rng, now);
@@ -566,14 +564,14 @@ public:
         if (vector_model) {
             const auto pop_size = static_cast<double>(population.size());
             if (vector_model->intervention_mode != Transmission::SimulationMode::DynamicEir) {
-                throw util::xml_scenario_error(VecModeErr);
+                throw util::XmlScenarioError(VecModeErr);
             }
             for (size_t i = 0; i < vector_model->species_index.size(); ++i) {
                 Transmission::Anopheles::AnophelesModel* anoph_model = vector_model->species[i].get();
 
                 if (anoph_model->nhh_instances.count(interv_name) != 0)
-                    throw util::xml_scenario_error("non human hosts type " + interv_name +
-                                                   " already deployed during non human hosts deployment");
+                    throw util::XmlScenarioError("non human hosts type " + interv_name +
+                                                 " already deployed during non human hosts deployment");
 
                 const NhhParamsInterv& p = nhh_params[anoph_model->mosq.name];
                 const double adult_avail = per_host_params->get(i).ento_availability->mean();
@@ -624,10 +622,10 @@ public:
         : HumanDeploymentBase(elt, std::move(intervention), sub_pop, complement, per_host_params), begin(begin),
           end(end), deploy_age(clock.from_years_n(elt.target_age_yrs)), sim_clock(&clock) {
         if (begin < clock.start_date() || end < begin) {
-            throw util::xml_scenario_error("continuous intervention must have startDate <= begin <= end");
+            throw util::XmlScenarioError("continuous intervention must have startDate <= begin <= end");
         }
         if (deploy_age <= Sim::zero()) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 std::format("continuous intervention with target age {:g} years corresponds to time step {}; must be "
                             "at least 1.",
                             elt.target_age_yrs, clock.in_steps(deploy_age)));
@@ -636,7 +634,7 @@ public:
             ostringstream msg;
             msg << "continuous intervention must have target age no greater than ";
             msg << Sim::in_years(clock.max_human_age());
-            throw util::xml_scenario_error(msg.str());
+            throw util::XmlScenarioError(msg.str());
         }
         if (elt.max_availability.has_value())
             max_availability = *elt.max_availability;
@@ -645,8 +643,7 @@ public:
             min_availability = *elt.min_availability;
 
         if (min_availability < Sim::zero() || max_availability < min_availability)
-            throw util::xml_scenario_error(
-                "timed intervention must have 0 <= minAvailability <= maxAvailability <= 100");
+            throw util::XmlScenarioError("timed intervention must have 0 <= minAvailability <= maxAvailability <= 100");
     }
 
     /** Apply filters and potentially deploy.

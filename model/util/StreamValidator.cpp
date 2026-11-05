@@ -57,7 +57,7 @@ template <class T> void operator&(deque<T> x, ostream& stream) {
 template <class T> void operator&(deque<T>& x, istream& stream) {
     uint32_t size32;
     size32 & stream; // read uint32_t, not whatever size_t is
-    validateListSize(size32, 100000000L);
+    validate_list_size(size32, 100000000L);
     x.resize(size32);
     foreach (T& y, x) {
         y & stream;
@@ -69,7 +69,7 @@ void StreamValidatorType::saveStream() {
     if (storeMode) {
         ofstream f_str(OM_SV_FILE, ios::out | ios::binary);
         if (!f_str.is_open())
-            throw util::base_exception("unable to write " OM_SV_FILE, Error::FileIO);
+            throw util::BaseException("unable to write " OM_SV_FILE, error::FileIO);
         f_str.write(reinterpret_cast<const char*>(&OM_SV_HEAD), sizeof(char) * 4);
 
         stream & f_str;
@@ -86,11 +86,11 @@ void StreamValidatorType::loadStream(const string& path) {
     storeMode = false;
     ifstream f_str(file.c_str(), ios::in | ios::binary);
     if (!f_str.is_open())
-        throw util::base_exception("unable to read " + string(file), Error::FileIO);
+        throw util::BaseException("unable to read " + string(file), error::FileIO);
     char head[4];
     f_str.read(reinterpret_cast<char*>(&head), sizeof(char) * 4);
     if (memcmp(&OM_SV_HEAD, &head, sizeof(char) * 4) != 0)
-        throw util::base_exception(string(file) + " is not a valid StreamValidator file", Error::FileIO);
+        throw util::BaseException(string(file) + " is not a valid StreamValidator file", error::FileIO);
 
     stream & f_str;
 
@@ -98,9 +98,9 @@ void StreamValidatorType::loadStream(const string& path) {
     if (f_str.gcount() != 0) {
         ostringstream msg;
         msg << file << " has " << f_str.gcount() << " bytes remaining." << endl;
-        throw util::base_exception(msg.str(), Error::FileIO);
+        throw util::BaseException(msg.str(), error::FileIO);
     } else if (f_str.fail())
-        throw util::base_exception("StreamValidator load error", Error::FileIO);
+        throw util::BaseException("StreamValidator load error", error::FileIO);
 
     f_str.close();
     readIt = stream.begin();
@@ -112,7 +112,7 @@ void StreamValidatorType::handle(SVType value) {
     } else {
         if (value != *readIt) {
             // Attach a debugger with a breakpoint here to get the backtrace,
-            // if the one caught by traced_exception isn't enough.
+            // if the one caught by TracedException isn't enough.
             throw TRACED_EXCEPTION_DEFAULT(
                 "StreamValidator: out of sync! Examine the stack trace to work out why (you may want to re-run this in "
                 "a debugger with a break point on this line to get a better trace).");
@@ -138,12 +138,12 @@ void StreamValidatorType::checkpoint(ostream& cp_str) const {
 StreamValidatorType StreamValidator;
 
 // ———  Our cross-platform consistent-result hasing functions  ——
-namespace CPCH {
-SVType toSVType(uint32_t x) {
+namespace cpch {
+SVType to_sv_type(uint32_t x) {
     static_assert(sizeof(x) == sizeof(SVType), "sizeof(x) == sizeof(SVType)");
     return x;
 }
-SVType toSVType(int32_t x) {
+SVType to_sv_type(int32_t x) {
     static_assert(sizeof(x) == sizeof(SVType), "sizeof(x) == sizeof(SVType)");
     union {
         int32_t asS32;
@@ -152,7 +152,7 @@ SVType toSVType(int32_t x) {
     asS32 = x;
     return asU32;
 }
-SVType toSVType(uint64_t x) {
+SVType to_sv_type(uint64_t x) {
     static_assert(sizeof(x) == 2 * sizeof(SVType), "sizeof(x) == 2*sizeof(SVType)");
     union {
         uint64_t asU64;
@@ -161,7 +161,7 @@ SVType toSVType(uint64_t x) {
     asU64 = x;
     return asU32[0] ^ asU32[1]; // XOR two parts together
 }
-SVType toSVType(int64_t x) {
+SVType to_sv_type(int64_t x) {
     static_assert(sizeof(x) == 2 * sizeof(SVType), "sizeof(x) == 2*sizeof(SVType)");
     union {
         int64_t asS64;
@@ -173,7 +173,7 @@ SVType toSVType(int64_t x) {
 //NOTE: not correct code in general, but probably OK on current platforms.
 //Also not guaranteed to produce the same result on all platforms (but will
 //it?).
-SVType toSVType(float x) {
+SVType to_sv_type(float x) {
     static_assert(sizeof(x) == sizeof(SVType), "sizeof(x) == sizeof(SVType)");
     union {
         float asFloat;
@@ -182,7 +182,7 @@ SVType toSVType(float x) {
     asFloat = x;
     return asU32;
 }
-SVType toSVType(double x) {
+SVType to_sv_type(double x) {
     static_assert(sizeof(x) == 2 * sizeof(SVType), "sizeof(x) == 2*sizeof(SVType)");
     union {
         double asDouble;

@@ -143,13 +143,13 @@ double LSTMDrugThreeComp::calculate_factor(const ParamsFC& p, double duration) c
     const int r = gsl_integration_qag(&f, 0.0, duration, abs_eps, rel_eps, GslIntgMaxIter, qag_rule,
                                       integration_workspace(), &intf_c, &err_eps);
     if (r != 0) {
-        throw TRACED_EXCEPTION("calculateFactor: error from gsl_integration_qag", util::Error::GSL);
+        throw TRACED_EXCEPTION("calculateFactor: error from gsl_integration_qag", util::error::GSL);
     }
     if (err_eps > 5e-2) {
         // This could be a warning, except that warnings tend to be ignored.
         throw TRACED_EXCEPTION(
             std::format("calculateFactor: error epsilon is large: {:g} (integral is {:g})", err_eps, intf_c),
-            util::Error::GSL);
+            util::error::GSL);
     }
 
     return 1.0 / exp(intf_c); // drug factor

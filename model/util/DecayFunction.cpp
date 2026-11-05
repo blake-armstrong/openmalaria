@@ -37,7 +37,7 @@ namespace OM::util {
 inline double read_l_to_days(const config::DecayFunction& elt, const Clock& clock,
                              const CommandLineOptions& command_line) {
     if (!elt.l.has_value()) {
-        throw xml_scenario_error("decay function: attribute L required");
+        throw XmlScenarioError("decay function: attribute L required");
     }
     return unit_parse::duration_to_days(*elt.l, unit_parse::YEARS, clock, command_line);
 }
@@ -222,8 +222,8 @@ public:
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 2)
-            throw xml_scenario_error("Operator decay function expects two decay functions, " +
-                                     to_string(decay_sequence.size()) + "  were given.");
+            throw XmlScenarioError("Operator decay function expects two decay functions, " +
+                                   to_string(decay_sequence.size()) + "  were given.");
 
         f1 = DecayFunction::make_object(decay_sequence[0], "Operator::f1", clock, command_line);
         f2 = DecayFunction::make_object(decay_sequence[1], "Operator::f2", clock, command_line);
@@ -259,16 +259,16 @@ public:
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 1)
-            throw util::xml_scenario_error("The Emax function expects exactly one user function, but " +
-                                           to_string(decay_sequence.size()) + "  were given.");
+            throw util::XmlScenarioError("The Emax function expects exactly one user function, but " +
+                                         to_string(decay_sequence.size()) + "  were given.");
         if (!elt.emax.has_value())
-            throw util::xml_scenario_error("Emax function: the Emax parameter is not declared");
+            throw util::XmlScenarioError("Emax function: the Emax parameter is not declared");
         if (!elt.ic50.has_value())
-            throw util::xml_scenario_error("Emax function: the IC50 parameter is not declared");
+            throw util::XmlScenarioError("Emax function: the IC50 parameter is not declared");
         if (!elt.slope.has_value())
-            throw util::xml_scenario_error("Emax function: the Slope parameter is not declared");
+            throw util::XmlScenarioError("Emax function: the Slope parameter is not declared");
         if (!elt.initial_concentration.has_value())
-            throw util::xml_scenario_error("Emax function: the InitialConcentration parameter is not declared");
+            throw util::XmlScenarioError("Emax function: the InitialConcentration parameter is not declared");
 
         f = make_object(decay_sequence[0], "Emax::f", clock, command_line);
 
@@ -278,20 +278,20 @@ public:
         initial_concentration = *elt.initial_concentration;
 
         if (emax < 0.0 || emax > 1.0) {
-            throw util::xml_scenario_error("Emax function: Emax must be in [0, 1], got " + std::to_string(emax));
+            throw util::XmlScenarioError("Emax function: Emax must be in [0, 1], got " + std::to_string(emax));
         }
 
         if (raw_ic50 <= 0.0) {
-            throw util::xml_scenario_error("Emax function: IC50 must be > 0, got " + std::to_string(raw_ic50));
+            throw util::XmlScenarioError("Emax function: IC50 must be > 0, got " + std::to_string(raw_ic50));
         }
 
         if (slope <= 0.0) {
-            throw util::xml_scenario_error("Emax function: Slope must be > 0, got " + std::to_string(slope));
+            throw util::XmlScenarioError("Emax function: Slope must be > 0, got " + std::to_string(slope));
         }
 
         if (initial_concentration < 0.0) {
-            throw util::xml_scenario_error("Emax function: InitialConcentration must be >= 0, got " +
-                                           std::to_string(initial_concentration));
+            throw util::XmlScenarioError("Emax function: InitialConcentration must be >= 0, got " +
+                                         std::to_string(initial_concentration));
         }
 
         // Store IC50^slope once since compute() evaluates this repeatedly.
@@ -374,7 +374,7 @@ unique_ptr<DecayFunction> DecayFunction::make_object(const config::DecayFunction
     else if (func == "emax")
         return make_unique<EmaxFunction>(elt, clock, command_line);
     else
-        throw xml_scenario_error("decay function " + string(elt_name) + " of type " + string(func) + " unrecognized");
+        throw XmlScenarioError("decay function " + string(elt_name) + " of type " + string(func) + " unrecognized");
 }
 
 }

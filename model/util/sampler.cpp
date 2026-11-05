@@ -43,27 +43,27 @@ NormalSample NormalSample::generate_correlated(NormalSample base, double correla
     return NormalSample(base.x * correlation + e);
 }
 
-void NormalSampler::setParams(double m, double s) {
+void NormalSampler::set_params(double m, double s) {
     mu = m;
     sigma = s;
 }
 
-void NormalSampler::setParams(const config::SampledValueN& elt) {
+void NormalSampler::set_params(const config::SampledValueN& elt) {
     mu = elt.mean;
     if (elt.distr == "const") {
         if (elt.sd.has_value() && *elt.sd != 0.0) {
-            throw util::xml_scenario_error("attribute SD must be zero or omitted when distr=\"const\" or is omitted");
+            throw util::XmlScenarioError("attribute SD must be zero or omitted when distr=\"const\" or is omitted");
         }
         sigma = 0.0;
         return;
     }
 
     if (elt.distr != "normal") {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "expected distr to be one of \"const\", \"lognormal\" (note: not all distributions are supported here)");
     }
     if (!elt.sd.has_value()) {
-        throw util::xml_scenario_error("attribute \"SD\" required for sampled normal value when distr is not const");
+        throw util::XmlScenarioError("attribute \"SD\" required for sampled normal value when distr is not const");
     }
     sigma = *elt.sd;
 }
@@ -75,8 +75,8 @@ double NormalSampler::sample(LocalRng& rng) const {
     return rng.gauss(mu, sigma);
 }
 
-unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanCV(double mean, double cv,
-                                                                std::optional<double> truncate) {
+unique_ptr<util::LognormalSampler> LognormalSampler::from_mean_cv(double mean, double cv,
+                                                                  std::optional<double> truncate) {
     unique_ptr<LognormalSampler> sampler = std::make_unique<LognormalSampler>();
     sampler->truncate = truncate;
 
@@ -89,15 +89,15 @@ unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanCV(double mean, dou
         else if (mean > 0)
             sampler->mu = log(mean);
         else
-            throw util::xml_scenario_error("const: required mean > 0");
+            throw util::XmlScenarioError("const: required mean > 0");
         return sampler;
     }
 
     // The distribution is not "const"
     if (mean <= 0)
-        throw util::xml_scenario_error("log-normal: required mean > 0");
+        throw util::XmlScenarioError("log-normal: required mean > 0");
     if (cv < 0)
-        throw util::xml_scenario_error("log-normal: required CV >= 0");
+        throw util::XmlScenarioError("log-normal: required CV >= 0");
 
     // The following formulae are derived from:
     // X ~ lognormal(μ, σ)
@@ -124,15 +124,15 @@ unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanVariance(double mea
         if (mean > 0)
             sampler->mu = log(mean);
         else
-            throw util::xml_scenario_error("const: required mean > 0");
+            throw util::XmlScenarioError("const: required mean > 0");
         return sampler;
     }
 
     // The distribution is not "const"
     if (mean <= 0)
-        throw util::xml_scenario_error("log-normal: required mean > 0");
+        throw util::XmlScenarioError("log-normal: required mean > 0");
     if (variance < 0)
-        throw util::xml_scenario_error("log-normal: required variance >= 0");
+        throw util::XmlScenarioError("log-normal: required variance >= 0");
 
     // The following formulae are derived from:
     // X ~ lognormal(μ, σ)
@@ -180,11 +180,11 @@ double LognormalSampler::cdf(double x) const {
     return gsl_cdf_lognormal_P(x, mu, sigma);
 }
 
-unique_ptr<util::GammaSampler> GammaSampler::fromMeanCV(double mean, double cv, std::optional<double> truncate) {
+unique_ptr<util::GammaSampler> GammaSampler::from_mean_cv(double mean, double cv, std::optional<double> truncate) {
     if (mean <= 0)
-        throw util::xml_scenario_error("gamma: required mean > 0");
+        throw util::XmlScenarioError("gamma: required mean > 0");
     if (cv < 0)
-        throw util::xml_scenario_error("gamma: required CV >= 0");
+        throw util::XmlScenarioError("gamma: required CV >= 0");
 
     unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
     sampler->truncate = truncate;
@@ -208,9 +208,9 @@ unique_ptr<util::GammaSampler> GammaSampler::fromMeanCV(double mean, double cv, 
 unique_ptr<util::GammaSampler> GammaSampler::fromMeanVariance(double mean, double variance,
                                                               std::optional<double> truncate) {
     if (mean <= 0)
-        throw util::xml_scenario_error("gamma: required mean > 0");
+        throw util::XmlScenarioError("gamma: required mean > 0");
     if (variance < 0)
-        throw util::xml_scenario_error("gamma: required variance >= 0");
+        throw util::XmlScenarioError("gamma: required variance >= 0");
 
     unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
     sampler->truncate = truncate;
@@ -273,7 +273,7 @@ void BetaSampler::set_params_mv(double mean, double variance) {
         // a = c*b;
 
         if (variance >= mean * (1.0 - mean))
-            throw util::xml_scenario_error("BetaSampler::setParamsMV: require variance < mean(1.0 - mean)");
+            throw util::XmlScenarioError("BetaSampler::setParamsMV: require variance < mean(1.0 - mean)");
 
         double c = mean * ((1.0 - mean) / variance) - 1.0;
         a = mean * c;
@@ -281,12 +281,12 @@ void BetaSampler::set_params_mv(double mean, double variance) {
     } else if (variance == 0.0) {
         // Not using the Beta distirbution, we simply return the mean when sampling
         if (variance != 0.0) {
-            throw util::xml_scenario_error("BetaSampler::setParamsMV: require variance ≥ 0");
+            throw util::XmlScenarioError("BetaSampler::setParamsMV: require variance ≥ 0");
         }
         a = mean;
         b = 0.0;
     } else
-        throw util::xml_scenario_error("BetaSampler::setParamsMV: require variance ≥ 0");
+        throw util::XmlScenarioError("BetaSampler::setParamsMV: require variance ≥ 0");
 }
 
 double BetaSampler::sample(LocalRng& rng) const {

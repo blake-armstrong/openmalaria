@@ -61,7 +61,7 @@ inline double average_eir(const config::NonVector& non_vector_data) {
         val_average_eir += daily[i];
     }
     if (i == 0)
-        throw util::xml_scenario_error("no EIRDaily values given"); // pedantic check
+        throw util::XmlScenarioError("no EIRDaily values given"); // pedantic check
     return val_average_eir / static_cast<double>(i);
 }
 
@@ -73,7 +73,7 @@ inline double average_eir(const config::DailyValues& vector_data) {
         val_average_eir += daily[i];
     }
     if (i == 0)
-        throw util::xml_scenario_error("no daily values given"); // pedantic check
+        throw util::XmlScenarioError("no daily values given"); // pedantic check
     return val_average_eir / static_cast<double>(i);
 }
 
@@ -282,7 +282,7 @@ public:
             if (!(sum_weight > DBL_MIN * 10.0)) { // if approx. eq. 0, negative or an NaN
                 ostringstream msg;
                 msg << "sumWeight is invalid: " << sum_weight << ", " << sum_wt_kappa << ", " << population.size();
-                throw TRACED_EXCEPTION(msg.str(), util::Error::SumWeight);
+                throw TRACED_EXCEPTION(msg.str(), util::error::SumWeight);
             }
             lagged_kappa[l_k_mod] = sum_wt_kappa / sum_weight;
         }

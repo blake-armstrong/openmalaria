@@ -30,7 +30,7 @@
 #include <fstream>
 
 namespace OM::mon {
-using util::xml_scenario_error;
+using util::XmlScenarioError;
 
 /* Initialise: enable outputs registered and requested in XML.
          * Search for Continuous::registerCallback to see outputs available. */
@@ -47,7 +47,7 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
         if (cts_period < clock.one_ts())
             throw util::FormatError("must be >= 1 time step");
     } catch (const util::FormatError& e) {
-        throw xml_scenario_error(string("monitoring/continuous/period: ").append(e.message()));
+        throw XmlScenarioError(string("monitoring/continuous/period: ").append(e.message()));
     }
 
     if (options->during_init.has_value())
@@ -56,7 +56,7 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
     for (const config::ContinuousOption& option : options->options) {
         auto registered_output = registered.find(option.name);
         if (registered_output == registered.end()) {
-            throw xml_scenario_error("monitoring.continuous: no output " + option.name);
+            throw XmlScenarioError("monitoring.continuous: no output " + option.name);
         }
         if (option.value)
             to_report.push_back(registered_output->second);

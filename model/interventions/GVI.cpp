@@ -37,7 +37,7 @@ GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt, const map<str
     decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
-        throw util::xml_scenario_error("GVI.description.usage: must be within range [0,1]");
+        throw util::XmlScenarioError("GVI.description.usage: must be within range [0,1]");
     }
 
     species.resize(species_name_map.size());
@@ -73,7 +73,7 @@ void GVIComponent::GVIAnopheles::init(const config::GviAnopheles& elt, double pr
     // Simpler version of ITN usage/action:
     const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
-        throw util::xml_scenario_error("GVI.description.propActive: must be either 0 or 1");
+        throw util::XmlScenarioError("GVI.description.propActive: must be either 0 or 1");
 
     assert(proportion_use >= 0.0 && proportion_use <= 1.0);
     assert(prop_active >= 0.0 && prop_active <= 1.0);

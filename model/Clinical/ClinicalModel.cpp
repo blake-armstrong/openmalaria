@@ -58,7 +58,7 @@ ClinicalParams::ClinicalParams(const OM::Parameters& parameters, const util::Mod
         odds_ratio_threshold = exp(parameters[Parameter::LogOddsRatioCfCommunity]);
         non_malaria_infant_mortality = parameters[Parameter::NonMalariaInfantMortality];
     } catch (const util::FormatError& e) {
-        throw util::xml_scenario_error(string("model/clinical/healthSystemMemory: ").append(e.message()));
+        throw util::XmlScenarioError(string("model/clinical/healthSystemMemory: ").append(e.message()));
     }
 
     if (options.option(util::ClinicalEventScheduler)) {
@@ -91,22 +91,22 @@ void ClinicalParams::set_health_system(const config::HealthSystem& health_system
     if (kind == Kind::EventScheduler) {
         const auto* section = std::get_if<config::EventScheduler>(&health_system.model);
         if (section == nullptr) {
-            throw util::xml_scenario_error("Expected EventScheduler "
-                                           "section in healthSystem data (initial or intervention)");
+            throw util::XmlScenarioError("Expected EventScheduler "
+                                         "section in healthSystem data (initial or intervention)");
         }
         event_scheduler.set_health_system(*section, case_fatality_rate, decision_trees, clock, command_line);
     } else if (kind == Kind::ImmediateOutcomes) {
         const auto* section = std::get_if<config::ImmediateOutcomes>(&health_system.model);
         if (section == nullptr) {
-            throw util::xml_scenario_error("Expected ImmediateOutcomes "
-                                           "section in healthSystem data (initial or intervention)");
+            throw util::XmlScenarioError("Expected ImmediateOutcomes "
+                                         "section in healthSystem data (initial or intervention)");
         }
         set_immediate_outcomes(*section, within_host, interventions, clock, command_line);
     } else {
         const auto* section = std::get_if<config::DecisionTree5Day>(&health_system.model);
         if (section == nullptr) {
-            throw util::xml_scenario_error("Expected DecisionTree5Day "
-                                           "section in healthSystem data (initial or intervention)");
+            throw util::XmlScenarioError("Expected DecisionTree5Day "
+                                         "section in healthSystem data (initial or intervention)");
         }
         set_decision_tree_5day(*section, decision_trees, within_host, interventions, clock, command_line);
     }

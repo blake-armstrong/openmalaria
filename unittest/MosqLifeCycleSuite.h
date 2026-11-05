@@ -428,11 +428,11 @@ public:
             clm.fit();
             gsl_vector_free(x);
             cout << "done fitting" << endl;
-        } catch (const OM::util::traced_exception& e) {
+        } catch (const OM::util::TracedException& e) {
             cerr << "Exception: " << e.what() << endl;
             cerr << e << flush;
             TS_ASSERT(false);
-        } catch (const OM::util::xml_scenario_error& e) {
+        } catch (const OM::util::XmlScenarioError& e) {
             cerr << "Error in scenario XML file: " << e.what() << endl;
             TS_ASSERT(false);
         }

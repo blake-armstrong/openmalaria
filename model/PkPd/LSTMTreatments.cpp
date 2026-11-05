@@ -48,10 +48,10 @@ void DosageTable::load(const std::vector<config::pkpd::DosageRange>& seq, bool i
     for (const config::pkpd::DosageRange& age : seq) {
         if (last_age != last_age) {
             if (age.lowerbound != 0.0)
-                throw util::xml_scenario_error("dosage table must have first lower bound equal 0");
+                throw util::XmlScenarioError("dosage table must have first lower bound equal 0");
         } else {
             if (age.lowerbound <= last_age) {
-                throw util::xml_scenario_error("dosage table must list age groups in increasing order");
+                throw util::XmlScenarioError("dosage table must list age groups in increasing order");
             }
             table[age.lowerbound] = last_mult;
         }
@@ -79,12 +79,12 @@ CourseRegistry::CourseRegistry(const config::Pharmacology& data, DrugRegistry& d
             dosages[i].load(elt.bodymass, true);
         else {
             if (!elt.multiply_by) {
-                throw util::xml_scenario_error("dosages table does not "
-                                               "include age, bodymass or multiply element");
+                throw util::XmlScenarioError("dosages table does not "
+                                             "include age, bodymass or multiply element");
             }
             if (*elt.multiply_by != "kg") {
-                throw util::xml_scenario_error("dosages table \"multipy by\" "
-                                               "option is not \"kg\"");
+                throw util::XmlScenarioError("dosages table \"multipy by\" "
+                                             "option is not \"kg\"");
             }
             dosages[i].use_mass = true;
             dosages[i].mult_mass_kg = true;
@@ -95,15 +95,15 @@ CourseRegistry::CourseRegistry(const config::Pharmacology& data, DrugRegistry& d
 }
 
 inline void invalid_model() {
-    throw util::xml_scenario_error("use of PK/PD treatment requires use of a compatible infection model and "
-                                   "specification of pharmacology/treatments");
+    throw util::XmlScenarioError("use of PK/PD treatment requires use of a compatible infection model and "
+                                 "specification of pharmacology/treatments");
 }
 size_t CourseRegistry::find_schedule(const string& name) const {
     if (schedule_names.size() == 0)
         invalid_model();
     auto iter = schedule_names.find(name);
     if (iter == schedule_names.end()) {
-        throw util::xml_scenario_error(string("no treatment schedule with this name: ").append(name));
+        throw util::XmlScenarioError(string("no treatment schedule with this name: ").append(name));
     }
     return iter->second;
 }
@@ -113,7 +113,7 @@ size_t CourseRegistry::find_dosages(const string& name) const {
         invalid_model();
     auto iter = dosages_names.find(name);
     if (iter == dosages_names.end()) {
-        throw util::xml_scenario_error(string("no dosage table with this name: ").append(name));
+        throw util::XmlScenarioError(string("no dosage table with this name: ").append(name));
     }
     return iter->second;
 }

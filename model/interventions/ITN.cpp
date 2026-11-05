@@ -50,12 +50,12 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
     if (!(a.bf >= 0.0 && a.bf < 1.0)) {
         ostringstream msg;
         msg << elt_name << ": expected baseFactor to be in range [0,1]";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
     if (!(a.hole_scaling >= 0.0 && a.insecticide_scaling >= 0.0)) {
         ostringstream msg;
         msg << elt_name << ": expected scaling factors to be non-negative";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
     // see below
     double pmax = 1.0 - exp(-max_insecticide * a.insecticide_scaling);
@@ -127,7 +127,7 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
             // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
             if (!(a.bf + a.hf + (a.pf + a.IF) * pmax >= 0.0))
                 msg << " baseFactor+holeFactor+" << pmax << "×(insecticideFactor+interactionFactor)≥0";
-            throw util::xml_scenario_error(msg.str());
+            throw util::XmlScenarioError(msg.str());
         }
     } else {
         /* We want the calculated survival factor (1−K)/(1−BF) to be in the range
@@ -212,7 +212,7 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
                 msg << " baseFactor+holeFactor+" << pmax << "×(insecticideFactor+interactionFactor)≤1";
             if (!(a.hf + (a.pf + a.IF) * pmax >= 0.0))
                 msg << " holeFactor+" << pmax << "×(insecticideFactor+interactionFactor)≥0";
-            throw util::xml_scenario_error(msg.str());
+            throw util::XmlScenarioError(msg.str());
         }
     }
 }
@@ -310,7 +310,7 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
     a.hole_scaling = elt.hole_scaling_factor;               // NOLINT(cppcoreguidelines-pro-type-union-access)
     a.insecticide_scaling = elt.insecticide_scaling_factor; // NOLINT(cppcoreguidelines-pro-type-union-access)
     if (!(a.hole_scaling >= 0.0 && a.insecticide_scaling >= 0.0)) {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "ITN.description.anophelesParams.deterrency: expected scaling factors to be non-negative");
     }
 
@@ -378,7 +378,7 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
         b.insecticide_scaling_entering = entering->insecticide_scaling_factor;
         if (!(pf > 0.0)) {
             // we take the log of PF, so it must be positive
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "ITN.description.anophelesParams.twoStageDeterrency.entering: insecticideFactor must be positive "
                 "since we take its logarithm.");
         }
@@ -423,7 +423,7 @@ void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDe
                            true);
     } else {
         if (!hole_index_max_present) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit attacking deterrency");
         }
         b.p_attacking.init_logit(std::get<config::ItnEffectLogit>(elt.attacking), hole_index_max, true);
@@ -476,12 +476,12 @@ double factors::RelativeAttractiveness::relative_attractiveness(double hole_inde
 ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<string, size_t>& species_name_map,
                            const Clock& clock, const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor), sim_clock(&clock) {
-    initial_insecticide.setParams(elt.initial_insecticide);
+    initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
-    hole_rate = util::createSampler(elt.hole_rate); // per year
-    hole_rate->scale_mean(clock.years_per_step());  // convert to per step
-    rip_rate = util::createSampler(elt.rip_rate);
+    hole_rate = util::create_sampler(elt.hole_rate); // per year
+    hole_rate->scale_mean(clock.years_per_step());   // convert to per step
+    rip_rate = util::create_sampler(elt.rip_rate);
     rip_rate->scale_mean(clock.years_per_step());
 
     insecticide_decay =
@@ -490,7 +490,7 @@ ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<str
         DecayFunction::make_object(elt.attrition_of_nets, "ITNDescription.attritionOfNets", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
-        throw util::xml_scenario_error("ITN.description.usage: must be within range [0,1]");
+        throw util::XmlScenarioError("ITN.description.usage: must be within range [0,1]");
     }
 
     species.resize(species_name_map.size());
@@ -532,7 +532,7 @@ void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double pr
                                         "ITN.description.anophelesParams.preprandialKillingFactor", false);
     } else {
         if (!hole_index_max_present) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit killing effect");
         }
         preprandial_killing_effect.init_logit(std::get<config::ItnEffectLogit>(elt.preprandial_killing_effect),
@@ -543,7 +543,7 @@ void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double pr
                                          "ITN.description.anophelesParams.postprandialKillingFactor", false);
     } else {
         if (!hole_index_max_present) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit killing effect");
         }
         postprandial_killing_effect.init_logit(std::get<config::ItnEffectLogit>(elt.postprandial_killing_effect),
@@ -556,7 +556,7 @@ void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double pr
                                   false);
     } else {
         if (!hole_index_max_present) {
-            throw util::xml_scenario_error(
+            throw util::XmlScenarioError(
                 "ITN.description.anophelesParams: holeIndexMax required when using logit fecundity effect");
         }
         rel_fecundity_effect.init_logit(std::get<config::ItnEffectLogit>(*elt.fecundity_reduction), hole_index_max,
@@ -566,7 +566,7 @@ void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double pr
     // to revise this at some point (heterogeneity, seasonal usage patterns).
     const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
-        throw util::xml_scenario_error("ITN.description.propActive: must be either 0 or 1");
+        throw util::XmlScenarioError("ITN.description.propActive: must be either 0 or 1");
     assert(proportion_use >= 0.0 && proportion_use <= 1.0);
     assert(prop_active >= 0.0 && prop_active <= 1.0);
     proportion_protected = proportion_use * prop_active;

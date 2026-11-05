@@ -35,14 +35,14 @@ namespace OM::interventions {
 IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<string, size_t>& species_name_map,
                            const Clock& clock, const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
-    initial_insecticide.setParams(elt.initial_insecticide);
+    initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
     insecticide_decay = DecayFunction::make_object(
         elt.insecticide_decay, "interventions.human.IRS.description.insecticideDecay", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
-        throw util::xml_scenario_error("IRS.description.usage: must be within range [0,1]");
+        throw util::XmlScenarioError("IRS.description.usage: must be within range [0,1]");
     }
 
     species.resize(species_name_map.size());
@@ -82,7 +82,7 @@ void IRSComponent::IRSAnopheles::init(const config::IrsAnopheles& elt, double pr
     // Simpler version of ITN usage/action:
     const double prop_active = elt.prop_active;
     if (prop_active != 1.0 && prop_active != 0.0)
-        throw util::xml_scenario_error("IRS.description.propActive: must be either 0 or 1");
+        throw util::XmlScenarioError("IRS.description.propActive: must be either 0 or 1");
 
     assert(prop_active >= 0.0 && prop_active <= 1.0);
     proportion_protected = proportion_use * prop_active;
@@ -95,7 +95,7 @@ void IRSComponent::IRSAnopheles::RelativeAttractiveness::init(const config::IrsD
     const double pf = elt.insecticide_factor;
     insecticide_scaling = elt.insecticide_scaling_factor;
     if (!(pf > 0.0)) {
-        throw util::xml_scenario_error(
+        throw util::XmlScenarioError(
             "IRS.description.anophelesParams.relativeAvailability: expected insecticideFactor to be positive.");
     }
 
@@ -131,12 +131,12 @@ void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEf
     if (!(bf >= 0.0 && bf < 1.0)) {
         ostringstream msg;
         msg << "IRS.description.anophelesParams." << elt_name << ": expected baseFactor to be in range [0,1]";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
     if (!(insecticide_scaling >= 0.0)) {
         ostringstream msg;
         msg << "IRS.description.anophelesParams." << elt_name << ": expected scaling factor to be non-negative";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
 
     /* We want the calculated survival factor (1−K)/(1−BF) to be in the range
@@ -169,7 +169,7 @@ void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEf
         ostringstream msg;
         msg << "IRS.description.anophelesParams." << elt_name << ": expected insecticideFactor≥0, baseFactor+" << pmax
             << "×insecticideFactor≤1";
-        throw util::xml_scenario_error(msg.str());
+        throw util::XmlScenarioError(msg.str());
     }
 }
 void IRSComponent::IRSAnopheles::SurvivalFactor::init1() {

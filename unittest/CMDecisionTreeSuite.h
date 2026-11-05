@@ -234,7 +234,7 @@ public:
         bool rejected = false;
         try {
             library.create(tree, false);
-        } catch (const util::xml_scenario_error&) {
+        } catch (const util::XmlScenarioError&) {
             rejected = true;
         }
         TS_ASSERT(rejected);
@@ -260,7 +260,7 @@ public:
             bool rejected = false;
             try {
                 library.create(tree, true);
-            } catch (const util::xml_scenario_error&) {
+            } catch (const util::XmlScenarioError&) {
                 rejected = true;
             }
             TS_ASSERT(rejected);

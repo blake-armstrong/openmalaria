@@ -64,7 +64,7 @@ struct DosageTable {
         else {
             auto iter = table.upper_bound(key);
             if (iter == table.end())
-                throw TRACED_EXCEPTION("bad age/dosage table", util::Error::PkPd);
+                throw TRACED_EXCEPTION("bad age/dosage table", util::error::PkPd);
             return iter->second;
         }
     }

@@ -252,8 +252,8 @@ private:
                       const CMDecisionTree& negative)
         : memory(memory), positive(positive), negative(negative) {
         if (memory > health_system_memory)
-            throw util::xml_scenario_error("<uncomplicated> memory parameter must be less than or equal to the "
-                                           "healthsystem memory (hsmemory parameter)");
+            throw util::XmlScenarioError("<uncomplicated> memory parameter must be less than or equal to the "
+                                         "healthsystem memory (hsmemory parameter)");
     }
 
     const SimTime memory;
@@ -371,7 +371,7 @@ protected:
         // age is that of human at start of time step (i.e. may be as low as 0)
         auto it = branches.upper_bound(host_data.age_years);
         if (it == branches.end())
-            throw TRACED_EXCEPTION("bad age-based decision tree switch", util::Error::PkPd);
+            throw TRACED_EXCEPTION("bad age-based decision tree switch", util::error::PkPd);
         return it->second->exec(host_data);
     }
 
@@ -516,13 +516,13 @@ public:
                                                                 command_line);
                 const SimTime neg1 = -clock.one_ts();
                 if (dur_l < neg1 || dur_b < neg1) {
-                    throw util::xml_scenario_error(
+                    throw util::XmlScenarioError(
                         "treatSimple: cannot have durationBlood or durationLiver less than -1");
                 }
                 time_liver.push_back(dur_l);
                 time_blood.push_back(dur_b);
             } catch (const util::FormatError& e) {
-                throw util::xml_scenario_error(string("treatSimple: ").append(e.message()));
+                throw util::XmlScenarioError(string("treatSimple: ").append(e.message()));
             }
         }
     }
@@ -691,7 +691,7 @@ const CMDecisionTree& DecisionTreeLibrary::create(const config::DecisionTree& tr
         return save(unique_ptr<CMDecisionTree>(new CMDTTreatSimple(*n, clock(), command_line())));
     if (const auto* n = non_empty<std::vector<config::dt::Deploy>>(node))
         return save(unique_ptr<CMDecisionTree>(new CMDTDeploy(*n, *manager)));
-    throw xml_scenario_error("unterminated decision tree");
+    throw XmlScenarioError("unterminated decision tree");
 }
 
 const CMDecisionTree& CMDTMultiple::create(DecisionTreeLibrary& library, const config::dt::Multiple& node, bool is_uc) {
@@ -740,7 +740,7 @@ const CMDecisionTree& CMDTMultiple::create(DecisionTreeLibrary& library, const c
 
 const CMDecisionTree& CMDTCaseType::create(DecisionTreeLibrary& library, const config::dt::CaseType& node, bool is_uc) {
     if (!is_uc) {
-        throw util::xml_scenario_error("decision tree: caseType can only be used for uncomplicated cases");
+        throw util::XmlScenarioError("decision tree: caseType can only be used for uncomplicated cases");
     }
     return library.save(unique_ptr<CMDecisionTree>(
         new CMDTCaseType(library.create(*node.first_line, is_uc), library.create(*node.second_line, is_uc))));
@@ -791,8 +791,8 @@ const CMDecisionTree& CMDTRandom::create(DecisionTreeLibrary& library, const con
     // less than one to make sure generated random numbers are not greater than
     // the last option.
     if (cum_p < 1.0 || cum_p > 1.001) {
-        throw util::xml_scenario_error("decision tree (random node): expected probability sum to be 1.0 but found " +
-                                       to_string(cum_p));
+        throw util::XmlScenarioError("decision tree (random node): expected probability sum to be 1.0 but found " +
+                                     to_string(cum_p));
     }
 
     return library.save(std::move(result));
@@ -806,10 +806,10 @@ const CMDecisionTree& CMDTAge::create(DecisionTreeLibrary& library, const config
     for (const config::dt::AgeGroup& age : node.groups) {
         if (last_age != last_age) {
             if (age.lower_bound != 0.0)
-                throw util::xml_scenario_error("decision tree age switch must have first lower bound equal 0");
+                throw util::XmlScenarioError("decision tree age switch must have first lower bound equal 0");
         } else {
             if (age.lower_bound <= last_age) {
-                throw util::xml_scenario_error("decision tree age switch must list age groups in increasing order");
+                throw util::XmlScenarioError("decision tree age switch must list age groups in increasing order");
             }
             const double lb = age.lower_bound;
             result->branches.insert(make_pair(lb, last_node));
