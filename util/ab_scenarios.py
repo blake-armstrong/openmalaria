@@ -1352,6 +1352,13 @@ GROUPS = {
                 lambda s: rep(s, 'number="1" value="0.050736"', 'number="40" value="0.050736"')),
         Variant("interval_3", "scenario5.xml", lambda s: rep(s, 'interval="5"', 'interval="3"')),
     ],
+    "loading": [
+        Variant("new_schema_version", "scenario5.xml", lambda s: rep(s, 'schemaVersion="50"', 'schemaVersion="51"')),
+        Variant("no_name_no_model_options", "scenario5.xml",
+                lambda s: drop_element(s, "<ModelOptions>", "</ModelOptions>")),
+        Variant("schema_invalid", "scenario5.xml",
+                lambda s: rep(s, '<clinical healthSystemMemory="6"/>', '<clinical healthSystemMemory="6"/><nope/>')),
+    ],
     "units": [
         Variant("sample_interpolations", "scenario5.xml", args=["--sample-interpolations"]),
         Variant("sample_interpolations_change_hs", "scenario4.xml", args=["--sample-interpolations"]),
