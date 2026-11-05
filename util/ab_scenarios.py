@@ -1023,6 +1023,12 @@ GROUPS = {
         Variant("species_params_unknown", IRS30, lambda s: rep_first(s, '<anophelesParams mosquito="gambiae_ss">',
                                                                       '<anophelesParams mosquito="nope">')),
         Variant("species_params_missing", IRS30, second_entomology_species),
+        Variant("species_params_unknown_irs", IRS30, lambda s: rep(
+            s, '<insecticideDecay L="0.15y" function="exponential"/>\n          <anophelesParams mosquito="gambiae_ss">',
+            '<insecticideDecay L="0.15y" function="exponential"/>\n          <anophelesParams mosquito="nope">')),
+        Variant("species_params_unknown_gvi", "scenarioTriggeredVectors.xml", lambda s: rep(
+            s, '<decay L="4y" function="exponential"/>\n          <anophelesParams mosquito="gambiae_ss">',
+            '<decay L="4y" function="exponential"/>\n          <anophelesParams mosquito="nope">')),
         Variant("annual_eir_tie", AF, lambda s: rep(s, 'annualEIR="77.00628873180102"', 'annualEIR="24.826144381650714"'),
                 ["--print-EIR"]),
         Variant("fourier_rotate_angle", AF,
