@@ -24,6 +24,7 @@ CLASS_DEF_RE = re.compile(rb"\b(?:class|struct)\s+([A-Za-z_]\w*)\s*(?:final\s*)?
 CLASS_BASES_RE = re.compile(rb"\b(?:class|struct)\s+([A-Za-z_]\w*)\s*(?:final\s*)?:(?!:)([^{;]*)\{")
 BASE_KEYWORDS = {b"public", b"protected", b"private", b"virtual"}
 TOKEN_RE = re.compile(r"[A-Za-z_]\w*|\d[\w.]*|\S")
+SOURCE_DIRS = ("model", "unittest", "test")
 LOCAL_KINDS = {"parameter", "local constant", "local variable", "constant parameter"}
 MEMBER_KINDS = (
     "MemberCase",
@@ -129,7 +130,7 @@ class Renamer:
             sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
             cmd.append(f"-extra-arg-before=-isysroot{sdk}")
         build_re = re.escape(os.path.realpath(self.build))
-        cmd.append(f"^({re.escape(self.root)}/(model|unittest)/|{build_re}/unittest/)")
+        cmd.append(f"^({re.escape(self.root)}/({'|'.join(SOURCE_DIRS)})/|{build_re}/unittest/)")
         result = subprocess.run(
             cmd, check=False, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
         )
@@ -234,7 +235,7 @@ class Renamer:
         return sorted(found)
 
     def tree_files(self):
-        files = subprocess.check_output(["git", "ls-files", "model", "unittest"], cwd=self.root, text=True).split()
+        files = subprocess.check_output(["git", "ls-files", *SOURCE_DIRS], cwd=self.root, text=True).split()
         return [os.path.join(self.root, f) for f in files if f.endswith((".h", ".cpp"))]
 
     @staticmethod
@@ -302,7 +303,7 @@ class Renamer:
     def verify_tokens(self, entries):
         pairs = {(e["old"], e["new"]) for e in entries}
         problems = []
-        for f in self.git("diff", "--name-only", "HEAD", "--", "model", "unittest").split():
+        for f in self.git("diff", "--name-only", "HEAD", "--", *SOURCE_DIRS).split():
             before = TOKEN_RE.findall(self.git("show", f"HEAD:{f}"))
             with open(os.path.join(self.root, f), encoding="utf-8") as fh:
                 after = TOKEN_RE.findall(fh.read())
@@ -362,9 +363,9 @@ class Renamer:
             print("\n".join(collisions))
 
     def main(self):
-        if not self.args.dry_run and self.git("status", "--porcelain", "--", "model", "unittest").strip():
+        if not self.args.dry_run and self.git("status", "--porcelain", "--", *SOURCE_DIRS).strip():
             sys.exit(
-                "model/ or unittest/ has uncommitted changes; commit or stash them so the rename is its own commit"
+                "model/, unittest/ or test/ has uncommitted changes; commit or stash them so the rename is its own commit"
             )
         with tempfile.TemporaryDirectory(prefix="om-rename-") as tmp:
             base_dir, prefix_dir, out_dir = (os.path.join(tmp, d) for d in ("base", "prefix", "out"))

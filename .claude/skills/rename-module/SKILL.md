@@ -15,7 +15,7 @@ list of files instead of `<dir>`; everything below then applies to those files.
 ## What the tool does
 
 - Runs `readability-identifier-naming` over every TU in `$OM_BUILD_DIR/compile_commands.json`,
-  including the generated CxxTest runner, so uses in other modules and in `unittest/` are
+  including the generated CxxTest runner, so uses in other modules, in `unittest/` and in `test/` (the two-sims driver) are
   found.
 - Keeps the symbols **declared** in the module directory, and namespaces declared **only**
   there. A namespace that other modules also open (`OM`, `WithinHost`, `Host`) is left for
@@ -35,7 +35,7 @@ list of files instead of `<dir>`; everything below then applies to those files.
 - `export OM_BUILD_DIR=build-rework`. The build must be configured with
   `-DOM_CXXTEST_ENABLE=ON` and built, so the compile database and the CxxTest runner are
   current. Re-run `cmake -S . -B build-rework` if `.cpp` files were added.
-- `model/` and `unittest/` must have no uncommitted changes (the tool refuses otherwise),
+- `model/`, `unittest/` and `test/` must have no uncommitted changes (the tool refuses otherwise),
   so the rename is its own commit.
 - Unittest suites that `unittest/CMakeLists.txt` does not register are not compiled, so
   their uses are not renamed. `grep` them for the module's names first. If one uses the
@@ -68,7 +68,7 @@ Then read the output:
 - **Old names still used in code:** each must be a different symbol that shares the
   name (an enumerator `util::Error::PkPd`, a member of another module's class, a
   `scnXml` accessor, a local elsewhere). If one is a missed use of a renamed symbol, the
-  tool has a gap: revert (`git checkout -- model unittest`), then fix the tool or the
+  tool has a gap: revert (`git checkout -- model unittest test`), then fix the tool or the
   options and re-run. Do not patch the rename by hand.
 - **Token check** must print that the diff is the planned renames plus whitespace only.
   It exits non-zero otherwise.
@@ -103,7 +103,7 @@ instead:
 Stage the changed files by name, never with `git add -A`:
 
 ```sh
-git add $(git diff --name-only -- model unittest)
+git add $(git diff --name-only -- model unittest test)
 git commit
 ```
 
