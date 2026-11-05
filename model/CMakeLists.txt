@@ -39,6 +39,8 @@ set (Model_CPP
   checkpoint.cpp
   Simulation.cpp
   
+  config/model_setup.cpp
+  
   Host/Human.cpp
   Host/InfectionIncidenceModel.cpp
   Host/NeonatalMortality.cpp

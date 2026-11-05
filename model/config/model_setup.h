@@ -56,6 +56,15 @@ struct ModelSetup {
     bool operator==(const ModelSetup&) const = default;
 };
 
+struct ExpandedModelSetup {
+    int interval = 0;
+    std::vector<ModelParameter> preset_parameters;
+    std::vector<ModelOption> options;
+    bool operator==(const ExpandedModelSetup&) const = default;
+};
+
+ExpandedModelSetup expand_named_model(const ModelSetup& setup);
+
 }
 
 #endif
