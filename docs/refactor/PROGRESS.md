@@ -74,7 +74,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E6 | split | E6a, E6b |
 | E6a | done | 54f3ffe7, 8ccbd30e, b44ffa62, 65c5be0a, 45d468fc, e895b997, 8596d73d, (this log entry) |
 | E6b | done | 069fd90b, 4940a64a, 64f7110b, faeb4422, 839d62df, a790c335, 5c5641a3, 1d3ca67b, (this log entry) |
-| E7 | todo | |
+| E7 | done | 4c5dc092, 0f724142, 7d886fce, 969a392b, 0cd9a007, 129a92e8, f8eb7846, (this log entry) |
 | F0 | todo | |
 | F1 | todo | |
 | F2 | todo | |
@@ -2732,3 +2732,34 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
 - Follow-ups:
   - Stage E is complete except E7 (F107). `model` no longer links `schema`; only `io_xml`, the executables and the unit tests do.
 - Next: E7.
+
+### E7: named models (done, 2026-11-05)
+- Base: 15e524a0 (the E6b entry). `../om-bench-base` moved to it from 93a9f805 and rebuilt.
+- Size: 12 files (`config/model_setup.{h,cpp}`, `Clock.{h,cpp}`, `Parameters.h`, `util/ModelOptions.{h,cpp}`, `util/ModelNameProvider.h` deleted, `Simulation.cpp`, `unittest/ModelSetupTests.cpp` new, `unittest/UnittestUtil.h`, two `CMakeLists.txt`), plus `util/ab_scenarios.py`.
+- Deviation from the PLAN row: the expansion returns `config::ExpandedModelSetup` (interval, `preset_parameters`, options), not a `ModelSetup`. A `ModelSetup` cannot hold it: the named model's parameter values are presets the scenario's `<parameters>` override while the "described twice" check sees only the scenario's list, and a named model without `<parameters>` needs an interval while `parameters` stays absent (`read_latent_p` falls back to 15d only then).
+- Commits:
+  - 4c5dc092: `config::expand_named_model` in the new `model/config/model_setup.cpp` (config's first `.cpp`; it includes `util/errors.h` for "Unrecognized model name"), with the base model's interval (5), its 29 parameter values (copied from `Parameters::initialize_params_base_model`, without the name comments: `id_code_to_name_map` names them) and its options, the four legacy defaults turned off, put ahead of the scenario's options. The scenario's interval wins over the named model's, as in `Clock::init_interval`. Catch2 tests in `unittest/ModelSetupTests.cpp`. Not called yet.
+  - 0f724142: `Clock::init` takes the interval; `init_interval` and its unreachable error go. `Simulation` expands the setup where it built the `ModelNameProvider` (after `GenotypeRegistry`, before `clock.init`), so an unknown name is reported at the same point.
+  - 7d886fce: `Parameters` takes the presets, applied through the existing `init_param` (which keeps its internal error for an id it does not know), then the scenario's list as before; `initialize_params_base_model` and its unreachable error go. Tests: base values reach `Parameters`, and a scenario value overrides a preset.
+  - 969a392b: `ModelOptionFlags` starts from the legacy defaults and applies the expanded options (later wins, as before); `get_base_model_options`, the last unreachable error and `ModelNameProvider.h` go. Its stale "used when no named model is selected" comment on `get_legacy_default_model_options` was deleted. Test: the base model turns every option off, so a legacy default added later cannot diverge from "base is all off" unseen.
+  - 0cd9a007: G-style: the tests' base option list becomes a function (it was a throwing static, `bugprone-throwing-static-initialization`, and misnamed).
+  - 129a92e8: A/B variant `model_setup/name_unknown_bad_start_date` (an unknown name and `startDate="abc"`): the base reports the name, so moving the expansion after `Clock::init` now shows. Without it that plant was caught by nothing.
+  - f8eb7846: FINDINGS (F107 closed, F119), PLAN (E7 as built), README (the new variant in the A/B row).
+- End state: `git grep -n 'ModelNameProvider\|ModelNames\|No pre-set' -- model unittest` is empty; adding a named model is one branch in `config::named_model` (`model/config/model_setup.cpp`).
+- Gates (logged at 129a92e8, `util/gates.sh --all 15e524a0`; f8eb7846 changes only docs):
+  - G-exact / G-unit / G-two-sims: 69/69 on `build-rework/` and `build-debug/`.
+  - A/B: 0 of 450. G-cli: 0 of 34. G-stat: 53 of 53 (13 disabled).
+  - G-two-sims under ThreadSanitizer: 3 of 3, 0 race reports.
+  - G-style (since 15e524a0): clean.
+  - G-perf: median per-pair ratio 0.9929 (-0.71%) at load 5.23, spreads 16.97% / 2.64%. Only start-up code changed.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - base interval 5 → 1: ctest 4 (`unittest-catch2`, `ModelNameNoOverrides`, `ModelNameModelOptionOverrides`, `ExactNv0`).
+    - drop the base model's `MAX_DENS_CORRECTION` "off": ctest 6 (`unittest-catch2` and the four `ModelName*` scenarios, `ExactNv0`); A/B `model_setup` 0.
+    - presets applied after the scenario's parameters: ctest 3 (`unittest-catch2`, `ModelNameParamOverrides`, `ModelNameManyOverrides`); A/B `model_setup` 1 (`name_base_with_overrides`).
+    - expansion moved after `Clock::init`: ctest 0; A/B `model_setup` and `loading` 0 before 129a92e8, then `model_setup` 1 (`name_unknown_bad_start_date`).
+- Findings: F107 fixed. F119 (a `config::ModelSetup` with neither a name nor `parameters` expands to interval 0 and `Clock::init` divides by it; XML cannot produce one, a scenario built in code can; unchanged from before).
+- Surprises:
+  - The order of the name check against `Clock::init` was not covered by any variant or scenario: `name_unknown` has no other error, and `Clock::init` prints nothing on a valid scenario.
+- Follow-ups:
+  - Stage E is complete. F119 belongs with J (config built outside XML).
+- Next: F0.
