@@ -98,3 +98,5 @@ fa76d53c3870f1a2eded8a00857acaea01dea0bf
 023defe73e580e49b01a8a2b0a3f38111573243d
 # F0a: rename the model/util symbols the tool skipped (hand, text replacement)
 38abf73139cfd63a249bf09c8f54c69c1c65a55a
+# F0a: model/util leftovers safe modernize fix-its (util/style.sh modernize)
+6535f41b603587318ba47e94d2f40fd3005e1332
