@@ -102,3 +102,5 @@ fa76d53c3870f1a2eded8a00857acaea01dea0bf
 6535f41b603587318ba47e94d2f40fd3005e1332
 # F0a: rename model/Global.h, model/main.cpp identifiers (util/style.sh rename)
 48c2e401d124dc07e4b9fddc73c692cd88f4bd82
+# F0b: move model/ into src/ and apps/ (util/move_layout.py)
+3563741591e30889b65eb148fed5850a22a09e71
