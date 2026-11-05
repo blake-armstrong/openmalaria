@@ -34,6 +34,7 @@ configure_file(
 
 set (OM_CORE_CPP
   core/Clock.cpp
+  core/registry.cpp
   core/config/model_setup.cpp
   core/util/errors.cpp
   core/util/checkpoint.cpp
