@@ -114,13 +114,6 @@ public:
     }
 };
 
-std::bitset<NumOptions> ModelOptionFlags::get_base_model_options() {
-    // The "base" model is very simple
-    bitset<NumOptions> all_options_off;
-
-    return all_options_off;
-}
-
 std::bitset<NumOptions> ModelOptionFlags::get_legacy_default_model_options() {
     bitset<NumOptions> default_opt_set;
 
@@ -136,23 +129,11 @@ std::bitset<NumOptions> ModelOptionFlags::get_legacy_default_model_options() {
 }
 
 ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides,
-                                   const util::ModelNameProvider& mnp, const CommandLineOptions& command_line,
-                                   SimTime one_ts) {
+                                   const CommandLineOptions& command_line, SimTime one_ts) {
     OptionCodeMap code_map(command_line.option(CommandLine::DeprecationWarnings));
 
     // Set options to legacy defaults, then override any given in the XML file:
     options = get_legacy_default_model_options();
-
-    const util::ModelNames named_model_to_use = mnp.get_model_name();
-    const bool use_named_model = named_model_to_use != util::ModelNames::None;
-    if (use_named_model) {
-        if (named_model_to_use == util::ModelNames::Base) {
-            // This completely discards any legacy model options set above.
-            options = get_base_model_options();
-        } else {
-            throw util::xml_scenario_error("No pre-set model options are available for the specified model name.");
-        }
-    }
 
     // Apply any user-specified overrides.
     for (const config::ModelOption& it : option_overrides) {

@@ -23,6 +23,7 @@
 #include "Parameters.h"
 #include "config/model_setup.h"
 #include "util/CommandLine.h"
+#include "util/ModelOptions.h"
 #include "util/errors.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -94,6 +95,13 @@ TEST_CASE("The scenario's parameters override the base model's", "[model_setup]"
     const Parameters parameters(expanded.preset_parameters, setup.parameters, util::CommandLineOptions{});
     CHECK(parameters[Parameter::NegLogOneMinusSinf] == 0.5);
     CHECK(parameters[Parameter::EStar] == 0.03247);
+}
+
+TEST_CASE("The base model turns every model option off", "[model_setup]") {
+    const ExpandedModelSetup expanded = expand_named_model(ModelSetup{.name = "base"});
+    const util::ModelOptionFlags flags(expanded.options, util::CommandLineOptions{}, Sim::from_days(5));
+    for (int code = 0; code < util::NumOptions; ++code)
+        CHECK_FALSE(flags.option(static_cast<util::OptionCodes>(code)));
 }
 
 }

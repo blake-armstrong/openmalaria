@@ -26,7 +26,6 @@
 #include "checkpoint.h"
 #include "util/CommandLine.h"
 #include "util/ModelOptions.h"
-#include "util/ModelNameProvider.h"
 #include "util/StreamValidator.h"
 #include "util/errors.h"
 #include "util/logging.h"
@@ -85,7 +84,6 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     const config::Entomology& entomology = scenario.entomology;
     genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology, command_line);
     const config::ModelSetup& model_setup = scenario.model_setup;
-    const util::ModelNameProvider model_name_provider(model_setup.name);
     const config::ExpandedModelSetup model = config::expand_named_model(model_setup);
     const config::Demography& demography = scenario.demography;
     const config::Monitoring& monitoring_config = scenario.monitoring;
@@ -95,8 +93,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
 
     // 3) elements depending on only elements initialised in (2).
     parameters = Parameters(model.preset_parameters, model_setup.parameters, command_line);
-    model_options = util::ModelOptionFlags(model_setup.options, model_name_provider, command_line,
-                                           clock.one_ts()); // Depends on ModelNameProvider.
+    model_options = util::ModelOptionFlags(model.options, command_line, clock.one_ts());
 
     // 4) elements depending on only elements initialised in (3).
     diagnostics = WithinHost::DiagnosticRegistry(parameters, model_options, command_line, scenario.diagnostics,

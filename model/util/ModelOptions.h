@@ -25,7 +25,6 @@
 
 #include "Global.h"
 #include "config/model_setup.h"
-#include "util/ModelNameProvider.h"
 #include <bitset>
 #include <optional>
 #include <vector>
@@ -292,28 +291,13 @@ public:
     /*
     * Initialize the set of model options to use, based on input XML contents.
     */
-    ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides, const util::ModelNameProvider& mnp,
-                     const CommandLineOptions& command_line, SimTime one_ts);
+    ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides, const CommandLineOptions& command_line,
+                     SimTime one_ts);
 
     /** Return true if given option (from OptionCodes) is active. */
     bool option(OptionCodes code) const { return options.test(code); }
 
 private:
-    /*
-    * Returns a bitset representing the model options used by the named "base"
-    * model.
-    *
-    * Note: at present the base model sets values that are not considered "default".
-    * This is because there are default model options which are often not desired,
-    * but are turned on in the absence of anything in the input suggesting they should
-    * be turned off for legacy (i.e. backwards compatibility) reasons.
-    */
-    static std::bitset<NumOptions> get_base_model_options();
-
-    /*
-    * Returns a bitset representing the default model options used when no named
-    * model is selected.
-    */
     static std::bitset<NumOptions> get_legacy_default_model_options();
 
     // Reset opts to default. Used by unit tests.
