@@ -24,7 +24,7 @@ CLASS_DEF_RE = re.compile(rb"\b(?:class|struct)\s+([A-Za-z_]\w*)\s*(?:final\s*)?
 CLASS_BASES_RE = re.compile(rb"\b(?:class|struct)\s+([A-Za-z_]\w*)\s*(?:final\s*)?:(?!:)([^{;]*)\{")
 BASE_KEYWORDS = {b"public", b"protected", b"private", b"virtual"}
 TOKEN_RE = re.compile(r"[A-Za-z_]\w*|\d[\w.]*|\S")
-SOURCE_DIRS = ("model", "unittest", "test")
+SOURCE_DIRS = ("src", "apps", "unittest", "test")
 LOCAL_KINDS = {"parameter", "local constant", "local variable", "constant parameter"}
 MEMBER_KINDS = (
     "MemberCase",
@@ -41,7 +41,7 @@ def parse_args():
     p.add_argument(
         "module",
         nargs="+",
-        help="module directory, e.g. model/PkPd; or the files of a module that shares its directory with others",
+        help="module directory, e.g. src/components/pkpd; or the files of a module that shares its directory with others",
     )
     p.add_argument(
         "--map",
@@ -365,7 +365,7 @@ class Renamer:
     def main(self):
         if not self.args.dry_run and self.git("status", "--porcelain", "--", *SOURCE_DIRS).strip():
             sys.exit(
-                "model/, unittest/ or test/ has uncommitted changes; commit or stash them so the rename is its own commit"
+                "src/, apps/, unittest/ or test/ has uncommitted changes; commit or stash them so the rename is its own commit"
             )
         with tempfile.TemporaryDirectory(prefix="om-rename-") as tmp:
             base_dir, prefix_dir, out_dir = (os.path.join(tmp, d) for d in ("base", "prefix", "out"))

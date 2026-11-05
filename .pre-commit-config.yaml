@@ -3,4 +3,4 @@ repos:
     rev: v22.1.8
     hooks:
       - id: clang-format
-        files: ^(model|unittest)/.*\.(cpp|h)$
+        files: ^(src|apps|unittest)/.*\.(cpp|h)$

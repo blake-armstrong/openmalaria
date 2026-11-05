@@ -106,7 +106,7 @@ summarise() {
 
 echo "benchmark: $SCENARIO"
 echo "candidate: $CAND_DIR/openMalaria"
-echo "commit:    $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- model || echo ' (model/ modified)')"
+echo "commit:    $(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- src apps || echo ' (src/ or apps/ modified)')"
 [[ -n "$BASE_BUILD" ]] && echo "base:      $BASE_DIR/openMalaria"
 echo "runs:      $RUNS$([[ -n "$BASE_BUILD" ]] && echo ' per build')"
 

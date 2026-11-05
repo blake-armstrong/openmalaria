@@ -34,7 +34,7 @@ then Read with offset).
   (`grep -E '^\| (D9b2|M2) ' docs/refactor/PROGRESS.md`). If one is missing, stop and say so.
 - **Open decisions:** if the briefing says to ask the user a Decision first, ask now,
   leading with the recommendation.
-- **Tree:** `model/`, `unittest/`, `test/`, `util/` and `docs/` clean. If not, stop and ask
+- **Tree:** `src/`, `apps/`, `unittest/`, `test/`, `util/` and `docs/` clean. If not, stop and ask
   (never stash or discard tracked changes without asking).
 
 ## 3. Base worktree

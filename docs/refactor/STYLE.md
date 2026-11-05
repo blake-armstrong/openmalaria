@@ -17,10 +17,10 @@ installed globally. The version is set once, in `LLVM_VERSION` at the top of
 cmake -S . -B build-rework ...          # compile_commands.json is now exported by default
 export OM_BUILD_DIR=build-rework        # default is build/
 
-util/style.sh format -i model/Foo.cpp   # clang-format, project config
-util/style.sh tidy model/Foo.cpp        # clang-tidy -p $OM_BUILD_DIR
+util/style.sh format -i src/Foo.cpp     # clang-format, project config
+util/style.sh tidy src/Foo.cpp          # clang-tidy -p $OM_BUILD_DIR
 util/style.sh check [base]              # G-style gate, lines changed since base (default HEAD)
-util/style.sh changed [base]            # model/ and unittest/ C++ files changed since base
+util/style.sh changed [base]            # src/, apps/ and unittest/ C++ files changed since base
 util/style.sh format-changed [base [paths...]]  # clang-format -i the changed files
 util/style.sh fix [base] [checks]       # apply clang-tidy fix-its on changed lines
 util/style.sh rename <dir|files...> [--dry-run] [--map OLD=NEW] [--skip OLD]  # rename one module
@@ -47,7 +47,7 @@ rebuild, triage, report), `/rename-module` (one module's rename commit) and
 `/modernize-module` (one module's modernisation commits) in `.claude/skills/` wrap these
 commands.
 
-`check` runs clang-format on the `model/` and `unittest/` C++ files changed since `base`
+`check` runs clang-format on the `src/`, `apps/` and `unittest/` C++ files changed since `base`
 (printing a diff for each one that fails), then `clang-tidy-diff.py` on the changed lines.
 clang-tidy looks only at changed lines because legacy names are not fixed until each
 module's rename. It exits non-zero on any finding. It reads `git diff`, so new files must
@@ -244,7 +244,7 @@ Other notes:
   runner (`<build>/unittest/tests.cpp`) is never edited.
 - Unittest suites that `unittest/CMakeLists.txt` doesn't register are not compiled, so
   their uses are not renamed.
-- `class sim` (`model/sim.h`) and the exception classes in `util/errors.h`
+- `class sim` (`src/core/sim.h`) and the exception classes in `util/errors.h`
   (`base_exception`, `format_error`, …) are flagged and will become PascalCase.
 
 ## Module modernisation (`util/style.sh modernize`)
@@ -311,7 +311,7 @@ west const.
 ## Pre-commit and CI
 
 **Pre-commit.** `.pre-commit-config.yaml` runs the `clang-format` hook from
-`pre-commit/mirrors-clang-format` at `v22.1.8` on `model/` and `unittest/` C++. It formats
+`pre-commit/mirrors-clang-format` at `v22.1.8` on `src/`, `apps/` and `unittest/` C++. It formats
 whole staged files, like `format-changed`, and fails the commit if it changed anything
 (restage and commit again). Enable it once per clone:
 

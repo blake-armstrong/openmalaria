@@ -28,7 +28,7 @@ Version
 The schema version is specified in the following places (all need to be updated
 when releasing a new version):
 
-*   model/util/version.h.in (SCHEMA_VERSION)
+*   src/core/util/version.h.in (SCHEMA_VERSION)
 *   schema/scenario.xsd, demography.xsd, etc. (all XSD files without a version number)
 *   schema/CMakeLists.txt (namespace-map)
 *   copy build/schema/scenario_current.xsd to schema/scenario_XX.xsd
@@ -63,7 +63,8 @@ Code subdirectories:
 |- dir    -|- description -|
 |----------|:-------------------------------------------------------------------------:|
 | contrib | Third-party libraries, distributed under the same repo for convenience.   |
-| model   | Source code for the malaria model.                                        |
+| src     | Source code for the malaria model.                                        |
+| apps    | Programs built on the model: the openMalaria command line (apps/cli).     |
 | test    | High-level testing: test scenarios with expected outputs. Also run-time files: densities.csv, scenario_?.xsd, Nv0scenario*.txt. |
 | unittest| Low-level testing: unittests for the model using cxxunit. |
 | util    | Extra scripts associated with OpenMalaria. |

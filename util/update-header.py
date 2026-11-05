@@ -147,12 +147,13 @@ def update_header_block(filename, copyright):
         open(filename, "w", encoding='utf-8', newline='').write(new)
 
 cright = open("util/licence-template.txt","r+").read()
-recursive_traversal("model", (".h", ".cpp"), update_source, cright)
+recursive_traversal("src", (".h", ".cpp"), update_source, cright)
+recursive_traversal("apps", (".h", ".cpp"), update_source, cright)
 recursive_traversal("unittest", (".h", ".cpp"), update_source, cright)
 recursive_traversal(".", ("CMakeLists.txt", ".sh"), update_header_block, line_comment(cright, "#"))
 recursive_traversal(".", (".bat",), update_header_block, line_comment(cright, "REM"))
 recursive_traversal("schema", (".xsd",), update_header_block, xml_comment(cright))
 
-print('Remember to update the text for --version in model/CommandLine.cpp!')
+print('Remember to update the text for --version in src/core/util/CommandLine.cpp!')
 
 exit()

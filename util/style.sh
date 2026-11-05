@@ -4,7 +4,7 @@ set -euo pipefail
 LLVM_VERSION=22.1.8
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${OM_BUILD_DIR:-build}"
-SOURCE_REGEX='^(model|unittest)/.*\.(cpp|h)$'
+SOURCE_REGEX='^(src|apps|unittest)/.*\.(cpp|h)$'
 SAFE_FIX_CHECKS='-*,modernize-use-nullptr,modernize-use-override,modernize-use-equals-default,modernize-use-equals-delete,modernize-use-using,modernize-redundant-void-arg,modernize-use-bool-literals,cppcoreguidelines-init-variables,performance-for-range-copy,performance-unnecessary-copy-initialization'
 MODERNIZE_CHECKS="$SAFE_FIX_CHECKS,modernize-make-unique,modernize-make-shared,modernize-loop-convert,modernize-use-default-member-init,modernize-use-emplace,modernize-use-std-numbers,modernize-concat-nested-namespaces,modernize-deprecated-headers,modernize-use-ranges,modernize-use-starts-ends-with,modernize-type-traits,modernize-unary-static-assert,modernize-shrink-to-fit,cppcoreguidelines-pro-type-member-init,cppcoreguidelines-prefer-member-initializer,performance-unnecessary-value-param,performance-move-const-arg,performance-faster-string-find"
 
@@ -21,7 +21,7 @@ project .clang-format and .clang-tidy.
                         clang-format on the changed files, then clang-tidy-diff on
                         the changed lines, skipping lines that only commits in
                         .git-blame-ignore-revs touched (fix does the same)
-  changed [base]        list model/ and unittest/ C++ files changed since base
+  changed [base]        list src/, apps/ and unittest/ C++ files changed since base
   format-changed [base [paths...]]
                         clang-format -i the files changed since base, optionally
                         only the given paths
@@ -92,7 +92,7 @@ tidy_diff() {
         python3 "$ROOT/util/tidy_diff_filter.py" "$base" |
         uvx --from "clang-tidy==$LLVM_VERSION" clang-tidy-diff.py -p1 -quiet \
             -path "$ROOT/$BUILD_DIR" -clang-tidy-binary clang-tidy $(tidy_args) \
-            -regex '(model|unittest)/.*\.(cpp|h)' "$@"
+            -regex '(src|apps|unittest)/.*\.(cpp|h)' "$@"
 }
 
 run_format_changed() {
@@ -112,7 +112,7 @@ unformatted_files() {
 run_fix() {
     local base="${1:-HEAD}"
     local checks="${2:-$SAFE_FIX_CHECKS}"
-    [[ -n "$(changed_files "$base")" ]] || { echo "no changed C++ files under model/ or unittest/"; return 0; }
+    [[ -n "$(changed_files "$base")" ]] || { echo "no changed C++ files under src/, apps/ or unittest/"; return 0; }
     local fixes
     fixes=$(mktemp -d "${TMPDIR:-/tmp}/om-tidy-fixes.XXXXXX")
     cd "$ROOT"
@@ -145,7 +145,7 @@ run_check() {
     local files
     files=$(changed_files "$base")
     if [[ -z "$files" ]]; then
-        echo "G-style: no changed C++ files under model/ or unittest/"
+        echo "G-style: no changed C++ files under src/, apps/ or unittest/"
         return 0
     fi
     local status=0

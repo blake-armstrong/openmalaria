@@ -1,6 +1,6 @@
 ---
 name: rename-module
-description: Rename every identifier declared in one C++ module directory (e.g. model/PkPd) to the project naming rules, at every use in the tree, as one tool-made commit listed in .git-blame-ignore-revs. Use when a module's rename is due (after it is refactored in stages D on) or when asked to rename a module. Argument is the module directory.
+description: Rename every identifier declared in one C++ module directory (e.g. src/components/pkpd) to the project naming rules, at every use in the tree, as one tool-made commit listed in .git-blame-ignore-revs. Use when a module's rename is due (after it is refactored in stages D on) or when asked to rename a module. Argument is the module directory.
 ---
 
 # Rename one module
@@ -9,7 +9,7 @@ The rename is mechanical and must stay that way: the commit contains only rename
 the formatting they cause, and is made by the tool, not by hand. Naming rules:
 `/cpp-style`. Tool: `util/style.sh rename` (`util/rename_module.py`).
 
-A module that shares its directory with others (e.g. the `model/` root files) is given as a
+A module that shares its directory with others (e.g. the `src/core/` files) is given as a
 list of files instead of `<dir>`; everything below then applies to those files.
 
 ## What the tool does
@@ -35,7 +35,7 @@ list of files instead of `<dir>`; everything below then applies to those files.
 - `export OM_BUILD_DIR=build-rework`. The build must be configured with
   `-DOM_CXXTEST_ENABLE=ON` and built, so the compile database and the CxxTest runner are
   current. Re-run `cmake -S . -B build-rework` if `.cpp` files were added.
-- `model/`, `unittest/` and `test/` must have no uncommitted changes (the tool refuses otherwise),
+- `src/`, `apps/`, `unittest/` and `test/` must have no uncommitted changes (the tool refuses otherwise),
   so the rename is its own commit.
 - Unittest suites that `unittest/CMakeLists.txt` does not register are not compiled, so
   their uses are not renamed. `grep` them for the module's names first. If one uses the
@@ -68,7 +68,7 @@ Then read the output:
 - **Old names still used in code:** each must be a different symbol that shares the
   name (an enumerator `util::Error::PkPd`, a member of another module's class, a
   `scnXml` accessor, a local elsewhere). If one is a missed use of a renamed symbol, the
-  tool has a gap: revert (`git checkout -- model unittest test`), then fix the tool or the
+  tool has a gap: revert (`git checkout -- src apps unittest test`), then fix the tool or the
   options and re-run. Do not patch the rename by hand.
 - **Token check** must print that the diff is the planned renames plus whitespace only.
   It exits non-zero otherwise.
@@ -81,7 +81,7 @@ cd build-rework && caffeinate -i ctest -j10 --output-on-failure
 ```
 
 A compile error means a missed use: revert and fix the tool or options, as above. The
-only allowed warnings are the baseline ones (`sprintf` deprecated in `model/main.cpp`,
+only allowed warnings are the baseline ones (`sprintf` deprecated in `apps/cli/main.cpp`,
 duplicate `-lc++`). G-exact and G-unit must pass.
 
 ## 5. G-style for a rename commit
@@ -103,7 +103,7 @@ instead:
 Stage the changed files by name, never with `git add -A`:
 
 ```sh
-git add $(git diff --name-only -- model unittest test)
+git add $(git diff --name-only -- src apps unittest test)
 git commit
 ```
 

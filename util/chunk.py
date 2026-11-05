@@ -173,7 +173,7 @@ def cmd_next(args):
     head = git("rev-parse", "--short", "HEAD")
     base = subprocess.run(["git", "-C", os.path.join(ROOT, "..", "om-bench-base"), "rev-parse", "--short", "HEAD"],
                           text=True, capture_output=True).stdout.strip()
-    print(f"## State\n\nHEAD {head}; tree {'clean' if not git('status', '--porcelain', '--', 'model', 'unittest', 'test', 'util', 'docs') else 'has changes'}; "
+    print(f"## State\n\nHEAD {head}; tree {'clean' if not git('status', '--porcelain', '--', 'src', 'apps', 'unittest', 'test', 'util', 'docs') else 'has changes'}; "
           f"base worktree ../om-bench-base at {base or '?'}" + ("" if base == head else f" (move it to {head} and rebuild)"))
     return 0
 
@@ -219,7 +219,7 @@ def cmd_check_docs(_):
     readme, progress = read("README.md"), read("PROGRESS.md")
 
     bridge_files = set()
-    for f in git("ls-files", "model").split():
+    for f in git("ls-files", "src", "apps").split():
         if f.endswith(".h"):
             with open(os.path.join(ROOT, f), encoding="utf-8", errors="replace") as fh:
                 if re.search(r"^namespace bridge \{", fh.read(), re.M):

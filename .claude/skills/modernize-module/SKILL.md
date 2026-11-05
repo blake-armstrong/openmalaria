@@ -1,11 +1,11 @@
 ---
 name: modernize-module
-description: Modernise one C++ module directory (e.g. model/PkPd) to C++20 practice in two commits - the safe modernize-* and Core Guidelines fix-its applied by util/style.sh modernize (one tool-made commit, listed in .git-blame-ignore-revs), then a hand commit for the judgement items. Use right after a module's /rename-module in stages D on, or when asked to modernise a module. Argument is the module directory.
+description: Modernise one C++ module directory (e.g. src/components/pkpd) to C++20 practice in two commits - the safe modernize-* and Core Guidelines fix-its applied by util/style.sh modernize (one tool-made commit, listed in .git-blame-ignore-revs), then a hand commit for the judgement items. Use right after a module's /rename-module in stages D on, or when asked to modernise a module. Argument is the module directory.
 ---
 
 # Modernise one module
 
-A module that shares its directory with others (e.g. the `model/` root files) is given as a
+A module that shares its directory with others (e.g. the `src/core/` files) is given as a
 list of files instead of `<dir>`; everything below then applies to those files.
 
 Two commits, in this order, after the module's rename (`/rename-module`):
@@ -30,7 +30,7 @@ Both must keep G-exact: a modernisation never changes outputs. Style rules: `/cp
 - Applies each pass once with `clang-apply-replacements` and repeats until nothing is left
   (at most 5 passes). Adds `#include <numbers>` where `modernize-use-std-numbers` replaced
   a macro (it inserts no include then). Then `format-changed HEAD`.
-- Refuses to start unless `model/` and `unittest/` are clean, and fails if anything
+- Refuses to start unless `src/`, `apps/` and `unittest/` are clean, and fails if anything
   outside the module changed.
 
 ## 1. Preconditions
@@ -84,7 +84,7 @@ for a rename. For the tool commit, G-style is:
 Stage the changed files by name:
 
 ```sh
-git add $(git diff --name-only -- model unittest)
+git add $(git diff --name-only -- src apps unittest)
 git commit
 ```
 

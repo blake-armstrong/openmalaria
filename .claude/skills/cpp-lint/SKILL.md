@@ -1,6 +1,6 @@
 ---
 name: cpp-lint
-description: Run clang-tidy on the C++ lines changed since a base commit, apply the safe fix-its, rebuild, and report what is left that needs judgement. This is the G-style gate. Use after editing C++ under model/ or unittest/ and before committing. Optional argument is the base commit (default HEAD).
+description: Run clang-tidy on the C++ lines changed since a base commit, apply the safe fix-its, rebuild, and report what is left that needs judgement. This is the G-style gate. Use after editing C++ under src/, apps/ or unittest/ and before committing. Optional argument is the base commit (default HEAD).
 ---
 
 # Lint changed C++ lines
@@ -14,9 +14,9 @@ Config: `.clang-tidy`; every disabled check and its reason are in `docs/refactor
   when working a refactor chunk (to cover everything the chunk changed), or `HEAD` for
   uncommitted work.
 - `export OM_BUILD_DIR=build-rework`. `compile_commands.json` must exist there. If a new
-  `.cpp` was added to `model/CMakeLists.txt`, re-run `cmake -S . -B build-rework` first.
+  `.cpp` was added to `src/CMakeLists.txt`, re-run `cmake -S . -B build-rework` first.
 - New files must be visible to `git diff`: `git add -N <file>`.
-- `util/style.sh changed <base>` lists the files in scope (`model/`, `unittest/`).
+- `util/style.sh changed <base>` lists the files in scope (`src/`, `apps/`, `unittest/`).
 
 ## 2. Apply the safe fix-its
 
@@ -44,7 +44,7 @@ cmake --build build-rework -j10
 A failure here caused by a fix-it means the fix was not safe in context. Undo that
 hunk, fix by hand, and mention it in the report.
 
-The only baseline warnings are `sprintf` deprecated in `model/main.cpp` and a duplicate
+The only baseline warnings are `sprintf` deprecated in `apps/cli/main.cpp` and a duplicate
 `-lc++` at link time. Fix any new warning. In particular, when `modernize-use-override`
 marks one method of a class `override`, clang warns `-Winconsistent-missing-override`
 on that class's other overrides: mark them `override` too (replacing `virtual`).

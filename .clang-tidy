@@ -13,8 +13,8 @@ Checks: >
   -cppcoreguidelines-pro-bounds-constant-array-index,
   -modernize-use-nodiscard,
   -modernize-use-trailing-return-type
-HeaderFilterRegex: '.*/(model|unittest)/.*'
-ExcludeHeaderFilterRegex: '.*/(contrib|schema)/.*'
+HeaderFilterRegex: '.*/(src|apps|unittest)/.*'
+ExcludeHeaderFilterRegex: '.*/(contrib|schema|_deps)/.*'
 SystemHeaders: false
 CheckOptions:
   cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true

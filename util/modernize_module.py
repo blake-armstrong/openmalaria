@@ -33,7 +33,7 @@ def parse_args():
     p.add_argument(
         "module",
         nargs="+",
-        help="module directory, e.g. model/PkPd; or the files of a module that shares its directory with others",
+        help="module directory, e.g. src/components/pkpd; or the files of a module that shares its directory with others",
     )
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the fixes of the first pass, change nothing")
@@ -113,7 +113,7 @@ class Modernizer:
             sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
             cmd.append(f"-extra-arg-before=-isysroot{sdk}")
         build_re = re.escape(os.path.realpath(self.build))
-        cmd.append(f"^({re.escape(self.root)}/(model|unittest)/|{build_re}/unittest/)")
+        cmd.append(f"^({re.escape(self.root)}/(src|apps|unittest)/|{build_re}/unittest/)")
         result = subprocess.run(
             cmd, check=False, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
         )
@@ -266,8 +266,8 @@ class Modernizer:
                 print(f"{self.location(d)}: [{d['check']}] {d['message']}")
 
     def fix(self):
-        if not self.args.dry_run and self.git("status", "--porcelain", "--", "model", "unittest").strip():
-            sys.exit("model/ or unittest/ has uncommitted changes; commit them so the fix-its are their own commit")
+        if not self.args.dry_run and self.git("status", "--porcelain", "--", "src", "apps", "unittest").strip():
+            sys.exit("src/, apps/ or unittest/ has uncommitted changes; commit them so the fix-its are their own commit")
         applied = collections.Counter()
         deferred = crossing = nofix = []
         for n in range(1, self.args.passes + 1):
@@ -286,7 +286,7 @@ class Modernizer:
         if not self.args.dry_run:
             outside = [
                 f
-                for f in self.git("diff", "--name-only", "HEAD", "--", "model", "unittest").split()
+                for f in self.git("diff", "--name-only", "HEAD", "--", "src", "apps", "unittest").split()
                 if not self.in_module(f)
             ]
             if outside:

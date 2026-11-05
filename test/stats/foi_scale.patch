@@ -1,25 +1,24 @@
-diff --git a/model/Host/InfectionIncidenceModel.cpp b/model/Host/InfectionIncidenceModel.cpp
-index 4c58b875..c6630283 100644
---- a/model/Host/InfectionIncidenceModel.cpp
-+++ b/model/Host/InfectionIncidenceModel.cpp
+diff --git a/src/components/host/InfectionIncidenceModel.cpp b/src/components/host/InfectionIncidenceModel.cpp
+--- a/src/components/host/InfectionIncidenceModel.cpp
++++ b/src/components/host/InfectionIncidenceModel.cpp
 @@ -21,6 +21,8 @@
   */
  
- #include "Host/InfectionIncidenceModel.h"
+ #include "components/host/InfectionIncidenceModel.h"
 +#include <cstdlib>
 +#include <string>
- #include "Host/Human.h"
- #include "Transmission/PerHost.h"
- #include "Host/WithinHost/WHInterface.h"
-@@ -237,6 +239,11 @@ double InfectionIncidenceModel::expectedNumNewInfections(OM::Host::Human& human,
+ #include "components/host/Human.h"
+ #include "components/transmission/PerHost.h"
+ #include "components/within_host/WHInterface.h"
+@@ -195,6 +197,11 @@
  }
  
- int InfectionIncidenceModel::numNewInfections(Human& human, double expectedNumInfections) {
+ int InfectionIncidenceModel::num_new_infections(Human& human, double expected_num_infections) {
 +    static const double foi_scale = [] {
 +        const char* s = std::getenv("OM_S6_FOI_SCALE");
 +        return s ? std::stod(s) : 1.0;
 +    }();
-+    expectedNumInfections *= foi_scale;
-     if (expectedNumInfections > 0.0000001) {
-         int n = human.rng.poisson(expectedNumInfections);
++    expected_num_infections *= foi_scale;
+     if (expected_num_infections > 0.0000001) {
+         int n = human.host_rng.poisson(expected_num_infections);
  

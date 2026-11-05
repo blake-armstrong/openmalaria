@@ -72,7 +72,7 @@ dirs=("$RELEASE")
 ((release_only)) || dirs+=("$DEBUG")
 
 {
-    echo "== $(date '+%Y-%m-%d %H:%M') HEAD $(git rev-parse --short HEAD)$(git diff --quiet -- model unittest test || echo ' +uncommitted')"
+    echo "== $(date '+%Y-%m-%d %H:%M') HEAD $(git rev-parse --short HEAD)$(git diff --quiet -- src apps unittest test || echo ' +uncommitted')"
 } >>"$LOG"
 
 result() {

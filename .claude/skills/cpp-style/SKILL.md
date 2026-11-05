@@ -1,11 +1,11 @@
 ---
 name: cpp-style
-description: OpenMalaria C++ style rules (naming, Core Guidelines, clang-format) and how to format changed files. Use when writing or editing C++ under model/ or unittest/, and before committing C++ changes.
+description: OpenMalaria C++ style rules (naming, Core Guidelines, clang-format) and how to format changed files. Use when writing or editing C++ under src/, apps/ or unittest/, and before committing C++ changes.
 ---
 
 # OpenMalaria C++ style
 
-Applies to C++ under `model/` and `unittest/`. Never restyle `contrib/` (third-party) or
+Applies to C++ under `src/`, `apps/` and `unittest/`. Never restyle `contrib/` (third-party) or
 `schema/` (XSD; the `scnXml` C++ is generated). Full rationale and every tidy exclusion:
 `docs/refactor/STYLE.md`. Tool runner: `util/style.sh` (never call clang-format or
 clang-tidy by raw name; the script pins LLVM 22.1.8 and the macOS sysroot fix).
@@ -70,7 +70,7 @@ The `.clang-tidy` config enforces `bugprone-*`, `cppcoreguidelines-*`, `moderniz
 - Copy the GPL licence header from a neighbouring file.
 - Header guard: `#ifndef HMOD_<PATH_AND_NAME>` in `UPPER_CASE` (not `#pragma once`, which
   nothing in the tree uses).
-- Add each new `.cpp` to the explicit source list in `model/CMakeLists.txt`, then
+- Add each new `.cpp` to the explicit source list of its target in `src/CMakeLists.txt`, then
   re-run the configure step so `compile_commands.json` includes it:
   `cmake -S . -B build-rework`.
 - `git add -N <file>` so `util/style.sh` sees it. Its commands read `git diff`.

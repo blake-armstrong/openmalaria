@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIRS = ("model", "unittest", "test")
+DIRS = ("src", "apps", "unittest", "test")
 CONTROL = {"if", "for", "while", "switch", "return", "catch", "sizeof", "assert", "throw", "static_assert"}
 NOISE_RE = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
 BRIDGE_BLOCK_RE = re.compile(r"^namespace bridge \{\n(.*?)^\}", re.S | re.M)

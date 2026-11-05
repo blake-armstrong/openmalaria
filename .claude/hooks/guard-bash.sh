@@ -29,7 +29,7 @@ if grep -qE '(^|[;&|[:space:]])git[[:space:]]+push\b' <<<"$cmd"; then
     decide ask "PLAN: never push unless the user asks."
 fi
 if grep -qE '(^|[;&|[:space:]])git[[:space:]]+(stash|clean|reset[[:space:]]+--hard)\b' <<<"$cmd" ||
-    grep -qE '(^|[;&|[:space:]])git[[:space:]]+checkout[[:space:]]+(--[[:space:]]+)?(\.|model|unittest|test|util|docs)/?([[:space:]]|$|[;&|])' <<<"$cmd"; then
+    grep -qE '(^|[;&|[:space:]])git[[:space:]]+checkout[[:space:]]+(--[[:space:]]+)?(\.|src|apps|unittest|test|util|docs)/?([[:space:]]|$|[;&|])' <<<"$cmd"; then
     decide ask "PLAN: ask the user before discarding or stashing tracked changes."
 fi
 exit 0
