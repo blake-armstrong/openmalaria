@@ -28,7 +28,7 @@ Version
 The schema version is specified in the following places (all need to be updated
 when releasing a new version):
 
-*   DocumentLoader.h
+*   model/util/version.h.in (SCHEMA_VERSION)
 *   schema/scenario.xsd, demography.xsd, etc. (all XSD files without a version number)
 *   schema/CMakeLists.txt (namespace-map)
 *   copy build/schema/scenario_current.xsd to schema/scenario_XX.xsd
