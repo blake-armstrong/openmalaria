@@ -23,8 +23,8 @@
 /** The Global module is only for items wanted nearly everywhere.
  * It is not for miscelaneous stuff and should only include headers wanted nearly everywhere.
  */
-#ifndef Hmod_Global
-#define Hmod_Global
+#ifndef HMOD_GLOBAL
+#define HMOD_GLOBAL
 
 #ifdef _MSC_VER
 #pragma warning(disable : 4290) // disable some warnings on MSVC

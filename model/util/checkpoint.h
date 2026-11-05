@@ -23,7 +23,7 @@
 #ifndef OM_UTIL_CHECKPOINT
 #define OM_UTIL_CHECKPOINT
 
-#ifndef Hmod_Global
+#ifndef HMOD_GLOBAL
 #error "Please include Global.h not checkpoint.h directly."
 // otherwise "using ..." declaration in Global.h won't work
 #endif
