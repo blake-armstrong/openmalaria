@@ -154,7 +154,8 @@ endif ()
 
 add_executable (openMalaria-two-sims two_sims.cpp)
 target_link_libraries (openMalaria-two-sims
-  io_xml
+  om_simulation
+  om_io_xml
   contrib
   ${GSL_LIBRARIES}
   ${XERCESC_LIBRARIES}

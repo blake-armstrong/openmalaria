@@ -24,7 +24,7 @@ include_directories( SYSTEM
     ${CMAKE_SOURCE_DIR}/contrib
 )
 include_directories (
-  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_BINARY_DIR}
   ${CMAKE_SOURCE_DIR}/unittest
   ${CMAKE_BINARY_DIR}/unittest
 )
@@ -89,8 +89,8 @@ add_executable (unittest
   ${OM_CXXTEST_HEADERS} # for IDEs
 )
 target_link_libraries (unittest
-  io_xml
-  model
+  om_simulation
+  om_io_xml
   schema
   contrib
   ${OM_CXXTEST_GUI_LIB}
@@ -127,8 +127,8 @@ add_executable (unittest-catch2
 )
 target_link_libraries (unittest-catch2
   Catch2::Catch2WithMain
-  io_xml
-  model
+  om_simulation
+  om_io_xml
   schema
   contrib
   ${GSL_LIBRARIES}
