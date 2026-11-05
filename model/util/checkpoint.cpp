@@ -22,7 +22,6 @@
 
 #include "Global.h"
 #include "util/errors.h"
-#include "interventions/Interfaces.h"
 
 #include <cmath>
 #include <limits>
@@ -162,21 +161,6 @@ void operator&(string& x, istream& stream) {
         throw CheckpointError("stream read error string");
 }
 
-void operator&(const set<interventions::ComponentId>& x, ostream& stream) {
-    x.size() & stream;
-    for (auto it : x)
-        it & stream;
-}
-void operator&(set<interventions::ComponentId>& x, istream& stream) {
-    size_t len = 0;
-    len & stream;
-    validate_list_size(static_cast<long>(len));
-    for (size_t i = 0; i < len; ++i) {
-        const interventions::ComponentId id(stream);
-        x.insert(id);
-    }
-}
-
 // map<S,T> — template doesn't work on gcc
 void operator&(const map<string, double>& x, ostream& stream) {
     x.size() & stream;
@@ -216,27 +200,6 @@ void operator&(map<double, double>& x, istream& stream) {
     for (size_t i = 0; i < l; ++i) {
         double s = NAN, t = NAN;
         s & stream;
-        t & stream;
-        pos = x.insert(pos, make_pair(s, t));
-    }
-}
-
-void operator&(const map<interventions::ComponentId, SimTime>& x, ostream& stream) {
-    x.size() & stream;
-    for (auto pos : x) {
-        pos.first & stream;
-        pos.second & stream;
-    }
-}
-void operator&(map<interventions::ComponentId, SimTime>& x, istream& stream) {
-    size_t l = 0;
-    l & stream;
-    validate_list_size(static_cast<long>(l));
-    x.clear();
-    auto pos = x.begin();
-    for (size_t i = 0; i < l; ++i) {
-        const interventions::ComponentId s(stream);
-        SimTime t = Sim::never();
         t & stream;
         pos = x.insert(pos, make_pair(s, t));
     }

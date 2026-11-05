@@ -36,10 +36,6 @@
 using namespace std;
 
 namespace OM {
-namespace interventions {
-struct ComponentId;
-}
-
 namespace util::checkpoint {
 
 const long DefaultMaxLength = 2000;
