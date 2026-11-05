@@ -376,15 +376,25 @@ AF = "scenarioAvailabilityFilter.xml"
 COPULA = "scenarioGaussianCopulaGamma.xml"
 
 
-def second_species(s):
+def second_entomology_species(s):
     i = s.index('<anopheles mosquito="gambiae_ss">')
     j = s.index("</anopheles>", i) + len("</anopheles>")
     block = s[i:j].replace('mosquito="gambiae_ss"', 'mosquito="funestus"').replace(
         'annualEIR="24.826144381650714"', 'annualEIR="10"')
-    s = s[:j] + block + s[j:]
+    return s[:j] + block + s[j:]
+
+
+def second_species(s):
+    s = second_entomology_species(s)
     i = s.index('<anophelesParams mosquito="gambiae_ss"')
     j = s.index("</anophelesParams>", i) + len("</anophelesParams>")
     return s[:j] + s[i:j].replace('mosquito="gambiae_ss"', 'mosquito="funestus"') + s[j:]
+
+
+def duplicate_first_anopheles_params(s):
+    i = s.index('<anophelesParams mosquito="gambiae_ss"')
+    j = s.index("</anophelesParams>", i) + len("</anophelesParams>")
+    return s[:j] + s[i:j] + s[j:]
 
 
 def copula_in_run(s):
@@ -1009,6 +1019,10 @@ GROUPS = {
             'CV="0.946826741968"', 'variance="0.5"'))),
         Variant("itn_hole_rate_gamma", IRS30, lambda s: rep(s, IRS30_HOLE_RATE, IRS30_HOLE_RATE.replace(
             'distr="lognormal"', 'distr="gamma"'))),
+        Variant("species_params_duplicate", IRS30, duplicate_first_anopheles_params),
+        Variant("species_params_unknown", IRS30, lambda s: rep_first(s, '<anophelesParams mosquito="gambiae_ss">',
+                                                                      '<anophelesParams mosquito="nope">')),
+        Variant("species_params_missing", IRS30, second_entomology_species),
         Variant("annual_eir_tie", AF, lambda s: rep(s, 'annualEIR="77.00628873180102"', 'annualEIR="24.826144381650714"'),
                 ["--print-EIR"]),
         Variant("fourier_rotate_angle", AF,
