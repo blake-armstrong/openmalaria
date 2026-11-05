@@ -25,8 +25,7 @@
 #include "util/random.h"
 #include <cmath>
 
-namespace OM {
-namespace util {
+namespace OM::util {
 
 double NormalSample::as_normal(double mu, double sigma) const { return sigma * x + mu; }
 
@@ -152,7 +151,7 @@ void LognormalSampler::scale_mean(double scalar) { mu += log(scalar); }
 double LognormalSampler::mean() const { return exp(mu + 0.5 * sigma * sigma); }
 
 double LognormalSampler::sample(LocalRng& rng) const {
-    double value;
+    double value = NAN;
 
     if (sigma == 0.0)
         value = exp(mu);
@@ -234,7 +233,7 @@ unique_ptr<util::GammaSampler> GammaSampler::fromMeanVariance(double mean, doubl
 double GammaSampler::mean() const { return mu; }
 
 double GammaSampler::sample(LocalRng& rng) const {
-    double value;
+    double value = NAN;
 
     if (std::isnan(theta)) // CV=0
         value = mu;
@@ -298,5 +297,4 @@ double BetaSampler::sample(LocalRng& rng) const {
     }
 }
 
-}
 }

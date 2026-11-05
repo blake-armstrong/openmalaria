@@ -56,8 +56,8 @@ using namespace std;
 #define OM_ASSERT_EQ_TOL(a, b, tol) ::OM::util::do_assertion_tol((a), (b), (tol), __FILE__, __LINE__)
 
 /** Standard exception classes for OpenMalaria. */
-namespace OM {
-namespace util {
+
+namespace OM::util {
 
 /** Different exit codes which may be used.
      * 
@@ -163,7 +163,7 @@ public:
          */
     explicit TracedException(const string& msg, const char* file, int line, int code = error::TracedDefault,
                              int start = 1);
-    virtual ~TracedException() throw();
+    ~TracedException() throw() override;
 
 private:
     const char* file;
@@ -226,5 +226,5 @@ template <typename T> void do_assertion_tol(T a, T b, T tol, const char* file, i
     }
 }
 }
-}
+
 #endif

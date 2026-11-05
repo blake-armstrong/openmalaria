@@ -24,14 +24,13 @@
 #include "util/errors.h"
 #include "interventions/Interfaces.h"
 
+#include <cmath>
 #include <limits>
 #include <sstream>
-#include <assert.h>
+#include <cassert>
 using namespace std;
 
-namespace OM {
-namespace util {
-namespace checkpoint {
+namespace OM::util::checkpoint {
 
 // Header test constants
 const unsigned int HeaderMagic = 0x50434D4F; // "OMCP" in little-endian: OpenMalaria CheckPoint
@@ -82,11 +81,11 @@ void header(ostream& stream) {
 }
 void header(istream& stream) {
     static_checks();
-    unsigned int bom;
-    bool b;
-    unsigned char c;
-    double n0;
-    double nan;
+    unsigned int bom = 0;
+    bool b = false;
+    unsigned char c = 0;
+    double n0 = NAN;
+    double nan = NAN;
 
     binary_read(bom, stream);
     binary_read(b, stream);
@@ -146,12 +145,12 @@ void operator&(long double& x, istream& stream) { binary_read(x, stream); }
 //@}
 
 // string
-void operator&(string x, ostream& stream) {
+void operator&(const string& x, ostream& stream) {
     x.length() & stream;
     stream.write(x.c_str(), x.length());
 }
 void operator&(string& x, istream& stream) {
-    size_t len;
+    size_t len = 0;
     len & stream;
     validate_list_size(len);
     x.resize(len);
@@ -162,11 +161,11 @@ void operator&(string& x, istream& stream) {
 
 void operator&(const set<interventions::ComponentId>& x, ostream& stream) {
     x.size() & stream;
-    for (auto it = x.begin(); it != x.end(); ++it)
-        *it& stream;
+    for (auto it : x)
+        it & stream;
 }
 void operator&(set<interventions::ComponentId>& x, istream& stream) {
-    size_t len;
+    size_t len = 0;
     len & stream;
     validate_list_size(len);
     for (size_t i = 0; i < len; ++i) {
@@ -178,20 +177,20 @@ void operator&(set<interventions::ComponentId>& x, istream& stream) {
 // map<S,T> — template doesn't work on gcc
 void operator&(const map<string, double>& x, ostream& stream) {
     x.size() & stream;
-    for (auto pos = x.begin(); pos != x.end(); ++pos) {
-        pos->first & stream;
-        pos->second & stream;
+    for (const auto& pos : x) {
+        pos.first & stream;
+        pos.second & stream;
     }
 }
 void operator&(map<string, double>& x, istream& stream) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
         string s;
-        double t;
+        double t = NAN;
         s & stream;
         t & stream;
         pos = x.insert(pos, make_pair(s, t));
@@ -200,19 +199,19 @@ void operator&(map<string, double>& x, istream& stream) {
 
 void operator&(const map<double, double>& x, ostream& stream) {
     x.size() & stream;
-    for (auto pos = x.begin(); pos != x.end(); ++pos) {
-        pos->first & stream;
-        pos->second & stream;
+    for (auto pos : x) {
+        pos.first & stream;
+        pos.second & stream;
     }
 }
 void operator&(map<double, double>& x, istream& stream) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
-        double s, t;
+        double s = NAN, t = NAN;
         s & stream;
         t & stream;
         pos = x.insert(pos, make_pair(s, t));
@@ -221,14 +220,14 @@ void operator&(map<double, double>& x, istream& stream) {
 
 void operator&(const map<interventions::ComponentId, SimTime>& x, ostream& stream) {
     x.size() & stream;
-    for (auto pos = x.begin(); pos != x.end(); ++pos) {
-        pos->first & stream;
-        SimTime t = pos->second; // use a copy: avoid const restriction
+    for (auto pos : x) {
+        pos.first & stream;
+        SimTime t = pos.second; // use a copy: avoid const restriction
         t & stream;
     }
 }
 void operator&(map<interventions::ComponentId, SimTime>& x, istream& stream) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.clear();
@@ -243,19 +242,19 @@ void operator&(map<interventions::ComponentId, SimTime>& x, istream& stream) {
 
 void operator&(const multimap<double, double>& x, ostream& stream) {
     x.size() & stream;
-    for (auto pos = x.begin(); pos != x.end(); ++pos) {
-        pos->first & stream;
-        pos->second & stream;
+    for (auto pos : x) {
+        pos.first & stream;
+        pos.second & stream;
     }
 }
 void operator&(multimap<double, double>& x, istream& stream) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.clear();
     auto pos = x.begin();
     for (size_t i = 0; i < l; ++i) {
-        double s, t;
+        double s = NAN, t = NAN;
         s & stream;
         t & stream;
         pos = x.insert(pos, make_pair(s, t));
@@ -263,6 +262,4 @@ void operator&(multimap<double, double>& x, istream& stream) {
     assert(x.size() == l);
 }
 
-}
-}
 }

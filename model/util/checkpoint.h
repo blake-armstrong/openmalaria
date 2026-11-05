@@ -39,8 +39,8 @@ namespace OM {
 namespace interventions {
 struct ComponentId;
 }
-namespace util {
-namespace checkpoint {
+
+namespace util::checkpoint {
 
 const long DefaultMaxLength = 2000;
 
@@ -126,11 +126,11 @@ void operator&(long double& x, istream& stream);
 
 /** @brief Operator& for std::string */
 //@{
-void operator&(string x, ostream& stream);
+void operator&(const string& x, ostream& stream);
 void operator&(string& x, istream& stream);
 //@}
 
 }
-}
+
 } // end of namespaces
 #endif

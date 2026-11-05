@@ -29,9 +29,8 @@
 #include <deque>
 #endif
 
-namespace OM {
-namespace util {
-typedef uint32_t SVType;
+namespace OM::util {
+using SVType = uint32_t;
 
 // ———  Our cross-platform consistent-result hasing functions  ——
 namespace cpch {
@@ -126,5 +125,5 @@ template <class T> inline T stream_validate(T x) {
 }
 
 }
-}
+
 #endif //HMOD_STREAM_VALIDATOR

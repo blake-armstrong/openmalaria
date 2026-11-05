@@ -33,8 +33,8 @@
 #endif
 
 /** Standard exception classes for OpenMalaria. */
-namespace OM {
-namespace util {
+
+namespace OM::util {
 
 const char* messages::switch_default = "no valid option selected in a switch statement or if/else tree";
 
@@ -59,7 +59,7 @@ TracedException::~TracedException() throw() {
 }
 ostream& operator<<(ostream& stream, const TracedException& e) {
     stream << "Call stack";
-    if (e.file != 0)
+    if (e.file != nullptr)
         stream << ", starting from " << e.file << ':' << e.line;
     stream << ":\n";
 #ifdef OM_NO_STACK_TRACE
@@ -128,7 +128,7 @@ XmlScenarioError::XmlScenarioError(const string& msg) : BaseException(msg, error
 
 FormatError::FormatError(const string& msg) : XmlScenarioError(msg) {}
 
-CheckpointError::CheckpointError(const string& msg) : TracedException(msg, 0, 0, error::Checkpoint) {}
+CheckpointError::CheckpointError(const string& msg) : TracedException(msg, nullptr, 0, error::Checkpoint) {}
 
 CmdException::CmdException(const string& msg, int code) : BaseException(msg, code) {}
 
@@ -138,5 +138,4 @@ void gsl_handler(const char* reason, const char* file, int line, int gsl_errno) 
 
 void set_gsl_handler() { gsl_set_error_handler(&gsl_handler); }
 
-}
 }

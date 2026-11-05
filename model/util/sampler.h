@@ -30,8 +30,7 @@
 #include "config/sampled_value.h"
 #include "util/random.h"
 
-namespace OM {
-namespace util {
+namespace OM::util {
 
 /** A normal sample, which can be turned into various log-normal samples.
      * 
@@ -388,5 +387,5 @@ private:
 };
 
 }
-}
+
 #endif

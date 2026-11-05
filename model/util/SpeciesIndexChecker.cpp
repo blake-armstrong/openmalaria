@@ -24,11 +24,10 @@
 #include "util/errors.h"
 #include <sstream>
 
-namespace OM {
-namespace util {
+namespace OM::util {
 using std::ostringstream;
 
-size_t SpeciesIndexChecker::get_index(string species) {
+size_t SpeciesIndexChecker::get_index(const string& species) {
     if (found.count(species) > 0) {
         ostringstream msg;
         msg << "Intervention \"" << interv_name << "\" has multiple descriptions for vector species \"" << species
@@ -47,15 +46,14 @@ size_t SpeciesIndexChecker::get_index(string species) {
 }
 
 void SpeciesIndexChecker::check_none_missed() const {
-    for (auto it = indices.begin(); it != indices.end(); ++it) {
-        if (found.count(it->first) == 0) {
+    for (const auto& indice : indices) {
+        if (found.count(indice.first) == 0) {
             ostringstream msg;
-            msg << "Intervention \"" << interv_name << "\" has a no description for vector species \"" << it->first
+            msg << "Intervention \"" << interv_name << "\" has a no description for vector species \"" << indice.first
                 << "\"";
             throw util::XmlScenarioError(msg.str());
         }
     }
 }
 
-}
 }

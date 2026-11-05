@@ -29,9 +29,8 @@
 #endif
 
 /** Provides some extra functions. See checkpoint.h. */
-namespace OM {
-namespace util {
-namespace checkpoint {
+
+namespace OM::util::checkpoint {
 ///@brief Operator& for smart pointers
 //@{
 template <class T> void operator&(unique_ptr<T>& x, ostream& stream) { (*x) & stream; }
@@ -54,7 +53,7 @@ template <class T> void operator&(vector<T>& x, ostream& stream) {
 }
 
 template <class T> void operator&(vector<T>& x, istream& stream) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.resize(l);
@@ -65,7 +64,7 @@ template <class T> void operator&(vector<T>& x, istream& stream) {
 
 /// Version of above taking an element to initialize each element from.
 template <class T> void checkpoint(vector<T>& x, istream& stream, T template_instance) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.resize(l, template_instance);
@@ -81,7 +80,7 @@ template <class T> void operator&(list<T> x, ostream& stream) {
     }
 }
 template <class T> void operator&(list<T>& x, istream& stream) {
-    size_t l;
+    size_t l = 0;
     l & stream;
     validate_list_size(l);
     x.resize(l);
@@ -100,7 +99,7 @@ template <class K, class V> void operator&(std::map<K, V> const& m, std::ostream
 }
 
 template <class K, class V> void operator&(std::map<K, V>& m, std::istream& stream) {
-    size_t n;
+    size_t n = 0;
     n & stream; // read count
     validate_list_size(n);
     m.clear();
@@ -129,6 +128,6 @@ void operator&(multimap<double, double>& x, istream& stream);
 //@}
 
 }
-}
-} // end of namespaces
+
+// end of namespaces
 #endif

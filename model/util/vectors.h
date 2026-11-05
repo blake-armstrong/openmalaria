@@ -32,8 +32,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-namespace OM {
-namespace util {
+namespace OM::util {
 
 /** Various utilities acting on vectors. */
 namespace vectors {
@@ -42,15 +41,15 @@ namespace vectors {
 //@{
 /// Scale all elements of a vector by a in-situ
 inline void scale(vector<double>& vec, double a) {
-    for (size_t i = 0; i < vec.size(); ++i)
-        vec[i] *= a;
+    for (double& i : vec)
+        i *= a;
 }
 
 /// Return sum of all elements
 inline double sum(const vector<double>& vec) {
     double r = 0.0;
-    for (size_t i = 0; i < vec.size(); ++i)
-        r += vec[i];
+    for (double i : vec)
+        r += i;
     return r;
 }
 
@@ -188,5 +187,5 @@ template <class T> ostream& operator<<(ostream& out, vector<T> vec) {
 }
 
 }
-}
+
 #endif

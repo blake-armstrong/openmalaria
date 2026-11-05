@@ -27,8 +27,7 @@
 
 #include <set>
 
-namespace OM {
-namespace util {
+namespace OM::util {
 using std::set;
 
 /** Checks keys exist and that all are used. Fails with an XmlScenarioError
@@ -39,7 +38,7 @@ public:
         : interv_name(interv_name), indices(indices) {}
 
     /** Return the index in speciesIndex of mosquito, throwing if not found. */
-    size_t get_index(string species);
+    size_t get_index(const string& species);
 
     /** Throw if some species was missed. */
     void check_none_missed() const;
@@ -51,5 +50,5 @@ private:
 };
 
 }
-}
+
 #endif
