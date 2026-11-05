@@ -238,7 +238,7 @@ public:
                                                         {.number = 35, .value = 0.5008},
                                                         {.number = 36, .value = 2.2736},
                                                         {.number = 37, .value = 0.2315}}};
-        return {values, util::ModelNameProvider(std::nullopt), unittest_options::command_line};
+        return {{}, values, unittest_options::command_line};
     }
 
     // Parameterise standard diagnostics

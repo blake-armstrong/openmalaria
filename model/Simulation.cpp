@@ -94,8 +94,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     clock.init(monitoring_config, model.interval, demography, command_line, monitoring); // Also reads survey dates.
 
     // 3) elements depending on only elements initialised in (2).
-    parameters = Parameters(model_setup.parameters, model_name_provider,
-                            command_line); // Depends on ModelNameProvider.
+    parameters = Parameters(model.preset_parameters, model_setup.parameters, command_line);
     model_options = util::ModelOptionFlags(model_setup.options, model_name_provider, command_line,
                                            clock.one_ts()); // Depends on ModelNameProvider.
 

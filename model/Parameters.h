@@ -28,8 +28,8 @@
 #include <set>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 #include "config/model_setup.h"
-#include "util/ModelNameProvider.h"
 #include "util/CommandLine.h"
 #include "util/errors.h"
 #include "util/logging.h"
@@ -147,23 +147,16 @@ public:
     */
     Parameters() = default;
 
-    Parameters(const std::optional<config::ModelParameters>& explicit_parameters, const util::ModelNameProvider& mnp,
+    Parameters(const std::vector<config::ModelParameter>& preset_parameters,
+               const std::optional<config::ModelParameters>& explicit_parameters,
                const util::CommandLineOptions& command_line) {
         for (const std::pair<int, Parameter> pair : id_code_to_name_map()) {
             const Parameter name = pair.second;
             name_to_value_map[name] = std::nullopt;
         }
 
-        const util::ModelNames named_model_to_use = mnp.get_model_name();
-        const bool use_named_model = named_model_to_use != util::ModelNames::None;
-        if (use_named_model) {
-            if (named_model_to_use == util::ModelNames::Base) {
-                initialize_params_base_model();
-            } else {
-                throw util::xml_scenario_error(
-                    "No pre-set parameter values are available for the specified model name.");
-            }
-        }
+        for (const config::ModelParameter& preset : preset_parameters)
+            init_param(preset.number, preset.value);
 
         // Get parameters specified expicitly in input XML, if any.
         // In the event where a named model was used to set parameter values earlier, it is intended
@@ -265,42 +258,6 @@ private:
             }
         };
         name_to_value_map[retrieve_param_name(param_id)] = value;
-    }
-
-    /*
-    * Initializes some hardcoded values for some parameters, encapsulating the parameter values
-    * that make up the base model.
-    */
-    void initialize_params_base_model() {
-        init_param(1, 0.050736);                // '-ln(1-Sinf)'
-        init_param(2, 0.03247);                 // Estar
-        init_param(3, 0.138161050830301);       // Simm
-        init_param(4, 1514.385853233699891);    // Xstar_p
-        init_param(5, 2.03692533424484);        // gamma_p
-        init_param(6, 10.173598698525799);      // sigma2i
-        init_param(7, 35158523.31132510304451); // CumulativeYstar
-        init_param(8, 97.334652723897705);      // CumulativeHstar
-        init_param(9, 2.33031045876193);        // '-ln(1-alpha_m)'
-        init_param(10, 2.53106547375805);       // decay_m
-        init_param(11, 0.655747311168152);      // sigma2_0
-        init_param(12, 0.916181104713054);      // Xstar_v
-        init_param(13, 6502.26335600001039);    // Ystar2
-        init_param(14, 142601.912520000012591); // alpha
-        init_param(15, 0.177378570987455);      // Density bias (non Garki)
-        init_param(16, 1.0);                    //  sigma2
-        init_param(17, 0.736202);               // log oddsr CF community
-        init_param(18, 0.018777338);            // Indirect risk cofactor
-        init_param(19, 49.539046599999999);     // Non-malaria infant mortality
-        init_param(20, 4.79610772546704);       // Density bias (Garki)
-        init_param(21, 784455.599999999976717); // Severe Malaria Threshhold
-        init_param(22, 1);                      // Immunity Penalty
-        init_param(23, 0);                      // Immune effector decay
-        init_param(24, 0.0968);                 // comorbidity intercept
-        init_param(25, 0.275437402);            // Ystar half life
-        init_param(26, 0.596539864);            // Ystar1
-        init_param(27, 0);                      // Asexual immunity decay
-        init_param(28, 296.302437899999973);    // Ystar0
-        init_param(30, 0.117383);               // critical age for comorbidity
     }
 
     /*
