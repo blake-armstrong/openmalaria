@@ -143,6 +143,17 @@ def f114_spelling(ctx, index, code, stdout, stderr):
     return code, stdout, stderr.replace(" has multiple deplyoments at date ", " has multiple deployments at date ")
 
 
+F122_NAMES = {"species_params_duplicate": "ITN", "species_params_unknown": "ITN", "species_params_missing": "ITN",
+              "species_params_unknown_irs": "IRS intervention", "species_params_unknown_gvi": "GVI intervention",
+              "vector_component_non_vector": "GVI intervention"}
+
+
+def f122_intervention_names(ctx, index, code, stdout, stderr):
+    if ctx.variant.name in F122_NAMES:
+        stderr = stderr.replace('Intervention ""', f'Intervention "{F122_NAMES[ctx.variant.name]}"')
+    return code, stdout, stderr
+
+
 CHECKPOINT_STOP_LINE = "Checkpoint test: checkpoint written; exiting...\n"
 F101_FAILS_AT_DEPLOY = {"io_changehs_bad_timesteps", "io_changehs_bad_cfr", "io_changehs_two_bad_out_of_order",
                         "io_changehs_unknown_component", "io_changehs_wrong_section", "es_changehs_wrong_section",
@@ -178,6 +189,8 @@ TRANSFORMS = {
     "f101": (f101_changehs_fails_at_load, "F101: a bad changeHS fails at load, after the output the base prints "
                                           "before a --checkpoint-stop and with no files, even when the base never "
                                           "deploys it"),
+    "f122": (f122_intervention_names, "F122: the ITN, IRS and GVI species-checker messages name their "
+                                      "intervention instead of an empty string"),
     "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
