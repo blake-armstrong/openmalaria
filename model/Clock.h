@@ -37,17 +37,11 @@ namespace OM {
 namespace config { // NOLINT(readability-identifier-naming)
 struct Monitoring;
 }
-namespace mon {
-struct MonitoringState;
-}
-namespace util {
-class CommandLineOptions;
-}
 
 class Clock {
 public:
-    void init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography,
-              const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring);
+    void init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography);
+    void set_end_date(SimTime end_date) { end = end_date; }
 
     SimTime one_ts() const { return interval; }
     int in_steps(SimTime d) const { return d / interval; }

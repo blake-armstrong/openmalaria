@@ -25,13 +25,10 @@
 #include "util/ModelOptions.h"
 #include "util/UnitParse.h"
 #include "config/monitoring.h"
-#include "mon/init.h"
-#include "mon/Monitoring.h"
 
 namespace OM {
 
-void Clock::init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography,
-                 const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring) {
+void Clock::init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography) {
     interval = interval_days;
     steps_in_year = in_steps(Sim::one_year());
     years_in_step = 1.0 / static_cast<double>(steps_in_year);
@@ -51,7 +48,6 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
     }
 
     interv = Sim::never(); // large negative number
-    end = mon::read_survey_dates(monitoring, monitoring_config, *this, command_line);
 }
 
 void Clock::checkpoint_interv_time(std::istream& stream) { interv & stream; }

@@ -46,6 +46,7 @@
 #include "Host/WithinHost/Diagnostic.h"
 #include "interventions/InterventionManager.h"
 #include "mon/Monitoring.h"
+#include "mon/init.h"
 
 #include "config/monitoring.h"
 
@@ -214,8 +215,9 @@ public:
     static void initTime(int daysPerStep) {
         const config::Monitoring monitoring{.surveys = {.times = {{.time = "1t"}}}};
         Clock& clock = UnittestUtil::clock();
-        clock.init(monitoring, daysPerStep, config::Demography{.maximum_age_years = 90.0},
-                   unittest_options::command_line, unittest_options::monitoring);
+        clock.init(monitoring, daysPerStep, config::Demography{.maximum_age_years = 90.0});
+        clock.set_end_date(
+            mon::read_survey_dates(unittest_options::monitoring, monitoring, clock, unittest_options::command_line));
 
         // we could just use zero, but we may spot more errors by using some weird number
         clock.t0 = clock.from_years_n(83.2591);

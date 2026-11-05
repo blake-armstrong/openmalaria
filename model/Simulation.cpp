@@ -89,7 +89,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     const config::Monitoring& monitoring_config = scenario.monitoring;
 
     // 2) elements depending on only elements initialised in (1):
-    clock.init(monitoring_config, model.interval, demography, command_line, monitoring); // Also reads survey dates.
+    clock.init(monitoring_config, model.interval, demography);
+    clock.set_end_date(mon::read_survey_dates(monitoring, monitoring_config, clock, command_line));
 
     // 3) elements depending on only elements initialised in (2).
     parameters = Parameters(model.preset_parameters, model_setup.parameters, command_line);
