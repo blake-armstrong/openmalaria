@@ -76,7 +76,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E6b | done | 069fd90b, 4940a64a, 64f7110b, faeb4422, 839d62df, a790c335, 5c5641a3, 1d3ca67b, (this log entry) |
 | E7 | done | 4c5dc092, 0f724142, 7d886fce, 969a392b, 0cd9a007, 129a92e8, f8eb7846, (this log entry) |
 | F0 | split | F0a, F0b |
-| F0a | todo | |
+| F0a | done | c1da31f7, 023defe7, 38abf731, 575fd78c, 6535f41b, a2135c71, cd0d580e, 4c4f44bd, 9d965496, 48c2e401, 29a66b40, b480a082, 6b607e4f, (this log entry) |
 | F0b | todo | |
 | F1 | todo | |
 | F2 | todo | |
@@ -493,6 +493,10 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
   | `model/Host/Human.{h,cpp}`, `model/Population.{h,cpp}` | f995cf66 (D9b2) | dd43e68a + bfd60dbb (D9b2) |
   | `model/util/UnitParse.{h,cpp}`, `model/util/DecayFunction.{h,cpp}`, `model/util/AgeGroupInterpolation.{h,cpp}`, `model/util/SimpleDecayingValue.h` | fa76d53c + 071caef9's hand rename (D9e1) | 0406c608 + cbefe9ff (D9e1) |
   | `model/Host/ImportedInfections.h` | 57363da8 (D9e2) | 4c199670 + fa9a590d (D9e2) |
+  | `model/util/{errors, checkpoint, checkpoint_containers, mod.h, sampler, SpeciesIndexChecker, StreamValidator, vectors.h, random_variates.h, logging}` | 023defe7 + 38abf731's hand rename (F0a) | 6535f41b + 4c4f44bd (F0a) |
+  | `model/Global.h`, `model/main.cpp` | 48c2e401 (F0a) | F0a: no fix-its; hand b480a082 |
+  | `model/config/` | F0a: nothing to rename (`m_exponent` kept: the XML attribute's name, not a member prefix) | F0a: no fix-its, no findings |
+  | `model/io/xml/` | F0a: nothing to rename | F0a: no fix-its, no findings |
 
   Rows from D4a on were added in D4d; the D4 entries had recorded the commits only in their logs.
 
@@ -2770,3 +2774,41 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
 - The pre-F0 sweep (§ Bridge pattern: "Any module the D chunks did not reach is swept before F0"; D9f's follow-up) had not been done. Files with no row in the module status table: `model/Global.h`, `model/main.cpp`, `model/util/{errors, checkpoint, checkpoint_containers, mod.h, sampler, SpeciesIndexChecker, StreamValidator, vectors.h, random_variates.h, logging}`. `model/config/` and `model/io/xml/`, written in E, were never run through the tools.
 - The include graph at 5c9ae2d8 breaks the dependency rule (F120), and static-library link dependencies enforce nothing alone (every symbol resolves at the final link), so F0 as written could not enforce it.
 - The user chose: split F0 into F0a (the sweep) and F0b (the move); CMake targets that follow the real graph plus an include check (`util/layers.py`) with an allowlist of F120's remaining edges, after logic commits remove the three core → upper edges; the file mapping in the F0b row of `PLAN.md`.
+
+### F0a: the pre-F0 sweep (done, 2026-11-05)
+- Base: 8c63f5ea (the F0 split; same code as 5c9ae2d8). The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to 5c9ae2d8 and rebuilt.
+- Commits:
+  - c1da31f7: `rename_module.py` also scans and renames `test/`. The first rename of `util::base_exception` broke `test/two_sims.cpp` (added in D9a), which the tool's clang-tidy filter, leftover scan and token check never covered. The skill's text now says so.
+  - 023defe7 (tool rename, blame-ignored in 575fd78c): `model/util/{errors, checkpoint, checkpoint_containers, mod.h, sampler, SpeciesIndexChecker, StreamValidator, vectors.h, random_variates.h, logging}`, 65 identifiers. Maps: `T`, `T2` → `n_samples` and `N` → `n_freqs` in `vectors.h` (the tool's `t` and `n` collide with the loop variables in the same functions); `aE` → `equal`; the checkpoint header constants `h_BOM`, `h_b`, `h_c`, `h_n0`, `h_nan` → `HeaderMagic`, `HeaderBool`, `HeaderChar`, `HeaderNegZero`, `HeaderNan` (the tool gave `HBom`, `HB`, `HC`).
+  - 38abf731 (hand text rename, blame-ignored in 575fd78c): what the tool skipped. `traced_exception`, `xml_scenario_error`, namespaces `Error` and `Messages` and `Messages::SwitchDefault` are used in the bodies of `errors.h`'s macros, which clang-tidy does not rename, and it then gives no fix-it for any use in a TU that expands them (the first attempt's build failed in ~20 files). `setParams` and `createSampler` had `NOLINT`'d config overloads (E2a), so the tool renamed the other overloads and half-renamed the `NOLINT`'d ones; all are now `set_params`/`create_sampler`, without the six `NOLINT`s. Also `fromMeanCV` (no fix-it: `SamplerT::fromMeanCV` in a template), `CPCH`/`toSVType` and the tool's leftovers in code compiled only with `OM_STREAM_VALIDATOR` (F42). A token comparison against HEAD showed only the listed pairs.
+  - 6535f41b (tool modernise, blame-ignored in a2135c71): 22 `init-variables`, 12 `concat-nested-namespaces`, 8 `loop-convert`, 2 `unnecessary-value-param`, 2 `use-nullptr`, 1 each `use-using`, `deprecated-headers`, `use-override`. The dry run showed only read-only loops and variables that `binary_read` overwrites.
+  - cd0d580e: A/B variants `transmission/species_params_{duplicate,unknown,missing}`, reaching `SpeciesIndexChecker`'s three messages, which no variant reached and the hand commit rewrites.
+  - 4c4f44bd (hand modernise): narrowing conversions made explicit (`static_cast` to the type the implicit conversion produced, so values are unchanged); the header's -0.0/NaN check compares bits with `std::bit_cast` (`same_bits`) instead of `memcmp`; const-correctness; `ostringstream` messages to `std::format` with raw strings, same text; raw strings, braced returns, `noexcept`; `LognormalSampler`/`GammaSampler` drop their defaulted copy assignment (rule of zero); `messages::SwitchDefault` is an `inline constexpr` instead of a mutable global; `checkpoint_containers.h` includes `Global.h` instead of `#error`-ing, so clang-tidy can check it on its own (as D1 did for `sim.h`). Left, with reasons in the commit: `error::ErrorCodes` (exit codes, used as `int`), the `TRACED_EXCEPTION`/`XML_ASSERT`/`OM_ASSERT_EQ` macros, `do_assertion`'s `ostringstream` (generic `T`), F121, F122, the checkpoint `reinterpret_cast`s (H3), `StreamValidator.cpp` (F42).
+  - 9d965496: FINDINGS F121, F122.
+  - 48c2e401 (tool rename, blame-ignored in 29a66b40): `Global.h`'s guard `Hmod_Global` → `HMOD_GLOBAL` (also tested in `util/checkpoint.h`); `main.cpp` had nothing to rename.
+  - b480a082 (hand modernise): the unused `PI` macro goes (M2 moved callers to `std::numbers`). The tool pass had nothing to apply, so there is no tool commit. Left: `NOMINMAX` (MSVC), `main.cpp`'s `streamed()` (captures `operator<<`).
+  - `model/config/` and `model/io/xml/`: nothing to rename, no fix-its, no findings. `config::Pk::m_exponent` is kept: the member-prefix pass reads it as `m_` + `exponent`, but it is the XML attribute's name (the PK "m" exponent beside `k`).
+  - 6b607e4f: PLAN F0a as built.
+- Gates (`util/gates.sh --all 8c63f5ea` at b480a082):
+  - G-exact / G-unit / G-two-sims: 69/69 in `build-rework` and `build-debug`, also after each code commit.
+  - A/B (base 5c9ae2d8): 0 of 453 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 8c63f5ea): clean.
+  - G-perf: median per-pair ratio 1.0013 (+0.13%), spreads 19.89% / 15.28% (base / candidate), load 3.60 at the start (11.9 when the run began). The spreads are wide but the ratio is far from the limit, and no per-step code changed except explicit casts the compiler already performed.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - `SpeciesIndexChecker`'s "has a no description" → "has no description": caught by 3 A/B variants (`species_params_missing`, `trap_species_missing`, `trap_unnamed_species_missing`).
+    - `exp_idft`'s rotation sign flipped: caught by 25 of 69 ctest tests (every vector scenario and the three two-sims tests).
+    - `same_bits` always true (the checkpoint header's -0.0/NaN check): **not caught** (ctest, `loading` and `cli` A/B). No test reads a checkpoint written with another float representation; covered by review only.
+- Findings: F121 (`TracedException` copies free the glibc stack trace twice; not buildable here), F122 (`SpeciesIndexChecker` keeps a reference to a destroyed temporary name, so its messages print `Intervention ""`; the fix changes stderr, so it needs the user's approval).
+- Surprises:
+  - The rename tool has two gaps that only show on widely used symbols: uses inside macro bodies (and every use in TUs that expand those macros), and `test/`. The second is fixed (c1da31f7); the first was handled by a hand rename, as D6a did.
+  - `NOLINT(readability-identifier-naming)` on new overloads (E2a) left `sampler.h` with half-legacy names, which the rename then had to finish by hand.
+  - The new A/B variants show F122: all three species-checker messages name an empty intervention on the base build too.
+- Follow-ups:
+  - F0b: the move (Needs F0a). Its base will be its own HEAD; move `../om-bench-base` again at its start.
+  - F122: ask the user whether to fix it (store the name by value; three stderr lines change, checked with `util/ab_expected.py`).
+  - F121: fix in a chunk that can build on Linux (CI or a container).
+  - H3: a test that rejects a checkpoint header with wrong float bits (the `same_bits` plant was not caught).
+  - `rename_module.py`: rename identifiers in `#define` bodies of the module's files, so names used in macros need no hand commit.
+- Next: F0b.
+
