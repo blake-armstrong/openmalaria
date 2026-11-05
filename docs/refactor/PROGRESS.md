@@ -75,7 +75,9 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | E6a | done | 54f3ffe7, 8ccbd30e, b44ffa62, 65c5be0a, 45d468fc, e895b997, 8596d73d, (this log entry) |
 | E6b | done | 069fd90b, 4940a64a, 64f7110b, faeb4422, 839d62df, a790c335, 5c5641a3, 1d3ca67b, (this log entry) |
 | E7 | done | 4c5dc092, 0f724142, 7d886fce, 969a392b, 0cd9a007, 129a92e8, f8eb7846, (this log entry) |
-| F0 | todo | |
+| F0 | split | F0a, F0b |
+| F0a | todo | |
+| F0b | todo | |
 | F1 | todo | |
 | F2 | todo | |
 | F3 | todo | |
@@ -2763,3 +2765,8 @@ Asked to fix F114 and F115. The A/B base is still fe4223a6 (E5b changed no behav
 - Follow-ups:
   - Stage E is complete. F119 belongs with J (config built outside XML).
 - Next: F0.
+
+### Plan amendment: F0 split, the sweep and the layering design (2026-11-05, at the start of F0)
+- The pre-F0 sweep (§ Bridge pattern: "Any module the D chunks did not reach is swept before F0"; D9f's follow-up) had not been done. Files with no row in the module status table: `model/Global.h`, `model/main.cpp`, `model/util/{errors, checkpoint, checkpoint_containers, mod.h, sampler, SpeciesIndexChecker, StreamValidator, vectors.h, random_variates.h, logging}`. `model/config/` and `model/io/xml/`, written in E, were never run through the tools.
+- The include graph at 5c9ae2d8 breaks the dependency rule (F120), and static-library link dependencies enforce nothing alone (every symbol resolves at the final link), so F0 as written could not enforce it.
+- The user chose: split F0 into F0a (the sweep) and F0b (the move); CMake targets that follow the real graph plus an include check (`util/layers.py`) with an allowlist of F120's remaining edges, after logic commits remove the three core → upper edges; the file mapping in the F0b row of `PLAN.md`.
