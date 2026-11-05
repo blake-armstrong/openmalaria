@@ -35,10 +35,12 @@ namespace OM::config { // NOLINT(readability-identifier-naming)
 
 namespace {
 
-const std::vector<ModelOption> base_options{{.name = "MAX_DENS_CORRECTION", .value = false},
-                                            {.name = "INNATE_MAX_DENS", .value = false},
-                                            {.name = "INDIRECT_MORTALITY_FIX", .value = false},
-                                            {.name = "HEALTH_SYSTEM_MEMORY_FIX", .value = false}};
+std::vector<ModelOption> base_options() {
+    return {{.name = "MAX_DENS_CORRECTION", .value = false},
+            {.name = "INNATE_MAX_DENS", .value = false},
+            {.name = "INDIRECT_MORTALITY_FIX", .value = false},
+            {.name = "HEALTH_SYSTEM_MEMORY_FIX", .value = false}};
+}
 
 }
 
@@ -61,7 +63,7 @@ TEST_CASE("The base model sets the interval, parameters and options", "[model_se
     REQUIRE(expanded.preset_parameters.size() == 29);
     CHECK(expanded.preset_parameters.front() == ModelParameter{.number = 1, .value = 0.050736});
     CHECK(expanded.preset_parameters.back() == ModelParameter{.number = 30, .value = 0.117383});
-    CHECK(expanded.options == base_options);
+    CHECK(expanded.options == base_options());
 }
 
 TEST_CASE("The scenario's interval and options follow the base model's", "[model_setup]") {
@@ -71,7 +73,7 @@ TEST_CASE("The scenario's interval and options follow the base model's", "[model
     const ExpandedModelSetup expanded = expand_named_model(setup);
     CHECK(expanded.interval == 1);
     CHECK(expanded.preset_parameters.size() == 29);
-    std::vector<ModelOption> options = base_options;
+    std::vector<ModelOption> options = base_options();
     options.push_back({.name = "MAX_DENS_CORRECTION"});
     CHECK(expanded.options == options);
 }
