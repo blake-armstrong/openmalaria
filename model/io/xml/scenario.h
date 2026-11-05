@@ -25,6 +25,8 @@
 
 #include "config/scenario.h"
 
+#include <string>
+
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class Scenario;
 }
@@ -32,6 +34,8 @@ class Scenario;
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 config::Scenario to_config(const scnXml::Scenario& scenario);
+
+config::Scenario load_scenario(const std::string& path);
 
 }
 

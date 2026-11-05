@@ -95,7 +95,6 @@ set (Model_CPP
   util/AgeGroupInterpolation.cpp
   util/sampler.cpp
   util/SpeciesIndexChecker.cpp
-  util/DocumentLoader.cpp
   util/UnitParse.cpp
   util/DecayFunction.cpp
   util/logging.cpp

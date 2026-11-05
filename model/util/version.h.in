@@ -5,5 +5,6 @@
 namespace OM {
     namespace util{
         static const std::string semantic_version = SEMANTIC_VERSION_TAG;
+        static const int SCHEMA_VERSION = 50;
     }
 }

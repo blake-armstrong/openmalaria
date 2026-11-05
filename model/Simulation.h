@@ -43,7 +43,7 @@
 #include "util/ModelOptions.h"
 #include "util/random.h"
 
-#include "schema/scenario.h"
+#include "config/scenario.h"
 
 #include <functional>
 #include <memory>
@@ -61,7 +61,7 @@ struct CheckpointOptions {
 
 class Simulation {
 public:
-    Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::CommandLineOptions options);
+    Simulation(const config::Scenario& scenario, util::CommandLineOptions options);
     Simulation(const Simulation&) = delete;
     Simulation& operator=(const Simulation&) = delete;
     Simulation(Simulation&&) = delete;
@@ -74,7 +74,6 @@ public:
     void step();
     void set_step_hook(std::function<void()> hook) { step_hook = std::move(hook); }
 
-    const scnXml::Scenario& scenario() const { return *scenario_xml; }
     Population& population() { return *population_model; }
     Transmission::TransmissionModel& transmission() { return *transmission_model; }
     SimTime human_warmup_length() const { return warmup_length; }
@@ -105,7 +104,6 @@ private:
     AgeStructure age_structure;
     Transmission::PerHostParams per_host_params;
     interventions::InterventionManager intervention_manager;
-    std::unique_ptr<scnXml::Scenario> scenario_xml;
     std::optional<config::Continuous> continuous_config;
     std::unique_ptr<Population> population_model;
     std::unique_ptr<Transmission::TransmissionModel> transmission_model;

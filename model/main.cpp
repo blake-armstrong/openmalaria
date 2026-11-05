@@ -24,13 +24,12 @@
 
 #include "util/errors.h"
 #include "util/CommandLine.h"
-#include "util/DocumentLoader.h"
-#include "util/XMLChecker.h"
 #include "util/logging.h"
 
 #include "Simulation.h"
+#include "io/xml/scenario.h"
 
-#include "schema/scenario.h"
+#include <xsd/cxx/tree/exceptions.hxx>
 
 #include <cerrno>
 #include <sstream>
@@ -74,12 +73,8 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
 
         util::CommandLineOptions command_line = util::CommandLine::parse({argv, static_cast<size_t>(argc)});
         scenario_file = command_line.scenario_path();
-        unique_ptr<scnXml::Scenario> scenario = util::loadScenario(scenario_file);
-
-        util::XMLChecker().PerformPostValidationChecks(*scenario);
-
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
-        Simulation simulation(std::move(scenario), std::move(command_line));
+        Simulation simulation(io::xml::load_scenario(scenario_file), std::move(command_line));
         simulation.run(checkpointing);
     } catch (const OM::util::cmd_exception& e) {
         if (e.getCode() == 0) {

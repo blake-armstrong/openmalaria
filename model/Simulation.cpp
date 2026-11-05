@@ -23,15 +23,6 @@
 #include "Simulation.h"
 
 #include "Parameters.h"
-#include "io/xml/age_group_values.h"
-#include "io/xml/demography.h"
-#include "io/xml/entomology.h"
-#include "io/xml/health_system.h"
-#include "io/xml/interventions.h"
-#include "io/xml/model_setup.h"
-#include "io/xml/monitoring.h"
-#include "io/xml/optional_attribute.h"
-#include "io/xml/within_host.h"
 #include "checkpoint.h"
 #include "util/CommandLine.h"
 #include "util/ModelOptions.h"
@@ -67,18 +58,6 @@ void print_progress(int& last_percent, SimTime now, SimTime est_end_time) {
     }
 }
 
-std::optional<config::ParasiteGenetics> parasite_genetics(const scnXml::Scenario& scenario) {
-    if (!scenario.getParasiteGenetics().present())
-        return std::nullopt;
-    return io::xml::to_config(scenario.getParasiteGenetics().get());
-}
-
-std::vector<config::Diagnostic> diagnostics_config(const scnXml::Scenario& scenario) {
-    if (!scenario.getDiagnostics().present())
-        return {};
-    return io::xml::to_config(scenario.getDiagnostics().get());
-}
-
 size_t species_count(const config::Entomology& entomology) {
     if (const auto* vector = std::get_if<config::Vector>(&entomology.data))
         return vector->anopheles.size();
@@ -98,18 +77,17 @@ void print_errno(SimTime now) {
 
 }
 
-Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::CommandLineOptions options)
-    : command_line(std::move(options)), master_rngs(scenario->getModel().getComputationParameters().getIseed()),
-      scenario_xml(std::move(scenario)),
-      only_new_episode(scenario_xml->getMonitoring().getSurveyOptions().getOnlyNewEpisode()) {
+Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOptions options)
+    : command_line(std::move(options)), master_rngs(scenario.model_setup.iseed),
+      continuous_config(scenario.monitoring.continuous),
+      only_new_episode(scenario.monitoring.survey_options.only_new_episode) {
     // 1) elements with no dependencies on other elements initialised here:
-    const config::Entomology entomology = io::xml::to_config(scenario_xml->getEntomology());
-    genotypes = WithinHost::GenotypeRegistry(parasite_genetics(*scenario_xml), entomology, command_line);
-    const config::ModelSetup model_setup = io::xml::model_setup_config(scenario_xml->getModel());
+    const config::Entomology& entomology = scenario.entomology;
+    genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology, command_line);
+    const config::ModelSetup& model_setup = scenario.model_setup;
     const util::ModelNameProvider model_name_provider(model_setup.name);
-    const config::Demography demography = io::xml::to_config(scenario_xml->getDemography());
-    const config::Monitoring monitoring_config = io::xml::to_config(scenario_xml->getMonitoring());
-    continuous_config = monitoring_config.continuous;
+    const config::Demography& demography = scenario.demography;
+    const config::Monitoring& monitoring_config = scenario.monitoring;
 
     // 2) elements depending on only elements initialised in (1):
     clock.init(monitoring_config, model_setup.parameters, demography, model_name_provider, command_line,
@@ -122,28 +100,26 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
                                            clock.one_ts()); // Depends on ModelNameProvider.
 
     // 4) elements depending on only elements initialised in (3).
-    diagnostics = WithinHost::DiagnosticRegistry(
-        parameters, model_options, command_line, diagnostics_config(*scenario_xml),
-        monitoring_config.surveys.diagnostic,
-        io::xml::optional_attribute(scenario_xml->getAnalysisNo())); // Depends on Parameters.
+    diagnostics = WithinHost::DiagnosticRegistry(parameters, model_options, command_line, scenario.diagnostics,
+                                                 monitoring_config.surveys.diagnostic,
+                                                 scenario.analysis_no); // Depends on Parameters.
 
     // 5) elements depending on only elements initialised in (4).
-    const config::WithinHost within_host_config = io::xml::within_host_config(*scenario_xml);
+    const config::WithinHost& within_host_config = scenario.within_host;
     mon::init_reporting(monitoring, monitoring_config.survey_options, species_count(entomology),
                         drug_count(within_host_config), diagnostics,
                         genotypes); // Reporting init depends on diagnostics and monitoring
 
     // Init models used by humans
-    per_host_params = Transmission::PerHostParams(
-        io::xml::to_config(scenario_xml->getModel().getHuman().getAvailabilityToMosquitoes()), clock, command_line);
+    per_host_params = Transmission::PerHostParams(scenario.availability_to_mosquitoes, clock, command_line);
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
     continuous.register_callback("new infections", "\tnew infections",
                                  [this](ostream& stream) { new_infections.report(stream); });
-    const config::Clinical clinical_config = io::xml::to_config(scenario_xml->getModel().getClinical());
+    const config::Clinical& clinical_config = scenario.clinical;
     within_host_model =
         WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics, monitoring,
                                     within_host_config, model_setup.parameters, clinical_config, clock);
-    const config::HealthSystem initial_health_system = io::xml::to_config(scenario_xml->getHealthSystem());
+    const config::HealthSystem& initial_health_system = scenario.health_system;
     clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
                                         initial_health_system, clock);
     decision_trees =
@@ -178,7 +154,7 @@ Simulation::Simulation(std::unique_ptr<scnXml::Scenario> scenario, util::Command
 
     // Depends on transmission model (for species indexes):
     // MDA1D may depend on health system (too complex to verify)
-    const config::Interventions interventions = io::xml::to_config(scenario_xml->getInterventions());
+    const config::Interventions& interventions = scenario.interventions;
     intervention_manager.init(interventions, *transmission_model, per_host_params, diagnostics, genotypes,
                               within_host_model, clinical, decision_trees, model_options, command_line, clock,
                               monitoring);

@@ -22,11 +22,8 @@
 
 #include "Simulation.h"
 #include "util/CommandLine.h"
-#include "util/DocumentLoader.h"
-#include "util/XMLChecker.h"
+#include "io/xml/scenario.h"
 #include "util/errors.h"
-
-#include "schema/scenario.h"
 
 #include <algorithm>
 #include <atomic>
@@ -59,18 +56,17 @@ std::vector<std::vector<char*>> split_runs(std::span<char*> args) {
 
 struct LoadedRun {
     OM::util::CommandLineOptions command_line;
-    std::unique_ptr<scnXml::Scenario> scenario;
+    OM::config::Scenario scenario;
 };
 
 LoadedRun load(const std::vector<char*>& args) {
     OM::util::CommandLineOptions command_line = OM::util::CommandLine::parse(args);
-    std::unique_ptr<scnXml::Scenario> scenario = OM::util::loadScenario(command_line.scenario_path());
-    OM::util::XMLChecker().PerformPostValidationChecks(*scenario);
+    OM::config::Scenario scenario = OM::io::xml::load_scenario(command_line.scenario_path());
     return {.command_line = std::move(command_line), .scenario = std::move(scenario)};
 }
 
 std::unique_ptr<OM::Simulation> make_simulation(LoadedRun run) {
-    return std::make_unique<OM::Simulation>(std::move(run.scenario), std::move(run.command_line));
+    return std::make_unique<OM::Simulation>(run.scenario, std::move(run.command_line));
 }
 
 std::unique_ptr<OM::Simulation> make_simulation(const std::vector<char*>& args) { return make_simulation(load(args)); }

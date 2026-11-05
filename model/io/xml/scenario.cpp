@@ -31,8 +31,55 @@
 #include "io/xml/optional_attribute.h"
 #include "io/xml/within_host.h"
 #include "schema/scenario.h"
+#include "util/errors.h"
+#include "util/logging.h"
+#include "util/version.h"
+
+#include <fstream>
+#include <ios>
+#include <memory>
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
+
+namespace {
+
+std::unique_ptr<scnXml::Scenario> parse_scenario(const std::string& path) {
+    // Opening by filename causes a schema lookup in the scenario file's dir,
+    // which does always work. Opening with a stream uses the working directory.
+
+    // Note that the schema location can be set manually by passing properties,
+    // but we won't necessarily have the right schema version associated with
+    // the XML file in that case.
+    std::ifstream file_stream(path, std::ios::binary);
+    if (!file_stream.good()) {
+        throw util::xml_scenario_error("Error: unable to open " + path);
+    }
+    std::unique_ptr<scnXml::Scenario> scenario = scnXml::parseScenario(file_stream);
+    file_stream.close();
+
+    const int scenario_version = scenario->getSchemaVersion();
+
+    if (scenario_version < util::SCHEMA_VERSION) {
+        // Don't bother aborting. Mostly if something really is incompatible
+        // loading will not succeed anyway.
+        logging::warn("Warning: {} uses an old schema version (latest is {}).", path, util::SCHEMA_VERSION);
+    } else if (scenario_version > util::SCHEMA_VERSION)
+        throw util::xml_scenario_error("Error: new schema version unsupported");
+
+    return scenario;
+}
+
+void check_model_options_and_params(const scnXml::Model& model) {
+    const bool model_name = model.getModelName().present();
+    const bool parameters = model.getParameters().present();
+    const bool model_options = model.getModelOptions().present();
+    if (!model_name && (!parameters || !model_options)) {
+        throw util::xml_scenario_error(
+            "If a model name is not specified then both <ModelOptions> and <parameters> must be specified");
+    }
+}
+
+}
 
 config::Scenario to_config(const scnXml::Scenario& scenario) {
     const scnXml::Model& model = scenario.getModel();
@@ -53,6 +100,12 @@ config::Scenario to_config(const scnXml::Scenario& scenario) {
     if (scenario.getDiagnostics().present())
         out.diagnostics = to_config(scenario.getDiagnostics().get());
     return out;
+}
+
+config::Scenario load_scenario(const std::string& path) {
+    const std::unique_ptr<scnXml::Scenario> scenario = parse_scenario(path);
+    check_model_options_and_params(scenario->getModel());
+    return to_config(*scenario);
 }
 
 }
