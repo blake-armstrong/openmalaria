@@ -43,8 +43,6 @@
 #include "sim.h"
 #include "Clock.h"
 
-#define PI 3.14159265358979323846
-
 namespace OM {
 
 using namespace util::checkpoint;
