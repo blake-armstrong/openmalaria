@@ -100,3 +100,5 @@ fa76d53c3870f1a2eded8a00857acaea01dea0bf
 38abf73139cfd63a249bf09c8f54c69c1c65a55a
 # F0a: model/util leftovers safe modernize fix-its (util/style.sh modernize)
 6535f41b603587318ba47e94d2f40fd3005e1332
+# F0a: rename model/Global.h, model/main.cpp identifiers (util/style.sh rename)
+48c2e401d124dc07e4b9fddc73c692cd88f4bd82
