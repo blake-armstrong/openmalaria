@@ -25,8 +25,6 @@
 
 #include "Global.h"
 #include "config/demography.h"
-#include "config/model_setup.h"
-#include "util/ModelNameProvider.h"
 #include "util/mod.h"
 
 #include <cassert>
@@ -48,8 +46,7 @@ class CommandLineOptions;
 
 class Clock {
 public:
-    void init(const config::Monitoring& monitoring_config, const std::optional<config::ModelParameters>& parameters,
-              const config::Demography& demography, const util::ModelNameProvider& mnp,
+    void init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography,
               const util::CommandLineOptions& command_line, mon::MonitoringState& monitoring);
 
     SimTime one_ts() const { return interval; }
@@ -142,8 +139,6 @@ public:
     void checkpoint_step_times(std::ostream& stream);
 
 private:
-    void init_interval(const std::optional<config::ModelParameters>& parameters, util::ModelNameProvider mnp);
-
     friend class ::UnittestUtil;
 
     int interval = 0;

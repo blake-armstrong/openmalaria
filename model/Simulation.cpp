@@ -86,12 +86,12 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology, command_line);
     const config::ModelSetup& model_setup = scenario.model_setup;
     const util::ModelNameProvider model_name_provider(model_setup.name);
+    const config::ExpandedModelSetup model = config::expand_named_model(model_setup);
     const config::Demography& demography = scenario.demography;
     const config::Monitoring& monitoring_config = scenario.monitoring;
 
     // 2) elements depending on only elements initialised in (1):
-    clock.init(monitoring_config, model_setup.parameters, demography, model_name_provider, command_line,
-               monitoring); // Also reads survey dates.
+    clock.init(monitoring_config, model.interval, demography, command_line, monitoring); // Also reads survey dates.
 
     // 3) elements depending on only elements initialised in (2).
     parameters = Parameters(model_setup.parameters, model_name_provider,

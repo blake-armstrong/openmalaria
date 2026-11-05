@@ -214,8 +214,7 @@ public:
     static void initTime(int daysPerStep) {
         const config::Monitoring monitoring{.surveys = {.times = {{.time = "1t"}}}};
         Clock& clock = UnittestUtil::clock();
-        clock.init(monitoring, config::ModelParameters{.interval = daysPerStep},
-                   config::Demography{.maximum_age_years = 90.0}, util::ModelNameProvider(std::nullopt),
+        clock.init(monitoring, daysPerStep, config::Demography{.maximum_age_years = 90.0},
                    unittest_options::command_line, unittest_options::monitoring);
 
         // we could just use zero, but we may spot more errors by using some weird number
