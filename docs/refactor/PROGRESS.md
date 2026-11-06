@@ -80,7 +80,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F0b | done | b895c75a, 967cae6d, 67f8effe, 7f7d98e5, 35637415, 994f7b5f, 8db1f29d, 2296bf67, afc917c3, 898a756f, (this log entry) |
 | F1 | done | 9ad51d95, 71fc0e62, 8545a059, (this log entry) |
 | F2 | done | e9d29989, a7081dac, 441c6311, b02068c2, (this log entry) |
-| F3 | todo | |
+| F3 | done | d3166a81, 893d3987, 90af4c1a, b7cad39f, 40b81908, (this log entry) |
 | F4 | todo | |
 | F5 | todo | |
 | F6 | todo | |
@@ -2920,3 +2920,44 @@ The user asked to fix F122 and to leave F121 until the whole refactor is done. T
   - F5: `WithinHostSetup`-style setup structs share one config type per family; F5's intervention variants are where per-entry config types first differ.
   - H1: `WithinHostModel` is a closed `Kind` set, so a user-registered within-host model would need the per-human `create` to become a call on a per-simulation object (virtual, once per human; G-perf).
 - Next: F3.
+
+### F3: clinical and pathogenesis through the registry (done, 2026-11-06)
+- Base: a6f0636d. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to a6f0636d and rebuilt.
+- Commits:
+  - d3166a81: A/B coverage first, from the base build. The `PREDETERMINED_EPISODES` and `MUELLER_PRESENTATION_MODEL` flags are compatible, so which one wins is observable, and no variant set both (F125). `pathogenesis` gains `predetermined_and_mueller` (scenario9 + Mueller) and `mueller_and_predetermined` (scenario10 + Predetermined); both exit 0. Two more variants pin the read order: `mueller_no_params_30_31` (a common parameter is read before a Mueller one) and `falciparum_nmf_no_element_no_param_18` (the NonMalariaFevers element is checked before the common parameters). `clinical` gains `es_io_section` (the ES scenario with scenario5's ImmediateOutcomes section: the flag wins over the variant, so the run stops at "Expected EventScheduler section" and no IO deprecation warning is printed).
+  - 893d3987: the flag if-chain in `PathogenesisParams`' constructor is replaced by `PathogenesisModelRegistry = Registry<PathogenesisParams>` (`pyrogen`, `mueller`, `predetermined`), a third `ComponentRegistries` family, registered between infections and within-host.
+    - `Pathogenesis::model_name(options)` keeps the old precedence: Predetermined, then Mueller, else Pyrogen.
+    - `PathogenesisSetup` (pointers to parameters, options, clinical config, clock, command line) is the family's own config type rather than `WithinHostSetup`. Pathogenesis lives under `components/clinical/` and so needs nothing from within_host; the within-host factories build it from their setup.
+    - Each factory checks the NonMalariaFevers element, reads the four common parameters (18, 21, 24, 30), then its own; Predetermined builds `PyrogenParams`, as before.
+    - The within-host registry's shared arguments become `(const InfectionModelRegistry&, const PathogenesisModelRegistry&)`, and `WithinHostSetup` gains the pathogenesis name. `set_falciparum_params` still builds the falciparum params, then the pathogenesis params, then reads latentP.
+    - Vivax never builds a `PathogenesisModel` per human; it only samples NMFs. So it calls `nmf_params(setup)` directly, which replaces the constructor's `nmf_only = true`.
+  - 90af4c1a: the kind choice in `ClinicalParams`' constructor is replaced by `ClinicalModelRegistry = Registry<ClinicalParams>` (`decision_tree_5day`, `immediate_outcomes`, `event_scheduler`).
+    - `Clinical::model_name(options, initial_health_system)` checks the `CLINICAL_EVENT_SCHEDULER` flag first, then the health-system variant.
+    - `ClinicalSetup` holds pointers, like `WithinHostSetup`. `explicit ClinicalParams(const ClinicalSetup&)` is the shared head: healthSystemMemory and its error, parameters 17 and 19, and the flags.
+    - Each factory then adds its own part in the old order: the ImmediateOutcomes deprecation warning, `CFR_PF_USE_HOSPITAL`, or `EventSchedulerParams`. Two flag reads moved: `HEALTH_SYSTEM_MEMORY_FIX` and `VIVAX_SIMPLE_MODEL` used to come last and now sit in the head. They are bit tests (`options.test`), so no output can depend on their position.
+    - `check_health_system_changes(registry, setup, within_host, interventions)` builds its scratch `ClinicalParams` through the registry. It uses a copy of the setup that points at the quiet command line, as the old constructor call did.
+    - `Simulation` keeps the `ClinicalSetup` as a local for both calls.
+    - `registries.h` now includes `components/clinical/ClinicalParams.h`; `util/layers.py` needed no new allowlist entry.
+  - b7cad39f: Catch2 `unittest/ClinicalRegistryTests.cpp`, four `[registry][clinical]` cases:
+    - both families' names, in registration order;
+    - `Pathogenesis::model_name` for no flag, each flag and both flags (predetermined);
+    - `Clinical::model_name` for the ES flag against all three variants (event_scheduler), and no flag with IO and DT5;
+    - every returned name is registered, and unknown names list each family's models.
+  - 40b81908: FINDINGS F125; PLAN F3 as built; README notes the two families and the new A/B variants.
+- Gates (`util/gates.sh --all a6f0636d` at b7cad39f):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`.
+  - A/B (base a6f0636d): 0 of 465 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since a6f0636d): clean.
+  - G-perf: median per-pair ratio 0.9870 (−1.30%), spreads 11.99% / 2.92% (base / candidate), load 5.22 at the start. The load was above 4 and the base spread was wide, but the ratio is far from the limit and no per-human code changed.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - `Pathogenesis::model_name` lets Mueller win over Predetermined: caught by `unittest-catch2` and A/B `pathogenesis/predetermined_and_mueller` and `mueller_and_predetermined` (2 of 32).
+    - `Clinical::model_name` gives `event_scheduler` only with an EventScheduler variant (the variant wins over the flag): caught by `unittest-catch2` and A/B `clinical/es_wrong_section` and `es_io_section` (2 of 44).
+    - the `mueller` factory reads its parameters before the common ones: caught by A/B `pathogenesis/mueller_no_params_30_31` only (1 of 32; ctest passes).
+- Findings: F125 (Predetermined and Mueller can both be set; Mueller is then ignored without a warning).
+- Surprises:
+  - As with F2, PLAN's row named code an earlier chunk had already replaced: D6b turned `createClinicalModel` into `ClinicalParams::create`.
+- Follow-ups:
+  - F4: `create_transmission_model` is chosen by the entomology config variant, not by flags; its name function maps the variant, like `Clinical::model_name`, and its per-simulation product is built once, so no per-human `switch` stays behind.
+  - F125: ask the user whether to make the two flags incompatible (it changes stderr and the exit code), at H1 at the latest.
+- Next: F4.
