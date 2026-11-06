@@ -78,7 +78,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F0 | split | F0a, F0b |
 | F0a | done | c1da31f7, 023defe7, 38abf731, 575fd78c, 6535f41b, a2135c71, cd0d580e, 4c4f44bd, 9d965496, 48c2e401, 29a66b40, b480a082, 6b607e4f, (this log entry); F122 fix 8f7cdcc0, 6c01e342, a404a646, 0d58d186, b3a9a477, (its log entry) |
 | F0b | done | b895c75a, 967cae6d, 67f8effe, 7f7d98e5, 35637415, 994f7b5f, 8db1f29d, 2296bf67, afc917c3, 898a756f, (this log entry) |
-| F1 | todo | |
+| F1 | done | 9ad51d95, 71fc0e62, 8545a059, (this log entry) |
 | F2 | todo | |
 | F3 | todo | |
 | F4 | todo | |
@@ -2859,3 +2859,31 @@ The user asked to fix F122 and to leave F121 until the whole refactor is done. T
   - The untracked `python/` directory was not read or touched. If it links the old `model` / `io_xml` targets or `model/` paths, it needs `om_simulation` / `om_io_xml` and `src/`.
   - Nothing checks `foi_scale.patch`; a later rename of `num_new_infections` breaks it again (F123).
 - Next: F1.
+
+### F1: the registry core (done, 2026-11-06)
+- Base: 4067596c. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to 4067596c and rebuilt.
+- Commits:
+  - 9ad51d95: `OM::Registry<Product, Args...>` (`src/core/registry.h`, messages in `src/core/registry.cpp`, added to `OM_CORE_CPP`). The shape follows the four dispatch sites F2–F5 will replace: the within-host and infection `Kind` switches (`WithinHostModel::create`, `CommonInfectionModel::create`), `ClinicalParams::create`, `create_transmission_model` (chosen by the entomology variant) and the intervention `std::get_if` chain, where each variant has its own config type and the factories share the remaining arguments. So `add<Config>(name, factory)` stores the entry's config type as a `std::type_index`, and `create(name, config, args...)` checks it before casting the `const void*` back (no copy of the config), then forwards the shared arguments. Why each property:
+    - `add` builds nothing and nothing iterates the registry to build objects, so creation order is what the call sites make it (the stage's G-exact concern); `names()` keeps registration order rather than sorting.
+    - No global instance and no static self-registration: either would be process-wide state again (stage D, G-two-sims), and the linker drops self-registering objects from static libraries such as `om_components`. Owners fill a registry with explicit calls.
+    - Unknown names, duplicate names and config type mismatches throw `util::TracedException`: today no user input reaches a name, so each is a code error. The messages are built in the `.cpp` so the header includes only the standard library (no `using namespace std` from `errors.h`).
+    - `std::function` and a linear name scan are fine at setup; the registry is for per-component dispatch, never per human or per infection.
+    - `Entry::config_type` defaults to `typeid(void)`: `std::type_index` has no default constructor, and `cppcoreguidelines-pro-type-member-init` flagged the aggregate.
+  - 71fc0e62: Catch2 `unittest/RegistryTests.cpp`, nine `[registry]` cases: dispatch with typed config and a forwarded non-const reference; `add` calls no factory and `create` calls one, in call order; `names()` in registration order (b, a, c); `contains`; the unknown-name message (family, name, the registered names, or "none"); a duplicate keeps the first entry; a config type mismatch throws without calling the factory; two registries are independent; a factory may return a type derived from the product.
+  - 8545a059: PLAN F1 as built; README notes the registry in `src/core`.
+- Gates (`util/gates.sh --all 4067596c` at 71fc0e62):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`.
+  - A/B (base 4067596c): 0 of 455 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 4067596c): clean.
+  - G-perf: median per-pair ratio 1.0024 (+0.24%), spreads 2.81% / 2.29% (base / candidate), load 5.41 at the start. The load was above 4, but the ratio is far from the limit and no code the binary runs changed.
+  - Planted bug (`util/plant.py`, restored and rebuilt): `create` skips the config type check (`!=` → `== typeid(void)`): caught by `unittest-catch2` (1 of 70).
+- Findings: none.
+- Surprises:
+  - PLAN's F2 and F5 rows name code the D and E chunks already replaced: `WHInterface::createWithinHostModel` is now `WithinHostModel::create`, the `CommonWithinHost::createInfection` function pointer is now `CommonInfectionModel::Kind` and a `switch`, and the intervention chain is at `InterventionManager.cpp:135-164`, not 140-183.
+- Follow-ups:
+  - F2: ask at its start who owns the registries. Recommended: `Simulation` (later `om::Model`), filled by an explicit `register_default_components()`, not a process-wide registry.
+  - F2: the option-flag → name mapping (e.g. `MOLINEAUX_WITHIN_HOST_MODEL` → `"molineaux"`) must keep today's precedence (vivax, then dummy, empirical, Molineaux, Penny, else descriptive) and its errors. Infection creation runs per new infection, so it stays a `switch` (or one call on a per-simulation object) chosen once through the registry; G-perf.
+  - F5: each `config::` alternative of `component.kind` maps to a name; a `std::visit` helper over the variant may belong in the registry then.
+  - H1: the public `Registry` header; names become user input there, and the errors may become user-facing (`BaseException`).
+- Next: F2.
