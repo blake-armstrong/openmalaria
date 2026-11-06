@@ -54,6 +54,142 @@ template <typename Printable> string details(const Printable& printable) {
 
 }
 
+// ———  HumanIntervention  ———
+
+bool component_cmp(const HumanInterventionComponent* a, const HumanInterventionComponent* b) {
+    return a->component_type() < b->component_type();
+}
+HumanIntervention::HumanIntervention(const std::vector<std::string>& component_ids,
+                                     const std::vector<config::DeploymentCondition>& condition_list,
+                                     const InterventionManager& manager, mon::MonitoringState& monitoring) {
+    components.reserve(component_ids.size());
+    for (const std::string& component_id : component_ids) {
+        const ComponentId id = manager.get_component_id(component_id);
+        const HumanInterventionComponent* component = &manager.get_component(id);
+        components.push_back(component);
+    }
+
+    /** Sort components according to a standard order.
+     * 
+     * The point of this is to make results repeatable even when users change
+     * the ordering of a list of intervention's components (since getting
+     * repeatable results out of OpenMalaria is often a headache anyway, we
+     * might as well at least remove this hurdle).
+     * 
+     * Note that when multiple interventions are deployed simultaneously, the
+     * order of their deployments is still dependent on the order in the XML
+     * file. */
+    std::ranges::stable_sort(components, component_cmp);
+
+    for (const auto& it : condition_list) {
+        const double min = it.min_value.value_or(-numeric_limits<double>::infinity());
+        const double max = it.max_value.value_or(numeric_limits<double>::infinity());
+        conditions.push_back(mon::setup_condition(monitoring, it.measure, min, max, it.initial_state));
+    }
+}
+HumanIntervention::HumanIntervention(const std::vector<config::dt::Deploy>& component_list,
+                                     const InterventionManager& manager) {
+    components.reserve(component_list.size());
+    for (const auto& it : component_list) {
+        const ComponentId id = manager.get_component_id(it.component);
+        const HumanInterventionComponent* component = &manager.get_component(id);
+        components.push_back(component);
+    }
+
+    /** Sort components according to a standard order.
+     * 
+     * The point of this is to make results repeatable even when users change
+     * the ordering of a list of intervention's components (since getting
+     * repeatable results out of OpenMalaria is often a headache anyway, we
+     * might as well at least remove this hurdle).
+     * 
+     * Note that when multiple interventions are deployed simultaneously, the
+     * order of their deployments is still dependent on the order in the XML
+     * file. */
+    std::ranges::stable_sort(components, component_cmp);
+}
+
+HumanIntervention::HumanIntervention(const std::vector<std::string>& component_ids,
+                                     const InterventionManager& manager) {
+    components.reserve(component_ids.size());
+    for (const std::string& component_id : component_ids) {
+        const ComponentId id = manager.get_component_id(component_id);
+        components.push_back(&manager.get_component(id));
+    }
+    std::ranges::stable_sort(components, component_cmp);
+}
+
+void HumanIntervention::deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const {
+    for (size_t cond : conditions) {
+        // Abort deployment if any condition is false.
+        if (!mon::check_condition(human.monitoring(), cond))
+            return;
+    }
+
+    for (auto it : components) {
+        const interventions::HumanInterventionComponent& component = *it;
+        // we must report first, since it can change cohort and sub-population
+        // which may affect what deployment does (at least in the case of reporting deployments)
+        human.add_to_cohort(component.id(), component.duration());
+        component.deploy(human, method, vacc_limits);
+    }
+}
+
+void HumanIntervention::print_details(std::ostream& out) const {
+    out << "human:";
+    for (auto component : components) {
+        out << '\t' << component->id().id;
+    }
+}
+
+// ———  Utilities  ———
+
+TriggeredDeployments::TriggeredDeployments(const std::vector<config::TriggeredDeploy>& deploy,
+                                           const InterventionManager& manager, const Clock& clock) {
+    lists.reserve(deploy.size());
+    for (const auto& it : deploy) {
+        lists.emplace_back(it, manager, clock);
+    }
+}
+void TriggeredDeployments::deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const {
+    for (const auto& list : lists) {
+        list.deploy(human, method, vacc_limits);
+    }
+}
+
+TriggeredDeployments::SubList::SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager,
+                                       const Clock& clock)
+    : HumanIntervention(elt.components, manager), min_age(clock.from_years_n(elt.min_age)), max_age(Sim::future()),
+      coverage(elt.p) {
+    if (elt.max_age.has_value())
+        max_age = clock.from_years_n(*elt.max_age);
+
+    if (min_age < Sim::zero() || max_age < min_age) {
+        throw util::XmlScenarioError("triggered intervention must have 0 <= minAge <= maxAge");
+    }
+
+    if (coverage < 0.0 || coverage > 1.0) {
+        throw util::XmlScenarioError("triggered intervention must have 0 <= coverage <= 1");
+    }
+
+    // Zero coverage: optimise
+    if (coverage <= 0.0 || min_age >= max_age)
+        components.clear();
+}
+void TriggeredDeployments::SubList::deploy(Host::Human& human, mon::DeployMethod method,
+                                           VaccineLimits vacc_limits) const {
+    // This may be used within a time step; in that case we use human age at
+    // the beginning of the step since this gives the expected result with age
+    // limits of 0 to 1 time step.
+    //TODO: why does the above contradict what we do? Is this due to a date being shifted later?
+    const SimTime age = human.age(human.clock().now_or_ts1());
+    if (age >= min_age && age < max_age) {
+        if (coverage >= 1.0 || human.intervention_rng.bernoulli(coverage)) {
+            HumanIntervention::deploy(human, method, vacc_limits);
+        }
+    }
+}
+
 // ———  InterventionManager  ———
 
 InterventionManager::InterventionManager() = default;
