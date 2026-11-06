@@ -64,6 +64,7 @@ struct WithinHostSetup {
     const config::Clinical* clinical = nullptr;
     const Clock* clock = nullptr;
     std::string_view infection;
+    std::string_view pathogenesis;
 };
 
 struct WithinHostModelNames {
@@ -89,7 +90,8 @@ struct WithinHostModel {
     TreatmentRegistry treatments;
 };
 
-using WithinHostModelRegistry = Registry<WithinHostModel, const InfectionModelRegistry&>;
+using WithinHostModelRegistry =
+    Registry<WithinHostModel, const InfectionModelRegistry&, const Pathogenesis::PathogenesisModelRegistry&>;
 
 void register_within_host_models(WithinHostModelRegistry& registry);
 

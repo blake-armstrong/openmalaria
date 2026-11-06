@@ -36,6 +36,7 @@
 #include <cassert>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace OM::WithinHost {
 
@@ -63,31 +64,39 @@ bool any_patent_infected_measure_used(const mon::MonitoringState& monitoring) {
            mon::is_used(monitoring, mon::measure("totalPatentInf_Indigenous"));
 }
 
-void set_falciparum_params(WithinHostModel& model, const WithinHostSetup& setup) {
+Pathogenesis::PathogenesisSetup pathogenesis_setup(const WithinHostSetup& setup) {
+    return {.parameters = setup.parameters,
+            .options = setup.options,
+            .clinical = setup.clinical,
+            .clock = setup.clock,
+            .command_line = setup.command_line};
+}
+
+void set_falciparum_params(WithinHostModel& model, const WithinHostSetup& setup,
+                           const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
     model.falciparum = FalciparumParams(*setup.parameters, *setup.options, *setup.genotypes, *setup.diagnostics,
                                         *setup.monitoring, *setup.clock);
-    model.pathogenesis = Pathogenesis::PathogenesisParams(*setup.parameters, *setup.options, *setup.clinical, false,
-                                                          *setup.clock, *setup.command_line);
+    model.pathogenesis = std::move(*pathogenesis.create(setup.pathogenesis, pathogenesis_setup(setup)));
     model.falciparum.latent_p = read_latent_p(*setup.model_parameters, *setup.clock, *setup.command_line);
 }
 
-std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup,
-                                            const InfectionModelRegistry& /*infections*/) {
+std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup, const InfectionModelRegistry& /*infections*/,
+                                            const Pathogenesis::PathogenesisModelRegistry& /*pathogenesis*/) {
     assert(setup.genotypes->count() == 1);
     auto model = std::make_unique<WithinHostModel>();
     model->kind = WithinHostModel::Kind::Vivax;
     model->vivax =
         VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock, *setup.command_line),
                     setup.command_line->option(util::CommandLine::DeprecationWarnings), *setup.clock);
-    model->pathogenesis = Pathogenesis::PathogenesisParams(*setup.parameters, *setup.options, *setup.clinical, true,
-                                                           *setup.clock, *setup.command_line);
+    model->pathogenesis = Pathogenesis::nmf_params(pathogenesis_setup(setup));
     return model;
 }
 
 std::unique_ptr<WithinHostModel> make_descriptive(const WithinHostSetup& setup,
-                                                  const InfectionModelRegistry& /*infections*/) {
+                                                  const InfectionModelRegistry& /*infections*/,
+                                                  const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
     auto model = std::make_unique<WithinHostModel>();
-    set_falciparum_params(*model, setup);
+    set_falciparum_params(*model, setup, pathogenesis);
     model->kind = WithinHostModel::Kind::Descriptive;
     model->descriptive.infection =
         DescriptiveInfectionParams(*setup.parameters, *setup.options, *setup.command_line, *setup.clock);
@@ -95,9 +104,10 @@ std::unique_ptr<WithinHostModel> make_descriptive(const WithinHostSetup& setup,
     return model;
 }
 
-std::unique_ptr<WithinHostModel> make_common(const WithinHostSetup& setup, const InfectionModelRegistry& infections) {
+std::unique_ptr<WithinHostModel> make_common(const WithinHostSetup& setup, const InfectionModelRegistry& infections,
+                                             const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
     auto model = std::make_unique<WithinHostModel>();
-    set_falciparum_params(*model, setup);
+    set_falciparum_params(*model, setup, pathogenesis);
     model->kind = WithinHostModel::Kind::Common;
     model->common = CommonWithinHostParams(setup.within_host->weight, *infections.create(setup.infection, setup),
                                            *setup.monitoring, *setup.clock, *setup.command_line);

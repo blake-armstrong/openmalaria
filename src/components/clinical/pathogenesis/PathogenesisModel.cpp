@@ -37,35 +37,65 @@ namespace OM::WithinHost::Pathogenesis {
 
 using namespace OM::util;
 
-PathogenesisParams::PathogenesisParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                       const config::Clinical& clinical, bool nmf_only, const Clock& clock,
-                                       const util::CommandLineOptions& command_line) {
-    if (options.option(util::NonMalariaFevers)) {
-        if (!clinical.non_malaria_fevers) {
+PathogenesisParams nmf_params(const PathogenesisSetup& setup) {
+    PathogenesisParams params;
+    if (setup.options->option(util::NonMalariaFevers)) {
+        if (!setup.clinical->non_malaria_fevers) {
             throw util::XmlScenarioError("NonMalariaFevers element of model->clinical required");
         }
-        nmf_incidence.set(clinical.non_malaria_fevers->incidence, "incidence", clock, command_line);
+        params.nmf_incidence.set(setup.clinical->non_malaria_fevers->incidence, "incidence", *setup.clock,
+                                 *setup.command_line);
     }
-    if (nmf_only)
-        return;
+    return params;
+}
 
-    indir_risk_co_factor = 1 - exp(-parameters[Parameter::IndirectRiskCofactor]);
-    severe_mal_threshold = parameters[Parameter::SevereMalariaThreshhold] + 1;
-    comorb_intercept = 1 - exp(-parameters[Parameter::ComorbidityIntercept]);
-    inv_crit_age_comorb = 1 / parameters[Parameter::CriticalAgeForComorbidity];
+namespace {
 
+std::unique_ptr<PathogenesisParams> falciparum_params(const PathogenesisSetup& setup, PathogenesisParams::Kind kind) {
+    auto params = std::make_unique<PathogenesisParams>(nmf_params(setup));
+    const OM::Parameters& parameters = *setup.parameters;
+    params->indir_risk_co_factor = 1 - exp(-parameters[Parameter::IndirectRiskCofactor]);
+    params->severe_mal_threshold = parameters[Parameter::SevereMalariaThreshhold] + 1;
+    params->comorb_intercept = 1 - exp(-parameters[Parameter::ComorbidityIntercept]);
+    params->inv_crit_age_comorb = 1 / parameters[Parameter::CriticalAgeForComorbidity];
+    params->kind = kind;
+    return params;
+}
+
+std::unique_ptr<PathogenesisParams> make_pyrogen(const PathogenesisSetup& setup) {
+    auto params = falciparum_params(setup, PathogenesisParams::Kind::Pyrogen);
+    params->pyrogen = PyrogenParams(*setup.parameters, *setup.clock);
+    return params;
+}
+
+std::unique_ptr<PathogenesisParams> make_mueller(const PathogenesisSetup& setup) {
+    auto params = falciparum_params(setup, PathogenesisParams::Kind::Mueller);
+    params->mueller = MuellerParams(*setup.parameters, *setup.clock);
+    return params;
+}
+
+std::unique_ptr<PathogenesisParams> make_predetermined(const PathogenesisSetup& setup) {
+    auto params = falciparum_params(setup, PathogenesisParams::Kind::Predetermined);
+    params->pyrogen = PyrogenParams(*setup.parameters, *setup.clock);
+    return params;
+}
+
+}
+
+std::string_view model_name(const util::ModelOptionFlags& options) {
     if (options.option(util::PredeterminedEpisodes)) {
-        kind = Kind::Predetermined;
-        //no separate init:
-        pyrogen = PyrogenParams(parameters, clock);
-    } else {
-        if (options.option(util::MuellerPresentationModel)) {
-            kind = Kind::Mueller;
-            mueller = MuellerParams(parameters, clock);
-        } else {
-            pyrogen = PyrogenParams(parameters, clock);
-        }
+        return "predetermined";
     }
+    if (options.option(util::MuellerPresentationModel)) {
+        return "mueller";
+    }
+    return "pyrogen";
+}
+
+void register_pathogenesis_models(PathogenesisModelRegistry& registry) {
+    registry.add<PathogenesisSetup>("pyrogen", make_pyrogen);
+    registry.add<PathogenesisSetup>("mueller", make_mueller);
+    registry.add<PathogenesisSetup>("predetermined", make_predetermined);
 }
 
 std::unique_ptr<PathogenesisModel> PathogenesisParams::create(double comorbidity_factor) const {

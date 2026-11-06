@@ -26,6 +26,7 @@
 #include "core/Global.h"
 #include "core/Parameters.h"
 #include "components/clinical/pathogenesis/State.h"
+#include "core/registry.h"
 #include "core/util/AgeGroupInterpolation.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/random.h"
@@ -33,6 +34,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string_view>
 
 namespace OM {
 namespace config {
@@ -71,13 +73,18 @@ struct PyrogenParams {
     PyrogenParams(const OM::Parameters& parameters, const Clock& clock);
 };
 
+struct PathogenesisSetup {
+    const OM::Parameters* parameters = nullptr;
+    const util::ModelOptionFlags* options = nullptr;
+    const config::Clinical* clinical = nullptr;
+    const Clock* clock = nullptr;
+    const util::CommandLineOptions* command_line = nullptr;
+};
+
 struct PathogenesisParams {
     enum class Kind : std::uint8_t { Pyrogen, Mueller, Predetermined };
 
     PathogenesisParams() = default;
-    PathogenesisParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                       const config::Clinical& clinical, bool nmf_only, const Clock& clock,
-                       const util::CommandLineOptions& command_line);
 
     std::unique_ptr<PathogenesisModel> create(double comorbidity_factor) const;
 
@@ -99,6 +106,14 @@ struct PathogenesisParams {
     MuellerParams mueller;
     PyrogenParams pyrogen;
 };
+
+PathogenesisParams nmf_params(const PathogenesisSetup& setup);
+
+std::string_view model_name(const util::ModelOptionFlags& options);
+
+using PathogenesisModelRegistry = Registry<PathogenesisParams>;
+
+void register_pathogenesis_models(PathogenesisModelRegistry& registry);
 
 /*! PathogenesisModel abstract base class.
  *

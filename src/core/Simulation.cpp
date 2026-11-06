@@ -116,21 +116,23 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                  [this](ostream& stream) { new_infections.report(stream); });
     const config::Clinical& clinical_config = scenario.clinical;
     const WithinHost::WithinHostModelNames within_host_names = WithinHost::model_names(model_options);
-    within_host_model = std::move(*registries.within_host.create(within_host_names.within_host,
-                                                                 WithinHost::WithinHostSetup{
-                                                                     .parameters = &parameters,
-                                                                     .options = &model_options,
-                                                                     .command_line = &command_line,
-                                                                     .genotypes = &genotypes,
-                                                                     .diagnostics = &diagnostics,
-                                                                     .monitoring = &monitoring,
-                                                                     .within_host = &within_host_config,
-                                                                     .model_parameters = &model_setup.parameters,
-                                                                     .clinical = &clinical_config,
-                                                                     .clock = &clock,
-                                                                     .infection = within_host_names.infection,
-                                                                 },
-                                                                 registries.infections));
+    within_host_model = std::move(
+        *registries.within_host.create(within_host_names.within_host,
+                                       WithinHost::WithinHostSetup{
+                                           .parameters = &parameters,
+                                           .options = &model_options,
+                                           .command_line = &command_line,
+                                           .genotypes = &genotypes,
+                                           .diagnostics = &diagnostics,
+                                           .monitoring = &monitoring,
+                                           .within_host = &within_host_config,
+                                           .model_parameters = &model_setup.parameters,
+                                           .clinical = &clinical_config,
+                                           .clock = &clock,
+                                           .infection = within_host_names.infection,
+                                           .pathogenesis = WithinHost::Pathogenesis::model_name(model_options),
+                                       },
+                                       registries.infections, registries.pathogenesis));
     const config::HealthSystem& initial_health_system = scenario.health_system;
     clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
                                         initial_health_system, clock);

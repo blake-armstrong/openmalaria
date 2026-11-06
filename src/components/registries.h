@@ -30,6 +30,7 @@ namespace OM { // NOLINT(readability-identifier-naming)
 
 struct ComponentRegistries {
     WithinHost::InfectionModelRegistry infections{"infection model"};
+    WithinHost::Pathogenesis::PathogenesisModelRegistry pathogenesis{"pathogenesis model"};
     WithinHost::WithinHostModelRegistry within_host{"within-host model"};
 };
 
