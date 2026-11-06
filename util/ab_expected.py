@@ -24,6 +24,10 @@ DEBUG_LINE = re.compile(r"^(cum deployment: prop protected |TSMD hit limit:).*\n
 SPECIES_ANNUAL_EIR_LINE = re.compile(r"^Annual EIR for .*\n", re.M)
 ANNUAL_EIR_REQUIRED = "Error: entomology.anopheles.seasonality.annualEIR is required at the moment\n"
 PRINT_GENOTYPES_LINE = re.compile(r"(\||Phenotype mapping for drug .*:$|-+$|$)")
+PREDETERMINED_SET = '<option name="PREDETERMINED_EPISODES" value="true"/>'
+MUELLER_SET = '<option name="MUELLER_PRESENTATION_MODEL" value="true"/>'
+NMF_MUELLER_INCOMPATIBLE = "NON_MALARIA_FEVERS=1 is incompatible with flags:\tMUELLER_PRESENTATION_MODEL=1"
+MUELLER_PREDETERMINED_INCOMPATIBLE = "MUELLER_PRESENTATION_MODEL=1 is incompatible with flags:\tPREDETERMINED_EPISODES=1"
 
 
 class Context:
@@ -38,6 +42,11 @@ class Context:
             v.args = [a for a in v.args if a != flag]
             self.reruns[flag] = ab.run(self.base, v, self.text, os.path.join(self.work, "without" + flag))[0]
         return self.reruns[flag]
+
+    def with_text(self, key, text):
+        if key not in self.reruns:
+            self.reruns[key] = ab.run(self.base, self.variant, text, os.path.join(self.work, key))
+        return self.reruns[key]
 
     def stopped_at_checkpoint(self):
         if "stop" not in self.reruns:
@@ -175,6 +184,17 @@ def f101_changehs_fails_at_load(ctx, index, code, stdout, stderr):
     return code, start_stdout, start_stderr.removesuffix(CHECKPOINT_STOP_LINE) + error
 
 
+def f125_predetermined_with_mueller(ctx, index, code, stdout, stderr):
+    if PREDETERMINED_SET not in ctx.text or MUELLER_SET not in ctx.text:
+        return code, stdout, stderr
+    runs, files = ctx.with_text("with-nmf", ab.model_option("NON_MALARIA_FEVERS")(ctx.text))
+    code, stdout, stderr = runs[index]
+    if NMF_MUELLER_INCOMPATIBLE not in stderr:
+        raise ValueError(f"{ctx.variant.name}: the base did not reject NON_MALARIA_FEVERS with Mueller")
+    ctx.files = files
+    return code, stdout, stderr.replace(NMF_MUELLER_INCOMPATIBLE, MUELLER_PREDETERMINED_INCOMPATIBLE)
+
+
 TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
     "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
@@ -189,6 +209,9 @@ TRANSFORMS = {
     "f101": (f101_changehs_fails_at_load, "F101: a bad changeHS fails at load, after the output the base prints "
                                           "before a --checkpoint-stop and with no files, even when the base never "
                                           "deploys it"),
+    "f125": (f125_predetermined_with_mueller, "F125: PREDETERMINED_EPISODES with MUELLER_PRESENTATION_MODEL is "
+                                              "rejected with the incompatible-options error the base gives "
+                                              "NON_MALARIA_FEVERS with Mueller, at the same point and with no files"),
     "f122": (f122_intervention_names, "F122: the ITN, IRS and GVI species-checker messages name their "
                                       "intervention instead of an empty string"),
     "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
