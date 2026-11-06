@@ -1337,6 +1337,14 @@ GROUPS = {
         Variant("descriptive_1_day", "scenario5.xml", lambda s: rep(s, 'interval="5"', 'interval="1"')),
         Variant("descriptive_no_densities", "scenario5.xml", omit_resource="densities.csv"),
         Variant("empirical_no_autoregression", "scenarioEmpirical.xml", omit_resource="autoRegressionParameters.csv"),
+        Variant("dummy", "scenarioPenny.xml", lambda s: rep(s, "PENNY_WITHIN_HOST_MODEL", "DUMMY_WITHIN_HOST_MODEL")),
+        Variant("dummy_checkpoint", "scenarioPenny.xml",
+                lambda s: rep(s, "PENNY_WITHIN_HOST_MODEL", "DUMMY_WITHIN_HOST_MODEL"), ["--checkpoint"], runs=2),
+        Variant("molineaux_latentp_bad_no_param_34", "scenarioMolineaux.xml",
+                lambda s: rep(drop_parameter(s, 34), 'latentp="15d"', 'latentp="abc"')),
+        Variant("descriptive_latentp_bad_no_param_2", "scenario5.xml",
+                lambda s: rep(drop_parameter(s, 2), 'latentp="3t"', 'latentp="abc"')),
+        Variant("vivax_latentp_bad", "scenarioVivax.xml", lambda s: rep(s, 'latentp="10d"', 'latentp="abc"')),
     ] + [
         Variant(f"descriptive_no_param_{n}", "scenario5.xml", lambda s, n=n: drop_parameter(s, n))
         for n in (2, 6, 22, 23, 27)
