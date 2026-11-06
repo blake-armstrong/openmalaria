@@ -119,6 +119,7 @@ add_executable (unittest-catch2
   ClinicalRegistryTests.cpp
   ClinicalTests.cpp
   ErrorsTests.cpp
+  InterventionRegistryTests.cpp
   LoggingTests.cpp
   ModelSetupTests.cpp
   RandomVariatesTests.cpp
