@@ -201,6 +201,7 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
         .set(ParasiteReplicationGamma);
 
     incompatibilities[NonMalariaFevers].set(MuellerPresentationModel);
+    incompatibilities[MuellerPresentationModel].set(PredeterminedEpisodes);
 
     incompatibilities[TransHet].set(ComorbTransHet).set(TransTreatHet).set(ComorbTreatHet).set(TripleHet);
     incompatibilities[ComorbHet].set(ComorbTransHet).set(TransTreatHet).set(ComorbTreatHet).set(TripleHet);

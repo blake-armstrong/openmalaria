@@ -70,7 +70,6 @@ TEST_CASE("the model options choose the pathogenesis model name", "[registry][cl
         {.options = {}, .name = "pyrogen"},
         {.options = {"MUELLER_PRESENTATION_MODEL"}, .name = "mueller"},
         {.options = {"PREDETERMINED_EPISODES"}, .name = "predetermined"},
-        {.options = {"MUELLER_PRESENTATION_MODEL", "PREDETERMINED_EPISODES"}, .name = "predetermined"},
     };
     const ComponentRegistries registries = default_registries();
     for (const Case& test : cases) {
@@ -79,6 +78,12 @@ TEST_CASE("the model options choose the pathogenesis model name", "[registry][cl
         CHECK(name == test.name);
         CHECK(registries.pathogenesis.contains(name));
     }
+}
+
+TEST_CASE("the Predetermined and Mueller pathogenesis flags are rejected together", "[registry][clinical][F125]") {
+    CHECK_THROWS_WITH(flags_with({"PREDETERMINED_EPISODES", "MUELLER_PRESENTATION_MODEL"}, 5),
+                      "Incompatible model options: MUELLER_PRESENTATION_MODEL=1 is incompatible with "
+                      "flags:\tPREDETERMINED_EPISODES=1");
 }
 
 TEST_CASE("the event scheduler flag, then the health system, choose the clinical model name", "[registry][clinical]") {
