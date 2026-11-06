@@ -82,7 +82,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F2 | done | e9d29989, a7081dac, 441c6311, b02068c2, (this log entry) |
 | F3 | done | d3166a81, 893d3987, 90af4c1a, b7cad39f, 40b81908, (this log entry) |
 | F4 | done | 76df0bed, af87f032, 11e3d890, f86b960d, (this log entry) |
-| F5 | todo | |
+| F5 | done | 50fb815f, b16b4bcc, 6d026c0a, e43e50ef, bdf364fe, c84258d8, (this log entry) |
 | F6 | todo | |
 | G1 | todo | |
 | G2 | todo | |
@@ -3005,3 +3005,37 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - G-perf: rerun on an idle machine if a later chunk's numbers look off; both F4 runs were under load ~30.
   - F5: the intervention variants are where per-entry config types first differ; a `std::visit` helper in the registry (F1's follow-up) may also suit transmission's variant-keyed choice then.
 - Next: F5.
+
+### F5: intervention components through the registry (done, 2026-11-06)
+- Base: 6b27b24e. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to 6b27b24e and rebuilt.
+- Commits:
+  - 50fb815f: A/B coverage first, from the base build. The only state shared between component constructions is which vaccine reports deployments (the first configured). Variants covered TBV first (MonitoringAll) and PEV first, not BSV first with another vaccine after it. `interventions` gains `vaccine_report_bsv_first` (MonitoringAll with BSV moved before TBV); `pev_first` becomes `vaccine_first("PEV")`.
+  - b16b4bcc: mechanical, no change in behaviour. `HumanInterventionComponents.h` defined the `HumanIntervention` and `TriggeredDeployments` members and `component_cmp` out of line, so only one source file could include it (F126). Its note said so and named the old `Interventions.cpp`. The new registry needs the component classes it declares, and including it twice gave 15 duplicate symbols. The definitions moved verbatim into `InterventionManager.cpp`, the one file that included the header, so the same translation unit compiles the same code; the stale note went with them. Built in a scratch worktree at this commit alone: strict ctest 70/70. It was staged from HEAD's copies through the index, since the registry edits were already in the working tree.
+  - 6d026c0a: the `std::get_if` chain in `InterventionManager::init` (lines 134-165, not PLAN's 140-183) is replaced by `HumanComponentRegistry = Registry<HumanInterventionComponent, ComponentId, ComponentSetup&>`, a sixth `ComponentRegistries` family, registered last.
+    - New `src/components/interventions/component_registry.{h,cpp}` (in `om_components`). The first family whose entries take their own config types: `screen`, `treat_simple`, `treat_pkpd`, `decision_tree`, `pev`, `bsv`, `tbv`, `itn`, `irs`, `gvi`, `recruitment_only`, `clear_immunity`, in `config::HumanComponent::Kind`'s order, each `add<config::X>`.
+    - `name_of<Config>()` gives each alternative's name, used both to register and in `component_name(kind)`, so the two cannot drift. `std::monostate` makes `component_name` throw the chain's old `XmlScenarioError` ("expected intervention.human.component element to have a child…"). The schema's `xs:choice` keeps XML from reaching it; the config API still can.
+    - `create_human_component(registry, kind, id, setup)` visits the variant and calls the registry with the alternative as the config.
+    - `ComponentSetup` holds pointers to what the constructors read (manager, diagnostics, genotypes, PK/PD params, decision-tree library, options, command line, clock, species map) plus `bool first_vaccine = true`. The vaccine factories (one template over config and `vaccines::Types`) `std::exchange` it as the chain's local did, so the setup is a forwarded non-const argument (F1's non-const reference case, as in F4).
+    - No generic `std::visit` helper in `core/registry.h` (F1's and F4's follow-up): only this family keys entries by variant alternative, and transmission has one config type for both entries.
+    - `InterventionManager::init` takes the registry as its second parameter and builds one `ComponentSetup` after the species map is filled. The loop otherwise keeps its order (duplicate id, id, sub-population removal, create, expiry), so creation and error order are unchanged. `GVI.h`, `IRS.h`, `ITN.h` and `Vaccine.h` are no longer included there. `InterventionManager.h` includes `component_registry.h` (the registry is an alias, so it cannot be forward-declared). `Simulation` passes `registries.human_components`. `util/layers.py` needed no new allowlist entry.
+  - e43e50ef: Catch2 `unittest/InterventionRegistryTests.cpp`, seven `[registry][interventions]` cases: the names in registration order; `component_name` for each alternative, each registered (and the case list covers every alternative but `monostate`); `monostate` throws the old message; recruitment-only and clear-immunity built through the registry keep their id and type; a BSV then a PEV built through the registry (constant decay, one efficacy, default options, genotypes, clock and command line): the first clears `first_vaccine`; a config of another kind is rejected without touching the setup; an unknown name lists the components.
+  - bdf364fe: G-style flagged the `WithinHost` forward declaration in `component_registry.h` (readability-identifier-naming); NOLINT it, as `Vaccine.h` and `ClinicalParams.h` do.
+  - c84258d8: FINDINGS F126; PLAN F5 as built; README notes the family and the new A/B variant.
+- Gates (`util/gates.sh --all 6b27b24e` at e43e50ef; after bdf364fe, both builds and G-style again):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`, also after each code commit (b16b4bcc in a scratch worktree) and at bdf364fe.
+  - A/B (base 6b27b24e): 0 of 468 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 6b27b24e): failed at e43e50ef on the one line above; clean at bdf364fe.
+  - G-perf: median per-pair ratio 0.9877 (−1.23%), spreads 4.66% / 1.91% (base / candidate), load 3.71 at the start.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - `name_of<config::Bsv>` returns `"pev"`: caught by ctest (68 of 70 fail) and A/B (88 of 88 in `interventions`). The same function names the entries, so `pev` is registered twice and every simulation fails at setup; the plant does not isolate the mapping, which the unit test's per-alternative check covers.
+    - the `bsv` factory passes `first_vaccine` without clearing it: caught by `unittest-catch2` and A/B `interventions/vaccine_report_bsv_first` only (1 of 70, 1 of 88), the two checks this chunk added.
+    - the `itn` factory gets an empty species map: caught by ctest (12 of 70) and A/B (49 of 88).
+- Findings: F126 (two intervention headers hold out-of-line definitions, so only one source file may include them; `HumanInterventionComponents.h` fixed in b16b4bcc, `Deployments.h` open).
+- Surprises:
+  - As with F2–F4, PLAN's row named stale lines: the chain had become a `std::get_if` chain at 134-165.
+  - The link failure from including `HumanInterventionComponents.h` a second time (F126). The fix moved definitions only, to the file that already compiled them.
+- Follow-ups:
+  - F126: move `VaccineLimits::set` out of `Deployments.h` the same way when another file needs that header.
+  - F6: `ComponentSetup` lists what the component constructors read from the simulation; F6's host interface concerns what they reach into at deployment, a separate set.
+- Next: F6.
