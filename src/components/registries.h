@@ -25,6 +25,7 @@
 
 #include "components/clinical/ClinicalParams.h"
 #include "components/infection/CommonInfectionModel.h"
+#include "components/transmission/transmission.h"
 #include "components/within_host/WithinHostModel.h"
 
 namespace OM { // NOLINT(readability-identifier-naming)
@@ -34,6 +35,7 @@ struct ComponentRegistries {
     WithinHost::Pathogenesis::PathogenesisModelRegistry pathogenesis{"pathogenesis model"};
     WithinHost::WithinHostModelRegistry within_host{"within-host model"};
     Clinical::ClinicalModelRegistry clinical{"clinical model"};
+    Transmission::TransmissionModelRegistry transmission{"transmission model"};
 };
 
 void register_default_components(ComponentRegistries& registries);

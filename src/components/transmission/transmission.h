@@ -29,12 +29,14 @@
 #include "components/transmission/anopheles/SimpleMPDAnophelesModel.h"
 #include "components/transmission/anopheles/EmergenceRateEstimator.h"
 #include "core/config/entomology.h"
+#include "core/registry.h"
 #include "core/util/CommandLine.h"
 #include "core/util/logging.h"
 #include "core/util/ModelOptions.h"
 
 #include <algorithm>
 #include <memory>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -349,41 +351,26 @@ create_vector_model(const config::Entomology& ento_data, int population_size, Pe
                                          options.option(util::VaccineGenotype), clock, continuous);
 }
 
-///@brief Creation, destruction and checkpointing
-//@{
-/// Creates a derived class
-inline std::unique_ptr<TransmissionModel>
-create_transmission_model(const config::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
-                          util::MasterRng& transmission_rng, const WithinHost::GenotypeRegistry& genotypes,
-                          const util::ModelOptionFlags& options, const Clock& clock,
-                          const util::CommandLineOptions& command_line, mon::Continuous& continuous) {
-    // Entomology contains either a list of at least one anopheles or a list of at
-    // least one EIRDaily.
-    std::unique_ptr<TransmissionModel> model;
-    if (std::holds_alternative<config::Vector>(ento_data.data))
-        model = create_vector_model(ento_data, population_size, per_host_params, transmission_rng, genotypes, options,
-                                    clock, command_line, continuous);
-    else {
-        if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
-            throw util::XmlScenarioError(
-                "VECTOR_*_MODEL is only compatible with the vector model (and non-vector data is present).");
-        model = create_non_vector_model(ento_data, genotypes.count(), per_host_params.adult_age(clock),
-                                        options.option(util::VaccineGenotype), clock, continuous);
-    }
+struct TransmissionSetup {
+    const config::Entomology* entomology = nullptr;
+    int population_size = 0;
+    const WithinHost::GenotypeRegistry* genotypes = nullptr;
+    const util::ModelOptionFlags* options = nullptr;
+    const Clock* clock = nullptr;
+    const util::CommandLineOptions* command_line = nullptr;
+};
 
-    if (ento_data.scaled_annual_eir.has_value()) {
-        model->scale_eir(*ento_data.scaled_annual_eir / model->annual_eir);
-        assert(util::vectors::approx_equal(model->annual_eir, *ento_data.scaled_annual_eir));
-    }
+using TransmissionModelRegistry = Registry<TransmissionModel, PerHostParams&, util::MasterRng&, mon::Continuous&>;
 
-    if (command_line.option(util::CommandLine::PrintAnnualEir)) {
-        // Note: after internal scaling (which doesn't imply exit)
-        // but before external scaling.
-        logging::info("Total annual EIR: {:g}", model->annual_eir);
-    }
+std::string_view model_name(const config::Entomology& entomology);
 
-    return model;
-}
+void register_transmission_models(TransmissionModelRegistry& registry);
+
+std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionModelRegistry& registry,
+                                                             const TransmissionSetup& setup,
+                                                             PerHostParams& per_host_params,
+                                                             util::MasterRng& transmission_rng,
+                                                             mon::Continuous& continuous);
 } // namespace OM::Transmission
 
 #endif

@@ -79,6 +79,7 @@ set (OM_COMPONENTS_CPP
 
   components/transmission/VectorModel.cpp
   components/transmission/PerHost.cpp
+  components/transmission/transmission.cpp
   components/transmission/anopheles/AnophelesModel.cpp
   components/transmission/anopheles/CalcNvO.cpp
 

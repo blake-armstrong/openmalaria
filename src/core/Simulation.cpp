@@ -167,9 +167,15 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                                                       .monitoring = &monitoring,
                                                                       .clock = &clock},
                                                     master_rngs.population);
-    transmission_model = Transmission::create_transmission_model(entomology, static_cast<int>(pop_size),
-                                                                 per_host_params, master_rngs.transmission, genotypes,
-                                                                 model_options, clock, command_line, continuous);
+    transmission_model = Transmission::create_transmission_model(
+        registries.transmission,
+        Transmission::TransmissionSetup{.entomology = &entomology,
+                                        .population_size = static_cast<int>(pop_size),
+                                        .genotypes = &genotypes,
+                                        .options = &model_options,
+                                        .clock = &clock,
+                                        .command_line = &command_line},
+        per_host_params, master_rngs.transmission, continuous);
 
     register_continuous_population_callbacks(continuous, diagnostics);
 
