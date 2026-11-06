@@ -2961,3 +2961,17 @@ The user asked to fix F122 and to leave F121 until the whole refactor is done. T
   - F4: `create_transmission_model` is chosen by the entomology config variant, not by flags; its name function maps the variant, like `Clinical::model_name`, and its per-simulation product is built once, so no per-human `switch` stays behind.
   - F125: ask the user whether to make the two flags incompatible (it changes stderr and the exit code), at H1 at the latest.
 - Next: F4.
+
+### F3 follow-up: F125 fixed (2026-11-06, after F3)
+The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MODEL` and fail loudly, instead of silently ignoring Mueller. The A/B base is still a6f0636d.
+- Commits:
+  - 2eebba7e: `util/ab_expected.py` transform `f125`. A variant that sets both flags is expected to fail exactly as the base fails on the same input with `NON_MALARIA_FEVERS` added: the base already rejects that option with Mueller, in the same `ModelOptionFlags` check. That means exit 69, the parameters' deprecation warnings before the error, the `In:` line and no files, with the message naming Mueller and Predetermined instead. So the expected run comes from the base build, not from hand-written text. `Context.with_text` reruns the base on a rewritten input. Against the unfixed base, it fails exactly the two variants that set both flags.
+  - 5a74e469: **F125.** `incompatibilities[MuellerPresentationModel].set(PredeterminedEpisodes)`. It goes on the Mueller index (132), the higher of the two (Predetermined is 101), because the check reports the first option in enum order that has a conflict. A scenario that already failed on a lower option, such as `NON_MALARIA_FEVERS` (106) with Mueller, keeps its message. `Pathogenesis::model_name` keeps its order, which is no longer observable. The unit test's both-flags case is replaced by an `[F125]` case that the pair is rejected with the new message.
+  - 1af8e119: FINDINGS (F125 to § Closed), PLAN (the F3 row notes it), README (F125 in the G-cli row's list of deliberate changes, and the `f125` way of building the expected run).
+  - (this entry's commit): PROGRESS.
+- Checks:
+  - `python3 util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f125`: 0 of 499 variants differ from the expected change, 2 changed as expected (`pathogenesis/predetermined_and_mueller`, `mueller_and_predetermined`).
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`; no ctest scenario sets both flags, so `test/expected` is unchanged. G-cli: 0 of 34. G-style (since a6f0636d): clean.
+  - Planted (`util/plant.py`): the incompatibility entry removed: caught by `unittest-catch2` (1 of 70).
+  - G-perf, G-stat and ThreadSanitizer were not rerun. The change is one bit in the option table, checked once at setup.
+- Next: F4.
