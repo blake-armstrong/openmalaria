@@ -538,13 +538,18 @@ def tbv_not_deployed(s):
     return rep(s, '<component id="TBV"/>\n', "")
 
 
-def pev_first(s):
-    i = s.index('<component id="PEV">')
-    j = s.index("</component>", i) + len("</component>")
-    pev = s[i:j]
-    s = s[:i] + s[j:]
-    k = s.index('<component id="TBV">')
-    return s[:k] + pev + s[k:]
+def vaccine_first(vaccine):
+    def transform(s):
+        i = s.index(f'<component id="{vaccine}">')
+        j = s.index("</component>", i) + len("</component>")
+        moved = s[i:j]
+        s = s[:i] + s[j:]
+        k = s.index('<component id="TBV">')
+        return s[:k] + moved + s[k:]
+    return transform
+
+
+pev_first = vaccine_first("PEV")
 
 
 def with_clear_immunity(s):
@@ -1127,6 +1132,7 @@ GROUPS = {
         Variant("change_eir_exact_days", "scenario12.xml", keep_change_eir_days(NON_VECTOR_CHANGE_EIR_REQUIRED_DAYS)),
         Variant("vaccine_report_tbv_not_deployed", MA, tbv_not_deployed),
         Variant("vaccine_report_pev_first_tbv_not_deployed", MA, lambda s: pev_first(tbv_not_deployed(s))),
+        Variant("vaccine_report_bsv_first", MA, vaccine_first("BSV")),
         Variant("clear_immunity", MA, with_clear_immunity),
         Variant("triggered_by_treatment", "scenario5.xml", triggered_by_treatment("PEV")),
         *(Variant(f"triggered_{name}_by_treatment", "scenarioIRS30.xml", triggered_by_treatment(component))
