@@ -864,6 +864,11 @@ GROUPS = {
         Variant(f"mueller_no_param_{n}", "scenario10.xml", lambda s, n=n: drop_parameter(s, n)) for n in (31, 32)
     ] + [
         Variant("mueller_no_params_31_32", "scenario10.xml", lambda s: drop_parameter(drop_parameter(s, 31), 32)),
+        Variant("mueller_no_params_30_31", "scenario10.xml", lambda s: drop_parameter(drop_parameter(s, 30), 31)),
+        Variant("predetermined_and_mueller", "scenario9.xml", model_option("MUELLER_PRESENTATION_MODEL")),
+        Variant("mueller_and_predetermined", "scenario10.xml", model_option("PREDETERMINED_EPISODES")),
+        Variant("falciparum_nmf_no_element_no_param_18", "scenario5.xml",
+                lambda s: drop_parameter(model_option("NON_MALARIA_FEVERS")(s), 18)),
     ],
     "clinical": [
         Variant("io_plain", "scenario5.xml"),
@@ -889,6 +894,9 @@ GROUPS = {
         Variant("es_changehs_wrong_section", ES,
                 es_change_hs(replace_element("<EventScheduler>", "</EventScheduler>", dt5_section))),
         Variant("es_wrong_section", ES, replace_element("<EventScheduler>", "</EventScheduler>", dt5_section)),
+        Variant("es_io_section", ES, replace_element(
+            "<EventScheduler>", "</EventScheduler>",
+            lambda: section("scenario5.xml", '<ImmediateOutcomes name="Tanzania ACT">', "</ImmediateOutcomes>"))),
         Variant("es_5_day", "scenario5.xml", model_option("CLINICAL_EVENT_SCHEDULER")),
         Variant("es_treat_het", ES, model_option("TREAT_HET")),
         Variant("es_daily_pr_sum", ES, lambda s: rep(s, "<dailyPrImmUCTS>1</dailyPrImmUCTS>",
