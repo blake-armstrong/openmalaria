@@ -30,6 +30,7 @@ void register_default_components(ComponentRegistries& registries) {
     WithinHost::register_within_host_models(registries.within_host);
     Clinical::register_clinical_models(registries.clinical);
     Transmission::register_transmission_models(registries.transmission);
+    interventions::register_human_components(registries.human_components);
 }
 
 }

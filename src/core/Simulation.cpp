@@ -182,9 +182,9 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // Depends on transmission model (for species indexes):
     // MDA1D may depend on health system (too complex to verify)
     const config::Interventions& interventions = scenario.interventions;
-    intervention_manager.init(interventions, *transmission_model, per_host_params, diagnostics, genotypes,
-                              within_host_model, clinical, decision_trees, model_options, command_line, clock,
-                              monitoring);
+    intervention_manager.init(interventions, registries.human_components, *transmission_model, per_host_params,
+                              diagnostics, genotypes, within_host_model, clinical, decision_trees, model_options,
+                              command_line, clock, monitoring);
     clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
                                command_line); // Depends on interventions, PK/PD (from humanPop)
     Clinical::check_health_system_changes(registries.clinical, clinical_setup, within_host_model, intervention_manager);

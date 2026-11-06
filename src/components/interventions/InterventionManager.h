@@ -26,6 +26,7 @@
 #include "core/Global.h"
 #include "components/interventions/Interfaces.h"
 #include "components/interventions/HumanComponents.h"
+#include "components/interventions/component_registry.h"
 #include "components/host/ImportedInfections.h"
 #include "components/transmission/TransmissionModel.h"
 #include "core/config/interventions.h"
@@ -65,12 +66,12 @@ public:
     ~InterventionManager();
 
     /** Set up from the scenario's interventions. */
-    void init(const config::Interventions& interventions, Transmission::TransmissionModel& transmission,
-              const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
-              const WithinHost::GenotypeRegistry& genotypes, WithinHost::WithinHostModel& within_host,
-              Clinical::ClinicalParams& clinical, Clinical::DecisionTreeLibrary& decision_trees,
-              const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line, const Clock& clock,
-              mon::MonitoringState& monitoring);
+    void init(const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
+              Transmission::TransmissionModel& transmission, const Transmission::PerHostParams& per_host_params,
+              const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
+              WithinHost::WithinHostModel& within_host, Clinical::ClinicalParams& clinical,
+              Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
+              const util::CommandLineOptions& command_line, const Clock& clock, mon::MonitoringState& monitoring);
 
     /// Checkpointing
     template <class S> void checkpoint(S& stream) {

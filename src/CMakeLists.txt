@@ -103,6 +103,7 @@ set (OM_COMPONENTS_CPP
   components/infection/PennyInfection.cpp
 
   components/interventions/InterventionManager.cpp
+  components/interventions/component_registry.cpp
   components/interventions/ITN.cpp
   components/interventions/IRS.cpp
   components/interventions/GVI.cpp

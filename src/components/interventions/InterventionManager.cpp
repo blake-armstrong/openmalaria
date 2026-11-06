@@ -25,10 +25,6 @@
 #include "core/util/CommandLine.h"
 #include "core/util/UnitParse.h"
 #include "core/util/logging.h"
-#include "components/interventions/GVI.h"
-#include "components/interventions/IRS.h"
-#include "components/interventions/ITN.h"
-#include "components/interventions/Vaccine.h"
 #include "components/interventions/HumanInterventionComponents.h"
 #include "components/interventions/Deployments.h"
 #include "components/within_host/Diagnostic.h"
@@ -197,6 +193,7 @@ InterventionManager::InterventionManager() = default;
 InterventionManager::~InterventionManager() = default;
 
 void InterventionManager::init(const config::Interventions& interventions,
+                               const HumanComponentRegistry& human_components_registry,
                                Transmission::TransmissionModel& transmission,
                                const Transmission::PerHostParams& per_host_params,
                                const WithinHost::DiagnosticRegistry& diagnostics,
@@ -237,7 +234,15 @@ void InterventionManager::init(const config::Interventions& interventions,
             species_index_map = vector_model->get_species_index_map();
     }
 
-    bool first_vaccine = true;
+    ComponentSetup component_setup{.manager = this,
+                                   .diagnostics = &diagnostics,
+                                   .genotypes = &genotypes,
+                                   .pk_pd = &within_host.common.pk_pd,
+                                   .decision_trees = &decision_trees,
+                                   .options = &options,
+                                   .command_line = &command_line,
+                                   .clock = &clock,
+                                   .species_index_map = &species_index_map};
 
     // 1. Read components
     for (const config::HumanComponent& component : interventions.human.components) {
@@ -267,38 +272,8 @@ void InterventionManager::init(const config::Interventions& interventions,
             }
         }
 
-        unique_ptr<HumanInterventionComponent> hi_component;
-        if (const auto* screen = std::get_if<config::Screen>(&component.kind)) {
-            hi_component = std::make_unique<ScreenComponent>(id, *screen, *this, diagnostics);
-        } else if (const auto* treat_simple = std::get_if<config::dt::TreatSimple>(&component.kind)) {
-            hi_component = std::make_unique<TreatSimpleComponent>(id, *treat_simple, options, clock, command_line);
-        } else if (const auto* treat_pkpd = std::get_if<config::dt::TreatPkpd>(&component.kind)) {
-            hi_component = std::make_unique<TreatPKPDComponent>(id, *treat_pkpd, within_host.common.pk_pd);
-        } else if (const auto* tree = std::get_if<config::DecisionTree>(&component.kind)) {
-            hi_component = std::make_unique<DecisionTreeComponent>(id, *tree, decision_trees);
-        } else if (const auto* pev = std::get_if<config::Pev>(&component.kind)) {
-            hi_component = std::make_unique<VaccineComponent>(
-                id, *pev, vaccines::PEV, std::exchange(first_vaccine, false), options, genotypes, clock, command_line);
-        } else if (const auto* bsv = std::get_if<config::Bsv>(&component.kind)) {
-            hi_component = std::make_unique<VaccineComponent>(
-                id, *bsv, vaccines::BSV, std::exchange(first_vaccine, false), options, genotypes, clock, command_line);
-        } else if (const auto* tbv = std::get_if<config::Tbv>(&component.kind)) {
-            hi_component = std::make_unique<VaccineComponent>(
-                id, *tbv, vaccines::TBV, std::exchange(first_vaccine, false), options, genotypes, clock, command_line);
-        } else if (const auto* itn = std::get_if<config::Itn>(&component.kind)) {
-            hi_component = std::make_unique<ITNComponent>(id, *itn, species_index_map, clock, command_line);
-        } else if (const auto* irs = std::get_if<config::Irs>(&component.kind)) {
-            hi_component = std::make_unique<IRSComponent>(id, *irs, species_index_map, clock, command_line);
-        } else if (const auto* gvi = std::get_if<config::Gvi>(&component.kind)) {
-            hi_component = std::make_unique<GVIComponent>(id, *gvi, species_index_map, clock, command_line);
-        } else if (std::holds_alternative<config::RecruitmentOnly>(component.kind)) {
-            hi_component = std::make_unique<RecruitmentOnlyComponent>(id);
-        } else if (std::holds_alternative<config::ClearImmunity>(component.kind)) {
-            hi_component = std::make_unique<ClearImmunityComponent>(id);
-        } else {
-            throw util::XmlScenarioError("expected intervention.human.component element to have a "
-                                         "child, didn't find it (perhaps I need updating)");
-        }
+        unique_ptr<HumanInterventionComponent> hi_component =
+            create_human_component(human_components_registry, component.kind, id, component_setup);
         hi_component->set_expire_after(expire_after);
         human_components.push_back(std::move(hi_component));
     }

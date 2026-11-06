@@ -25,6 +25,7 @@
 
 #include "components/clinical/ClinicalParams.h"
 #include "components/infection/CommonInfectionModel.h"
+#include "components/interventions/component_registry.h"
 #include "components/transmission/transmission.h"
 #include "components/within_host/WithinHostModel.h"
 
@@ -36,6 +37,7 @@ struct ComponentRegistries {
     WithinHost::WithinHostModelRegistry within_host{"within-host model"};
     Clinical::ClinicalModelRegistry clinical{"clinical model"};
     Transmission::TransmissionModelRegistry transmission{"transmission model"};
+    interventions::HumanComponentRegistry human_components{"intervention component"};
 };
 
 void register_default_components(ComponentRegistries& registries);
