@@ -38,7 +38,7 @@ namespace util {
 class ModelOptionFlags;
 class CommandLineOptions;
 }
-namespace WithinHost {
+namespace WithinHost { // NOLINT(readability-identifier-naming)
 class DiagnosticRegistry;
 class GenotypeRegistry;
 }
