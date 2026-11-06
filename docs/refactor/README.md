@@ -50,7 +50,7 @@ removed the bridges; `util/bridges.py` finds none.
 
 In stage E, components move from `scnXml::` to plain `OM::config` types (`model/config/`), and the XML is translated in `model/io/xml/`. Until an area's E chunk, a component that still receives XML and calls an already-converted one translates in place with `io::xml::to_config(...)`; `git grep -n 'io::xml::to_config' -- src ':!src/io'` lists these E-stage bridges; none remain since E6b, and only `om_io_xml` links `schema`.
 
-Since F0b the code is in `src/` (`core/`, `components/`, `monitoring/`, `io/xml/`, `io/checkpoint/`) and `apps/cli/`, moved from `model/` by `util/move_layout.py` in one blame-ignored commit (35637415); `git log --follow` crosses it. The CMake targets `om_core`, `om_components`, `om_simulation` and `om_io_xml` follow the include graph as it is, and ctest `layers` (`util/layers.py`) holds every `#include` to § Target layering's dependency rule, except the edges listed in `util/layers_allowlist.txt` (F120).
+Since F0b the code is in `src/` (`core/`, `components/`, `monitoring/`, `io/xml/`, `io/checkpoint/`) and `apps/cli/`, moved from `model/` by `util/move_layout.py` in one blame-ignored commit (35637415); `git log --follow` crosses it. The CMake targets `om_core`, `om_components`, `om_simulation` and `om_io_xml` follow the include graph as it is, and ctest `layers` (`util/layers.py`) holds every `#include` to § Target layering's dependency rule, except the edges listed in `util/layers_allowlist.txt` (F120). Since F1, `src/core/registry.h` holds the name-keyed component registry (`OM::Registry`) that F2–F5 move the model's factories onto.
 
 ## The evidence that behaviour is unchanged
 
