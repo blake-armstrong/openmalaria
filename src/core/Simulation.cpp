@@ -134,8 +134,15 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                        },
                                        registries.infections, registries.pathogenesis));
     const config::HealthSystem& initial_health_system = scenario.health_system;
-    clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
-                                        initial_health_system, clock);
+    const Clinical::ClinicalSetup clinical_setup{.parameters = &parameters,
+                                                 .options = &model_options,
+                                                 .command_line = &command_line,
+                                                 .diagnostics = &diagnostics,
+                                                 .clinical = &clinical_config,
+                                                 .initial_health_system = &initial_health_system,
+                                                 .clock = &clock};
+    clinical = std::move(
+        *registries.clinical.create(Clinical::model_name(model_options, initial_health_system), clinical_setup));
     decision_trees =
         Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd, clinical.health_system_memory,
                                       intervention_manager, clock, command_line);
@@ -174,8 +181,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                               monitoring);
     clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
                                command_line); // Depends on interventions, PK/PD (from humanPop)
-    Clinical::check_health_system_changes(parameters, model_options, command_line, diagnostics, clinical_config,
-                                          initial_health_system, within_host_model, intervention_manager, clock);
+    Clinical::check_health_system_changes(registries.clinical, clinical_setup, within_host_model, intervention_manager);
     mon::init_cohorts(monitoring, monitoring_config, intervention_manager); // Depends on interventions
 
     clock.reset_time();

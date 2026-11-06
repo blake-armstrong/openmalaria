@@ -28,6 +28,7 @@ void register_default_components(ComponentRegistries& registries) {
     WithinHost::register_infection_models(registries.infections);
     WithinHost::Pathogenesis::register_pathogenesis_models(registries.pathogenesis);
     WithinHost::register_within_host_models(registries.within_host);
+    Clinical::register_clinical_models(registries.clinical);
 }
 
 }

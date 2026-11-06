@@ -26,6 +26,7 @@
 #include "core/Global.h"
 #include "components/within_host/WHInterface.h"
 #include "core/Parameters.h"
+#include "core/registry.h"
 #include "core/util/AgeGroupInterpolation.h"
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
@@ -34,6 +35,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string_view>
 #include <vector>
 
 namespace OM {
@@ -154,14 +156,21 @@ struct EventSchedulerParams {
     util::AgeGroupInterpolator mf_need_antibiotic;
 };
 
+struct ClinicalSetup {
+    const OM::Parameters* parameters = nullptr;
+    const util::ModelOptionFlags* options = nullptr;
+    const util::CommandLineOptions* command_line = nullptr;
+    const WithinHost::DiagnosticRegistry* diagnostics = nullptr;
+    const config::Clinical* clinical = nullptr;
+    const config::HealthSystem* initial_health_system = nullptr;
+    const Clock* clock = nullptr;
+};
+
 struct ClinicalParams {
     enum class Kind : std::uint8_t { DecisionTree5Day, ImmediateOutcomes, EventScheduler };
 
     ClinicalParams() = default;
-    ClinicalParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                   const util::CommandLineOptions& command_line, const WithinHost::DiagnosticRegistry& diagnostics,
-                   const config::Clinical& clinical, const config::HealthSystem& initial_health_system,
-                   const Clock& clock);
+    explicit ClinicalParams(const ClinicalSetup& setup);
 
     void set_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                            WithinHost::WithinHostModel& within_host,
@@ -212,12 +221,15 @@ private:
                                 const util::CommandLineOptions& command_line);
 };
 
-void check_health_system_changes(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                 const util::CommandLineOptions& command_line,
-                                 const WithinHost::DiagnosticRegistry& diagnostics, const config::Clinical& clinical,
-                                 const config::HealthSystem& initial_health_system,
+std::string_view model_name(const util::ModelOptionFlags& options, const config::HealthSystem& initial_health_system);
+
+using ClinicalModelRegistry = Registry<ClinicalParams>;
+
+void register_clinical_models(ClinicalModelRegistry& registry);
+
+void check_health_system_changes(const ClinicalModelRegistry& registry, const ClinicalSetup& setup,
                                  const WithinHost::WithinHostModel& within_host,
-                                 const interventions::InterventionManager& interventions, const Clock& clock);
+                                 const interventions::InterventionManager& interventions);
 
 }
 

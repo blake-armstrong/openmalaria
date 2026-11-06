@@ -23,6 +23,7 @@
 #ifndef HMOD_COMPONENTS_REGISTRIES
 #define HMOD_COMPONENTS_REGISTRIES
 
+#include "components/clinical/ClinicalParams.h"
 #include "components/infection/CommonInfectionModel.h"
 #include "components/within_host/WithinHostModel.h"
 
@@ -32,6 +33,7 @@ struct ComponentRegistries {
     WithinHost::InfectionModelRegistry infections{"infection model"};
     WithinHost::Pathogenesis::PathogenesisModelRegistry pathogenesis{"pathogenesis model"};
     WithinHost::WithinHostModelRegistry within_host{"within-host model"};
+    Clinical::ClinicalModelRegistry clinical{"clinical model"};
 };
 
 void register_default_components(ComponentRegistries& registries);

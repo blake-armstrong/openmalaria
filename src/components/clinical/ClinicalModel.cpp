@@ -40,46 +40,74 @@
 #include "core/util/UnitParse.h"
 
 #include <memory>
+#include <string_view>
+#include <utility>
+#include <variant>
 
 namespace OM::Clinical {
 
 // -----  simulation-wide parameters  -----
 
-ClinicalParams::ClinicalParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                               const util::CommandLineOptions& command_line,
-                               const WithinHost::DiagnosticRegistry& diagnostics, const config::Clinical& clinical,
-                               const config::HealthSystem& initial_health_system, const Clock& clock)
-    : diagnostics(&diagnostics), sim_clock(&clock) {
+ClinicalParams::ClinicalParams(const ClinicalSetup& setup) : diagnostics(setup.diagnostics), sim_clock(setup.clock) {
+    const util::ModelOptionFlags& options = *setup.options;
     try {
         indirect_mort_bugfix = options.option(util::IndirectMortalityFix);
         //NOTE: if changing XSD, this should not have a default unit:
-        health_system_memory =
-            unit_parse::read_short_duration(clinical.health_system_memory, unit_parse::STEPS, clock, command_line);
-        odds_ratio_threshold = exp(parameters[Parameter::LogOddsRatioCfCommunity]);
-        non_malaria_infant_mortality = parameters[Parameter::NonMalariaInfantMortality];
+        health_system_memory = unit_parse::read_short_duration(setup.clinical->health_system_memory, unit_parse::STEPS,
+                                                               *setup.clock, *setup.command_line);
+        odds_ratio_threshold = exp((*setup.parameters)[Parameter::LogOddsRatioCfCommunity]);
+        non_malaria_infant_mortality = (*setup.parameters)[Parameter::NonMalariaInfantMortality];
     } catch (const util::FormatError& e) {
         throw util::XmlScenarioError(string("model/clinical/healthSystemMemory: ").append(e.message()));
     }
-
-    if (options.option(util::ClinicalEventScheduler)) {
-        kind = Kind::EventScheduler;
-        event_scheduler = EventSchedulerParams(parameters, options, clinical, clock, command_line);
-    } else {
-        if (std::holds_alternative<config::ImmediateOutcomes>(initial_health_system.model)) {
-            kind = Kind::ImmediateOutcomes;
-
-            if (command_line.option(util::CommandLine::DeprecationWarnings)) {
-                logging::warn("Deprecation warning: healthSystem: use of ImmediateOutcomes can be replaced by the more "
-                              "flexible DecisionTree5Day (optional)");
-            }
-        }
-        // else: decision tree 5 day
-
-        five_day.cfr_pf_use_hospital = options.option(util::CfrPfUseHospital);
-    }
-
     health_system_memory_fix = options.option(util::HealthSystemMemoryFix);
     vivax_simple_model = options.option(util::VivaxSimpleModel);
+}
+
+namespace {
+
+std::unique_ptr<ClinicalParams> make_decision_tree_5day(const ClinicalSetup& setup) {
+    auto params = std::make_unique<ClinicalParams>(setup);
+    params->kind = ClinicalParams::Kind::DecisionTree5Day;
+    params->five_day.cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
+    return params;
+}
+
+std::unique_ptr<ClinicalParams> make_immediate_outcomes(const ClinicalSetup& setup) {
+    auto params = std::make_unique<ClinicalParams>(setup);
+    params->kind = ClinicalParams::Kind::ImmediateOutcomes;
+    if (setup.command_line->option(util::CommandLine::DeprecationWarnings)) {
+        logging::warn("Deprecation warning: healthSystem: use of ImmediateOutcomes can be replaced by the more "
+                      "flexible DecisionTree5Day (optional)");
+    }
+    params->five_day.cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
+    return params;
+}
+
+std::unique_ptr<ClinicalParams> make_event_scheduler(const ClinicalSetup& setup) {
+    auto params = std::make_unique<ClinicalParams>(setup);
+    params->kind = ClinicalParams::Kind::EventScheduler;
+    params->event_scheduler =
+        EventSchedulerParams(*setup.parameters, *setup.options, *setup.clinical, *setup.clock, *setup.command_line);
+    return params;
+}
+
+}
+
+std::string_view model_name(const util::ModelOptionFlags& options, const config::HealthSystem& initial_health_system) {
+    if (options.option(util::ClinicalEventScheduler)) {
+        return "event_scheduler";
+    }
+    if (std::holds_alternative<config::ImmediateOutcomes>(initial_health_system.model)) {
+        return "immediate_outcomes";
+    }
+    return "decision_tree_5day";
+}
+
+void register_clinical_models(ClinicalModelRegistry& registry) {
+    registry.add<ClinicalSetup>("decision_tree_5day", make_decision_tree_5day);
+    registry.add<ClinicalSetup>("immediate_outcomes", make_immediate_outcomes);
+    registry.add<ClinicalSetup>("event_scheduler", make_event_scheduler);
 }
 
 void ClinicalParams::set_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
@@ -112,19 +140,21 @@ void ClinicalParams::set_health_system(const config::HealthSystem& health_system
     }
 }
 
-void check_health_system_changes(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                 const util::CommandLineOptions& command_line,
-                                 const WithinHost::DiagnosticRegistry& diagnostics, const config::Clinical& clinical,
-                                 const config::HealthSystem& initial_health_system,
+void check_health_system_changes(const ClinicalModelRegistry& registry, const ClinicalSetup& setup,
                                  const WithinHost::WithinHostModel& within_host,
-                                 const interventions::InterventionManager& interventions, const Clock& clock) {
+                                 const interventions::InterventionManager& interventions) {
     const std::vector<const config::HealthSystem*> changes = interventions.health_system_changes();
     if (changes.empty())
         return;
-    const util::CommandLineOptions quiet =
-        command_line.without(util::CommandLine::DeprecationWarnings).without(util::CommandLine::SampleInterpolations);
-    ClinicalParams scratch(parameters, options, quiet, diagnostics, clinical, initial_health_system, clock);
-    DecisionTreeLibrary scratch_trees(diagnostics, within_host.common.pk_pd, scratch.health_system_memory,
+    const util::CommandLineOptions quiet = setup.command_line->without(util::CommandLine::DeprecationWarnings)
+                                               .without(util::CommandLine::SampleInterpolations);
+    ClinicalSetup quiet_setup = setup;
+    quiet_setup.command_line = &quiet;
+    const Clock& clock = *setup.clock;
+    const config::HealthSystem& initial_health_system = *setup.initial_health_system;
+    ClinicalParams scratch =
+        std::move(*registry.create(model_name(*setup.options, initial_health_system), quiet_setup));
+    DecisionTreeLibrary scratch_trees(*setup.diagnostics, within_host.common.pk_pd, scratch.health_system_memory,
                                       interventions, clock, quiet);
     WithinHost::WithinHostModel scratch_within_host;
     scratch_within_host.vivax.deprecation_warnings = false;
