@@ -999,6 +999,8 @@ GROUPS = {
         Variant("non_vector_print_eir", "scenario5.xml", args=["--print-EIR"]),
         Variant("life_cycle", AF, model_option("VECTOR_LIFE_CYCLE_MODEL")),
         Variant("non_vector_simple_mpd", "scenario5.xml", model_option("VECTOR_SIMPLE_MPD_MODEL")),
+        Variant("non_vector_life_cycle", "scenario5.xml", model_option("VECTOR_LIFE_CYCLE_MODEL")),
+        Variant("non_vector_scaled_print_eir", "scenarioTriggeredMSAT.xml", args=["--print-EIR"]),
         Variant("mass_action_het_first", AF, model_option("NEGATIVE_BINOMIAL_MASS_ACTION")),
         Variant("mass_action_het_second", AF,
                 lambda s: const_first_species_availability(model_option("NEGATIVE_BINOMIAL_MASS_ACTION")(s))),
