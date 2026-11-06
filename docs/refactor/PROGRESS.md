@@ -79,7 +79,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F0a | done | c1da31f7, 023defe7, 38abf731, 575fd78c, 6535f41b, a2135c71, cd0d580e, 4c4f44bd, 9d965496, 48c2e401, 29a66b40, b480a082, 6b607e4f, (this log entry); F122 fix 8f7cdcc0, 6c01e342, a404a646, 0d58d186, b3a9a477, (its log entry) |
 | F0b | done | b895c75a, 967cae6d, 67f8effe, 7f7d98e5, 35637415, 994f7b5f, 8db1f29d, 2296bf67, afc917c3, 898a756f, (this log entry) |
 | F1 | done | 9ad51d95, 71fc0e62, 8545a059, (this log entry) |
-| F2 | todo | |
+| F2 | done | e9d29989, a7081dac, 441c6311, b02068c2, (this log entry) |
 | F3 | todo | |
 | F4 | todo | |
 | F5 | todo | |
@@ -2887,3 +2887,36 @@ The user asked to fix F122 and to leave F121 until the whole refactor is done. T
   - F5: each `config::` alternative of `component.kind` maps to a name; a `std::visit` helper over the variant may belong in the registry then.
   - H1: the public `Registry` header; names become user input there, and the errors may become user-facing (`BaseException`).
 - Next: F2.
+
+### F2: within-host and infection model through the registry (done, 2026-11-06)
+- Base: ec3da178. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to ec3da178 and rebuilt.
+- Asked at its start (F1's follow-up): who owns the registries. The user chose `Simulation` (later `om::Model`), filled by an explicit `register_default_components()`, over registries built as locals in setup.
+- Commits:
+  - e9d29989: A/B coverage first, from the base build. No ctest scenario or variant ran `DUMMY_WITHIN_HOST_MODEL`, and F2 moves the code that chooses it, so `falciparum-init` gains `dummy` (scenarioPenny with the flag swapped; its output differs from Penny's) and `dummy_checkpoint`. Three more variants pin which setup error comes first: `molineaux_latentp_bad_no_param_34` (latentP is reported), `descriptive_latentp_bad_no_param_2` (parameter 2 is reported) and `vivax_latentp_bad`. A planned `empirical_5_day` variant was dropped: it stops at `CLINICAL_EVENT_SCHEDULER`'s 1-day check, before any within-host code.
+  - a7081dac: the option-flag if-chain in `WithinHostModel`'s constructor is replaced by two `OM::Registry` families in `ComponentRegistries` (`src/components/registries.{h,cpp}`), a `Simulation` member filled by `register_default_components()` at the start of its constructor.
+    - `WithinHost::model_names(options)` returns `{within_host, infection}` with the old precedence: vivax, then dummy, empirical, Molineaux, Penny, else descriptive. The flags' incompatibilities (`ModelOptionFlags`) still reject combinations first, so only the vivax-first rule is observable.
+    - `WithinHostModelRegistry = Registry<WithinHostModel, const InfectionModelRegistry&>` (`descriptive`, `common`, `vivax`) and `InfectionModelRegistry = Registry<CommonInfectionModel>` (`dummy`, `empirical`, `molineaux`, `penny`): two families because there were two `Kind` enums, and the infection is chosen only for the common within-host model.
+    - `WithinHostSetup` holds the constructor's old arguments as pointers (like `HumanParams`; reference members trip `cppcoreguidelines-avoid-const-or-ref-data-members`) plus the infection name, and is both families' config type: the choice comes from option flags, not a config variant, so there is no per-entry config type yet.
+    - Each factory makes its old branch's calls in the same order: vivax builds `VivaxParams`, then `PathogenesisParams`; descriptive and common share `set_falciparum_params` (`FalciparumParams`, `PathogenesisParams`, latentP), then descriptive builds the infection params and the patent-report flag, and common asks the infection registry and then builds `CommonWithinHostParams` and `PkPdParams`. The old code also built a default `CommonInfectionModel` on every path; its params' default constructors are all `= default`, so dropping it changes nothing.
+    - `within_host_model` stays a value member, moved out of the created `unique_ptr` at the same point in setup, so `HumanParams`, `DecisionTreeLibrary`, the health-system setup and the F101 dry run's default-built `WithinHostModel` are untouched. The per-human `WithinHostModel::create` and per-infection `CommonInfectionModel::create`/`load` switches are unchanged (F1: the registry is for setup only; G-perf).
+    - `util/layers_allowlist.txt` gains `src/core/Simulation.h -> components/registries.h`, in F120's Simulation → components group, which H3 removes.
+  - 441c6311: Catch2 `unittest/WithinHostRegistryTests.cpp`, three `[registry][within_host]` cases: the default names in registration order; `model_names` for no flag and each within-host flag (each name it returns is registered); an unknown infection name lists the registered infection models.
+  - b02068c2: PLAN F2 as built; README notes the component registries and the new A/B variants.
+- Gates (`util/gates.sh --all ec3da178` at 441c6311; the first run's G-perf was stopped at the user's request and rerun alone with `--perf`):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`.
+  - A/B (base ec3da178): 0 of 460 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since ec3da178): clean.
+  - G-perf: median per-pair ratio 1.0014 (+0.14%), spreads 5.06% / 5.26% (base / candidate), load 4.19 at the start. The load was above 4, but the ratio is far from the limit and no per-human or per-infection code changed.
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - the `molineaux` infection entry builds a Penny model: caught by ctest (18 of 70 fail: every Molineaux scenario and both two-sims tests).
+    - latentP read before `PathogenesisParams` in `set_falciparum_params`: caught by A/B `pathogenesis/falciparum_nmf_no_element_latentp_bad` (1 of 45 in `pathogenesis` and `falciparum-init`).
+- Findings: none.
+- Surprises:
+  - As F1 noted, PLAN's F2 row named code the D chunks had already replaced; the as-built note says what F2 replaced instead.
+  - The dummy within-host model had no test at all before e9d29989.
+- Follow-ups:
+  - F3: add the clinical family to `ComponentRegistries` and `register_default_components()`; `ClinicalParams::create` per human stays a `switch`, as here.
+  - F5: `WithinHostSetup`-style setup structs share one config type per family; F5's intervention variants are where per-entry config types first differ.
+  - H1: `WithinHostModel` is a closed `Kind` set, so a user-registered within-host model would need the per-human `create` to become a call on a per-simulation object (virtual, once per human; G-perf).
+- Next: F3.
