@@ -81,7 +81,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F1 | done | 9ad51d95, 71fc0e62, 8545a059, (this log entry) |
 | F2 | done | e9d29989, a7081dac, 441c6311, b02068c2, (this log entry) |
 | F3 | done | d3166a81, 893d3987, 90af4c1a, b7cad39f, 40b81908, (this log entry) |
-| F4 | todo | |
+| F4 | done | 76df0bed, af87f032, 11e3d890, f86b960d, (this log entry) |
 | F5 | todo | |
 | F6 | todo | |
 | G1 | todo | |
@@ -2975,3 +2975,33 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - Planted (`util/plant.py`): the incompatibility entry removed: caught by `unittest-catch2` (1 of 70).
   - G-perf, G-stat and ThreadSanitizer were not rerun. The change is one bit in the option table, checked once at setup.
 - Next: F4.
+
+### F4: transmission through the registry (done, 2026-11-06)
+- Base: 29cf1598. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to 29cf1598 and rebuilt.
+- Commits:
+  - 76df0bed: A/B coverage first, from the base build. `transmission` gains `non_vector_life_cycle` (scenario5 + `VECTOR_LIFE_CYCLE_MODEL`, the other half of the non-vector option check; `non_vector_simple_mpd` had the first) and `non_vector_scaled_print_eir` (`scenarioTriggeredMSAT.xml`, non-vector with `scaledAnnualEIR="20"`, run with `--print-EIR`; it prints `Total annual EIR: 20`, so it pins scale-then-print on the non-vector path, which only AF's vector variants covered).
+  - af87f032: `create_transmission_model`'s `holds_alternative` choice is replaced by `TransmissionModelRegistry = Registry<TransmissionModel, PerHostParams&, util::MasterRng&, mon::Continuous&>` (`non_vector`, `vector`), a fifth `ComponentRegistries` family, registered last.
+    - `Transmission::model_name(entomology)` maps the config variant: `vector` for `config::Vector`, else `non_vector`. Entries follow the variant's alternative order.
+    - `TransmissionSetup` holds pointers to the entomology config, genotypes, options, clock and command line, plus the population size, like `ClinicalSetup`. The three objects the factories mutate are the registry's forwarded arguments (F1's non-const reference case). One config type serves both entries: per-alternative configs (`config::Vector`, `config::NonVector`) would have changed the `create_*_model` signatures, which also read `mode`.
+    - The `non_vector` factory makes the `VECTOR_*_MODEL` check, then calls `create_non_vector_model`; the `vector` factory calls `create_vector_model`. Both, and `create_anopheles_model` and `read_mode`, stay inline and unchanged in `transmission.h`.
+    - The new `create_transmission_model(registry, setup, …)` lives in a new `src/components/transmission/transmission.cpp` (added to `om_components`). After creating, it scales to `scaledAnnualEIR` and then prints `--print-EIR`, as before. `Simulation` calls it at the same point (after `Population`, before the continuous callbacks), so creation order and RNG use are unchanged.
+    - `registries.h` includes `transmission.h`; `util/layers.py` needed no new allowlist entry.
+  - 11e3d890: Catch2 `unittest/TransmissionRegistryTests.cpp`, three `[registry][transmission]` cases: the names in registration order; `model_name` for non-vector, vector and default entomology data (each name it returns is registered); an unknown name lists the registered transmission models.
+  - f86b960d: PLAN F4 as built; README notes the transmission family and the new A/B variants.
+- Gates (`util/gates.sh --all 29cf1598` at 11e3d890; G-perf rerun alone with `--perf`):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`, also after each code commit.
+  - A/B (base 29cf1598): 0 of 467 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 29cf1598): clean.
+  - G-perf: the `--all` run **failed**, median per-pair ratio 1.0528 (+5.28%), spreads 128.62% / 77.52% (base / candidate), load 30.20 at the start. The user's omcalibration jobs held the machine near full load throughout. The rerun passed: ratio 1.0038 (+0.38%), spreads 27.65% / 40.03%, load 32.65 at the start. Both runs were under heavy load, so the result is weak evidence; no per-step or per-human code changed (the registry runs once per simulation).
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - `model_name` always returns `non_vector`: caught by ctest (47 of 70 fail: `unittest-catch2`, every vector scenario and the three two-sims tests).
+    - the `non_vector` factory drops the `VECTOR_*_MODEL` check: caught by A/B `transmission/non_vector_simple_mpd` and `non_vector_life_cycle` (2 of 61).
+    - `--print-EIR` printed before scaling: caught by A/B `transmission/vector_print_eir`, `non_vector_scaled_print_eir` and `annual_eir_tie` (3 of 61).
+- Findings: none.
+- Surprises:
+  - As with F2 and F3, PLAN's row named an old function name (`createTransmissionModel`); D had already renamed it.
+- Follow-ups:
+  - G-perf: rerun on an idle machine if a later chunk's numbers look off; both F4 runs were under load ~30.
+  - F5: the intervention variants are where per-entry config types first differ; a `std::visit` helper in the registry (F1's follow-up) may also suit transmission's variant-keyed choice then.
+- Next: F5.
