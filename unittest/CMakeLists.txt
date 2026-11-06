@@ -124,6 +124,7 @@ add_executable (unittest-catch2
   RandomVariatesTests.cpp
   RegistryTests.cpp
   SpeciesIndexCheckerTests.cpp
+  TransmissionRegistryTests.cpp
   UtilVectorsTests.cpp
   WithinHostRegistryTests.cpp
   XmlConfigTests.cpp
