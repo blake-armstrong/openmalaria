@@ -124,6 +124,7 @@ add_executable (unittest-catch2
   RegistryTests.cpp
   SpeciesIndexCheckerTests.cpp
   UtilVectorsTests.cpp
+  WithinHostRegistryTests.cpp
   XmlConfigTests.cpp
 )
 target_link_libraries (unittest-catch2
