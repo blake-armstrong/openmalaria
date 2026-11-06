@@ -84,6 +84,7 @@ set (OM_COMPONENTS_CPP
 
   components/within_host/WHInterface.cpp
   components/within_host/WithinHostModel.cpp
+  components/registries.cpp
   components/within_host/WHFalciparum.cpp
   components/within_host/WHVivax.cpp
   components/within_host/CommonWithinHost.cpp

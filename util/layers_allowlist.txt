@@ -35,6 +35,7 @@ src/core/Simulation.h -> components/host/InfectionIncidenceModel.h
 src/core/Simulation.h -> components/host/Population.h
 src/core/Simulation.h -> components/host/PopulationAgeStructure.h
 src/core/Simulation.h -> components/interventions/InterventionManager.h
+src/core/Simulation.h -> components/registries.h
 src/core/Simulation.h -> components/transmission/transmission.h
 src/core/Simulation.h -> components/within_host/Diagnostic.h
 src/core/Simulation.h -> components/within_host/Genotypes.h

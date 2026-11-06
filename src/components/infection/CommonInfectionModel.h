@@ -28,6 +28,7 @@
 #include "components/infection/EmpiricalInfection.h"
 #include "components/infection/MolineauxInfection.h"
 #include "components/infection/PennyInfection.h"
+#include "core/registry.h"
 #include "core/util/random.h"
 
 #include <cstdint>
@@ -48,6 +49,10 @@ struct CommonInfectionModel {
     MolineauxInfectionParams molineaux;
     PennyInfectionParams penny;
 };
+
+using InfectionModelRegistry = Registry<CommonInfectionModel>;
+
+void register_infection_models(InfectionModelRegistry& registry);
 
 }
 

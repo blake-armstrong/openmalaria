@@ -80,6 +80,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     : command_line(std::move(options)), master_rngs(scenario.model_setup.iseed),
       continuous_config(scenario.monitoring.continuous),
       only_new_episode(scenario.monitoring.survey_options.only_new_episode) {
+    register_default_components(registries);
+
     // 1) elements with no dependencies on other elements initialised here:
     const config::Entomology& entomology = scenario.entomology;
     genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology, command_line);
@@ -113,9 +115,22 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     continuous.register_callback("new infections", "\tnew infections",
                                  [this](ostream& stream) { new_infections.report(stream); });
     const config::Clinical& clinical_config = scenario.clinical;
-    within_host_model =
-        WithinHost::WithinHostModel(parameters, model_options, command_line, genotypes, diagnostics, monitoring,
-                                    within_host_config, model_setup.parameters, clinical_config, clock);
+    const WithinHost::WithinHostModelNames within_host_names = WithinHost::model_names(model_options);
+    within_host_model = std::move(*registries.within_host.create(within_host_names.within_host,
+                                                                 WithinHost::WithinHostSetup{
+                                                                     .parameters = &parameters,
+                                                                     .options = &model_options,
+                                                                     .command_line = &command_line,
+                                                                     .genotypes = &genotypes,
+                                                                     .diagnostics = &diagnostics,
+                                                                     .monitoring = &monitoring,
+                                                                     .within_host = &within_host_config,
+                                                                     .model_parameters = &model_setup.parameters,
+                                                                     .clinical = &clinical_config,
+                                                                     .clock = &clock,
+                                                                     .infection = within_host_names.infection,
+                                                                 },
+                                                                 registries.infections));
     const config::HealthSystem& initial_health_system = scenario.health_system;
     clinical = Clinical::ClinicalParams(parameters, model_options, command_line, diagnostics, clinical_config,
                                         initial_health_system, clock);

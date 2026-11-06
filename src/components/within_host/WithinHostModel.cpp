@@ -63,54 +63,73 @@ bool any_patent_infected_measure_used(const mon::MonitoringState& monitoring) {
            mon::is_used(monitoring, mon::measure("totalPatentInf_Indigenous"));
 }
 
+void set_falciparum_params(WithinHostModel& model, const WithinHostSetup& setup) {
+    model.falciparum = FalciparumParams(*setup.parameters, *setup.options, *setup.genotypes, *setup.diagnostics,
+                                        *setup.monitoring, *setup.clock);
+    model.pathogenesis = Pathogenesis::PathogenesisParams(*setup.parameters, *setup.options, *setup.clinical, false,
+                                                          *setup.clock, *setup.command_line);
+    model.falciparum.latent_p = read_latent_p(*setup.model_parameters, *setup.clock, *setup.command_line);
 }
 
-WithinHostModel::WithinHostModel(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                 const util::CommandLineOptions& command_line, const GenotypeRegistry& genotypes,
-                                 const DiagnosticRegistry& diagnostics, const mon::MonitoringState& monitoring,
-                                 const config::WithinHost& within_host,
-                                 const std::optional<config::ModelParameters>& model_parameters,
-                                 const config::Clinical& clinical, const Clock& clock) {
+std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup,
+                                            const InfectionModelRegistry& /*infections*/) {
+    assert(setup.genotypes->count() == 1);
+    auto model = std::make_unique<WithinHostModel>();
+    model->kind = WithinHostModel::Kind::Vivax;
+    model->vivax =
+        VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock, *setup.command_line),
+                    setup.command_line->option(util::CommandLine::DeprecationWarnings), *setup.clock);
+    model->pathogenesis = Pathogenesis::PathogenesisParams(*setup.parameters, *setup.options, *setup.clinical, true,
+                                                           *setup.clock, *setup.command_line);
+    return model;
+}
+
+std::unique_ptr<WithinHostModel> make_descriptive(const WithinHostSetup& setup,
+                                                  const InfectionModelRegistry& /*infections*/) {
+    auto model = std::make_unique<WithinHostModel>();
+    set_falciparum_params(*model, setup);
+    model->kind = WithinHostModel::Kind::Descriptive;
+    model->descriptive.infection =
+        DescriptiveInfectionParams(*setup.parameters, *setup.options, *setup.command_line, *setup.clock);
+    model->descriptive.report_patent_infected = any_patent_infected_measure_used(*setup.monitoring);
+    return model;
+}
+
+std::unique_ptr<WithinHostModel> make_common(const WithinHostSetup& setup, const InfectionModelRegistry& infections) {
+    auto model = std::make_unique<WithinHostModel>();
+    set_falciparum_params(*model, setup);
+    model->kind = WithinHostModel::Kind::Common;
+    model->common = CommonWithinHostParams(setup.within_host->weight, *infections.create(setup.infection, setup),
+                                           *setup.monitoring, *setup.clock, *setup.command_line);
+    model->common.pk_pd = pk_pd::PkPdParams(setup.within_host->pharmacology, *setup.genotypes, *setup.command_line);
+    return model;
+}
+
+}
+
+WithinHostModelNames model_names(const util::ModelOptionFlags& options) {
     if (options.option(util::VivaxSimpleModel)) {
-        assert(genotypes.count() == 1);
-        kind = Kind::Vivax;
-        vivax = VivaxParams(within_host.vivax, read_latent_p(model_parameters, clock, command_line),
-                            command_line.option(util::CommandLine::DeprecationWarnings), clock);
-        pathogenesis = Pathogenesis::PathogenesisParams(parameters, options, clinical, true, clock, command_line);
-        return;
+        return {.within_host = "vivax", .infection = {}};
     }
-
-    falciparum = FalciparumParams(parameters, options, genotypes, diagnostics, monitoring, clock);
-    pathogenesis = Pathogenesis::PathogenesisParams(parameters, options, clinical, false, clock, command_line);
-    falciparum.latent_p = read_latent_p(model_parameters, clock, command_line);
-
-    CommonInfectionModel infection;
     if (options.option(util::DummyWithinHostModel)) {
-        kind = Kind::Common;
-        infection.kind = CommonInfectionModel::Kind::Dummy;
-    } else if (options.option(util::EmpiricalWithinHostModel)) {
-        kind = Kind::Common;
-        infection.kind = CommonInfectionModel::Kind::Empirical;
-        infection.empirical = EmpiricalInfectionParams(command_line); // 1-day time step check
-    } else if (options.option(util::MolineauxWithinHostModel)) {
-        kind = Kind::Common;
-        infection.kind = CommonInfectionModel::Kind::Molineaux;
-        infection.molineaux = MolineauxInfectionParams(parameters, options);
-    } else if (options.option(util::PennyWithinHostModel)) {
-        kind = Kind::Common;
-        infection.kind = CommonInfectionModel::Kind::Penny;
-        infection.penny = PennyInfectionParams(options);
-    } else {
-        descriptive.infection =
-            DescriptiveInfectionParams(parameters, options, command_line, clock); // 5-day time step check
+        return {.within_host = "common", .infection = "dummy"};
     }
+    if (options.option(util::EmpiricalWithinHostModel)) {
+        return {.within_host = "common", .infection = "empirical"};
+    }
+    if (options.option(util::MolineauxWithinHostModel)) {
+        return {.within_host = "common", .infection = "molineaux"};
+    }
+    if (options.option(util::PennyWithinHostModel)) {
+        return {.within_host = "common", .infection = "penny"};
+    }
+    return {.within_host = "descriptive", .infection = {}};
+}
 
-    if (kind == Kind::Common) {
-        common = CommonWithinHostParams(within_host.weight, infection, monitoring, clock, command_line);
-        common.pk_pd = pk_pd::PkPdParams(within_host.pharmacology, genotypes, command_line);
-    } else {
-        descriptive.report_patent_infected = any_patent_infected_measure_used(monitoring);
-    }
+void register_within_host_models(WithinHostModelRegistry& registry) {
+    registry.add<WithinHostSetup>("descriptive", make_descriptive);
+    registry.add<WithinHostSetup>("common", make_common);
+    registry.add<WithinHostSetup>("vivax", make_vivax);
 }
 
 std::unique_ptr<WHInterface> WithinHostModel::create(util::LocalRng& rng, double comorbidity_factor) const {

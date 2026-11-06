@@ -23,6 +23,7 @@
 #include "components/infection/CommonInfectionModel.h"
 
 #include "components/infection/DummyInfection.h"
+#include "components/within_host/WithinHostModel.h"
 #include "core/util/errors.h"
 
 namespace OM::WithinHost {
@@ -54,6 +55,37 @@ std::unique_ptr<CommonInfection> CommonInfectionModel::load(SimTime latent_p, st
         return std::make_unique<PennyInfection>(penny, latent_p, stream);
     }
     throw TRACED_EXCEPTION_DEFAULT("unknown infection model kind");
+}
+
+namespace {
+
+std::unique_ptr<CommonInfectionModel> make_infection_model(CommonInfectionModel::Kind kind) {
+    auto model = std::make_unique<CommonInfectionModel>();
+    model->kind = kind;
+    return model;
+}
+
+}
+
+void register_infection_models(InfectionModelRegistry& registry) {
+    using Kind = CommonInfectionModel::Kind;
+    registry.add<WithinHostSetup>("dummy",
+                                  [](const WithinHostSetup& /*setup*/) { return make_infection_model(Kind::Dummy); });
+    registry.add<WithinHostSetup>("empirical", [](const WithinHostSetup& setup) {
+        auto model = make_infection_model(Kind::Empirical);
+        model->empirical = EmpiricalInfectionParams(*setup.command_line);
+        return model;
+    });
+    registry.add<WithinHostSetup>("molineaux", [](const WithinHostSetup& setup) {
+        auto model = make_infection_model(Kind::Molineaux);
+        model->molineaux = MolineauxInfectionParams(*setup.parameters, *setup.options);
+        return model;
+    });
+    registry.add<WithinHostSetup>("penny", [](const WithinHostSetup& setup) {
+        auto model = make_infection_model(Kind::Penny);
+        model->penny = PennyInfectionParams(*setup.options);
+        return model;
+    });
 }
 
 }

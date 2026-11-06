@@ -32,6 +32,7 @@
 #include "components/within_host/Diagnostic.h"
 #include "components/within_host/Genotypes.h"
 #include "components/within_host/WithinHostModel.h"
+#include "components/registries.h"
 #include "core/Parameters.h"
 #include "components/host/Population.h"
 #include "components/host/PopulationAgeStructure.h"
@@ -85,6 +86,7 @@ private:
     void finish();
 
     util::CommandLineOptions command_line;
+    ComponentRegistries registries;
     std::function<void()> step_hook;
     mon::MonitoringState monitoring;
     mon::Continuous continuous;

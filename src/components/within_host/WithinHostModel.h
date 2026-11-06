@@ -25,6 +25,7 @@
 
 #include "core/Global.h"
 #include "core/config/model_setup.h"
+#include "components/infection/CommonInfectionModel.h"
 #include "components/within_host/CommonWithinHost.h"
 #include "components/within_host/DescriptiveWithinHost.h"
 #include "components/within_host/Genotypes.h"
@@ -34,12 +35,15 @@
 #include "components/within_host/WHInterface.h"
 #include "components/within_host/WHVivax.h"
 #include "core/Parameters.h"
+#include "core/registry.h"
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/random.h"
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string_view>
 
 namespace OM {
 namespace config {
@@ -48,16 +52,31 @@ struct WithinHost;
 }
 namespace WithinHost {
 
+struct WithinHostSetup {
+    const OM::Parameters* parameters = nullptr;
+    const util::ModelOptionFlags* options = nullptr;
+    const util::CommandLineOptions* command_line = nullptr;
+    const GenotypeRegistry* genotypes = nullptr;
+    const DiagnosticRegistry* diagnostics = nullptr;
+    const mon::MonitoringState* monitoring = nullptr;
+    const config::WithinHost* within_host = nullptr;
+    const std::optional<config::ModelParameters>* model_parameters = nullptr;
+    const config::Clinical* clinical = nullptr;
+    const Clock* clock = nullptr;
+    std::string_view infection;
+};
+
+struct WithinHostModelNames {
+    std::string_view within_host;
+    std::string_view infection;
+};
+
+WithinHostModelNames model_names(const util::ModelOptionFlags& options);
+
 struct WithinHostModel {
     enum class Kind : std::uint8_t { Descriptive, Common, Vivax };
 
     WithinHostModel() = default;
-    WithinHostModel(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                    const util::CommandLineOptions& command_line, const GenotypeRegistry& genotypes,
-                    const DiagnosticRegistry& diagnostics, const mon::MonitoringState& monitoring,
-                    const config::WithinHost& within_host,
-                    const std::optional<config::ModelParameters>& model_parameters, const config::Clinical& clinical,
-                    const Clock& clock);
 
     std::unique_ptr<WHInterface> create(util::LocalRng& rng, double comorbidity_factor) const;
 
@@ -69,6 +88,10 @@ struct WithinHostModel {
     Pathogenesis::PathogenesisParams pathogenesis;
     TreatmentRegistry treatments;
 };
+
+using WithinHostModelRegistry = Registry<WithinHostModel, const InfectionModelRegistry&>;
+
+void register_within_host_models(WithinHostModelRegistry& registry);
 
 }
 }
