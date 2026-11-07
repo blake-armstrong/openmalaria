@@ -60,10 +60,6 @@ public:
         /** Outputs samples from the active interpolation methods of all
              * age-group data suitible for graphing. */
         SampleInterpolations,
-        /** Show details of vector-parameter fitting.
-             * 
-             * The fitting methods used aren't guaranteed to work. If they don't, this output should help work out why. */
-        DebugVectorFitting,
         /** Print out details about interventions. */
         PrintInterventions,
         /** Warn on use of deprecated features; that is recommend the use

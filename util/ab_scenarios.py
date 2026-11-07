@@ -1465,7 +1465,6 @@ GROUPS = {
         Variant("print_genotypes", "scenarioGenotypes.xml", args=["--print-genotypes"]),
         Variant("validate_only", "scenario5.xml", args=["--validate-only"]),
         Variant("no_deprecation_warnings", "scenario5.xml", args=["--no-deprecation-warnings"]),
-        Variant("debug_vector_fitting", "scenarioVecTest.xml", args=["--debug-vector-fitting"]),
         Variant("output_format_bin", "scenario5.xml", args=["--output-format", "bin"]),
         Variant("compress_output", "scenario5.xml", args=["-z"]),
         Variant("output_name", "scenario5.xml", args=["--output", "output_named", "--ctsout", "ctsout_named.txt"]),

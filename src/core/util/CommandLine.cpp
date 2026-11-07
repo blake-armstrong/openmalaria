@@ -152,8 +152,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
             } else if (clo == "checkpoint-stop") {
                 result.flags.set(Checkpoint);
                 result.flags.set(CheckpointStop);
-            } else if (clo == "debug-vector-fitting") {
-                result.flags.set(DebugVectorFitting);
             } else if (clo == "version") {
                 clo_version = true;
             } else if (clo == "help") {
@@ -280,10 +278,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
              << "    --checkpoint-stop	Checkpoint as above, then stop immediately afterwards. Can be used with "
                 "--checkpoint-file."
              << endl
-             << "    --debug-vector-fitting" << endl
-             << "			Show details of vector-parameter fitting. The fitting methods used" << endl
-             << "			aren't guaranteed to work. If they don't, this output should help" << endl
-             << "			work out why." << endl
              << " -v --version           Display the current schema version of OpenMalaria." << endl
              << " -h --help              Print this message." << endl
              << endl;

@@ -8,6 +8,7 @@ without one of its flags, or stopped by --checkpoint-stop."""
 
 import argparse
 import copy
+import gzip
 import os
 import re
 import shutil
@@ -31,8 +32,10 @@ MUELLER_PREDETERMINED_INCOMPATIBLE = "MUELLER_PRESENTATION_MODEL=1 is incompatib
 
 
 class Context:
-    def __init__(self, base, variant, text, work):
+    def __init__(self, base, variant, text, work, base_files):
         self.base, self.variant, self.text, self.work = base, variant, text, work
+        self.base_files = base_files
+        self.r2_files_done = False
         self.reruns = {}
         self.files = None
 
@@ -163,6 +166,55 @@ def f122_intervention_names(ctx, index, code, stdout, stderr):
     return code, stdout, stderr
 
 
+R2_DEBUG_VECTOR_FITTING_HELP = ("    --debug-vector-fitting\n"
+                                "\t\t\tShow details of vector-parameter fitting. The fitting methods used\n"
+                                "\t\t\taren't guaranteed to work. If they don't, this output should help\n"
+                                "\t\t\twork out why.\n")
+
+
+CHECKPOINT_HEADER_BYTES = 22
+R2_DEBUG_VECTOR_FITTING_BIT = 9
+CHECKPOINT_DATA = re.compile(r"checkpoint.*\d(\.gz)?\Z")
+
+
+TRUNCATED_GZIP = b"truncated gzip"
+
+
+def gunzip(data):
+    if data[:2] != b"\x1f\x8b":
+        return data
+    try:
+        return gzip.decompress(data)
+    except EOFError:
+        return TRUNCATED_GZIP
+
+
+def unzipped(files):
+    return {k: gunzip(v) for k, v in files.items()}
+
+
+def r2_without_flag_bit(checkpoint):
+    if checkpoint == TRUNCATED_GZIP:
+        return checkpoint
+    start = CHECKPOINT_HEADER_BYTES
+    length = int.from_bytes(checkpoint[start:start + 8], "little")
+    flags = checkpoint[start + 8:start + 8 + length]
+    removed = length - 1 - R2_DEBUG_VECTOR_FITTING_BIT
+    if flags[removed:removed + 1] != b"0":
+        raise ValueError("R2: the base checkpoint has --debug-vector-fitting set")
+    flags = flags[:removed] + flags[removed + 1:]
+    return checkpoint[:start] + (length - 1).to_bytes(8, "little") + flags + checkpoint[start + 8 + length:]
+
+
+def r2_no_debug_vector_fitting(ctx, index, code, stdout, stderr):
+    if not ctx.r2_files_done:
+        files = ctx.base_files if ctx.files is None else ctx.files
+        ctx.files = {k: r2_without_flag_bit(v) if CHECKPOINT_DATA.match(k) else v
+                     for k, v in unzipped(files).items()}
+        ctx.r2_files_done = True
+    return code, stdout.replace(R2_DEBUG_VECTOR_FITTING_HELP, ""), stderr.replace(R2_DEBUG_VECTOR_FITTING_HELP, "")
+
+
 CHECKPOINT_STOP_LINE = "Checkpoint test: checkpoint written; exiting...\n"
 F101_FAILS_AT_DEPLOY = {"io_changehs_bad_timesteps", "io_changehs_bad_cfr", "io_changehs_two_bad_out_of_order",
                         "io_changehs_unknown_component", "io_changehs_wrong_section", "es_changehs_wrong_section",
@@ -214,6 +266,8 @@ TRANSFORMS = {
                                               "NON_MALARIA_FEVERS with Mueller, at the same point and with no files"),
     "f122": (f122_intervention_names, "F122: the ITN, IRS and GVI species-checker messages name their "
                                       "intervention instead of an empty string"),
+    "r2": (r2_no_debug_vector_fitting, "R2: --debug-vector-fitting, which did nothing, is gone "
+                                                     "from the help text and the checkpointed command-line flags"),
     "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
@@ -264,11 +318,12 @@ def main():
                 plain = base if base_text == text else ab.run(os.path.abspath(opts.base), v, text,
                                                               os.path.join(work, "base-original"))
                 cand = ab.run(os.path.abspath(opts.candidate), v, text, os.path.join(work, "candidate"))
-                ctx = Context(os.path.abspath(opts.base), v, text, work)
+                ctx = Context(os.path.abspath(opts.base), v, text, work, base[1])
                 expected = [transform(ctx, i, r) for i, r in enumerate(base[0])]
                 hung = ab.timed_out(base) or ab.timed_out(plain) or ab.timed_out(cand)
                 expected_files = base[1] if ctx.files is None else ctx.files
-                ok = cand[0] == expected and cand[1] == expected_files and not hung
+                files_ok = unzipped(cand[1]) == unzipped(expected_files)
+                ok = cand[0] == expected and files_ok and not hung
                 total += 1
                 failed += not ok
                 changed += ok and (cand[0] != plain[0] or cand[1] != plain[1])
@@ -276,7 +331,7 @@ def main():
                     print(f"FAIL  {g}/{v.name}  timed out after {ab.RUN_TIMEOUT} s")
                 elif not ok:
                     print(f"FAIL  {g}/{v.name}  runs as expected: {cand[0] == expected}, files as expected: "
-                          f"{cand[1] == expected_files}")
+                          f"{files_ok}")
     finally:
         shutil.rmtree(root)
     print(f"{opts.transforms}: {failed} of {total} variants differ from the expected change "
