@@ -22,6 +22,7 @@
 
 #include "components/host/Human.h"
 #include "components/host/InfectionIncidenceModel.h"
+#include "components/clinical/CMDecisionTree.h"
 #include "components/clinical/ClinicalModel.h"
 #include "components/clinical/ClinicalParams.h"
 #include "components/within_host/WithinHostModel.h"
@@ -127,6 +128,45 @@ void Human::add_to_cohort(ComponentId id, SimTime duration) {
 }
 
 void Human::remove_from_cohort(interventions::ComponentId id) { sub_pop_exp.erase(id); }
+
+void Human::record_deploy(mon::Measure timed_measure, mon::Measure cts_measure, mon::DeployMethod method) {
+    mon::record_deploy(timed_measure, cts_measure, *this, method);
+}
+
+void Human::record_event(mon::Measure measure) { mon::record_event(measure, *this); }
+
+bool Human::diagnostic_result(const WithinHost::Diagnostic& diagnostic) {
+    return within_host_model->diagnostic_result(intervention_rng, diagnostic);
+}
+
+void Human::treat_simple(SimTime time_liver, SimTime time_blood) {
+    within_host_model->treat_simple(*this, time_liver, time_blood);
+}
+
+void Human::treat_pk_pd(size_t schedule, size_t dosage, double age_years, double delay_d) {
+    within_host_model->treat_pk_pd(schedule, dosage, age_years, delay_d);
+}
+
+void Human::clear_immunity() { within_host_model->clear_immunity(); }
+
+Clinical::CMDTOut Human::run_decision_tree(const Clinical::CMDecisionTree& tree) {
+    return tree.exec(Clinical::CMHostData(*this, intervention_rng, Sim::in_years(age(clock().now_or_ts1())),
+                                          clinical_model->get_latest_state()));
+}
+
+void Human::deploy_vector_component(const Transmission::HumanVectorInterventionComponent& component) {
+    per_host_transmission.deploy_component(intervention_rng, component);
+}
+
+std::span<const double> Human::ento_availability() const { return per_host_transmission.anoph_ento_availability; }
+
+std::span<const double> Human::ento_availability_raw() const {
+    return per_host_transmission.anoph_ento_availability_raw;
+}
+
+std::map<interventions::ComponentId, double>& Human::copula_gaussian_samples() {
+    return per_host_transmission.copula_gaussian_samples;
+}
 
 void Human::remove_first_event(interventions::sub_pop_remove::RemoveAtCode code) {
     for (const ComponentId& id : intervention_manager->remove_at_ids(code)) {

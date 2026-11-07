@@ -26,6 +26,7 @@
 #include "components/transmission/PerHost.h"
 #include "components/host/InfectionIncidenceModel.h"
 #include "components/interventions/HumanComponents.h"
+#include "components/interventions/intervention_host.h"
 #include "core/util/checkpoint_containers.h"
 #include <map>
 
@@ -63,7 +64,7 @@ struct HumanParams {
 /** Interface to all sub-models storing data per-human individual.
  *
  * Still contains some data, but most is now contained in sub-models. */
-class Human {
+class Human final : public interventions::InterventionHost {
 public:
     /** Initialise all variables of a human datatype.
     * 
@@ -71,16 +72,16 @@ public:
     Human(SimTime date_of_birth, const HumanParams& params, util::MasterRng& rng);
 
     /** Get human's age with respect to some time. */
-    inline SimTime age(SimTime time) const;
+    inline SimTime age(SimTime time) const override;
 
     /** Return true if human is a member of the sub-population. */
-    inline bool is_in_sub_pop(interventions::ComponentId id) const;
+    inline bool is_in_sub_pop(interventions::ComponentId id) const override;
 
     inline uint32_t get_cohort_set() const;
 
-    mon::MonitoringState& monitoring() const { return *monitoring_state; }
+    mon::MonitoringState& monitoring() const override { return *monitoring_state; }
 
-    const Clock& clock() const { return *sim_clock; }
+    const Clock& clock() const override { return *sim_clock; }
 
     /** Return date of birth */
     SimTime get_dob() const;
@@ -93,10 +94,10 @@ public:
 
     /** Add the human to an intervention component's sub-population for the given duration. 
      * A duration of zero implies no effect. */
-    void add_to_cohort(interventions::ComponentId id, SimTime duration);
+    void add_to_cohort(interventions::ComponentId id, SimTime duration) override;
 
     /** Remove the human from an intervention component's sub-population */
-    void remove_from_cohort(interventions::ComponentId id);
+    void remove_from_cohort(interventions::ComponentId id) override;
 
     /** Act on "remove from sub-population on first ..." events.
      * This is only for use during a human update. */
@@ -104,6 +105,21 @@ public:
 
     /** Remove host from expired cohorts */
     void update_cohort_set();
+
+    util::LocalRng& rng() override { return intervention_rng; }
+    void record_deploy(mon::Measure timed_measure, mon::Measure cts_measure, mon::DeployMethod method) override;
+    void record_event(mon::Measure measure) override;
+    bool diagnostic_result(const WithinHost::Diagnostic& diagnostic) override;
+    void treat_simple(SimTime time_liver, SimTime time_blood) override;
+    void treat_pk_pd(size_t schedule, size_t dosage, double age_years, double delay_d) override;
+    void clear_immunity() override;
+    Clinical::CMDTOut run_decision_tree(const Clinical::CMDecisionTree& tree) override;
+    interventions::PerHumanVaccine& per_human_vaccine() override { return vaccine; }
+    void deploy_vector_component(const Transmission::HumanVectorInterventionComponent& component) override;
+    std::span<const double> ento_availability() const override;
+    std::span<const double> ento_availability_raw() const override;
+    std::map<interventions::ComponentId, double>& copula_gaussian_samples() override;
+    uint32_t& next_continuous_deployment() override { return next_cts_dist; }
 
     /** Checkpoint (read) */
     void checkpoint(istream& stream);
