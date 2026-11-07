@@ -122,7 +122,7 @@ void AnophelesModel::initialise(size_t species, MosquitoParams mosq_params, cons
     }
     ftau_array[mosq.rest_duration] = 1.0;
     uninfected_v.resize(n_v_length);
-    uninfected_v[Sim::zero()] = numeric_limits<double>::quiet_NaN(); // index not used
+    uninfected_v[Sim::zero()] = std::numeric_limits<double>::quiet_NaN(); // index not used
 }
 
 void AnophelesModel::init_availability(size_t species, const std::vector<NhhParams>& nhhs, int population_size,
@@ -155,10 +155,10 @@ void AnophelesModel::init_availability(size_t species, const std::vector<NhhPara
     // Note: P_Ai = α_i * N_i / availFactor
     const double avail_factor = -log(init_p_a) / (mosq.seeking_duration * (1.0 - init_p_a));
     // Probability that a mosquito encounters a human on a given night
-    double p_a1 = numeric_limits<double>::quiet_NaN();
+    double p_a1 = std::numeric_limits<double>::quiet_NaN();
     // Probability that a mosquito encounters any non human host on a given night
     // (confusingly labelled P_Ah in paper)
-    double p_ah = numeric_limits<double>::quiet_NaN();
+    double p_ah = std::numeric_limits<double>::quiet_NaN();
 
     if (nhhs.empty()) {
         // Number of non-human hosts: χ=1
@@ -316,19 +316,19 @@ void AnophelesModel::init2(int n_humans, double mean_pop_avail, double sum_avail
     forced_s_v = species_eir;
     vectors::scale(forced_s_v, init_sv_from_eir);
 
-    n_v.resize(n_v_length, numeric_limits<double>::quiet_NaN());
+    n_v.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
     o_v_i.resize(n_v_length * genotypes->count(), 0.0);
-    o_v_l.resize(n_v_length * genotypes->count(), numeric_limits<double>::quiet_NaN());
+    o_v_l.resize(n_v_length * genotypes->count(), std::numeric_limits<double>::quiet_NaN());
     s_v_i.resize(n_v_length * genotypes->count(), 0.0);
-    s_v_l.resize(n_v_length * genotypes->count(), numeric_limits<double>::quiet_NaN());
-    p_a.resize(n_v_length, numeric_limits<double>::quiet_NaN());
-    p_df.resize(n_v_length, numeric_limits<double>::quiet_NaN());
+    s_v_l.resize(n_v_length * genotypes->count(), std::numeric_limits<double>::quiet_NaN());
+    p_a.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
+    p_df.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
     p_dif_i.resize(n_v_length * genotypes->count(), 0.0);
     p_dif_l.resize(n_v_length * genotypes->count(), 0.0);
-    p_dff.resize(n_v_length, numeric_limits<double>::quiet_NaN());
-    p_amu.resize(n_v_length, numeric_limits<double>::quiet_NaN());
-    p_a1.resize(n_v_length, numeric_limits<double>::quiet_NaN());
-    p_ah.resize(n_v_length, numeric_limits<double>::quiet_NaN());
+    p_dff.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
+    p_amu.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
+    p_a1.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
+    p_ah.resize(n_v_length, std::numeric_limits<double>::quiet_NaN());
 
     // Initialize per-day variables; S_v, N_v and O_v are only estimated
     assert(n_v_length <= static_cast<int>(forced_s_v.size()));

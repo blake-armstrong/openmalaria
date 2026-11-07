@@ -33,8 +33,6 @@
 #include <limits>
 #include <cstdio>
 
-using std::multimap;
-using std::pair;
 using namespace OM;
 using namespace OM::pk_pd;
 
@@ -82,57 +80,57 @@ public:
 
     void assembleTripleDosageSchedule(double dosage) {
         schedule.clear();
-        schedule.insert(make_pair(0, make_pair(0, dosage)));
-        schedule.insert(make_pair(1, make_pair(0, dosage)));
-        schedule.insert(make_pair(2, make_pair(0, dosage)));
+        schedule.insert(make_pair(0, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(1, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(2, std::make_pair(0, dosage)));
     }
     void assembleHexDosageSchedule(double dosage) {
         schedule.clear();
-        schedule.insert(make_pair(0, make_pair(0, dosage)));
-        schedule.insert(make_pair(0, make_pair(0.5, dosage)));
-        schedule.insert(make_pair(1, make_pair(0, dosage)));
-        schedule.insert(make_pair(1, make_pair(0.5, dosage)));
-        schedule.insert(make_pair(2, make_pair(0, dosage)));
-        schedule.insert(make_pair(2, make_pair(0.5, dosage)));
+        schedule.insert(make_pair(0, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(0, std::make_pair(0.5, dosage)));
+        schedule.insert(make_pair(1, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(1, std::make_pair(0.5, dosage)));
+        schedule.insert(make_pair(2, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(2, std::make_pair(0.5, dosage)));
     }
 
     void assembleCQDosageSchedule(double dosage) {
         // only used for CQ, which needs 10, 10, 5 dosages instead of constant dosages
         schedule.clear();
-        schedule.insert(make_pair(0, make_pair(0, dosage)));
-        schedule.insert(make_pair(1, make_pair(0, dosage)));
-        schedule.insert(make_pair(2, make_pair(0, dosage / 2)));
+        schedule.insert(make_pair(0, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(1, std::make_pair(0, dosage)));
+        schedule.insert(make_pair(2, std::make_pair(0, dosage / 2)));
     }
 
     struct debugDrugSimulations {
         double factor, f_error, f_rel_error;
     };
 
-    string drugDebugOutputHeader(bool hasSecondDrug, string drugName) {
+    std::string drugDebugOutputHeader(bool hasSecondDrug, std::string drugName) {
         // title extension
         if (hasSecondDrug) {
-            cout << drugName << endl << "----" << endl;
+            std::cout << drugName << std::endl << "----" << std::endl;
         }
 
         /*
         *   Verbose output is formatted in markdown, so it can be used in a github-wiki.
         */
-        string white = "\033[0m";
-        string yellow = "\033[33m";
-        string green = "\033[32m";
-        string red = "\033[31m";
+        std::string white = "\033[0m";
+        std::string yellow = "\033[33m";
+        std::string green = "\033[32m";
+        std::string red = "\033[31m";
 
         // Header: |day|conc|rel|abs|factor|rel|abs|
-        string fm = white + "|%1$=3d|" + white + "%2$-12d|%3%%4$+-9d" + white + "|%5%%6$+-12d" + white + "|" + white +
-                    "%7$-12d|%8%%9$+-9d" + white + "|%10%%11$+-12d" + white + "|" + white + "%12$=4s|";
+        std::string fm = white + "|%1$=3d|" + white + "%2$-12d|%3%%4$+-9d" + white + "|%5%%6$+-12d" + white + "|" +
+                         white + "%7$-12d|%8%%9$+-9d" + white + "|%10%%11$+-12d" + white + "|" + white + "%12$=4s|";
         fm += white + "\n";
         // head row
-        string type = hasSecondDrug ? "type" : "";
+        std::string type = hasSecondDrug ? "type" : "";
         printf(fm.c_str(), "day", "conc", yellow.c_str(), "rel err %", yellow.c_str(), "abs err", "factor",
                yellow.c_str(), "rel err %", yellow.c_str(), "abs err", type.c_str());
         // cout << format(fm) % "day" % "conc" % yellow % "rel err %" % yellow % "abs err" % "factor" % yellow % "rel err %" % yellow % "abs err" % type;
         // head row separator
-        string sfill = "------------";
+        std::string sfill = "------------";
         printf(fm.c_str(), "---", "------------", white.c_str(), "---------", white.c_str(), sfill.c_str(),
                sfill.c_str(), white.c_str(), "---------", white.c_str(), sfill.c_str(), "----");
         // cout << format(fm) % "---" % "------------" % white % "---------" % white % sfill % sfill % white % "---------" % white % sfill % "----";
@@ -140,7 +138,8 @@ public:
     }
 
     void drugDebugOutputLine(size_t day, double factor, double f_abs_error, double f_rel_error, double concentration,
-                             double c_abs_error, double c_rel_error, double conc_abs_tol, string type, string fm) {
+                             double c_abs_error, double c_rel_error, double conc_abs_tol, std::string type,
+                             std::string fm) {
         const char* green = "\033[32m";
         const char* red = "\033[31m";
         // rel errors are already percentages
@@ -154,8 +153,8 @@ public:
         //         % factor % col_FR % f_rel_error % col_FA % f_abs_error % type;
     }
 
-    void runDrugSimulations(string drugName, string drug2Name, const double drug_conc[], const double drug2_conc[],
-                            const double drug_factors[]) {
+    void runDrugSimulations(std::string drugName, std::string drug2Name, const double drug_conc[],
+                            const double drug2_conc[], const double drug_factors[]) {
         bool hasSecondDrug = drug2_conc != 0;
         PCS_VERBOSE(cout << "\n\033[32mTesting \033[1m" << drugName;
                     if (hasSecondDrug) { cout << " - " << drug2Name << " Conversion"; } cout << endl
@@ -214,13 +213,13 @@ public:
         })
     }
 
-    void runDrugSimulations(string drugName, const double drug_conc[], const double drug_factors[]) {
+    void runDrugSimulations(std::string drugName, const double drug_conc[], const double drug_factors[]) {
         runDrugSimulations(drugName, "", drug_conc, 0, drug_factors);
     }
 
     void medicate(size_t drugIndex, size_t i) {
-        typedef multimap<size_t, pair<double, double>>::const_iterator iter;
-        pair<iter, iter> doses_tmp = schedule.equal_range(i);
+        typedef std::multimap<size_t, std::pair<double, double>>::const_iterator iter;
+        std::pair<iter, iter> doses_tmp = schedule.equal_range(i);
         for (iter it = doses_tmp.first; it != doses_tmp.second; it++) {
             const double time = it->second.first, qty = it->second.second;
             UnittestUtil::medicate(m_rng, *proxy, drugIndex, qty, time);
@@ -326,7 +325,7 @@ private:
     LSTMModel* proxy;
     CommonInfection* inf;
     double bodymass;
-    std::multimap<size_t, pair<double, double>> schedule; // < day, pair < part of day, dosage > >
+    std::multimap<size_t, std::pair<double, double>> schedule; // < day, pair < part of day, dosage > >
 };
 
 #endif

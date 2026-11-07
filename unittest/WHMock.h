@@ -27,8 +27,6 @@
 #include "components/within_host/WHInterface.h"
 #include "components/pkpd/LSTMModel.h"
 
-using namespace std;
-
 namespace OM {
 namespace WithinHost {
 namespace Pathogenesis {
@@ -47,8 +45,8 @@ public:
     explicit WHMock(const pk_pd::PkPdParams& pk_pd);
     virtual ~WHMock();
 
-    virtual double prob_transmission_to_mosquito(vector<double>& probTransGenotype_i,
-                                                 vector<double>& probTransGenotype_l) const;
+    virtual double prob_transmission_to_mosquito(std::vector<double>& probTransGenotype_i,
+                                                 std::vector<double>& probTransGenotype_l) const;
     virtual bool summarize(Host::Human& human) const;
     virtual void import_infection(LocalRng& rng);
     virtual void treatment(Host::Human& human, TreatmentId treatId);
@@ -56,7 +54,8 @@ public:
     virtual bool treat_simple(Host::Human& human, SimTime timeLiver, SimTime timeBlood);
     virtual void treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d);
     virtual void update(Host::Human& human, LocalRng& rng, int& nNewInfs_i, int& nNewInfs_l,
-                        vector<double>& genotype_weights_i, vector<double>& genotype_weights_l, double ageInYears);
+                        std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
+                        double ageInYears);
     virtual double get_total_density() const;
     virtual bool diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const;
     virtual Pathogenesis::StatePair determine_morbidity(Host::Human& human, double ageYears, bool isDoomed);
@@ -78,8 +77,8 @@ public:
     pk_pd::LSTMModel pkpd;
 
 protected:
-    virtual void checkpoint(istream& stream);
-    virtual void checkpoint(ostream& stream);
+    virtual void checkpoint(std::istream& stream);
+    virtual void checkpoint(std::ostream& stream);
 };
 
 }

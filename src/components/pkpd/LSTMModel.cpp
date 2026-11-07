@@ -151,7 +151,7 @@ void LSTMModel::decay_drugs(double body_mass) {
 }
 
 void LSTMModel::summarize(const Host::Human& human) const {
-    const vector<size_t>& drugs_in_use(params->drugs.drugs_in_use());
+    const std::vector<size_t>& drugs_in_use(params->drugs.drugs_in_use());
     for (size_t index : drugs_in_use) {
         for (auto& drug : drugs) {
             const double conc = drug->get_concentration(index);

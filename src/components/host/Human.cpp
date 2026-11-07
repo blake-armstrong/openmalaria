@@ -278,7 +278,7 @@ void update(Human& human, Transmission::TransmissionModel& transmission, const N
     const double age1 = Sim::in_years(human.age(human.clock().ts1()));
 
     // age1 used only in PerHost::relativeAvailabilityAge(); difference to age0 should be minor
-    vector<double> eir_per_genotype_i, eir_per_genotype_l;
+    std::vector<double> eir_per_genotype_i, eir_per_genotype_l;
     transmission.get_eir(human, age0, age1, eir_per_genotype_i, eir_per_genotype_l);
 
     const double eir_i = util::vectors::sum(eir_per_genotype_i);

@@ -29,7 +29,6 @@
 #include <utility>
 
 namespace OM::util {
-using std::set;
 
 /** Checks keys exist and that all are used. Fails with an XmlScenarioError
  * and a suitable error message. */
@@ -47,7 +46,7 @@ public:
 private:
     std::string interv_name;
     const std::map<std::string, size_t>& indices;
-    set<std::string> found;
+    std::set<std::string> found;
 };
 
 }

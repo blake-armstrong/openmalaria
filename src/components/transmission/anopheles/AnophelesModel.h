@@ -42,7 +42,6 @@ struct MonitoringState;
 }
 
 namespace Transmission::Anopheles {
-using std::numeric_limits;
 using namespace OM::util;
 
 enum VecStat { PA, PAmu, PA1, PAh, PDF, PDIF, NV, OV, SV };
@@ -163,8 +162,9 @@ struct Nhh {
 };
 
 struct TrapParams {
-    double rel_avail = numeric_limits<double>::signaling_NaN(); // Initial availability of a trap relative to an adult
-    std::unique_ptr<util::DecayFunction> avail_decay;           // Decay of availability
+    double rel_avail =
+        std::numeric_limits<double>::signaling_NaN(); // Initial availability of a trap relative to an adult
+    std::unique_ptr<util::DecayFunction> avail_decay; // Decay of availability
 };
 
 struct TrapData {
@@ -180,12 +180,14 @@ public:
     ///@brief Initialisation and destruction
     //@{
     explicit AnophelesModel(const Clock& clock)
-        : nhh_avail(numeric_limits<double>::signaling_NaN()), nhh_sigma_df(numeric_limits<double>::signaling_NaN()),
-          nhh_sigma_dff(numeric_limits<double>::signaling_NaN()),
+        : nhh_avail(std::numeric_limits<double>::signaling_NaN()),
+          nhh_sigma_df(std::numeric_limits<double>::signaling_NaN()),
+          nhh_sigma_dff(std::numeric_limits<double>::signaling_NaN()),
           // EmergenceModel
-          eir_rotate_angle(numeric_limits<double>::quiet_NaN()), init_nv_from_sv(numeric_limits<double>::quiet_NaN()),
-          init_ov_from_sv(numeric_limits<double>::quiet_NaN()), init_nv0_from_sv(numeric_limits<double>::quiet_NaN()),
-          sim_clock(&clock) {
+          eir_rotate_angle(std::numeric_limits<double>::quiet_NaN()),
+          init_nv_from_sv(std::numeric_limits<double>::quiet_NaN()),
+          init_ov_from_sv(std::numeric_limits<double>::quiet_NaN()),
+          init_nv0_from_sv(std::numeric_limits<double>::quiet_NaN()), sim_clock(&clock) {
         forced_s_v.resize(Sim::one_year());
         quinquennial_s_v.resize(Sim::from_years_i(5), 0.0);
         mosq_emerge_rate.resize(Sim::one_year(), 0.0);
@@ -368,8 +370,8 @@ public:
     /// @param vs PA, PDF, PDIF, NV, OV or SV
     double get_last_vec_stat(VecStat vs) const;
 
-    virtual double get_res_availability() const { return numeric_limits<double>::quiet_NaN(); }
-    virtual double get_res_requirements() const { return numeric_limits<double>::quiet_NaN(); }
+    virtual double get_res_availability() const { return std::numeric_limits<double>::quiet_NaN(); }
+    virtual double get_res_requirements() const { return std::numeric_limits<double>::quiet_NaN(); }
 
     /// Write some per-species summary information.
     void summarize(mon::MonitoringState& monitoring, size_t species) const;

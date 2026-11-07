@@ -39,7 +39,6 @@
 #include <numbers>
 
 namespace OM::Transmission::Anopheles {
-using std::numeric_limits;
 using namespace OM::util;
 
 inline int argmax(const std::vector<double>& vec) {

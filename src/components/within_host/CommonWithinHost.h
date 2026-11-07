@@ -74,9 +74,10 @@ public:
     void clear_immunity() override;
 
     void update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
-                vector<double>& genotype_weights_i, vector<double>& genotype_weights_l, double age_in_years) override;
+                std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
+                double age_in_years) override;
 
-    virtual void add_prophylactic_effects(const vector<double>& p_clearance_by_time);
+    virtual void add_prophylactic_effects(const std::vector<double>& p_clearance_by_time);
 
     InfectionOrigin infection_origin() const override;
 

@@ -35,10 +35,6 @@
 #include <vector>
 #include <map>
 
-using std::map;
-using std::size_t;
-using std::vector;
-
 class UnittestUtil;
 
 namespace OM::pk_pd {
@@ -48,7 +44,7 @@ class DrugRegistry;
 struct Schedule {
     void load(const std::vector<config::pkpd::Medication>& seq, DrugRegistry& drugs);
 
-    vector<MedicateData> medications;
+    std::vector<MedicateData> medications;
 };
 
 struct DosageTable {
@@ -71,7 +67,7 @@ struct DosageTable {
 
     bool use_mass{};     // false: dosing by age; true: dosing by body mass
     bool mult_mass_kg{}; // multiply by mass instead of using table
-    map<double, double> table;
+    std::map<double, double> table;
 };
 
 /** Treatment courses: schedules and dosage tables.
@@ -95,10 +91,10 @@ public:
     const DosageTable& dosage_table(size_t index) const { return dosages[index]; }
 
 private:
-    vector<Schedule> schedules;
-    map<std::string, size_t> schedule_names;
-    vector<DosageTable> dosages;
-    map<std::string, size_t> dosages_names;
+    std::vector<Schedule> schedules;
+    std::map<std::string, size_t> schedule_names;
+    std::vector<DosageTable> dosages;
+    std::map<std::string, size_t> dosages_names;
 };
 
 }

@@ -110,7 +110,8 @@ const double PtmTau = 0.066;
 const double PtmTauPrime = 1.0 / sqrt(1.0 / PtmTau);
 const double PtmMu = -8.1;
 
-inline double compute_y_lag(const Clock& clock, const vector<double>& y_lag, int y_lag_len, vector<double>& y_lag_g) {
+inline double compute_y_lag(const Clock& clock, const std::vector<double>& y_lag, int y_lag_len,
+                            std::vector<double>& y_lag_g) {
     const size_t n = y_lag_g.size();
 
     // Take weighted sum of total asexual blood stage density 10, 15 and 20 days
@@ -134,8 +135,8 @@ inline double compute_y_lag(const Clock& clock, const vector<double>& y_lag, int
     return PtmBeta1 * y10_sum + PtmBeta2 * y15_sum + PtmBeta3 * y20_sum;
 }
 
-double WHFalciparum::prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,
-                                                   vector<double>& prob_trans_genotype_l) const {
+double WHFalciparum::prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+                                                   std::vector<double>& prob_trans_genotype_l) const {
     // This model (often referred to as the gametocyte model) was designed for
     // 5-day time steps. We use the same model (sampling 10, 15 and 20 days
     // ago) for 1-day time steps to avoid having to design and analyse a new
@@ -145,7 +146,7 @@ double WHFalciparum::prob_transmission_to_mosquito(vector<double>& prob_trans_ge
     const size_t n = genotypes().count();
 
     // Sum lagged densities across genotypes:
-    vector<double> y_lag_g_i(n), y_lag_g_l(n);
+    std::vector<double> y_lag_g_i(n), y_lag_g_l(n);
     const double y_lag_sum_i = compute_y_lag(clock(), y_lag_imported, params().y_lag_len, y_lag_g_i);
     const double y_lag_sum_l = compute_y_lag(clock(), y_lag_local, params().y_lag_len, y_lag_g_l);
     const double y_lag_sum = y_lag_sum_i + y_lag_sum_l;

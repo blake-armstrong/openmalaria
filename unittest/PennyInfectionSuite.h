@@ -58,7 +58,7 @@ public:
     }
 
     static void readVector(std::vector<double>& vec, const char* file) {
-        ifstream istr(file);
+        std::ifstream istr(file);
         ETS_ASSERT(istr.is_open());
         double val;
         while (istr >> val) {
@@ -68,7 +68,7 @@ public:
     }
 
     void testDensities() {
-        vector<double> cirDens, seqDens;
+        std::vector<double> cirDens, seqDens;
         readVector(cirDens, "PennyCirDens.txt");
         readVector(seqDens, "PennySeqDens.txt");
         //         ofstream outCir("PennyCirDens.txt");
@@ -81,7 +81,7 @@ public:
         int iterations = 0;
         SimTime now = UnittestUtil::clock().ts0();
         do {
-            extinct = infection->update(m_rng, 1.0, now, numeric_limits<double>::quiet_NaN());
+            extinct = infection->update(m_rng, 1.0, now, std::numeric_limits<double>::quiet_NaN());
             int age_days = (now - infection->start_date - infection->latent_period());
             while (age_days < 0)
                 age_days += infection->DeltaV; // special case encountered by unit test

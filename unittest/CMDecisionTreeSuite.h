@@ -55,7 +55,7 @@ public:
 
         ETS_ASSERT(human.get() != 0);
         whm = dynamic_cast<WHMock*>(UnittestUtil::setHumanWH(
-            *human, unique_ptr<WithinHost::WHInterface>(new WHMock(UnittestUtil::pk_pd_params()))));
+            *human, std::unique_ptr<WithinHost::WHInterface>(new WHMock(UnittestUtil::pk_pd_params()))));
         ETS_ASSERT(whm != 0);
 
         hd = std::make_unique<CMHostData>(*human, human->clinical_rng, 21 /* any real age will do for most tests */,
@@ -291,9 +291,9 @@ private:
         return {.node = std::vector<dt::TreatSimple>{{.duration_liver = liver, .duration_blood = blood}}};
     }
 
-    unique_ptr<Host::Human> human;
+    std::unique_ptr<Host::Human> human;
     WHMock* whm;
-    unique_ptr<CMHostData> hd;
+    std::unique_ptr<CMHostData> hd;
 };
 
 #endif

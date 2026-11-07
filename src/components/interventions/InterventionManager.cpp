@@ -228,7 +228,7 @@ void InterventionManager::init(const config::Interventions& interventions,
     }
     // species_index_map is not available with the non-vector model or
     // non-dynamic mode, so setting it (lazily) also checks sim mode:
-    map<std::string, size_t> species_index_map;
+    std::map<std::string, size_t> species_index_map;
 
     {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
@@ -513,7 +513,7 @@ ComponentId InterventionManager::get_component_id(const std::string& text_id) co
     return it->second;
 }
 
-void InterventionManager::load_from_checkpoint(vector<Host::Human>& population,
+void InterventionManager::load_from_checkpoint(std::vector<Host::Human>& population,
                                                Transmission::TransmissionModel& transmission) {
     const SimTime date = clock().interv_date();
     // We need to re-deploy changeHS and changeEIR interventions, but nothing
@@ -542,7 +542,7 @@ std::vector<const config::HealthSystem*> InterventionManager::health_system_chan
     return changes;
 }
 
-void InterventionManager::deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) {
+void InterventionManager::deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) {
     if (clock().interv_time() < Sim::zero())
         return;
 

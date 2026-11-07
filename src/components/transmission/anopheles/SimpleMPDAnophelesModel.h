@@ -159,7 +159,7 @@ public:
         return total / clock().one_ts();
     }
 
-    double get_res_requirements() const override { return numeric_limits<double>::quiet_NaN(); }
+    double get_res_requirements() const override { return std::numeric_limits<double>::quiet_NaN(); }
 
     void checkpoint(std::istream& stream) override { (*this) & stream; }
     void checkpoint(std::ostream& stream) override { (*this) & stream; }
