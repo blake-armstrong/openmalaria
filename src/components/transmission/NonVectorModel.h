@@ -188,10 +188,10 @@ public:
 #ifndef NDEBUG
         if (!(std::isfinite)(genotype_eir_l[0])) {
             const SimTime spore_start = clock().ts1() - n_spore;
-            ostringstream msg;
+            std::ostringstream msg;
             msg << "Error: non-vect eir is: " << genotype_eir_l[0] << "\nlaggedKappa:\t"
                 << lagged_kappa[clock().modulo_steps(spore_start, static_cast<int>(lagged_kappa.size()))]
-                << "\ninitialKappa:\t" << initial_kappa[clock().modulo_year_steps(spore_start)] << endl;
+                << "\ninitialKappa:\t" << initial_kappa[clock().modulo_year_steps(spore_start)] << std::endl;
             throw TRACED_EXCEPTION(msg.str(), util::error::InitialKappa);
         }
 #endif
