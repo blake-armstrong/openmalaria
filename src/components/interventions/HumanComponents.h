@@ -122,15 +122,6 @@ public:
     bool possibly_vaccinate(InterventionHost& host, const VaccineComponent& params,
                             interventions::VaccineLimits vacc_limits);
 
-#if 0
-    /// Hack for R_0 experiment: make current human the infection source
-    inline void specialR_0(){
-        // At this point special TBV should have been given to everyone but the PEV to no-one
-        effects[R_0_PEV].initialEfficacy = 1.0;
-        effects[R_0_TBV].initialEfficacy = 0.0;
-    }
-#endif
-
     /// Checkpointing
     void operator&(ostream& stream) { effects & stream; }
     void checkpoint(istream& stream, const InterventionManager& interventions);

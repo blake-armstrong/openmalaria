@@ -122,7 +122,6 @@ public:
     VivaxBrood& operator=(const VivaxBrood&) = default;
     VivaxBrood(VivaxBrood&&) = default;
     VivaxBrood& operator=(VivaxBrood&&) = default;
-    ~VivaxBrood();
     /** Save a checkpoint. */
     void checkpoint(ostream& stream);
     /** Create from checkpoint. */
@@ -199,7 +198,6 @@ public:
     WHVivax& operator=(const WHVivax&) = delete;
     WHVivax(WHVivax&&) = delete;
     WHVivax& operator=(WHVivax&&) = delete;
-    ~WHVivax() override;
     //@}
 
     double prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,

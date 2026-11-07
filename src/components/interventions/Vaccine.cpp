@@ -217,17 +217,6 @@ double VaccineComponent::get_initial_efficacy(LocalRng& rng, size_t num_prev_dos
     }
 }
 
-#if 0
-/* R_0: this used to use _the_ vaccine configuration; this is just a check.
- * If reimplementing, use a new vaccine instance; implement some hook to ensure
- * that TBV is given to everyone after enabling the intervention, etc. */
-void Vaccine::verifyEnabledForR_0 (){
-    if( !types[PEV].active || !types[TBV].active )
-        throw util::XmlScenarioError("PEV and TBV vaccines must have a "
-                "description to use the insertR_0Case intervention");
-}
-#endif
-
 // this is only used for checkpointing; loaded values are unimportant
 PerEffectPerHumanVaccine::PerEffectPerHumanVaccine() : component(ComponentId::whole_pop()), num_doses_administered(0) {}
 

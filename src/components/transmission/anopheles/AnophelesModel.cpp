@@ -97,32 +97,6 @@ void quadratic_fdf(double x, void* params, double* y, double* dy) {
     *dy = -a + b + c;
 }
 
-#define USE_DERIVATIVE
-
-#ifdef USE_DERIVATIVE
-using GslRootSolverType = gsl_root_fdfsolver_type;
-using GslRootSolver = gsl_root_fdfsolver;
-auto gsl_root_solver_alloc = gsl_root_fdfsolver_alloc;
-auto gsl_root_solver_free = gsl_root_fdfsolver_free;
-auto gsl_root_solver_name = gsl_root_fdfsolver_name;
-auto gsl_root_solver_iterate = gsl_root_fdfsolver_iterate;
-auto gsl_root_solver_root = gsl_root_fdfsolver_root;
-// auto gsl_root_solver_method = gsl_root_fdfsolver_newton;
-auto gsl_root_solver_method = gsl_root_fdfsolver_secant;
-// auto gsl_root_solver_method = gsl_root_fdfsolver_steffenson;
-#else
-using GslRootSolverType = gsl_root_fsolver_type;
-using GslRootSolver = gsl_root_fsolver;
-auto gsl_root_solver_alloc = gsl_root_fsolver_alloc;
-auto gsl_root_solver_free = gsl_root_fsolver_free;
-auto gsl_root_solver_name = gsl_root_fsolver_name;
-auto gsl_root_solver_iterate = gsl_root_fsolver_iterate;
-auto gsl_root_solver_root = gsl_root_fsolver_root;
-// auto gsl_root_solver_method = gsl_root_fsolver_brent;
-auto gsl_root_solver_method = gsl_root_fsolver_bisection;
-// auto gsl_root_solver_method = gsl_root_fsolver_falsepos;
-#endif
-
 namespace OM::Transmission::Anopheles {
 using namespace OM::util;
 
@@ -596,10 +570,8 @@ void AnophelesModel::advance_period(double sum_avail, double sigma_df, vector<do
                                   .theta_d = mosq.seeking_duration,
                                   .p_at_wanted = p_death_seeking};
 
-        const GslRootSolverType* t = gsl_root_solver_method;
-        GslRootSolver* s = gsl_root_solver_alloc(t);
+        gsl_root_fdfsolver* s = gsl_root_fdfsolver_alloc(gsl_root_fdfsolver_secant);
 
-#ifdef USE_DERIVATIVE
         gsl_function_fdf fdf;
         fdf.f = &quadratic_f;
         fdf.df = &quadratic_df;
@@ -607,24 +579,17 @@ void AnophelesModel::advance_period(double sum_avail, double sigma_df, vector<do
         fdf.params = &params;
 
         gsl_root_fdfsolver_set(s, &fdf, a_t);
-#else
-        gsl_function f;
-        f.function = &quadratic_f;
-        f.params = &params;
-
-        gsl_root_fsolver_set(s, &f, 0.0, 1.0);
-#endif
 
         do {
             iter++;
-            status = gsl_root_solver_iterate(s);
+            status = gsl_root_fdfsolver_iterate(s);
             x0 = a_t;
-            a_t = gsl_root_solver_root(s);
+            a_t = gsl_root_fdfsolver_root(s);
 
             status = gsl_root_test_delta(a_t, x0, 0, 1e-4);
         } while (status == GSL_CONTINUE && iter < max_iter);
 
-        gsl_root_solver_free(s);
+        gsl_root_fdfsolver_free(s);
 
         leave_rate += a_t;
     }

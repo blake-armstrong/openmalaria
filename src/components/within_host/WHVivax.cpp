@@ -70,11 +70,6 @@ SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const
 
 // ———  parameters  ———
 
-#ifdef WHVivaxSamples
-WHVivax* sampleHost = 0;
-VivaxBrood* sampleBrood = 0;
-#endif
-
 VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, bool deprecation_warnings,
                          const Clock& clock)
     : latent_p(latent_p), deprecation_warnings(deprecation_warnings), clock(&clock) {
@@ -194,26 +189,7 @@ VivaxBrood::VivaxBrood(LocalRng& rng, const VivaxParams& params, int origin, WHV
 
     // Copy times to the vector, backwards (smallest last):
     release_dates.insert(release_dates.end(), releases.rbegin(), releases.rend());
-
-#ifdef WHVivaxSamples
-    if (sampleHost == host && sampleBrood == 0) {
-        sampleBrood = this;
-        cout << "New sample brood";
-        for (auto it = release_dates.begin(); it != release_dates.end(); ++it)
-            cout << '\t' << *it;
-        cout << endl;
-    }
-#endif
 }
-VivaxBrood::~VivaxBrood() {
-#ifdef WHVivaxSamples
-    if (sampleBrood == this) {
-        sampleBrood = 0;
-        cout << "Brood terminated" << endl;
-    }
-#endif
-}
-
 void VivaxBrood::checkpoint(ostream& stream) {
     release_dates & stream;
     blood_stage_clear_date & stream;
@@ -242,15 +218,6 @@ VivaxBrood::UpdResult VivaxBrood::update(LocalRng& rng, const VivaxParams& param
     UpdResult result;
     while (release_dates.size() > 0 && release_dates.back() == ts0) {
         release_dates.pop_back();
-
-#ifdef WHVivaxSamples
-        if (sampleBrood == this) {
-            cout << "Time\t" << ts0;
-            for (auto it = release_dates.begin(); it != release_dates.end(); ++it)
-                cout << '\t' << *it;
-            cout << endl;
-        }
-#endif
 
         // an existing or recently terminated blood stage from the same brood
         // protects against a newly released hypnozoite for relapse classification B
@@ -313,23 +280,8 @@ WHVivax::WHVivax(const VivaxParams& params, const Pathogenesis::PathogenesisPara
     if (comorbidity_factor != 1.0) {
         throw TRACED_EXCEPTION_DEFAULT("This vivax model cannot be used with comorbidity heterogeneity");
     }
-#ifdef WHVivaxSamples
-    if (sampleHost == 0) {
-        sampleHost = this;
-        cout << "New host" << endl;
-    }
-#endif
     const double p_het_no_pq = params.health_system.p_het_no_pq;
     no_pq = (p_het_no_pq > 0.0 && rng.bernoulli(p_het_no_pq));
-}
-
-WHVivax::~WHVivax() {
-#ifdef WHVivaxSamples
-    if (this == sampleHost) {
-        sampleHost = 0;
-        cout << "Host terminates" << endl;
-    }
-#endif
 }
 
 double WHVivax::prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,
