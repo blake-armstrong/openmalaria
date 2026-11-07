@@ -43,7 +43,6 @@
 
 #include <cmath>
 #include <cfloat>
-#include <gsl/gsl_vector.h>
 
 namespace OM {
 class Summary;

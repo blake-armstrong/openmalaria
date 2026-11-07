@@ -53,9 +53,6 @@ inline double sum(const vector<double>& vec) {
     return r;
 }
 
-/// Return sum of all elements
-//double sum (const gsl_vector *vec);
-
 /// Return arithmetric mean
 inline double mean(const vector<double>& vec) { return sum(vec) / static_cast<double>(vec.size()); }
 
