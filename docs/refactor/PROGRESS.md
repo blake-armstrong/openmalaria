@@ -84,11 +84,20 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F4 | done | 76df0bed, af87f032, 11e3d890, f86b960d, (this log entry) |
 | F5 | done | 50fb815f, b16b4bcc, 6d026c0a, e43e50ef, bdf364fe, c84258d8, (this log entry) |
 | F6 | done | 0a3bf263, 6c507082, db4031f1, a07cabc9, a6ca87d8, f398dfdd, 6730cce1, (this log entry) |
-| R1 | todo | |
+| R1 | done | 1e340287, 543881bc, (this log entry) |
+| R2 | todo | |
+| R3 | todo | |
 | G1 | todo | |
 | G2 | todo | |
 | G3 | todo | |
-| H1 | todo | |
+| H1 | split | H1a–H1e |
+| H1a | todo | |
+| H1b | todo | |
+| H1c | split | H1c1, H1c2 |
+| H1c1 | todo | |
+| H1c2 | todo | |
+| H1d | todo | |
+| H1e | todo | |
 | H2 | todo | |
 | H3 | todo | |
 | I1 | todo | |
@@ -98,6 +107,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | J2 | todo | |
 | J3 | todo | |
 | J4 | todo | |
+| K1 | todo | |
 | M0 | done | e5205c8a, 331463a7, 45d57ba3, (this log entry) |
 | M1 | done | de71bd96, c7293e4e, 80034802, 941c2e77, (this log entry) |
 | M2 | done | afd3fa8c, 9183ffe4, ca51c409, bff08fc0, b979260e, a0f1112c, d4869a62, d9d45adb, 7b330170, a592041f, 565239f1, (this log entry) |
@@ -3180,3 +3190,48 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
 - R1 now also plans a `Model`/`Simulation` split, typed library config with one validation pass, and what each chunk deletes. It adds an A/B comparison mode for error variants that checks only "rejected, same exit-code class".
 - Step 8 of the session protocol and the G-cli and I2 texts are updated to match. README notes where the old rule ends.
 - Size at this commit: 36331 lines of `.h`/`.cpp` in `src/` and `apps/`.
+
+### R1: re-scope stages G–J against the current code (done, 2026-11-07)
+- Base: a4837a3e. The base worktree `../om-bench-base` was moved to a4837a3e and rebuilt.
+- Size at the base: 36,331 lines of `.h`/`.cpp` in `src/` and `apps/`. By directory: `src/core` 8,314; `src/components` 23,715; `src/monitoring` 1,522; `src/io` 2,651; `apps` 129. R1 changed no C++.
+- Inventory: three read-only searches, one each for monitoring; `Simulation`, the setup structs, `CommandLineOptions` and config; and checkpoint, CMake, tests and tooling. Each rewritten stage in `PLAN.md` opens with an *As of R1* note of the facts it relies on. The ones that shaped the plan:
+  - `Simulation`'s constructor (`Simulation.cpp:79-202`, 22 steps) draws no random numbers; draws start in `run()` → `start_new`. So `Model` and `Simulation` can be split without moving a draw.
+  - Six setup structs of pointers (5–12 fields), all but `HumanParams` carrying `CommandLineOptions`. The options are named in 70 files but read in about 25 places.
+  - 31 unit-string parses in 11 files, each needing the clock and the options.
+  - About 208 input checks in components and monitoring.
+  - changeHS changes four objects while the simulation runs, and `check_health_system_changes` rebuilds scratch copies of them to validate.
+  - Monitoring: 123 record calls (96 pass a `Human`, from which only the age group and cohort set are read) and 31 ctsout callbacks that write text. Monitoring and components include each other, 25 of the 53 allowlisted edges.
+  - Checkpoints: no version field, and they store the command line (F131). 186 `checkpoint`/`operator&` declarations in 52 files.
+  - Libraries are static, with no `install()`, no `-fPIC` and no visibility settings.
+  - There is no `python/` directory, tracked or untracked.
+- Asked the user:
+  - F41: `--validate-only` and every `--print-*` stop after printing (H1d).
+  - F8/F66: register each old scenario that runs, delete the rest (R2).
+  - Decision 4: the legacy flags stay as aliases indefinitely (I1–I3).
+  - Left to H1e: whether the config types are public plain structs (recommended) or sit behind a builder.
+- Commits:
+  - 1e340287: `util/ab_scenarios.py --error-class`, which applies § Change policy to the A/B. A variant the base rejects (some run exits non-zero) only has to be rejected again, each run's exit code in the same class: success, openMalaria error 64–113, other failure, or signal. Its streams and files are not compared. Such a variant that differs otherwise prints as `CLASS` and does not count as differing; variants the base accepts are compared in full. `ab_cli.sh`, `gates.sh` and `plant.py` pass the flag through, and `gates.sh` lists the `CLASS` variants under its A/B and G-cli lines.
+  - 543881bc: `PLAN.md`:
+    - G1–G3, H1–H3, I1–I3, J1–J4 and M7b rewritten. Each row says what it changes, what it deletes, its end state as a `git grep` or test, and its size.
+    - H1 split into H1a (typed config), H1b (health systems built once), H1c1 (`Model` and `Simulation`, moved to `src/simulation/`), H1c2 (setup structs collapse), H1d (options out of the model) and H1e (public headers).
+    - New chunks R2 (dead code and old tests), R3 (the error-reporting findings) and K1 (optional narrow host interfaces).
+    - § Target layering: the recorder moves into core, and `src/simulation/` is added.
+    - M7b uses a `std::thread` pool, so Decision 6 moves to M8.
+    - FINDINGS: F131, and R1 notes on the 23 open findings the new rows schedule. README notes `--error-class`.
+- Gates (`util/gates.sh --release-only --ab --cli --error-class` at 1e340287):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework`. No C++ changed, so `build-debug`, G-stat, ThreadSanitizer, G-style and G-perf were not run.
+  - A/B (base a4837a3e): 0 of 469 variants differ, none `CLASS`. G-cli: 0 of 34.
+  - Self-check of the new mode (at 1e340287, against the old base 3e3bab61):
+    - `model_setup` and `loading`: 0 of 20 differ.
+    - G-cli: 0 of 34 in both modes; `ab_cli.sh -h` exits 2 with the usage line.
+    - Unit check of `same_rejection`: accept → reject, reject → accept, a changed exit class and a signal all differ; two OpenMalaria error codes match.
+  - Planted bugs (`util/plant.py --no-ctest --ab model_setup`, in `config::expand_named_model`):
+    - "Unrecognized model name" reworded: `CLASS` for `name_unknown` and `name_unknown_bad_start_date` with `--error-class`, so not counted as differing; `DIFF` for both without the flag.
+    - `std::runtime_error` thrown instead (exit 1): `DIFF` in both modes.
+- Findings: F131 (the checkpoint stores the command line, checked only by `assert`).
+- Surprises:
+  - The `Simulation` constructor draws nothing, so the `Model` split is cleaner than expected.
+  - The old scenarios are in `test/old/`, which A2 and F8 did not mention; `scenarioR_0.xml` is there too.
+  - `MonitoringState`'s `out_id == 0` means "every store of the measure" when recording. It does not clash with `nHost`'s output number, but G1 makes it an explicit optional.
+- Follow-ups: R2 next. At H1e's start, ask whether the config types are public.
+- Next: R2.
