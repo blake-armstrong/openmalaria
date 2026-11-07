@@ -21,8 +21,10 @@ Each chunk moves one family of global state into an object owned by `Simulation`
 modernisation step. Its commits come in a fixed pattern, so each kind can be read on its own:
 
 1. **Logic commit**, subject `D<n>: …` (or the chunk's name). The only commits that change how the
-   code is structured. The message says what moved where and that every read, draw and error happens
-   in the old order.
+   code is structured. The message says what moved where. Up to M5, it also says that every read,
+   draw and error happens in the old order. From R1 on, `PLAN.md` § Change policy applies instead:
+   the CLI's outputs stay byte-identical, while setup order, error precedence and message text may
+   change.
 2. **Rename commit**, `Rename <module> identifiers to the naming rules`, made by `util/style.sh rename`
    and marked `Mechanical:` in its message. A token check in the tool proves the diff is only the
    planned renames plus whitespace. Names the tool cannot see (inside disabled `#ifdef` blocks) are

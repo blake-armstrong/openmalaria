@@ -3170,3 +3170,13 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
 - Decision 2 answered: Python is a primary goal. New order: R1 → G1–G3 → H1, H2 → J1–J3 → H3 → I1–I3 → M6 → M7b → M9 → J4 → M8.
 - M8 is optional: done last, only if there is time and M7b's replicate parallelism is not enough.
 - Unchanged: G-exact stays byte-exact for G1–G3; G-two-sims, ThreadSanitizer, G-style, G-perf, the commit pattern and the findings log.
+
+### Plan amendment: change policy, the CLI's outputs as the contract (2026-11-07, after M5)
+- The user's direction: "Additive only should not apply to this branch at all. That should include all code refactoring. I want the input format to stay as XML for now, and the same output and ctsout should be the same for the CLI, but the library will have full flexibility in its input and output. I want the codebase smaller and easier to modify."
+- `PLAN.md` gains § Change policy, which replaces the rule followed up to M5 ("every read, draw and error in the old order"):
+  - Fixed: XML is the CLI's only input format. The CLI's `output.txt` and `ctsout.txt` stay byte-identical for valid scenarios, including stop and resume. Accepted scenarios stay accepted, and rejected ones stay rejected with an exit code of the same class.
+  - Free: setup and read order (draws in order), error precedence, message and console text, checkpoint bytes, and every signature in `src/` until H1. The library's input and output are not tied to XML or the output files.
+  - Goal: a smaller codebase. Delete rather than keep siblings. Each chunk records the line count of `src/` and `apps/`.
+- R1 now also plans a `Model`/`Simulation` split, typed library config with one validation pass, and what each chunk deletes. It adds an A/B comparison mode for error variants that checks only "rejected, same exit-code class".
+- Step 8 of the session protocol and the G-cli and I2 texts are updated to match. README notes where the old rule ends.
+- Size at this commit: 36331 lines of `.h`/`.cpp` in `src/` and `apps/`.

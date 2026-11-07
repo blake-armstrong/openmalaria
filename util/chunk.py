@@ -151,6 +151,7 @@ def cmd_next(args):
     print("## PLAN Part 1 (protocol, gates, practical notes)\n")
     print(section(plan, r"^## Session protocol"))
     print(section(plan, r"^## Gates"))
+    print(section(plan, r"^## Change policy"))
     order = section(plan, r"^## Recommended order")
     print(order[order.index(PRACTICAL_NOTES):] if PRACTICAL_NOTES in order else "")
     entries = log_entries(progress)

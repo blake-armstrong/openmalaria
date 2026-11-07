@@ -29,6 +29,7 @@ The goal is a layered design like OpenMM's:
 - the scenario XML kept as one input format, not the internal data model
 - one enforced code style
 - statistical tests, so that changes which alter RNG draw order can still be verified
+- a smaller codebase that is easier to change (§ Change policy, added 2026-11-07)
 - legacy C++ practices migrated to modern C++20, and hand-rolled or dated infrastructure replaced with maintained libraries where that pays off (Stage M, § Modernisation policy)
 
 The work is split into **small, self-contained chunks**. Each chunk fits in one Claude Code session and ends in a committed, tested state, so the context can be cleared between chunks.
@@ -61,7 +62,7 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
    - the gate results
    - surprises and deviations from the plan
    - follow-ups for later chunks
-8. **Record findings** in `docs/refactor/FINDINGS.md` as you go, not only at the end: every bug, surprise or strange design decision found in the code, tests or build, even if it is outside the chunk's scope. Give each a new ID (`F<n>`) and refer to that ID from the `PROGRESS.md` entry. Don't fix a finding that changes observable output inside a refactor chunk: record it and ask the user. Approved in advance (2026-11-07): a fix that changes only the message, exit code or error class for invalid input (e.g. F3, F76, F98, F117, F119), or a pure safety fix that changes no output (e.g. F121), may go in a follow-up commit after the chunk, with a `util/ab_expected.py` transform showing that exactly the expected variants changed. A fix that moves any scenario's `output.txt` or `ctsout.txt` still needs the user's approval. When a later chunk fixes or settles one, move it to § Closed with the commit.
+8. **Record findings** in `docs/refactor/FINDINGS.md` as you go, not only at the end: every bug, surprise or strange design decision found in the code, tests or build, even if it is outside the chunk's scope. Give each a new ID (`F<n>`) and refer to that ID from the `PROGRESS.md` entry. Don't fix a finding that would change the CLI's `output.txt` or `ctsout.txt` for a valid scenario: record it and ask the user. Any other fix is allowed under § Change policy (e.g. the error-reporting findings F3, F76, F98, F117, F119, and the safety fix F121). Put it in its own commit, and give it a `util/ab_expected.py` transform where it changes console output. When a later chunk fixes or settles one, move it to § Closed with the commit.
 9. **Clear the context.** The next chunk starts again at step 1.
 
 **Stop and ask the user** before:
@@ -81,10 +82,27 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
 | **G-stat** | `ctest -L statistical` passes. For a chunk that changes draws or floating-point results on purpose (D2b, M4, M6, M8), `ctest -C full -L statistical-full -j1` (S7's group test, 20 runs per scenario, ~6 min) must pass too | S4 (full coverage after S5; `statistical-full` after S7) |
 | **G-two-sims** | two `Simulation`s in one process match two separate runs exactly: ctest `two_sims` (`test/two_sims.py`, driver `openMalaria-two-sims`) runs several scenarios one after another in one process and byte-compares each with `test/expected/`; `two_sims_interleaved` (`--interleave`) runs them alive together, taking turns per time step; `two_sims_parallel` (`--parallel N`) runs them on N threads at once, and the same test in a ThreadSanitizer build (`build-tsan/`, `util/gates.sh --tsan`) reports no data race | D9a (one after another); D9f (interleaved); M7a (parallel, ThreadSanitizer) |
 | **G-diff** | for a chunk that replaces a numerical routine (GSL, R_nmath, a distribution): a Catch2 differential test compares the new routine with the old one over a grid of inputs, within a tolerance stated in the test. The old routine stays callable from the test until the chunk ends | M1 |
-| **G-cli** | `util/ab_cli.sh <base build>`: a few scenarios run with default, `--verbose --progress`, `--checkpoint` and `--checkpoint-stop` flags (twice, so the second run resumes) give byte-identical stdout, stderr, outputs, checkpoint files and exit codes. Required for any chunk that touches console output or command-line handling | M3 |
+| **G-cli** | `util/ab_cli.sh <base build>`: a few scenarios run with default, `--verbose --progress`, `--checkpoint` and `--checkpoint-stop` flags (twice, so the second run resumes) give byte-identical stdout, stderr, outputs, checkpoint files and exit codes. Required for any chunk that touches console output or command-line handling. Since § Change policy (2026-11-07), only the outputs and the exit-code class are fixed: changes to console text or checkpoint bytes are shown with a `util/ab_expected.py` transform | M3 |
 | **G-threads** | the parallel human update gives identical output for 1, 2 and all cores | M8 |
 
 Every chunk must pass every gate that is available at that point. One exception applies: a chunk whose *purpose* is to change RNG draw order or floating-point results (the numerical library swaps in stage M) may fail G-exact, but must then pass G-stat, plus G-diff where it applies. It must say so in its commit message and in `PROGRESS.md`. Those chunks are D2b, M4, M6 and M8 (Decision 1, amended 2026-11-07 for M6). Batch such chunks where the order allows, so `test/expected/` is regenerated as few times as possible.
+
+## Change policy
+
+Set by the user on 2026-11-07, after M5. It applies from R1 on and replaces the rule the chunks up to M5 followed ("every read, draw and error in the old order"). Where a chunk row written earlier says otherwise, this section wins.
+
+**The goal is a smaller codebase that is easier to change.** There is no additive-only rule on this branch. Edit, merge and delete freely: remove old overloads, facades, setup structs, dead paths and duplicated code instead of keeping siblings next to new code. Any signature inside `src/` may change until H1 fixes the public API. Each chunk records the size of `src/` and `apps/` before and after in its `PROGRESS.md` entry (`git ls-files src apps | grep -E '\.(h|cpp)$' | xargs cat | wc -l`), so the trend can be seen.
+
+**Fixed (the contract):**
+- XML stays the only input format of the CLI (Decision 3).
+- For every valid scenario, the CLI's `output.txt` and `ctsout.txt` stay byte-identical to `test/expected/`, including after a checkpoint stop and resume (G-exact). This also fixes the random draw order, except in the chunks allowed to change draws (D2b, M4, M6, M8).
+- A scenario the base build accepts is still accepted. A scenario it rejects is still rejected, with an exit code of the same class and a message about the same problem.
+- G-perf, G-two-sims and ThreadSanitizer apply as before.
+
+**Free:**
+- The order of setup and of reads, as long as draws stay in order. When an input has more than one error, which one is reported first may change, and so may the wording of messages and other console text. Each change to a variant of `util/ab_scenarios.py` or the G-cli group is shown with a `util/ab_expected.py` transform or listed in `PROGRESS.md` with its reason, so the A/B suite stays a record.
+- Checkpoint file bytes (H3).
+- **The library has full flexibility in its input and output.** Its API (H, J) is not tied to the XML schema or to the output files. Config types may be typed (durations and dates parsed, not strings) and checked in one validation pass. A `Model` built once and checked may be separate from the running `Simulation`, as § Mapping intends. Reporters may return any shape. The CLI is one user of the library: it translates XML into the library's input and writes `output.txt` and `ctsout.txt` from its results.
 
 ## Dependency overview
 
@@ -482,9 +500,15 @@ Added 2026-11-07, after M5, at the user's request. The rows of stages G–J were
   - For each chunk in G1–G3, H1–H3, I1–I3, J1–J4 and M7b, find what is left to do in `src/`, `apps/` and `test/`: the files it changes, roughly how many are non-mechanical, and an end state that a `git grep` or a test can check.
   - Rewrite each row as a *Do* that starts from the current code. Split any chunk that would grow past about 20 files of non-mechanical change, now rather than at its start.
   - List the questions each chunk will have to ask the user (Decision 4 for I2, the `python/` directory for J1, the public shape of `InterventionHost` for H1). Ask the ones whose answers change the rows now, and leave the rest marked in their chunks.
-  - Keep the 2026-11-07 policy: G-exact byte-exact for G1–G3; H3 and I2 acceptance as in their rows.
-- **Done when:** every remaining row of G–J and M7b describes work against the current code, with its file list and end state, and `util/chunk.py next` prints G1's new text.
-- **Gates:** none (docs only); `util/chunk.py check-docs` is clean.
+  - Plan under § Change policy. In particular:
+    - a `Model`/`Simulation` split, so setup and checking happen once and replicates and Python sweeps share the result;
+    - typed library config with one validation pass. The XML translator then parses units and dates, and components stop parsing strings;
+    - what each chunk deletes: the `Simulation` constructor's legacy init chain and its pointer-bag setup structs, `CommandLineOptions` threaded into components (I2), facades and overloads kept only for old callers, and dormant code (F128).
+    - Also list simplifications that belong to no chunk (e.g. the 53 entries of `util/layers_allowlist.txt`, `Human` as the hub that within-host, clinical and monitoring code reach into), as new chunks or as tasks inside existing ones.
+  - Tooling (allowed in this chunk): give `util/ab_scenarios.py` a comparison mode for error variants that checks only that the run is rejected and the exit-code class, so reordered checks don't need a transform per variant.
+  - Record the size of `src/` and `apps/` at R1's base as the baseline for § Change policy's line count.
+- **Done when:** every remaining row of G–J and M7b describes work against the current code, with its file list, what it deletes and its end state, and `util/chunk.py next` prints G1's new text.
+- **Gates:** none for the docs; G-unit and the A/B self-check for the tooling change; `util/chunk.py check-docs` is clean.
 
 ## Stage G: Monitoring as Reporters (Phase 5)
 
@@ -511,7 +535,7 @@ Added 2026-11-07, after M5, at the user's request. The rows of stages G–J were
 | Chunk | Do |
 |---|---|
 | **I1** | A CLI11 app at `apps/cli/` with a `run` subcommand on the public API and a `--seed` flag. Switch S1's runner from rewriting XML to `--seed`. |
-| **I2** | The `validate`, `resume` and `print …` subcommands. The legacy flags become aliases (Decision 4). Remove the `CommandLine` reads from inside the model. *Acceptance (set 2026-11-07):* G-cli variants are expected to change where the CLI does; each change is shown with a `util/ab_expected.py` transform, and every legacy invocation that Decision 4 keeps still gives byte-identical stdout, stderr, outputs and exit codes (I3 makes that a test). |
+| **I2** | The `validate`, `resume` and `print …` subcommands. The legacy flags become aliases (Decision 4). Remove the `CommandLine` reads from inside the model. *Acceptance (set 2026-11-07):* G-cli variants are expected to change where the CLI does; each change is shown with a `util/ab_expected.py` transform, and every legacy invocation that Decision 4 keeps still gives byte-identical `output.txt` and `ctsout.txt` and the same exit-code class (I3 makes that a test). |
 | **I3** | Tests that every legacy invocation used in `test/` and `util/` still works |
 
 **Gates:** all available gates.
@@ -682,7 +706,7 @@ Licence notes: OpenMalaria is GPL-2.0-or-later. MIT, BSD, BSL and MPL-2.0 code m
 ## Open decisions (ask the user before the chunk that needs them)
 1. **Before D2b:** which changes may give up byte-for-byte equality and rely on G-stat instead? (Recommended: only chunks whose purpose is to change draw order.) **Answered (2026-10-21): only chunks whose purpose is to change draws: D2b, M4, M8.** Every other chunk, M5/M6 included, stays G-exact. Since G-exact became byte-exact (b7b057e1), a library swap in M5/M6 will likely differ in the last bits even with the same draws; if it does, bring it back to the user before M5 rather than loosening the check. **Amended (2026-11-07):** M5 stayed byte-exact. M6 is added to the chunks that may give up G-exact, under the output policy in its row, because its swaps reach scenarios and cannot be bit-identical.
 2. **Before H1:** are Python bindings a primary goal? If so, move stage J to directly after H2. **Answered (2026-11-07): yes.** J1–J3 come straight after H2, before H3 and I; J4 comes after M6. M8 is optional and goes last.
-3. **Before E1:** does XML stay the primary user format, or is YAML/JSON or Python-built config added? **Answered (2026-10-31): XML stays the only format.** E keeps the config structs plain (no `scnXml` types, buildable directly in C++), so a Python-built or JSON front end can later be one more translator beside `io/xml`; none is added in E.
+3. **Before E1:** does XML stay the primary user format, or is YAML/JSON or Python-built config added? **Answered (2026-10-31): XML stays the only format.** E keeps the config structs plain (no `scnXml` types, buildable directly in C++), so a Python-built or JSON front end can later be one more translator beside `io/xml`; none is added in E. **Restated (2026-11-07):** XML stays the CLI's only input format for now. The library has full flexibility in its input and output (§ Change policy).
 4. **Before I2:** must the existing CLI flags stay backward compatible, and for how long?
 5. **Before M0:** how are third-party libraries obtained? (Recommended: CMake `FetchContent` with `FIND_PACKAGE_ARGS`, i.e. an installed package first, otherwise a pinned fetch. Alternatives: a vcpkg manifest, which also suits cibuildwheel and Windows; or system packages only.)
 6. **Before M7b:** oneTBB is Apache-2.0, so binaries that link it can only be distributed under GPLv3, not GPLv2. Is that acceptable? (Alternatives with no such issue: Taskflow (MIT), or OpenMP through the compiler.)
