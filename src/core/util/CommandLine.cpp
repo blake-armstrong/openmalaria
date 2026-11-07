@@ -23,7 +23,6 @@
 #include "core/Global.h"
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
-#include "core/util/StreamValidator.h"
 /* if you get compile errors like "version.h not found", run CMake first */
 #include "core/util/version.h"
 
@@ -66,9 +65,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
     CommandLineOptions result;
     bool clo_help = false, clo_version = false, clo_error = false;
     string scenario_file = "";
-#ifdef OM_STREAM_VALIDATOR
-    string sVFile;
-#endif
 
     // Set DEPRECATION_WARNINGS to ON by default
     result.flags.set(DeprecationWarnings);
@@ -158,12 +154,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
                 result.flags.set(CheckpointStop);
             } else if (clo == "debug-vector-fitting") {
                 result.flags.set(DebugVectorFitting);
-#ifdef OM_STREAM_VALIDATOR
-            } else if (clo == "stream-validator") {
-                if (sVFile.size())
-                    throw CmdException("--stream-validator may only be given once");
-                sVFile = parse_next_arg(args, i);
-#endif
             } else if (clo == "version") {
                 clo_version = true;
             } else if (clo == "help") {
@@ -294,11 +284,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
              << "			Show details of vector-parameter fitting. The fitting methods used" << endl
              << "			aren't guaranteed to work. If they don't, this output should help" << endl
              << "			work out why." << endl
-#ifdef OM_STREAM_VALIDATOR
-             << "    --stream-validator PATH" << endl
-             << "			Use StreamValidator to validate against reference file PATH." << endl
-             << "			(note: PATH must be absolute or relative to resource path)." << endl
-#endif
              << " -v --version           Display the current schema version of OpenMalaria." << endl
              << " -h --help              Print this message." << endl
              << endl;
@@ -308,11 +293,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
     if (clo_version || clo_help) {
         throw CmdException("Printed help", error::None);
     }
-
-#ifdef OM_STREAM_VALIDATOR
-    if (sVFile.size())
-        StreamValidator.loadStream(sVFile);
-#endif
 
     if (scenario_file == "") {
         scenario_file = "scenario.xml";

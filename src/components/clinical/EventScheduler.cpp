@@ -27,7 +27,6 @@
 #include "monitoring/Monitoring.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
-#include "core/util/StreamValidator.h"
 
 #include <limits>
 
@@ -140,7 +139,6 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
     const EventSchedulerParams& es = params().event_scheduler;
     WHInterface& within_host_model = *human.within_host_model;
     const auto new_state = static_cast<Episode::State>(pg.state);
-    util::stream_validate((new_state << 16) & pg_state);
 
     if (params().clock().ts0() == time_of_recovery) {
         if (pg_state & Episode::DirectDeath) {

@@ -69,9 +69,6 @@ void checkpoint(istream& stream, const util::CommandLineOptions& command_line, C
         genotypes.checkpoint(stream);
         continuous.checkpoint(stream);
         mon::checkpoint(monitoring, stream);
-#ifdef OM_STREAM_VALIDATOR
-        util::StreamValidator& stream;
-#endif
 
         clock.checkpoint_interv_time(stream);
         end_time & stream;
@@ -117,9 +114,6 @@ void checkpoint(ostream& stream, const util::CommandLineOptions& command_line, C
     genotypes.checkpoint(stream);
     continuous.checkpoint(stream);
     mon::checkpoint(monitoring, stream);
-#ifdef OM_STREAM_VALIDATOR
-    util::StreamValidator& stream;
-#endif
 
     clock.checkpoint_interv_time(stream);
     end_time & stream;

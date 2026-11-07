@@ -30,7 +30,6 @@
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/StreamValidator.h"
 
 #include <cmath>
 #include <utility>
@@ -793,7 +792,6 @@ void AnophelesModel::update(SimTime d0, double ts_p_a, double ts_p_amu, double t
 
     const double n_ovipositing = p_dff[ttau] * n_v[ttau]; // number ovipositing on this step
     const double new_adults = get_emergence_rate(d0, mosq_emerge_rate, n_ovipositing) * intervention_survival;
-    util::stream_validate(new_adults);
 
     // num seeking mosquitos is: new adults + those which didn't find a host
     // yesterday + those who found a host tau days ago and survived cycle:

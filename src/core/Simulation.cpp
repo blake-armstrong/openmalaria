@@ -26,7 +26,6 @@
 #include "io/checkpoint/checkpoint.h"
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/StreamValidator.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 #include "core/util/random.h"
@@ -295,10 +294,6 @@ void Simulation::finish() {
         human.clinical_model->flush_reports();
 
     mon::write_survey_data(monitoring, command_line, infant_mortality);
-
-#ifdef OM_STREAM_VALIDATOR
-    util::StreamValidator.saveStream();
-#endif
 }
 
 void Simulation::run_phase(const std::string& phase, SimTime end) {

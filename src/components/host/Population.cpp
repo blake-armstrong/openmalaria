@@ -34,7 +34,6 @@
 #include "core/util/errors.h"
 #include "core/util/random.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/StreamValidator.h"
 
 #include <algorithm>
 #include <array>
@@ -69,7 +68,6 @@ void Population::create_initial_humans() {
         const int target_pop = age_structure->target_cum_pop(iage, static_cast<int>(size));
         while (cumulative_pop < target_pop) {
             const SimTime dob = Sim::zero() - clock().from_ts(static_cast<int>(iage));
-            util::stream_validate(dob);
             humans.emplace_back(dob, human_params, *rng);
             ++cumulative_pop;
         }

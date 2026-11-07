@@ -36,7 +36,6 @@
 #include "components/within_host/Genotypes.h"
 #include "monitoring/Continuous.h"
 #include "monitoring/Monitoring.h"
-#include "core/util/StreamValidator.h"
 #include "core/util/CommandLine.h"
 #include "core/util/vectors.h"
 #include "core/util/ModelOptions.h"

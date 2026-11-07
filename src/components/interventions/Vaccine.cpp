@@ -27,7 +27,6 @@
 #include "core/util/errors.h"
 #include "core/util/ModelOptions.h"
 #include "core/config/interventions.h"
-#include "core/util/StreamValidator.h"
 #include "components/within_host/Genotypes.h"
 #include "components/interventions/InterventionManager.h"
 
@@ -209,20 +208,10 @@ double VaccineComponent::get_initial_efficacy(LocalRng& rng, size_t num_prev_dos
     if (num_prev_doses >= per_genotype_initial_mean_efficacy[genotype].size())
         num_prev_doses = per_genotype_initial_mean_efficacy[genotype].size() - 1;
     const double ime = per_genotype_initial_mean_efficacy[genotype][num_prev_doses];
-    //NOTE(validation): With extra valiadation in random, the first difference is noticed here:
-    util::stream_validate(ime);
-    util::stream_validate(efficacy_b);
     if (ime == 0.0) {
         return 0.0;
     } else if (ime < 1.0) {
-        const double result = rng.beta_with_mean(ime, efficacy_b);
-        //NOTE(validation):: Without extra validation in random, the first difference is noticed here:
-        util::stream_validate(result);
-        //TODO(validation):: Why the difference? Bug in/limitation of StreamValidatior?
-        // Extra memory allocation due to the extra logging causes some bad
-        // memory usage to manifest differently? Am I forgetting to initialise
-        // some variable?
-        return result;
+        return rng.beta_with_mean(ime, efficacy_b);
     } else {
         return 1.0;
     }
@@ -303,8 +292,6 @@ bool PerHumanVaccine::possibly_vaccinate(InterventionHost& host, const VaccineCo
 
     for (size_t g = 0; g < params.per_genotype_initial_mean_efficacy.size(); g++)
         effect->per_genotype_initial_efficacy[g] = params.get_initial_efficacy(host.rng(), num_doses_administered, g);
-
-    util::stream_validate(effect->per_genotype_initial_efficacy);
 
     effect->num_doses_administered = num_doses_administered + 1;
     effect->time_last_deployment = params.clock().now_or_ts1();

@@ -26,7 +26,6 @@
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
-#include "core/util/StreamValidator.h"
 
 #include <sstream>
 #include <string>

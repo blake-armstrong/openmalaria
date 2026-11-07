@@ -47,9 +47,6 @@ set (OM_CORE_CPP
   core/util/DecayFunction.cpp
   core/util/logging.cpp
 )
-if (${OM_STREAM_VALIDATOR})
-  list(APPEND OM_CORE_CPP core/util/StreamValidator.cpp)
-endif (${OM_STREAM_VALIDATOR})
 
 set (OM_COMPONENTS_CPP
   components/host/Population.cpp

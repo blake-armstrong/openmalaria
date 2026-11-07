@@ -36,7 +36,6 @@
 #include "core/util/random.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
-#include "core/util/StreamValidator.h"
 #include "core/util/checkpoint_containers.h"
 #include "core/util/UnitParse.h"
 
@@ -100,7 +99,7 @@ double WHFalciparum::immunity_survival_factor(double age_in_years, double cumula
     // Effect of age-dependent maternal immunity (named Dm in AJTM)
     const double d_a = 1.0 - params().alpha_m * exp(-params().decay_m * age_in_years);
 
-    return util::stream_validate(std::min(d_y * d_h * d_a, 1.0));
+    return std::min(d_y * d_h * d_a, 1.0);
 }
 
 // Infectiousness parameters: see AJTMH p.33; tau=1/sigmag**2
@@ -172,7 +171,6 @@ double WHFalciparum::prob_transmission_to_mosquito(vector<double>& prob_trans_ge
     }
 
     // Include here the effect of transmission-blocking vaccination:
-    util::stream_validate(p_transmit);
     return p_transmit;
 }
 

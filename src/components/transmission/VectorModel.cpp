@@ -27,7 +27,6 @@
 #include "core/util/vectors.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/SpeciesIndexChecker.h"
-#include "core/util/StreamValidator.h"
 #include "components/transmission/anopheles/SimpleMPDAnophelesModel.h"
 
 #include <fstream>

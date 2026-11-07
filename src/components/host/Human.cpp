@@ -30,7 +30,6 @@
 #include "components/transmission/TransmissionModel.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/vectors.h"
-#include "core/util/StreamValidator.h"
 #include "components/host/Population.h"
 #include "components/interventions/InterventionManager.h"
 #include "monitoring/Monitoring.h"
@@ -266,8 +265,6 @@ void update(Human& human, Transmission::TransmissionModel& transmission, const N
         human.kill();
         return;
     }
-
-    util::stream_validate(age0);
 
     // monitoringAgeGroup is the group for the start of the time step.
     mon::update_age_group(human.monitoring(), human.monitoring_age_group, age0);

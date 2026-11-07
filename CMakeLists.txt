@@ -137,15 +137,6 @@ endif (NOT PYTHON_EXECUTABLE)
 
 include (Dependencies)
 
-# -----  Compile-time optional features  -----
-# (must come before add_subdirectory (src))
-
-option (OM_STREAM_VALIDATOR "Compile in StreamValidator (see src/core/util/StreamValidator.h for usage notes)" OFF)
-if (OM_STREAM_VALIDATOR)
-  add_definitions (-DOM_STREAM_VALIDATOR)
-endif (OM_STREAM_VALIDATOR)
-
-
 # -----  Compile code  -----
 
 add_subdirectory (contrib)

@@ -29,7 +29,6 @@
 #include "core/util/ModelOptions.h"
 #include "core/util/AgeGroupInterpolation.h"
 #include "core/util/random.h"
-#include "core/util/StreamValidator.h"
 #include "core/config/within_host.h"
 
 #include <algorithm>
@@ -236,8 +235,6 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
     cumulative_h += n_new_infs_i + n_new_infs_l;
     cumulative_y += total_density;
 
-    util::stream_validate(total_density);
-    util::stream_validate(hrp2_density);
     assert((std::isfinite)(total_density)); // inf probably wouldn't be a problem but NaN would be
 
     // Cache total density for infectiousness calculations
