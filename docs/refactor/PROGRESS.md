@@ -83,7 +83,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F3 | done | d3166a81, 893d3987, 90af4c1a, b7cad39f, 40b81908, (this log entry) |
 | F4 | done | 76df0bed, af87f032, 11e3d890, f86b960d, (this log entry) |
 | F5 | done | 50fb815f, b16b4bcc, 6d026c0a, e43e50ef, bdf364fe, c84258d8, (this log entry) |
-| F6 | todo | |
+| F6 | done | 0a3bf263, 6c507082, db4031f1, a07cabc9, a6ca87d8, f398dfdd, 6730cce1, (this log entry) |
 | G1 | todo | |
 | G2 | todo | |
 | G3 | todo | |
@@ -3039,3 +3039,51 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - F126: move `VaccineLimits::set` out of `Deployments.h` the same way when another file needs that header.
   - F6: `ComponentSetup` lists what the component constructors read from the simulation; F6's host interface concerns what they reach into at deployment, a separate set.
 - Next: F6.
+
+### F6: an explicit host interface for interventions (done, 2026-11-07)
+- Base: 6598ec7d. The G-perf, A/B and G-cli base worktree `../om-bench-base` was moved to 6598ec7d and rebuilt.
+- Asked at its start: the interface's form. The user chose an abstract class that `Human` implements, over free functions on an opaque `Human` (no vtable, but components would still name `Human` and could not be tested without one). A third option was the abstract class for component deploys only, leaving the deployment filters, the continuous cursor and the per-step ITN update using `Human` directly.
+- Before F6, intervention code read `Human`'s public members `within_host_model`, `clinical_model`, `per_host_transmission`, `vaccine`, `intervention_rng` and `next_cts_dist`. Six intervention files included `host/Human.h`, while `Human.h` includes `interventions/HumanComponents.h`.
+- Commits:
+  - 0a3bf263: `interventions::InterventionHost` (`src/components/interventions/intervention_host.h`), one pure virtual per reach-in. `Human` derives from it and is `final`, so its own calls stay direct.
+    - `age`, `is_in_sub_pop`, `clock`, `monitoring` (a covariant `MonitoringState&`), `add_to_cohort` and `remove_from_cohort` were already members and become overrides.
+    - The new ones each make the call intervention code made: `rng()` is `intervention_rng`; `record_deploy`/`record_event` call `mon::` with `*this`; `diagnostic_result`, `treat_simple`, `treat_pk_pd` and `clear_immunity` forward to `within_host_model` (the diagnosis on `intervention_rng`); `run_decision_tree` builds the decision-tree component's `CMHostData`; `per_human_vaccine()` is `vaccine` (named so as not to clash with the member); `deploy_vector_component` calls `per_host_transmission.deploy_component(intervention_rng, …)`; `ento_availability()`/`_raw()` are spans over the `PerHost` vectors; `copula_gaussian_samples()` and `next_continuous_deployment()` return the stored map and cursor.
+    - Special members are protected and defaulted, so `Human` stays movable in `vector<Human>`.
+    - The header first included `monitoring/Monitoring.h`, which `layers` rejected as a new edge. It reaches monitoring through `Interfaces.h`, an allowlisted edge, so the allowlist is unchanged.
+  - 6c507082: every component deploy, `HumanIntervention::deploy` and `TriggeredDeployments(::SubList)::deploy` take `InterventionHost&`.
+    - Bodies keep their order: report first where they did, then the host operation. Treat-PK/PD still computes the age itself.
+    - `PerHumanVaccine::possibly_vaccinate` takes the host and draws from `host.rng()`.
+    - `HumanInterventionComponents.h` and `Vaccine.cpp` drop `Human.h`.
+    - Callers pass a `Human`, which converts. `WHFalciparum.cpp` now includes `Human.h` for that conversion, as `WHVivax.cpp` already did.
+  - db4031f1: deployments and the per-step update.
+    - `Deployments.h`'s timed and cumulative loops still iterate `vector<Human>`, but use each element only as `InterventionHost&`: the availability sums run over the same elements in the same order, and the copula find-or-draw uses the same map and stream. The `unprotected` list, `deploy_to_human` and `filter_and_deploy` take the host.
+    - `InterventionManager::deploy` advances the cursor through `next_continuous_deployment()`.
+    - `PerHostInterventionData::update` and `PerHost::update` take the host, and `HumanITN::update` removes and draws through it.
+    - `ITN.cpp`, `IRS.cpp` and `GVI.cpp` drop `Human.h`, and `Interfaces.h` drops its `Human` forward declaration.
+  - a07cabc9: Catch2 `unittest/InterventionHostTests.cpp`, four `[interventions][host]` cases against a `FakeHost` with no `Human` behind it, which logs what components do:
+    - recruitment-only reports one deployment;
+    - clear-immunity clears once and reports nothing;
+    - treat-simple (`1t`, `-1t`, through the registry) reports an MDA and passes ±1 step;
+    - a BSV (constant decay, efficacy 1) doses the host's vaccine state (factor 1 → 0) and reports the deployment and the treat-path event, and a second dose under `max_cum_doses = 1` is refused and reports only the event.
+  - a6ca87d8: G-style flagged the `Transmission` forward declaration in `intervention_host.h` (readability-identifier-naming); NOLINT it, as the `WithinHost` one beside it is.
+  - f398dfdd: A/B `interventions/screen_stochastic_partial_coverage` (F127), added after the first planted bug below went uncaught.
+  - 6730cce1: FINDINGS F127; PLAN F6 as built; README notes the interface and the variant.
+- End state: `git grep -nE '\b(within_host_model|clinical_model|per_host_transmission|intervention_rng|next_cts_dist)\b|\.vaccine\b' src/components/interventions` finds nothing. In `interventions/`, `Human.h` is included only by `Deployments.h`, and by `InterventionManager.cpp` through `Population.h`, to iterate the population. 22 files changed besides the docs (19 in `src/`), most of them type swaps.
+- Gates (`util/gates.sh --all 6598ec7d` at a6ca87d8; strict ctest also on the working tree before each code commit):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`.
+  - A/B (base 6598ec7d): 0 of 468 variants differ. After f398dfdd, `interventions`: 0 of 89. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 6598ec7d): clean at a6ca87d8. At a07cabc9 it had reported the line fixed there.
+  - G-perf: median per-pair ratio 0.9968 (−0.32%), spreads 5.95% / 0.84% (base / candidate), load 5.81 at the start. The load was above 4, but the ratio is far from the limit, despite the new vptr per `Human` and the virtual calls in `filter_and_deploy` (once per human per step).
+  - Planted bugs (`util/plant.py`, each restored and rebuilt):
+    - `Human::diagnostic_result` draws from `clinical_rng`: **not caught** by ctest (0 of 70) or A/B `interventions` (0 of 88) (F127). After f398dfdd it is caught by A/B `interventions/screen_stochastic_partial_coverage` only (1 of 89).
+    - `Human::record_deploy` swaps the timed and continuous measures: caught by ctest (25 of 70) and A/B (34 of 89).
+    - `Human::deploy_vector_component` draws from `host_rng`: caught by ctest (12 of 70) and A/B (31 of 89).
+- Findings: F127 (no test pinned the screen component's RNG stream; fixed in f398dfdd).
+- Surprises:
+  - F127. Screening at coverage 1 against a health system with all probabilities 0 makes the draw stream unobservable.
+- Follow-ups:
+  - H1: `InterventionHost` is the interface a user-registered intervention component would deploy to. It still exposes transmission-shaped state (availability spans, copula samples) that the deployment filters need. H1 decides what the public part is.
+  - Within-host, clinical and monitoring still reach into `Human` (`treat_simple(Human&)`, `CMHostData`, `mon::record_*(…, const Human&)`). G1 removes monitoring's.
+  - F126: `Deployments.h` still holds `VaccineLimits::set`.
+- Next: M5 (ask Decision 7 first).
