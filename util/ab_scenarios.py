@@ -559,6 +559,12 @@ def with_clear_immunity(s):
                '<component id="monitoringCohort"/><component id="clearImmunity"/>')
 
 
+def partial_stochastic_screen(s):
+    s = rep(s, '<deploy coverage="1" time="0t" repeatStep="14t" repeatEnd="99t"/>',
+            '<deploy coverage="0.7" time="0t" repeatStep="14t" repeatEnd="99t"/>')
+    return rep(s, '<stochastic dens_50="50" specificity=".942"/>', '<stochastic dens_50="2000" specificity=".942"/>')
+
+
 def only_removal(option):
     return lambda s: rep(s, '<subPopRemoval onFirstBout="true" onFirstTreatment="true" onFirstInfection="true"/>',
                          f'<subPopRemoval {option}="true"/>')
@@ -1134,6 +1140,7 @@ GROUPS = {
         Variant("vaccine_report_pev_first_tbv_not_deployed", MA, lambda s: pev_first(tbv_not_deployed(s))),
         Variant("vaccine_report_bsv_first", MA, vaccine_first("BSV")),
         Variant("clear_immunity", MA, with_clear_immunity),
+        Variant("screen_stochastic_partial_coverage", "scenario12a.xml", partial_stochastic_screen),
         Variant("triggered_by_treatment", "scenario5.xml", triggered_by_treatment("PEV")),
         *(Variant(f"triggered_{name}_by_treatment", "scenarioIRS30.xml", triggered_by_treatment(component))
           for name, component in (("itn", "ITN"), ("irs", "IRS"), ("gvi", "vectorDeterrent"))),
