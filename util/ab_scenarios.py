@@ -1520,6 +1520,28 @@ def timed_out(result):
     return any(code == TIMED_OUT for code, _, _ in result[0])
 
 
+OM_ERROR_CODES = range(64, 114)
+
+
+def exit_class(code):
+    if code == 0:
+        return "success"
+    if code in OM_ERROR_CODES:
+        return "openmalaria error"
+    if code < 0:
+        return "signal"
+    return "other failure"
+
+
+def rejected(result):
+    return any(code != 0 for code, _, _ in result[0])
+
+
+def same_rejection(base, cand):
+    base_classes = [exit_class(code) for code, _, _ in base[0]]
+    return rejected(base) and base_classes == [exit_class(code) for code, _, _ in cand[0]]
+
+
 def run(binary, variant, text, work):
     os.makedirs(work)
     scenario = os.path.join(work, "scenario.xml")
@@ -1562,6 +1584,12 @@ def main():
                         help=f"variant groups (default: {', '.join(DEFAULT_GROUPS)}; the cli group is G-cli, run "
                              f"by util/ab_cli.sh)")
     parser.add_argument("--keep", metavar="DIR", help="run in DIR and keep it, instead of a temporary directory")
+    parser.add_argument("--error-class", action="store_true",
+                        help="PLAN.md § Change policy: a variant the base rejects (some run exits non-zero) only "
+                             "has to be rejected again, each run's exit code in the same class (success, "
+                             f"openMalaria error {OM_ERROR_CODES.start}-{OM_ERROR_CODES.stop - 1}, other failure, "
+                             "signal). Its streams and files are not compared. Such a variant that differs "
+                             "otherwise is reported as CLASS and does not count as differing.")
     opts = parser.parse_args()
     for g in opts.groups:
         if g not in GROUPS:
@@ -1569,6 +1597,7 @@ def main():
 
     root = opts.keep or tempfile.mkdtemp(prefix="ab_scenarios-")
     differing = 0
+    within_class = 0
     try:
         for g in opts.groups:
             for v in GROUPS[g]:
@@ -1577,20 +1606,25 @@ def main():
                 cand = run(os.path.abspath(opts.candidate), v, text, os.path.join(root, g, v.name, "candidate"))
                 hung = timed_out(base) or timed_out(cand)
                 same = base == cand and not hung
-                differing += not same
+                same_class = not same and not hung and opts.error_class and same_rejection(base, cand)
+                differing += not same and not same_class
+                within_class += same_class
                 codes = [r[0] for r in base[0]]
                 stderr = base[0][-1][2].strip().splitlines()
                 errors = [line for line in stderr if "rror" in line]
                 shown = (errors or stderr or [""])[0]
-                print(f"{'same' if same else 'DIFF'}  {g}/{v.name}  exit {codes}  files {sorted(base[1])}  "
-                      f"stderr: {shown}")
+                label = "same" if same else "CLASS" if same_class else "DIFF"
+                print(f"{label:<5} {g}/{v.name}  exit {codes}  files {sorted(base[1])}  stderr: {shown}")
                 if hung:
                     print(f"      timed out after {RUN_TIMEOUT} s: base {timed_out(base)}, candidate {timed_out(cand)}")
                 elif not same:
-                    print(f"      runs equal: {base[0] == cand[0]}, files equal: {base[1] == cand[1]}")
+                    print(f"      runs equal: {base[0] == cand[0]}, files equal: {base[1] == cand[1]}, "
+                          f"candidate exit {[r[0] for r in cand[0]]}")
     finally:
         if not opts.keep:
             shutil.rmtree(root)
+    if opts.error_class:
+        print(f"{within_class} rejected variants differ only within their exit-code class")
     print(f"{differing} of {sum(len(GROUPS[g]) for g in opts.groups)} variants differ")
     return 1 if differing else 0
 

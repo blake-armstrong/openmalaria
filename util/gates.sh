@@ -24,6 +24,9 @@ which /close-chunk reads.
                       openMalaria (all groups if none given; options end at
                       the next argument starting with --)
   --cli               G-cli: util/ab_cli.sh against the base build
+  --error-class       A/B and G-cli compare variants the base rejects only by
+                      exit-code class (PLAN.md § Change policy); they show as
+                      CLASS, and are listed for PROGRESS.md
   --stat              G-stat: ctest -L statistical
   --tsan              G-two-sims under ThreadSanitizer: ctest -L two-sims in
                       $TSAN (configured with -DOM_SANITIZE=thread if missing;
@@ -39,7 +42,7 @@ Exit status: 0 if every gate run passed, 1 otherwise, 2 for a build error.
 EOF
 }
 
-ab=0 ab_groups=() cli=0 stat=0 tsan=0 style_base="" perf=0 release_only=0
+ab=0 ab_groups=() ab_flags=() cli=0 stat=0 tsan=0 style_base="" perf=0 release_only=0
 while (($#)); do
     case "$1" in
     --release-only) release_only=1 ;;
@@ -51,6 +54,7 @@ while (($#)); do
         done
         ;;
     --cli) cli=1 ;;
+    --error-class) ab_flags+=(--error-class) ;;
     --stat) stat=1 ;;
     --tsan) tsan=1 ;;
     --style) style_base="$2"; shift ;;
@@ -115,11 +119,14 @@ if ((ab)); then
         failed=1
     else
         base_head=$(git -C "$BASE/.." rev-parse --short HEAD 2>/dev/null || echo '?')
-        caffeinate -i python3 util/ab_scenarios.py "$BASE/openMalaria" "$RELEASE/openMalaria" ${ab_groups[@]+"${ab_groups[@]}"} >"$out" 2>&1
+        caffeinate -i python3 util/ab_scenarios.py ${ab_flags[@]+"${ab_flags[@]}"} "$BASE/openMalaria" "$RELEASE/openMalaria" ${ab_groups[@]+"${ab_groups[@]}"} >"$out" 2>&1
         status=$?
         summary=$(grep -E 'variants differ' "$out" | tail -1)
         [[ -n "$summary" ]] || summary="did not finish (exit $status)"
+        classes=$(grep -cE '^CLASS' "$out")
+        ((classes == 0)) || summary+=", $classes within exit-code class"
         result "A/B (base $base_head${ab_groups:+, ${ab_groups[*]}}): $summary"
+        ((classes == 0)) || grep -E '^CLASS' "$out" | cut -c1-160
         if ((status)); then
             failed=1
             grep -E '^DIFF' "$out" | cut -c1-160
@@ -135,11 +142,14 @@ if ((cli)); then
         failed=1
     else
         base_head=$(git -C "$BASE/.." rev-parse --short HEAD 2>/dev/null || echo '?')
-        caffeinate -i util/ab_cli.sh "$BASE" "$RELEASE" >"$out" 2>&1
+        caffeinate -i util/ab_cli.sh ${ab_flags[@]+"${ab_flags[@]}"} "$BASE" "$RELEASE" >"$out" 2>&1
         status=$?
         summary=$(grep -E 'variants differ' "$out" | tail -1)
         [[ -n "$summary" ]] || summary="did not finish (exit $status)"
+        classes=$(grep -cE '^CLASS' "$out")
+        ((classes == 0)) || summary+=", $classes within exit-code class"
         result "G-cli (base $base_head): $summary"
+        ((classes == 0)) || grep -E '^CLASS' "$out" | cut -c1-160
         if ((status)); then
             failed=1
             grep -E '^DIFF' "$out" | cut -c1-160

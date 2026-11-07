@@ -31,6 +31,8 @@ def parse_args():
     p.add_argument("--replace", nargs=3, action="append", default=[], metavar=("FILE", "OLD", "NEW"))
     p.add_argument("--patch", help="unified diff to apply with git apply")
     p.add_argument("--ab", nargs="*", metavar="GROUP", help="A/B groups to run (no group given: all)")
+    p.add_argument("--error-class", action="store_true",
+                   help="pass --error-class to util/ab_scenarios.py (PLAN.md § Change policy)")
     p.add_argument("--no-ctest", action="store_true", help="skip ctest")
     p.add_argument("--tsan", action="store_true", help="run the two-sims tests in the ThreadSanitizer build")
     p.add_argument("--tsan-build", default=os.environ.get("OM_TSAN_DIR", "build-tsan"))
@@ -117,11 +119,13 @@ def main():
                 caught.append(f"{len(failing)} ThreadSanitizer two-sims tests fail")
         if args.ab is not None:
             cmd = ["caffeinate", "-i", sys.executable, "util/ab_scenarios.py",
-                   os.path.join(args.base, "openMalaria"), os.path.join(args.build, "openMalaria"), *args.ab]
+                   *(["--error-class"] if args.error_class else []), os.path.join(args.base, "openMalaria"), os.path.join(args.build, "openMalaria"), *args.ab]
             r = run(cmd)
             diffs = [line.split()[1] for line in r.stdout.splitlines() if line.startswith("DIFF")]
             summary = (re.findall(r"^\d+ of \d+ variants differ$", r.stdout, re.M) or [f"A/B exit {r.returncode}"])[-1]
-            print(f"A/B ({', '.join(args.ab) or 'all groups'}): {summary}" + (f": {', '.join(diffs)}" if diffs else ""))
+            classes = [line.split()[1] for line in r.stdout.splitlines() if line.startswith("CLASS")]
+            print(f"A/B ({', '.join(args.ab) or 'all groups'}): {summary}" + (f": {', '.join(diffs)}" if diffs else "")
+                  + (f"; within exit-code class: {', '.join(classes)}" if classes else ""))
             if diffs:
                 caught.append(f"{len(diffs)} A/B variants differ")
         status = 0 if caught else 1
