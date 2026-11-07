@@ -149,6 +149,15 @@ om_dependency (spdlog VERSION 1.17.0 NO_FIND_PACKAGE
   SHA256 d8862955c6d74e5846b3f580b1605d2428b11d97a410d86e2fb13e857cd3a744
 )
 
+om_dependency (Eigen3 VERSION 3.4.1
+  URL https://gitlab.com/libeigen/eigen/-/archive/3.4.1/eigen-3.4.1.tar.gz
+  SHA256 b93c667d1b69265cdb4d9f30ec21f8facbbe8b307cf34c0b9942834c6d4fdbe2
+  FIND_PACKAGE_ARGS NO_MODULE
+)
+add_library (om_eigen INTERFACE)
+target_link_libraries (om_eigen INTERFACE Eigen3::Eigen)
+target_compile_definitions (om_eigen INTERFACE EIGEN_MPL2_ONLY)
+
 add_library (om_core
   ${OM_CORE_CPP}
   ${OM_CORE_H}
@@ -161,7 +170,7 @@ target_compile_definitions (om_core PUBLIC SPDLOG_ACTIVE_LEVEL=$<IF:$<CONFIG:Deb
 
 add_library (om_components ${OM_COMPONENTS_CPP} ${OM_COMPONENTS_H})
 target_include_directories (om_components SYSTEM PRIVATE ${Z_INCLUDE_DIRS})
-target_link_libraries (om_components PUBLIC om_core PRIVATE contrib)
+target_link_libraries (om_components PUBLIC om_core PRIVATE contrib om_eigen)
 
 add_library (om_simulation ${OM_SIMULATION_CPP} ${OM_IO_CHECKPOINT_H})
 target_include_directories (om_simulation SYSTEM PRIVATE ${Z_INCLUDE_DIRS})
