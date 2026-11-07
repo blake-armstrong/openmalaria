@@ -152,7 +152,7 @@ public:
     ITNComponent(ComponentId id, const config::Itn& elt, const map<string, size_t>& species_name_map,
                  const Clock& clock, const util::CommandLineOptions& command_line);
 
-    void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const override;
+    void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
 
     component_types::Type component_type() const override;
 

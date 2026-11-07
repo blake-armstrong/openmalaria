@@ -34,6 +34,7 @@ namespace Host {
 class Human;
 }
 namespace interventions {
+class InterventionHost;
 class VaccineComponent;
 using util::LocalRng;
 
@@ -118,7 +119,7 @@ public:
     /** Vaccinate unless the passed VaccineLimits specify not to.
      * 
      * @returns true when the vaccine is administered */
-    bool possibly_vaccinate(Host::Human& human, const VaccineComponent& params,
+    bool possibly_vaccinate(InterventionHost& host, const VaccineComponent& params,
                             interventions::VaccineLimits vacc_limits);
 
 #if 0

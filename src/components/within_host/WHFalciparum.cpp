@@ -31,6 +31,7 @@
 #include "components/within_host/Diagnostic.h"
 #include "components/within_host/Treatments.h"
 #include "components/within_host/Genotypes.h"
+#include "components/host/Human.h"
 #include "monitoring/Monitoring.h"
 #include "core/util/random.h"
 #include "core/util/ModelOptions.h"

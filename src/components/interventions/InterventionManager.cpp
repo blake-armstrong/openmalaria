@@ -115,10 +115,10 @@ HumanIntervention::HumanIntervention(const std::vector<std::string>& component_i
     std::ranges::stable_sort(components, component_cmp);
 }
 
-void HumanIntervention::deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const {
+void HumanIntervention::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const {
     for (size_t cond : conditions) {
         // Abort deployment if any condition is false.
-        if (!mon::check_condition(human.monitoring(), cond))
+        if (!mon::check_condition(host.monitoring(), cond))
             return;
     }
 
@@ -126,8 +126,8 @@ void HumanIntervention::deploy(Human& human, mon::DeployMethod method, VaccineLi
         const interventions::HumanInterventionComponent& component = *it;
         // we must report first, since it can change cohort and sub-population
         // which may affect what deployment does (at least in the case of reporting deployments)
-        human.add_to_cohort(component.id(), component.duration());
-        component.deploy(human, method, vacc_limits);
+        host.add_to_cohort(component.id(), component.duration());
+        component.deploy(host, method, vacc_limits);
     }
 }
 
@@ -147,9 +147,9 @@ TriggeredDeployments::TriggeredDeployments(const std::vector<config::TriggeredDe
         lists.emplace_back(it, manager, clock);
     }
 }
-void TriggeredDeployments::deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const {
+void TriggeredDeployments::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const {
     for (const auto& list : lists) {
-        list.deploy(human, method, vacc_limits);
+        list.deploy(host, method, vacc_limits);
     }
 }
 
@@ -172,16 +172,16 @@ TriggeredDeployments::SubList::SubList(const config::TriggeredDeploy& elt, const
     if (coverage <= 0.0 || min_age >= max_age)
         components.clear();
 }
-void TriggeredDeployments::SubList::deploy(Host::Human& human, mon::DeployMethod method,
+void TriggeredDeployments::SubList::deploy(InterventionHost& host, mon::DeployMethod method,
                                            VaccineLimits vacc_limits) const {
     // This may be used within a time step; in that case we use human age at
     // the beginning of the step since this gives the expected result with age
     // limits of 0 to 1 time step.
     //TODO: why does the above contradict what we do? Is this due to a date being shifted later?
-    const SimTime age = human.age(human.clock().now_or_ts1());
+    const SimTime age = host.age(host.clock().now_or_ts1());
     if (age >= min_age && age < max_age) {
-        if (coverage >= 1.0 || human.intervention_rng.bernoulli(coverage)) {
-            HumanIntervention::deploy(human, method, vacc_limits);
+        if (coverage >= 1.0 || host.rng().bernoulli(coverage)) {
+            HumanIntervention::deploy(host, method, vacc_limits);
         }
     }
 }

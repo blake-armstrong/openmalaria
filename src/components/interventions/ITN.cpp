@@ -501,9 +501,9 @@ ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<str
     checker.check_none_missed();
 }
 
-void ITNComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const {
-    human.per_host_transmission.deploy_component(human.intervention_rng, *this);
-    mon::record_deploy(mon::measure("nMassITNs"), mon::measure("nEPI_ITNs"), human, method);
+void ITNComponent::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const {
+    host.deploy_vector_component(*this);
+    host.record_deploy(mon::measure("nMassITNs"), mon::measure("nEPI_ITNs"), method);
 }
 
 component_types::Type ITNComponent::component_type() const { return component_types::ITN; }

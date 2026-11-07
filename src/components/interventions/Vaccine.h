@@ -53,7 +53,7 @@ public:
                      const util::ModelOptionFlags& options, const WithinHost::GenotypeRegistry& genotypes,
                      const Clock& clock, const util::CommandLineOptions& command_line);
 
-    void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const override;
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const override;
 
     component_types::Type component_type() const override;
 

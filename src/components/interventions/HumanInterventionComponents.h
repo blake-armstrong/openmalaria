@@ -22,11 +22,11 @@
 
 // The includes here are more for documentation than required.
 #include "components/interventions/Interfaces.h"
+#include "components/interventions/intervention_host.h"
 #include "components/interventions/InterventionManager.h"
 #include "core/util/ModelOptions.h"
 #include "components/clinical/ESCaseManagement.h"
 #include "components/clinical/ImmediateOutcomes.h"
-#include "components/host/Human.h"
 #include "components/transmission/TransmissionModel.h"
 #include "components/within_host/Diagnostic.h"
 #include "core/config/interventions.h"
@@ -37,7 +37,6 @@
 #include <algorithm>
 
 namespace OM::interventions {
-using Host::Human;
 using WithinHost::Diagnostic;
 
 // ———  Derivatives of HumanInterventionComponent  ———
@@ -48,8 +47,8 @@ public:
     ~RecruitmentOnlyComponent() override = default;
 
     /// Reports to monitoring, nothing else
-    void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const override {
-        mon::record_deploy(mon::measure("nMassRecruitOnly"), mon::measure("nCtsRecruitOnly"), human, method);
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override {
+        host.record_deploy(mon::measure("nMassRecruitOnly"), mon::measure("nCtsRecruitOnly"), method);
     }
 
     component_types::Type component_type() const override { return component_types::RecruitOnly; }
@@ -64,12 +63,12 @@ public:
         : HumanInterventionComponent(id), diagnostic(diagnostics.get(elt.diagnostic)), positive(elt.positive, manager),
           negative(elt.negative, manager) {}
 
-    void deploy(Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const override {
-        mon::record_deploy(mon::measure("nMassScreenings"), mon::measure("nCtsScreenings"), human, method);
-        if (human.within_host_model->diagnostic_result(human.intervention_rng, diagnostic)) {
-            positive.deploy(human, method, vacc_limits);
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const override {
+        host.record_deploy(mon::measure("nMassScreenings"), mon::measure("nCtsScreenings"), method);
+        if (host.diagnostic_result(diagnostic)) {
+            positive.deploy(host, method, vacc_limits);
         } else {
-            negative.deploy(human, method, vacc_limits);
+            negative.deploy(host, method, vacc_limits);
         }
     }
 
@@ -108,9 +107,9 @@ public:
         }
     }
 
-    void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
-        mon::record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), human, method);
-        human.within_host_model->treat_simple(human, time_liver, time_blood);
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override {
+        host.record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), method);
+        host.treat_simple(time_liver, time_blood);
     }
 
     component_types::Type component_type() const override { return component_types::TreatSimple; }
@@ -128,10 +127,10 @@ public:
         : HumanInterventionComponent(id), schedule(pk_pd.courses.find_schedule(elt.schedule)),
           dosage(pk_pd.courses.find_dosages(elt.dosage)), delay_d(elt.delay_h / 24.0 /* convert to days */) {}
 
-    void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
-        mon::record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), human, method);
-        const double age = Sim::in_years(human.age(human.clock().now_or_ts1()));
-        human.within_host_model->treat_pk_pd(schedule, dosage, age, delay_d);
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override {
+        host.record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), method);
+        const double age = Sim::in_years(host.age(host.clock().now_or_ts1()));
+        host.treat_pk_pd(schedule, dosage, age, delay_d);
     }
 
     component_types::Type component_type() const override { return component_types::TreatPkpd; }
@@ -150,15 +149,13 @@ public:
                           Clinical::DecisionTreeLibrary& decision_trees)
         : HumanInterventionComponent(id), tree(decision_trees.create(elt, false)) {}
 
-    void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
-        const Clinical::CMDTOut out = tree.exec(
-            Clinical::CMHostData(human, human.intervention_rng, Sim::in_years(human.age(human.clock().now_or_ts1())),
-                                 human.clinical_model->get_latest_state()));
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override {
+        const Clinical::CMDTOut out = host.run_decision_tree(tree);
         if (out.treated) {
-            mon::record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), human, method);
+            host.record_deploy(mon::measure("nMDAs"), mon::measure("nCtsMDA"), method);
         }
         if (out.screened) {
-            mon::record_deploy(mon::measure("nMassScreenings"), mon::measure("nCtsScreenings"), human, method);
+            host.record_deploy(mon::measure("nMassScreenings"), mon::measure("nCtsScreenings"), method);
         }
     }
 
@@ -174,8 +171,8 @@ class ClearImmunityComponent : public HumanInterventionComponent {
 public:
     ClearImmunityComponent(ComponentId id) : HumanInterventionComponent(id) {}
 
-    void deploy(Human& human, mon::DeployMethod method, VaccineLimits) const override {
-        human.within_host_model->clear_immunity();
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override {
+        host.clear_immunity();
         //NOTE: not reported
     }
 

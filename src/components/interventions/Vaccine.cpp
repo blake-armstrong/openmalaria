@@ -22,7 +22,7 @@
 
 #include "components/interventions/Vaccine.h"
 #include "components/interventions/HumanComponents.h"
-#include "components/host/Human.h"
+#include "components/interventions/intervention_host.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
 #include "core/util/ModelOptions.h"
@@ -178,14 +178,14 @@ VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine&
         initialMeanEfficacy[i] = ies[i].getValue();*/
 }
 
-void VaccineComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const {
-    const bool administered = human.vaccine.possibly_vaccinate(human, *this, vacc_limits);
+void VaccineComponent::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const {
+    const bool administered = host.per_human_vaccine().possibly_vaccinate(host, *this, vacc_limits);
     if (administered && report_deployments) {
-        mon::record_deploy(mon::measure("nMassVaccinations"), mon::measure("nEPIVaccinations"), human, method);
+        host.record_deploy(mon::measure("nMassVaccinations"), mon::measure("nEPIVaccinations"), method);
     }
     assert(type == vaccines::PEV || type == vaccines::BSV || type == vaccines::TBV);
     if (method == mon::DeployMethod::Treat)
-        mon::record_event(mon::measure("nTreatDeployments"), human);
+        host.record_event(mon::measure("nTreatDeployments"));
 }
 
 component_types::Type VaccineComponent::component_type() const {
@@ -280,7 +280,7 @@ double PerHumanVaccine::get_factor(vaccines::Types type, uint32_t genotype) cons
     return factor;
 }
 
-bool PerHumanVaccine::possibly_vaccinate(Host::Human& human, const VaccineComponent& params,
+bool PerHumanVaccine::possibly_vaccinate(InterventionHost& host, const VaccineComponent& params,
                                          interventions::VaccineLimits vacc_limits) {
     PerEffectPerHumanVaccine* effect = nullptr;
     for (auto& it : effects) {
@@ -295,15 +295,14 @@ bool PerHumanVaccine::possibly_vaccinate(Host::Human& human, const VaccineCompon
         return false; // no vaccination (this replaces the old schedule for continuous doses)
 
     if (effect == nullptr) {
-        effects.push_back(PerEffectPerHumanVaccine(human.intervention_rng, params));
+        effects.push_back(PerEffectPerHumanVaccine(host.rng(), params));
         effect = &effects.back();
     }
 
     effect->per_genotype_initial_efficacy.resize(params.n_genotypes);
 
     for (size_t g = 0; g < params.per_genotype_initial_mean_efficacy.size(); g++)
-        effect->per_genotype_initial_efficacy[g] =
-            params.get_initial_efficacy(human.intervention_rng, num_doses_administered, g);
+        effect->per_genotype_initial_efficacy[g] = params.get_initial_efficacy(host.rng(), num_doses_administered, g);
 
     util::stream_validate(effect->per_genotype_initial_efficacy);
 

@@ -53,9 +53,9 @@ IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<str
     checker.check_none_missed();
 }
 
-void IRSComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const {
-    human.per_host_transmission.deploy_component(human.intervention_rng, *this);
-    mon::record_deploy(mon::measure("nMassIRS"), mon::measure("nCtsIRS"), human, method);
+void IRSComponent::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const {
+    host.deploy_vector_component(*this);
+    host.record_deploy(mon::measure("nMassIRS"), mon::measure("nCtsIRS"), method);
 }
 
 component_types::Type IRSComponent::component_type() const { return component_types::IRS; }

@@ -48,9 +48,9 @@ GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt, const map<str
     checker.check_none_missed();
 }
 
-void GVIComponent::deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits) const {
-    human.per_host_transmission.deploy_component(human.intervention_rng, *this);
-    mon::record_deploy(mon::measure("nMassGVI"), mon::measure("nCtsGVI"), human, method);
+void GVIComponent::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const {
+    host.deploy_vector_component(*this);
+    host.record_deploy(mon::measure("nMassGVI"), mon::measure("nCtsGVI"), method);
 }
 
 component_types::Type GVIComponent::component_type() const { return component_types::GVI; }

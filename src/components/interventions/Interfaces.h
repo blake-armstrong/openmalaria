@@ -42,6 +42,7 @@ class Human;
 }
 namespace interventions {
 
+class InterventionHost;
 class InterventionManager;
 
 /** Enumeration of all available components, in the order that these should be
@@ -113,7 +114,7 @@ public:
      * @param human Individual receiving the intervention
      * @param method Channel of deployment (mass, continuous)
      */
-    virtual void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const = 0;
+    virtual void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const = 0;
 
     /** Get the component identifier. */
     inline ComponentId id() const { return component_id; }
@@ -164,7 +165,7 @@ public:
     HumanIntervention(const std::vector<std::string>& component_ids, const InterventionManager& manager);
 
     /** Deploy all components to a pre-selected human. */
-    void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const;
 
     void print_details(std::ostream& out) const;
 
@@ -182,14 +183,14 @@ public:
     TriggeredDeployments(const std::vector<config::TriggeredDeploy>& deploy, const InterventionManager& manager,
                          const Clock& clock);
 
-    void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;
+    void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const;
 
 private:
     struct SubList : protected HumanIntervention {
         SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager, const Clock& clock);
 
         // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void deploy(Host::Human& human, mon::DeployMethod method, VaccineLimits vacc_limits) const;
+        void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const;
 
         // Deployment restrictions:
         SimTime min_age, max_age;
