@@ -55,13 +55,10 @@ def load_run_py(build_dir):
         raise ReplicateError(f"{path} not found; configure {build_dir} with CMake first")
     spec = importlib.util.spec_from_file_location("om_test_run", path)
     module = importlib.util.module_from_spec(spec)
-    saved_path = list(sys.path)
     try:
         spec.loader.exec_module(module)
     except (Exception, SystemExit) as e:
         raise ReplicateError(f"loading {path}: {e}") from e
-    finally:
-        sys.path[:] = saved_path
     return module
 
 

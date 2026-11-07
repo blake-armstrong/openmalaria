@@ -37,7 +37,7 @@ import struct
 from optparse import OptionParser
 import gzip
 
-sys.path[0]="@CMAKE_SOURCE_DIR@/util"
+sys.path.insert(0, "@CMAKE_SOURCE_DIR@/util")
 import compareOutput
 import compareCtsout
 import xml.sax.handler
@@ -66,11 +66,7 @@ def findFile (*names):
     if not execs:
         raise RunError("Unable to find: openMalaria[.exe]; please compile it.")
     
-    newest=None
-    for path in execs:
-        if newest is None or os.path.getmtime(path) > os.path.getmtime(newest):
-            newest=path
-            return newest
+    return max(execs, key=os.path.getmtime)
 
 class ElementHandler(xml.sax.handler.ContentHandler):
     def __init__(self):
@@ -273,6 +269,9 @@ def runScenario(options,omOptions,name):
                 if os.path.isfile(newCtsout):
                     os.remove(newCtsout)
                 haveCtsOut = False
+        elif os.path.isfile(origCtsout):
+            ctsret,ctsident = 1,False
+            print("\033[1;31mNo output 'ctsout.txt', but expected/ctsout%s.txt exists" % tmpprefix)
         else:
             ctsret,ctsident = 0,True
         
@@ -290,14 +289,7 @@ def runScenario(options,omOptions,name):
                 haveMainOut = False
         else:
             ret,ident = 1,False
-            stderrFile=os.path.join(simDir,"stderr.txt")
-            if os.path.isfile (stderrFile):
-                print("\033[1;31mNo output 'output.txt'; error messages:")
-                se = open(stderrFile)
-                se.read()
-                se.close()
-            else:
-                print("\033[1;31mNo output 'output.txt'")
+            print("\033[1;31mNo output 'output.txt'")
         
         ret=max(ret,ctsret)
         ident=ident and ctsident
