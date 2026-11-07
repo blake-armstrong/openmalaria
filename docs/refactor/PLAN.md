@@ -69,7 +69,6 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
 - discarding or stashing tracked changes
 - editing `test/expected/*` (except M6's one regeneration at its end, approved in advance on 2026-11-07)
 - answering any of the open decisions in Part 3
-- touching the untracked `python/` directory
 
 ## Gates
 
@@ -110,8 +109,8 @@ Set by the user on 2026-11-07, after M5. It applies from R1 on and replaces the 
 A1 → A2 ─┬─ B1 → B2 → B3 → B4 → B5
          ├─ P1
          ├─ S1 → S2 → S3 → S4 → S5 → S6 → S7
-         └─ C1 → C2 → D1 … D9 → E1 … E6 → F0 … F6 → R1 → G1 … G3 → H1 → H2 → H3 → I1 … I3
-B5 → M0 → M1;  B4 → M2 (before D1);  S5 → V1 → D2b;  S7 → D2b;  D9 → M3, M7a;  D2b + S7 → M4;  F6 → M5 → M6;  G3 + M7a → M7b;  G3 + M4 + M7b → M8;  M1 → M9;  H2 → J1 … J3;  J3 + M6 → J4
+         └─ C1 → C2 → D1 … D9 → E1 … E6 → F0 … F6 → R1 → R2 → R3 → G1 … G3 → H1a … H1e → H2 → H3 → I1 … I3
+B5 → M0 → M1;  B4 → M2 (before D1);  S5 → V1 → D2b;  S7 → D2b;  D9 → M3, M7a;  D2b + S7 → M4;  F6 → M5 → M6;  H1c1 + M7a → M7b;  G3 + M4 + M7b → M8;  M1 → M9;  H2 → J1 … J3;  J3 + M6 → J4;  H1c2 → K1
 ```
 - The B, P and S tracks can run in any order relative to each other and to C/D.
 - D2b (splitting the RNG streams) is the first chunk allowed to change draw order, so it requires S6 and S7 (a test with enough power to verify it), and V1, so that no regenerated scenario seed aborts in vector warmup.
@@ -144,17 +143,18 @@ The dependency graph allows many orders. Follow this one unless the user says ot
 | 13 | **E1 → E7** | Decision 3 answered (XML only). E1 is split into E1a and E1b, E2 into E2a and E2b, E3 into E3a, E3b and E3c (each at its start; E3c added at the start of E3b), E5 into E5a, E5b and E5c (at its start), and E6 into E6a and E6b (at its start); "E1", "E2", "E3", "E5" and "E6" elsewhere mean all their parts. E7 (F107) added after E4. |
 | 14 | **F0 → F6** | |
 | 14b | **M5** | Decision 7 answered (all the way). M6 moved to row 17 by the 2026-11-07 amendment. |
-| 14c | **R1** | Added 2026-11-07: re-scope stages G–J against `src/` as it is, before G1. |
+| 14c | **R1**, **R2**, **R3** | Added 2026-11-07: R1 re-scopes stages G–J against `src/` as it is; R2 (dead code, old tests) and R3 (the error-reporting findings) were added by R1. |
 | 15 | **G1 → G3** | M7b and M8 moved later by the 2026-11-07 amendment. |
-| 15b | **H1**, **H2** | Decision 2 answered (2026-11-07): Python is a primary goal, so J1–J3 come straight after H2, before H3 and I. |
-| 15c | **J1 → J3** | Before J1, ask about the untracked `python/` directory (§ Stage J). |
+| 15b | **H1**, **H2** | Decision 2 answered (2026-11-07): Python is a primary goal, so J1–J3 come straight after H2, before H3 and I. H1 is split into H1a–H1e (R1). **Ask the user at the start of H1e** whether the config types are public. |
+| 15c | **J1 → J3** | There is no `python/` directory any more (R1); the bindings go in `bindings/python/`. |
 | 16 | **H3** | Acceptance is set in its row. |
-| 16b | **I1 → I3** | **Ask the user Decision 4 before I2.** |
+| 16b | **I1 → I3** | Decision 4 answered (2026-11-07): the legacy flags stay as aliases. |
 | 17 | **M6** | May fail G-exact (Decision 1, amended 2026-11-07); see its row. |
-| 17b | **M7b** | **Ask the user Decision 6 before M7b.** |
+| 17b | **M7b** | A `std::thread` pool, no library (R1), so Decision 6 waits for M8. |
 | 17c | **M9** | Any time after M1; at the latest here. |
 | 18 | **J4** | After M6, so the wheels carry no GSL. |
-| 18b | **M8** | Optional (2026-11-07): do it only if there is time and M7b's replicate-level parallelism is not enough. |
+| 18a | **K1** | Optional (R1). |
+| 18b | **M8** | Optional (2026-11-07): do it only if there is time and M7b's replicate-level parallelism is not enough. **Ask the user Decision 6 first.** |
 
 Practical notes for every chunk:
 - Use `build-rework/` as the build dir (see the A2 entry in `PROGRESS.md`). Set `OM_BUILD_DIR=build-rework` for `util/style.sh`.
@@ -509,51 +509,117 @@ Added 2026-11-07, after M5, at the user's request. The rows of stages G–J were
   - Record the size of `src/` and `apps/` at R1's base as the baseline for § Change policy's line count.
 - **Done when:** every remaining row of G–J and M7b describes work against the current code, with its file list, what it deletes and its end state, and `util/chunk.py next` prints G1's new text.
 - **Gates:** none for the docs; G-unit and the A/B self-check for the tooling change; `util/chunk.py check-docs` is clean.
+- *As built:* the rows of G1–G3, H1–H3, I1–I3, J1–J4 and M7b are rewritten from three inventories of the code (monitoring; `Simulation`, setup structs, options and config; checkpoint, CMake, tests and tooling). Each stage starts with an *As of R1* note of the facts it relies on. H1 is split into H1a–H1e, and H1c into H1c1 and H1c2. New chunks: R2 (dead code and old tests), R3 (the error-reporting findings) and K1 (optional: narrow host interfaces for within-host and clinical code). § Target layering gains `src/simulation/`, and the recorder moves into core. M7b uses a `std::thread` pool, so Decision 6 moves to M8. Asked: F41 (print flags stop after printing), F8/F66 (register the old scenarios that run, delete the rest) and Decision 4 (legacy flags stay as aliases). The public shape of the config types is left to the start of H1e. There is no `python/` directory any more. Tooling: `util/ab_scenarios.py --error-class` (also through `ab_cli.sh`, `gates.sh` and `plant.py`). See the R1 entry in `PROGRESS.md`.
+
+### R2: Dead code and old tests
+Added by R1 (2026-11-07). Cheap deletions that belong to no other chunk, done first so later chunks start smaller.
+- **Needs:** R1. **Read:** FINDINGS F4, F5, F6, F8, F34, F42, F66, F93.
+- **Do:**
+  - Delete `util::StreamValidator`: `src/core/util/StreamValidator.{h,cpp}`, its `OM_STREAM_VALIDATOR` blocks in 19 files and the CMake option. It has not compiled since D3 (F42) and is process-wide state (F93).
+  - Delete the `WHVivaxSamples` blocks (`WHVivax.cpp`), the `USE_DERIVATIVE` block (`AnophelesModel.cpp`), the two `#if 0` R_0 blocks (`HumanComponents.h:125`, `Vaccine.cpp:231`) and the `DebugVectorFitting` flag, which is set and never read.
+  - Remove `using namespace std` from the 14 headers that have it, qualifying names where that breaks.
+  - Old scenarios (F8, F66; the user's choice, 2026-11-07): try each of `test/old/scenario{2,3,IPT,VT,MultiVecPopInterventions,R_0,VecLCMonthly,VecLCTest}.xml` and `test/scenario12a.xml`. One that runs moves to `test/`, gets its expected output from this chunk's base build, and joins `OM_BOXTEST_NAMES` (show that a plant fails it). One that is rejected is deleted, with any expected files.
+  - F34: delete `test/expected/ctsoutGenotypes.txt`, and make `run.py` fail when an expected ctsout exists but the run wrote none. Fix F4, F5 and F6 in `run.py`.
+  - Condense README.md's A/B row into a table of `util/ab_scenarios.py`'s groups (group, variant count, what it pins), as § Practical notes allows.
+- **End state:** `git grep -nE 'StreamValidator|WHVivaxSamples|USE_DERIVATIVE|DebugVectorFitting|^#if 0' -- src apps` and `git grep -l '^using namespace std' -- 'src/*.h'` are empty, and `test/old/` is gone.
+- **Size:** about 35 files, nearly all deletions; 3 non-mechanical (`run.py`, `test/CMakeLists.txt`, README).
+- **Gates:** G-exact, G-unit, G-style, G-perf, G-two-sims, A/B, G-cli.
+
+### R3: The error-reporting findings
+Added by R1 (2026-11-07). These are the fixes § Change policy allows without asking.
+- **Needs:** R2.
+- **Do:** fix each finding in its own commit, with an A/B variant where none reaches it, and show the change with `--error-class` or an `ab_expected` transform:
+  - F3 (a negative `popSize` reported as a C++ bug), F76 (a small parameter 16 under `NEGATIVE_BINOMIAL_MASS_ACTION`), F98 (an ITN `interactionFactor` of 0) and the "Drug added twice" part of F55: report them as input errors (`XmlScenarioError`), checked where the input is read.
+  - F117: correct the false-positive check's message.
+  - F119: `expand_named_model` rejects a setup with neither a name nor parameters.
+  - F121: give `util::TracedException` a correct copy (copy the frames, or make it move-only).
+  - F54: `LSTMModel::checkpoint` checks each drug index it reads and throws `CheckpointError`.
+  - F96: tell a missing schema file from a nonconforming scenario without `errno`.
+- **End state:** each finding listed is in FINDINGS § Closed with its commit.
+- **Size:** about 12 files, all small.
+- **Gates:** G-exact, G-unit, G-style, G-two-sims, A/B and G-cli with `--error-class`.
 
 ## Stage G: Monitoring as Reporters (Phase 5)
 
+As of R1 (2026-11-07): `mon::MonitoringState` (`src/monitoring/Monitoring.h:82`) has been per simulation since D9a. It holds both the survey configuration (dates, age groups, cohorts, conditions) and the data: `stores`, one flat array per measure, indexed by survey × age group × cohort × species × genotype × drug. Accumulation (`record_value`, `Monitoring.cpp:310`) and writing (`write_rows`, one template for text and binary; `write_survey_data` at the end of the run) are already separate functions on that one struct. Components make 123 record calls: 96 pass a `Human`, of which the record functions read only the age group and cohort set, and 28 pass the state. 31 ctsout callbacks write tab-prefixed text to an `ostream`. Monitoring and components include each other: 25 of the 53 allowlisted edges.
+
 | Chunk | Do |
 |---|---|
-| **G1** | A per-`Simulation` `Monitor` plus a `Reporter` interface. The survey-txt/bin reporter reproduces the current output exactly. |
-| **G2** | A ctsout reporter |
-| **G3** | An in-memory reporter that returns arrays, with unit tests |
+| **G1** | **Needs:** R3. Recording in core, without `Human`. (1) Move the recording side to `src/core/monitoring/`: the measure table (`OutMeasures.h`), the stores and the `record_*` functions, as a per-simulation `mon::Recorder`. Every component records, as every component reads the clock, so it belongs in core. `src/monitoring/` keeps the survey setup and the writers. (2) Replace the `const Human&` overloads with a value key, `mon::HostKey` (age group, cohort set), which `Human` returns from `monitoring_key()`. The 96 call sites in 18 files change mechanically, and `record_deploy`'s one-line wrapper goes. (3) Split `MonitoringState` into the survey configuration (dates, age groups, cohorts, condition definitions; part of the `Model` from H1c1) and the data (stores, survey index, condition values). (4) Remove monitoring → components: `init_reporting` takes the genotype count and a bool for "the monitoring diagnostic allows false positives", `init_cohorts` takes a component-id lookup, and `write_survey_data` takes the infant mortality rates as values. (5) F80: checkpoint the condition values. Checkpoint bytes may change (free); the checkpoint tests must stay byte-exact, and if F80 moves any scenario's output, ask. (6) Delete `nNMFTreatments` (never recorded), the `out_id == 0` "any store" convention in `record_value` (in favour of an explicit optional output number), `Continuous.h`'s includes of `Human.h` and `Population.h` (forward declarations are enough), and the stale `mon::recordStat` comment. *End state:* nothing under `src/core/` or `src/monitoring/` includes `components/`; `layers_allowlist.txt` loses its 25 monitoring edges; `git grep -n 'Host::Human' src/core src/monitoring` is empty. *Size:* about 30 files, about 8 non-mechanical (`Monitoring.{h,cpp}`, `init.{h,cpp}`, `Human.{h,cpp}`, `Simulation.cpp`, `checkpoint.cpp`). |
+| **G2** | **Needs:** G1. Reporters. (1) `mon::Reporter` in `src/monitoring/`: told the survey layout at the start, given each ctsout row as values, given the survey tables (and the infant mortality rates) at the end, with a checkpoint hook for reporters that keep state. (2) The 31 ctsout callbacks (`Population.cpp` 11, `VectorModel.cpp` 15, `TransmissionModel.h` 4, `Simulation.cpp` 1) return values instead of writing text; the ctsout writer formats them as the stream did, so `ctsout.txt` stays byte-identical. Delete the `vector<Human>&` callback overload, which duplicates the `Population&` one. (3) `SurveyFileReporter` (text, binary, gzip: today's `write_rows`) and `CtsoutFileReporter` (with its checkpointed file offset). `apps/cli/main.cpp` attaches them, so it now reads `--output`, `--output-format`, `-z` and `--ctsout`; `test/two_sims.cpp` attaches the same. `Simulation` opens no file, and monitoring reads no `CommandLineOptions`. *End state:* `git grep -nE 'ofstream\|ogzstream' -- src` matches only the writers in `src/monitoring/` and `src/io/checkpoint/`. *Size:* about 15 files, about 8 non-mechanical. |
+| **G3** | **Needs:** G2. In-memory results. `mon::MemoryReporter`: the surveys as one long table (measure name, survey index and date, age group, cohort, species, genotype, drug, value), and ctsout as named columns of values. Catch2 tests run a few scenarios with the file and memory reporters attached together and check that the two agree value for value. These are the results the public API (H1e) and Python (J1) return. *Size:* about 6 files. |
 
-**Gates:** G-exact, G-unit, G-style.
+**Gates:** G-exact (byte-exact), G-unit, G-style, G-perf, G-two-sims, A/B, G-cli.
 
 ## Stage H: Public API and packaging (Phase 6)
 
+As of R1 (2026-11-07):
+- **Simulation constructor.** It is still the old init chain (`src/core/Simulation.cpp:79-202`, 22 steps). It draws no random numbers: the draws start in `run()` → `start_new` (the initial humans, `init2`, warmup, EIR calibration). So construction can be split into a validated, immutable `Model` and a running `Simulation` without moving any draw.
+- **Setup structs.** Components are built from six structs of pointers (`WithinHostSetup` 12 fields, `ComponentSetup` 10, `HumanParams` 8, `ClinicalSetup` 7, `TransmissionSetup` 6, `PathogenesisSetup` 5). Every one except `HumanParams` carries `CommandLineOptions`.
+- **Command-line options.** `CommandLineOptions` is named in 70 files, but read in about 25 places:
+  - deprecation warnings: 10
+  - the `--print-*` flags: 6
+  - verbose and progress: 5
+  - output names: 4, which G2 moves
+  - `--sample-interpolations`: 2
+  - `lookup_resource`: 2
+
+  The checkpoint stores the flags and the resource path.
+- **Unit strings.** 31 calls in 11 files parse durations and dates; each needs the clock and the options.
+- **Input checks.** About 208 throws in components and monitoring check input.
+- **Health systems.** changeHS changes the clinical params, the treatment registry, the decision-tree library and the vivax health-system values while the simulation runs. `check_health_system_changes` rebuilds them in scratch copies to validate at load.
+
+H1 was split into H1a–H1e by R1 (H1c into H1c1 and H1c2), each about one session.
+
 | Chunk | Do |
 |---|---|
-| **H1** | Headers under `include/openmalaria/`: `Model`, `Simulation`, `State`, `Reporter`, `Registry`, with pimpl and no internal types exposed |
-| **H2** | A shared library, CMake `install`/`export` and a package config, plus a tiny out-of-tree consumer project used as a test |
-| **H3** | A versioned `State`/checkpoint format, with a round-trip test. Fix F56 here (the user's decision, 2026-10-22): checkpoint `LSTMDrug::vol_dist`, `LSTMDrugConversion::vol_dist_metabolite` and `last_bm`, and `CommonInfection::kn`; then move scenarioPkPdModels to `OM_BOXTEST_NAMES` so it runs with `--checkpoint-stop`. *Acceptance (set 2026-11-07):* the A/B variants that compare checkpoint bytes are expected to differ and are not a gate here. Instead: a write–read–write round trip gives identical bytes; stop and resume equals an uninterrupted run for every scenario, PkPdModels included, which is G-exact's checkpoint test; an old-format or truncated checkpoint is rejected with a clear message (A/B variants that pin it); and every changed A/B variant is listed in `PROGRESS.md`. |
+| **H1** | *Split by R1 into H1a–H1e.* The public C++ API: a validated `Model` shared by any number of `Simulation`s, typed config, results from G3, no command-line state in the model. |
+| **H1a** | **Needs:** G3. Typed config. (1) Durations and dates in `src/core/config/` become typed: a duration with an explicit unit, a date, and survey times as values. `src/io/xml/` parses the unit strings (`unit_parse`'s grammar moves there) and emits every deprecation warning, including the six that are about XML features (`ClinicalModel`, `NeonatalMortality`, `Diagnostic`, `WithinHostModel`, `Parameters.h`, `ModelOptions.cpp`). `--no-deprecation-warnings` becomes an option of the loader. (2) Core converts a typed duration to steps with the interval; the 31 parse calls become those conversions. *End state:* no duration or date string in `src/core/config/`; `git grep -n unit_parse -- src/components src/monitoring` is empty; only `src/io/xml/` reads the deprecation-warnings option. *Size:* about 25 files, about 15 non-mechanical. An invalid unit string is now rejected by the translator, earlier than before (A/B with `--error-class`). |
+| **H1b** | **Needs:** H1a. Health systems built once. At setup, build the initial health system and every changeHS, in the order runs reach them today (the initial one, then changeHS in date order), into one treatment registry and one decision-tree library, so the indices that reach decisions and checkpoints are unchanged. changeHS at run time then selects a built health system: the current health system becomes per-simulation state that holds an index. This gives F101's validation for free, so `check_health_system_changes`, its scratch rebuild and the `mutable` paths into the within-host and clinical params go. `--sample-interpolations` writes its CSVs for every health system at setup; the change in timing is shown with an `ab_expected` transform. *End state:* `git grep -n check_health_system_changes -- src` is empty, and no within-host or clinical params setter is called after setup. *Size:* about 12 files, about 8 non-mechanical. |
+| **H1c** | *Split by R1 into H1c1 and H1c2.* `Model` and `Simulation`. |
+| **H1c1** | **Needs:** H1b. **Read:** § Mapping, § Target layering. (1) `OM::Model`, built from `config::Scenario` and immutable afterwards, so threads can share it. Every input error is raised while it is built, and building a `Simulation` or running it raises only run-time failures (vector warmup, numerical errors). It holds everything the constructor builds today that a run does not change: the registries' products, `Parameters`, `ModelOptionFlags`, the clock settings, the age structure (its GSL fit), the per-host params with their species and availability percentiles (computed with their fixed-seed RNG while the Model is built, not in `start_new`), the infection-incidence params, the health systems from H1b, the genotype and diagnostic registries, the survey configuration from G1, the intervention definitions and the entomology config. (2) `Simulation(std::shared_ptr<const Model>, seed)` holds only run state: time, RNG streams, recorder, population, transmission model with its calibration state, intervention run state (cursors, removal lists), infant and neonatal mortality, and the new-infections counter. `seed` defaults to the scenario's `iseed`. (3) Move `Model` and `Simulation` from `src/core/` to `src/simulation/` (the `om_simulation` target), and change § Target layering to simulation → core, components, monitoring. Their allowlisted edges go. (4) `two_sims_parallel` builds one Model per scenario and runs its simulations from it on several threads, under ThreadSanitizer. *End state:* every `Model` accessor is `const` and it has no `mutable` member. *Size:* about 20 files, about 12 non-mechanical. |
+| **H1c2** | **Needs:** H1c1. The setup structs and `HumanParams` collapse into references to the `Model`, or are deleted where a factory needs only one or two of their fields. `InterventionManager` splits into definitions (in the Model) and run state (in the Simulation). Facades and overloads left for old callers go, as does the legacy init chain's commentary. *End state:* `git grep -nE 'struct (WithinHost\|Clinical\|Transmission\|Pathogenesis\|Component)Setup\b' -- src` is empty. *Size:* about 30 files, about 10 non-mechanical. |
+| **H1d** | **Needs:** H1c2. Command-line options out of the model. (1) The `--print-*` flags become CLI functions over `Model` accessors: model options, annual EIR after scaling, genotypes, interventions, survey times. By the user's choice on F41 (2026-11-07), `--validate-only` and every `--print-*` exit after printing, without simulating; this is shown with an `ab_expected` transform (the base's printed text, with no output files). (2) Verbose becomes a log level. Progress becomes a step callback the CLI uses, so F95's stray `\r` moves to the CLI. (3) For `lookup_resource`, the loader reads the Descriptive and Empirical infection data files into config, with the resource path as a loader argument. (4) `--sample-interpolations` becomes a `Model` query whose result the CLI writes as CSVs. (5) The checkpoint no longer stores the options (F131). (6) `util/CommandLine.{h,cpp}` moves to `apps/cli/`. *End state:* `git grep -n CommandLineOptions -- src` is empty; F41 and F95 are closed. *Size:* about 30 files, mostly a dropped parameter; about 10 non-mechanical. |
+| **H1e** | **Needs:** H1d. Public headers under `include/openmalaria/`. **Decide at its start with the user:** whether the config types become public as plain structs (recommended: the library's input is free, and Python binds them in J2) or sit behind a builder. Contents: `Model` (from an XML file, or from `config::Scenario`); `Simulation` (`run`, `step`, `run_until`, seed, reporters); results (G3's tables, as plain types); error types classified as input, run-time and code errors; and the logging callback (M3). `Model` and `Simulation` use pimpl, and no public header names an internal or third-party type: a ctest compiles each public header on its own with only `include/` on the path. `apps/cli/` and `test/two_sims.cpp` use only the public API, so `main.cpp`'s allowlisted edges go. `InterventionHost` stays internal; its public form waits until user-registered components are wanted (F6 follow-up). *Size:* about 15 files. |
+| **H2** | **Needs:** H1e. Library and install. (1) An `openmalaria` library target, static or shared through `BUILD_SHARED_LIBS`, with position-independent code and hidden visibility plus an export macro on the public API. (2) Dependencies stay private: GSL until M6; Xerces and xsd through `om_io_xml`; spdlog; Eigen, header-only, with its install rules off. (3) `install()`, `export()` and a package config (`openmalariaConfig.cmake`). (4) `test/consumer/`: a small out-of-tree CMake project that ctest builds against the install tree and that runs a scenario through the public API. F10's licence note goes in DEPENDENCIES.md. *Size:* about 8 files. |
+| **H3** | **Needs:** J3 (order) and H1e. Versioned checkpoints. Keep the `operator&` idiom: it is compact, and a serialisation library would touch 52 files for no gain in output. (1) Add a format version to the header, and reject any other version with a clear message. (2) Fix F56 (checkpoint `LSTMDrug::vol_dist`, `LSTMDrugConversion::vol_dist_metabolite` and `last_bm`, and `CommonInfection::kn`), then move PkPdModels to `OM_BOXTEST_NAMES` so it runs with `--checkpoint-stop`. (3) F78: a round-trip test that checkpoints a population with deployed ITNs, IRS, GVI and vaccines. (4) `Simulation::save()` and `load()` to bytes in the public API, and `get_state`/`set_state` in Python. *Acceptance (set 2026-11-07):* the A/B variants that compare checkpoint bytes are expected to differ and are not a gate here. Instead: a write–read–write round trip gives identical bytes; stop and resume equals an uninterrupted run for every scenario, PkPdModels included, which is G-exact's checkpoint test; an old-format or truncated checkpoint is rejected with a clear message (A/B variants that pin it); and every changed A/B variant is listed in `PROGRESS.md`. *Size:* about 15 files. |
 
 **Gates:** all available gates.
 
 ## Stage I: CLI rewrite (Phase 7)
 
+As of R1 (2026-11-07): `util/CommandLine.cpp` (344 lines) parses `argv` by hand; H1d moves it to `apps/cli/`. Decision 4 is answered (2026-11-07): the legacy flags stay, as aliases, indefinitely.
+
 | Chunk | Do |
 |---|---|
-| **I1** | A CLI11 app at `apps/cli/` with a `run` subcommand on the public API and a `--seed` flag. Switch S1's runner from rewriting XML to `--seed`. |
-| **I2** | The `validate`, `resume` and `print …` subcommands. The legacy flags become aliases (Decision 4). Remove the `CommandLine` reads from inside the model. *Acceptance (set 2026-11-07):* G-cli variants are expected to change where the CLI does; each change is shown with a `util/ab_expected.py` transform, and every legacy invocation that Decision 4 keeps still gives byte-identical `output.txt` and `ctsout.txt` and the same exit-code class (I3 makes that a test). |
-| **I3** | Tests that every legacy invocation used in `test/` and `util/` still works |
+| **I1** | **Needs:** H3 (order). A CLI11 app at `apps/cli/` on the public API. `openMalaria run`, also the default when no subcommand is given, takes `--seed`, and every legacy flag is an alias with the same meaning. The hand-written parser is deleted. CLI11 comes in through `om_dependency` and is recorded in DEPENDENCIES.md. S1's runner (`test/stats/run_replicates.py`) uses `--seed` instead of rewriting the XML. |
+| **I2** | **Needs:** I1. The subcommands `validate`, `print <model\|eir\|interventions\|survey-times\|genotypes\|interpolations>` and `resume`; the legacy flags map onto them. *Acceptance (set 2026-11-07):* G-cli variants are expected to change where the CLI does; each change is shown with a `util/ab_expected.py` transform, and every legacy invocation that Decision 4 keeps still gives byte-identical `output.txt` and `ctsout.txt` and the same exit-code class (I3 makes that a test). |
+| **I3** | **Needs:** I2. A ctest group that runs every legacy invocation used in `test/`, `util/` and the stats tools, and checks that its `output.txt` and `ctsout.txt` are byte-identical and its exit code is in the same class. |
 
 **Gates:** all available gates.
 
 ## Stage J: Python bindings with nanobind (Phase 8)
 
-Before J1, ask the user what the existing untracked `python/` directory in the fork is. Do not overwrite it. If needed, use a different directory name such as `bindings/python/`.
+As of R1 (2026-11-07) there is no `python/` directory in the fork, tracked or untracked, so the old question for J1 is moot. The bindings live in `bindings/python/`.
 
 | Chunk | Do |
 |---|---|
-| **J1** | A nanobind module plus `pyproject.toml` (scikit-build-core, `STABLE_ABI`). Expose `Model.from_xml`, `Simulation`, `run` and `step`. |
-| **J2** | Reporters returning NumPy (`nb::ndarray`) and pandas; `get_state`/`set_state` |
-| **J3** | A pure-Python `openmalaria.app` layer, plus smoke tests that compare against the CLI output |
-| **J4** | Wheel builds with cibuildwheel in CI |
+| **J1** | **Needs:** H2. A nanobind module and `pyproject.toml` (scikit-build-core, `STABLE_ABI`), with the library linked statically into the extension. It exposes `Model.from_xml(path)`, `Simulation(model, seed=None)`, `run()` and `step(n)`; the survey and ctsout results from G3 as NumPy arrays (`nb::ndarray`); and a Python logging sink through M3's callback. Smoke tests use pytest, registered with ctest. |
+| **J2** | **Needs:** J1. Input from Python: bind the config types, so a `Model` can be built, or a loaded one changed, in Python without XML. Decide at its start between hand-written bindings of the plain structs and a generated layer; if all of it is too large for one session, start with what sweeps need (model parameters, demography, entomology EIR, intervention deployments and coverage). Results also as pandas DataFrames. |
+| **J3** | **Needs:** J2. A pure-Python `openmalaria.app` layer: replicates (in processes until M7b), parameter sweeps, and smoke tests that compare the Python results with the CLI's `output.txt` and `ctsout.txt` on several scenarios. |
+| **J4** | **Needs:** J3 and M6. Wheels with cibuildwheel in CI (Linux x86-64 and arm64, macOS arm64), with no GSL; Eigen's and spdlog's install rules are kept out of the wheel. |
 
-**Gates:** all available gates, plus the Python smoke tests from J3 onward. Decision 2 answered (2026-11-07): Python is a primary goal, so J1–J3 come straight after H2 (before H3 and I), and J4 after M6.
+**Gates:** all available gates, plus the Python smoke tests from J1 onward. Decision 2 answered (2026-11-07): Python is a primary goal, so J1–J3 come straight after H2 (before H3 and I), and J4 after M6.
 
 **Later and optional:** R bindings. (The threaded "Platform" and the move off CxxTest are now M8 and M9.)
+
+## Stage K: Optional simplifications
+
+Added by R1 (2026-11-07): simplifications that no required chunk needs.
+
+| Chunk | Do |
+|---|---|
+| **K1** | **Needs:** H1c2. *Optional.* Narrow host interfaces for within-host and clinical code, which still reach into `Human` (`treat_simple(Human&)`, `CMHostData`), on the model of F6's `InterventionHost`. Components can then be unit-tested with fakes, and `Human` shrinks. Gates: G-exact, G-unit, G-style, G-perf, G-two-sims, A/B. |
 
 ## Stage M: Modernisation (libraries and practices)
 
@@ -572,7 +638,7 @@ Read § Modernisation policy before any M chunk. Each library enters in its own 
 | **M6** | M5 | The rest of GSL and R_nmath: root finding, multiroot, minimisation, integration, CDFs and splines (`AnophelesModel`, `CalcNvO`, `WHFalciparum`, `AgeGroupInterpolation`, `sampler`, `LSTMDrug*`, `ITN`, `IRS`, and `PopulationAgeStructure`'s Nelder–Mead fit, whose `gsl_vector` M5 left in place because only `gsl_multimin` needs it), plus `gsl_sf_choose` and `gsl_strerror` in `CalcNvO`, on Boost.Math (header-only, BSL) or Eigen-based solvers. Split M6a (vector model calibration) and M6b (the rest) if needed. When the last use goes, drop GSL (`cmake/FindGSL.cmake`, and M5's G-diff reference copy `unittest/CalcNvOGslReference.*`) and `contrib/R_nmath` from the build. *Output policy (Decision 1, amended 2026-11-07):* the quadrature in the PK/PD drug models, the root solvers in the EIR calibration and in `WHFalciparum`, the normal CDF in ITN, IRS and the copula, and the age-structure fit all reach scenarios, so outputs will differ in the last bits. M6 may fail G-exact if it passes G-diff for each routine plus `stat_*` and `statfull_*`. Regenerate `test/expected/` once, at the end of M6 (after M6b if it is split), in its own commit that lists which scenarios and measures moved, as M4 did; this is approved in advance. Before that commit, G-exact still holds on every scenario the commits so far do not reach. | G-diff, G-stat (both labels), G-unit, G-style, G-perf |
 | **M7** | D9, M0, Decision 6 | Replicate-level parallelism with oneTBB (or the Decision 6 alternative): an `om::run_replicates` batch API built on `task_group`, used by the S1 runner and later by Python. Extend G-two-sims: N simulations in parallel equal N serial runs. No change inside a simulation. *Split before its start (2026-10-30) at the user's choice into M7a, the thread-safety gate with no new library, now, and M7b, the library and the batch API, just before M8. An `om::run_replicates` written after D9 would be built on `scnXml::Scenario` and `CommandLineOptions`, which E and I replace, and its only user until J would be a test driver; oneTBB is a compiled dependency every CI and wheel build would carry from here on, and replicates need no work-stealing. M8's nested per-human parallelism is what would justify it, and Decision 6 is a distribution question best answered with H2 and J4 in view.* |
 | **M7a** | D9, M0 | Thread-safety gate, no new library. `openMalaria-two-sims --parallel N`: the scenarios are parsed one at a time on the main thread (Xerces), then a pool of N `std::thread`s constructs and runs the simulations at once. ctest `two_sims_parallel`: more simulations than threads, the same scenario more than once, the model families of `two_sims_interleaved`. A ThreadSanitizer build (`build-tsan/`, configured with `-DOM_SANITIZE=thread`) runs it, through `util/gates.sh --tsan` (part of `--all`). Show with `util/plant.py` that a planted shared scratch variable, which leaves every serial and interleaved run byte-identical, is caught. No change inside a simulation. *As built:* `two_sims_parallel` runs 18 simulations on 4 threads (TriggeredMSAT and VecTest twice each, started together; Molineaux, Empirical, Vivax, VivaxPQ, ESTS, DecisionTree5DayDielmo, EffectiveDrug, PkPdModels, 2ITNs, IRS30, GaussianCopulaGamma, SimpleMPDTest, NoInterv, Cohort). `build-tsan/` is RelWithDebInfo; `gates.sh --tsan` builds only the driver there and runs all three two-sims tests (about 2 min), which get 1200 s instead of 120 s in a sanitizer build. `util/plant.py --tsan` runs the same in a plant. Two plants: a per-human local made `static` fails `two_sims_parallel` in Release and under ThreadSanitizer, while every serial and interleaved test passes; a write-only `static` fails only under ThreadSanitizer. Found F99 (`unimplemented_exception::message()` has no terminating NUL). See the M7a entry in `PROGRESS.md`. | G-exact, G-unit, G-style, G-two-sims |
-| **M7b** | G3, M7a, Decision 6 | Replicate-level batch API on the library Decision 6 picks: `om::run_replicates` on the E config types, returning G3's in-memory results, behind a thin `om::` task wrapper that M8 reuses. Since the 2026-11-07 amendment it comes after H1–H2 and J1–J3, so it adds itself to the public API and to the Python module. The two-sims driver's `--parallel` moves onto it. No change inside a simulation. | G-exact, G-unit, G-style, G-two-sims | G-exact, G-unit, G-style, G-two-sims |
+| **M7b** | J3 (order), M7a | Replicate batch API, rewritten by R1 (2026-11-07): `run_replicates(model, seeds, threads)` runs N simulations from one shared `const Model` (H1c1) and returns G3's results, in the public API and in Python. Replicates need no work stealing, so a pool of `std::thread`s is enough and no library is added; Decision 6 (oneTBB's licence) is then needed only if M8 is done. The two-sims driver's `--parallel` moves onto it. No change inside a simulation. | G-exact, G-unit, G-style, G-two-sims |
 | **M8** | G3, M4, M7b | *Optional (2026-11-07): the last chunk, done only if there is time and M7b's replicate-level parallelism is not enough.* Parallel human update, the OpenMM "Platform" (serial and threaded). Needs counter-based per-human RNG streams keyed by (human, step, purpose), using the ChaCha generator already in `contrib/`, so results do not depend on thread count; per-thread monitor accumulators reduced in a fixed order; no shared mutable state in `Host::update`. Changes draws on purpose. Record the speed-up curve in `PROGRESS.md`. | G-stat, G-threads, G-unit, G-style, G-perf (serial platform ≤ +3%) |
 | **M9** | M1 | Port the remaining CxxTest suites to Catch2, including the 4 suites that are not compiled today, or delete them with a reason. Remove `contrib/cxxtest`. | G-exact, G-unit, G-style |
 
@@ -589,27 +655,28 @@ Read § Modernisation policy before any M chunk. Each library enters in its own 
 ## Mapping
 | OpenMM | OpenMalaria equivalent |
 |---|---|
-| `System` | `om::Model`: an immutable description built from plain config types |
+| `System` | `om::Model`: an immutable, validated description built from plain config types, shared by any number of simulations (H1c1) |
 | `Force` / `ForceImpl` | Component definitions plus per-simulation `*Impl`, chosen through a name-keyed registry |
 | `Integrator` | `Stepper`: the ordered per-step update (interventions → transmission → humans → population → survey) plus the phase logic |
 | `Context` | `om::Simulation`: owns the clock, RNG, population, transmission, interventions and monitor; several can exist per process |
 | `State` | `om::State`: a snapshot plus a versioned checkpoint blob |
-| `Platform` | Later: serial vs. threaded updates |
+| `Platform` | Later: serial vs. threaded updates (M8, optional) |
 | `app` / Reporters | `om::io` loaders and writers, plus `Reporter` observers |
 
 ## Target layering
 ```
 include/openmalaria/   public C++ API
-src/core/              clock, RNG, Simulation, Stepper, registry, errors
-src/components/        within_host/, infection/, clinical/, transmission/, interventions/, pkpd/
-src/monitoring/        Monitor, Reporters
+src/core/              clock, RNG, registry, errors, config, the recorder (core/monitoring/, G1)
+src/components/        within_host/, infection/, clinical/, transmission/, interventions/, pkpd/, host/
+src/monitoring/        survey setup and Reporters (G1, G2)
+src/simulation/        Model and Simulation, the composition root (H1c1)
 src/io/xml/            the only place scnXml:: is used
 src/io/checkpoint/     versioned State serialisation
 apps/cli/              CLI (public API only)
 bindings/python/       nanobind module + openmalaria.app   (name to be confirmed, see J)
 .claude/skills/        cpp-style, cpp-lint, rename-module
 ```
-Dependency rule: `components` → `core`. `io` → `core`, `components` and `schema`. CLI and Python → the public API only.
+Dependency rule: `components` → `core`. `monitoring` → `core`. `simulation` → `core`, `components` and `monitoring` (R1: `Simulation` composes every component, so it cannot live in core; H1c1 moves it). `io` → `core`, `components` and `schema`. CLI and Python → the public API only.
 Third-party libraries follow the same rule (§ Modernisation policy): only `io/xml` sees Xerces-C and `scnXml`; CLI11 only in `apps/cli`; nanobind only in `bindings/python`; spdlog, Eigen and Boost.Math stay inside `src/`; TBB only in the platform and batch code. No public header includes any of them.
 
 ## Modernisation policy
@@ -707,7 +774,7 @@ Licence notes: OpenMalaria is GPL-2.0-or-later. MIT, BSD, BSL and MPL-2.0 code m
 1. **Before D2b:** which changes may give up byte-for-byte equality and rely on G-stat instead? (Recommended: only chunks whose purpose is to change draw order.) **Answered (2026-10-21): only chunks whose purpose is to change draws: D2b, M4, M8.** Every other chunk, M5/M6 included, stays G-exact. Since G-exact became byte-exact (b7b057e1), a library swap in M5/M6 will likely differ in the last bits even with the same draws; if it does, bring it back to the user before M5 rather than loosening the check. **Amended (2026-11-07):** M5 stayed byte-exact. M6 is added to the chunks that may give up G-exact, under the output policy in its row, because its swaps reach scenarios and cannot be bit-identical.
 2. **Before H1:** are Python bindings a primary goal? If so, move stage J to directly after H2. **Answered (2026-11-07): yes.** J1–J3 come straight after H2, before H3 and I; J4 comes after M6. M8 is optional and goes last.
 3. **Before E1:** does XML stay the primary user format, or is YAML/JSON or Python-built config added? **Answered (2026-10-31): XML stays the only format.** E keeps the config structs plain (no `scnXml` types, buildable directly in C++), so a Python-built or JSON front end can later be one more translator beside `io/xml`; none is added in E. **Restated (2026-11-07):** XML stays the CLI's only input format for now. The library has full flexibility in its input and output (§ Change policy).
-4. **Before I2:** must the existing CLI flags stay backward compatible, and for how long?
+4. **Before I2:** must the existing CLI flags stay backward compatible, and for how long? **Answered (2026-11-07, in R1): yes, indefinitely, as aliases of the new subcommands; I3 tests them.**
 5. **Before M0:** how are third-party libraries obtained? (Recommended: CMake `FetchContent` with `FIND_PACKAGE_ARGS`, i.e. an installed package first, otherwise a pinned fetch. Alternatives: a vcpkg manifest, which also suits cibuildwheel and Windows; or system packages only.)
-6. **Before M7b:** oneTBB is Apache-2.0, so binaries that link it can only be distributed under GPLv3, not GPLv2. Is that acceptable? (Alternatives with no such issue: Taskflow (MIT), or OpenMP through the compiler.)
+6. **Before M8** (moved from M7b by R1, since M7b adds no library): oneTBB is Apache-2.0, so binaries that link it can only be distributed under GPLv3, not GPLv2. Is that acceptable? (Alternatives with no such issue: Taskflow (MIT), or OpenMP through the compiler.)
 7. **Before M5:** how far does GSL go? (Recommended: all the way, i.e. Eigen + Boost.Math + in-tree samplers, then drop GSL, which simplifies wheels and a Windows build. Alternatives: only linear algebra; or keep GSL and only wrap it.) **Answered (2026-11-07): all the way.** M5 moves the linear algebra to Eigen; M6 moves the rest to Boost.Math and small in-tree solvers, then GSL leaves the build.
