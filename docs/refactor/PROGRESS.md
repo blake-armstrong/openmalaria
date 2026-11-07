@@ -84,6 +84,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F4 | done | 76df0bed, af87f032, 11e3d890, f86b960d, (this log entry) |
 | F5 | done | 50fb815f, b16b4bcc, 6d026c0a, e43e50ef, bdf364fe, c84258d8, (this log entry) |
 | F6 | done | 0a3bf263, 6c507082, db4031f1, a07cabc9, a6ca87d8, f398dfdd, 6730cce1, (this log entry) |
+| R1 | todo | |
 | G1 | todo | |
 | G2 | todo | |
 | G3 | todo | |
@@ -3158,3 +3159,14 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - The legacy `MosqLifeCycleSuite.h` (F124, not built) and the GSL overloads in `unittest/ExtraAsserts.h` still mention `gsl_vector`. M9 or F124's fix removes them.
   - J4: keep Eigen's `install()` rules out of the wheel.
 - Next: M6.
+
+### Plan amendment: policy for the redesign stages, R1 added, Decision 2 answered (2026-11-07, after M5)
+- A review after M5 found that the rules that fit D–F (pure refactors) would stall the chunks still to come, which are mostly redesign (reporters, public API, checkpoint format, CLI) and numerical swaps. The user approved these changes to `PLAN.md`:
+  - **M6 may fail G-exact** (Decision 1 amended). Its swaps (PK/PD quadrature, the EIR-calibration and within-host root solvers, the normal CDF in ITN, IRS and the copula, the age-structure fit) reach scenarios. It passes on G-diff, `stat_*` and `statfull_*` instead, with one regeneration of `test/expected/` at its end, approved in advance.
+  - **Fixes that only change error reporting are approved in advance**: a different message, exit code or error class for invalid input (e.g. F3, F76, F98, F117, F119), or a pure safety fix (F121). Each goes in a follow-up commit with an `ab_expected.py` transform. Fixes that move a scenario's outputs still need approval.
+  - **H3 and I2 acceptance set now**: checkpoint-byte A/B variants are expected to change in H3, and G-cli variants in I2. Their rows state what replaces those checks.
+  - **R1 added**: one docs-only session to rewrite the G–J and M7b rows against the current code before G1, since F2–F5 each found its row mostly done already.
+  - **Docs may be condensed**: a README row or PLAN *As built* note may be shortened or point to the PROGRESS entry, as long as no fact is lost; README's A/B row should become a table of `ab_scenarios.py`'s groups.
+- Decision 2 answered: Python is a primary goal. New order: R1 → G1–G3 → H1, H2 → J1–J3 → H3 → I1–I3 → M6 → M7b → M9 → J4 → M8.
+- M8 is optional: done last, only if there is time and M7b's replicate parallelism is not enough.
+- Unchanged: G-exact stays byte-exact for G1–G3; G-two-sims, ThreadSanitizer, G-style, G-perf, the commit pattern and the findings log.

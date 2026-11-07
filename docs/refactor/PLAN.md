@@ -61,12 +61,12 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
    - the gate results
    - surprises and deviations from the plan
    - follow-ups for later chunks
-8. **Record findings** in `docs/refactor/FINDINGS.md` as you go, not only at the end: every bug, surprise or strange design decision found in the code, tests or build, even if it is outside the chunk's scope. Give each a new ID (`F<n>`) and refer to that ID from the `PROGRESS.md` entry. Don't fix a finding that changes observable output inside a refactor chunk: record it and ask the user. When a later chunk fixes or settles one, move it to § Closed with the commit.
+8. **Record findings** in `docs/refactor/FINDINGS.md` as you go, not only at the end: every bug, surprise or strange design decision found in the code, tests or build, even if it is outside the chunk's scope. Give each a new ID (`F<n>`) and refer to that ID from the `PROGRESS.md` entry. Don't fix a finding that changes observable output inside a refactor chunk: record it and ask the user. Approved in advance (2026-11-07): a fix that changes only the message, exit code or error class for invalid input (e.g. F3, F76, F98, F117, F119), or a pure safety fix that changes no output (e.g. F121), may go in a follow-up commit after the chunk, with a `util/ab_expected.py` transform showing that exactly the expected variants changed. A fix that moves any scenario's `output.txt` or `ctsout.txt` still needs the user's approval. When a later chunk fixes or settles one, move it to § Closed with the commit.
 9. **Clear the context.** The next chunk starts again at step 1.
 
 **Stop and ask the user** before:
 - discarding or stashing tracked changes
-- editing `test/expected/*`
+- editing `test/expected/*` (except M6's one regeneration at its end, approved in advance on 2026-11-07)
 - answering any of the open decisions in Part 3
 - touching the untracked `python/` directory
 
@@ -78,13 +78,13 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
 | **G-unit** | the CxxTest suites in `unittest/` pass | A2 |
 | **G-style** | `OM_BUILD_DIR=build-rework util/style.sh check <chunk's base commit>`: `git-clang-format --diff` and `clang-tidy-diff` report nothing on changed lines (see `docs/refactor/STYLE.md`) | B1 |
 | **G-perf** | `OM_BUILD_DIR=build-rework util/bench.sh --compare <base build>`, where the base build is the chunk's base commit configured the same way (recipe in `util/bench.sh -h`): the median per-pair candidate/base wall-time ratio is ≤ 1.03. The stored baseline in `PROGRESS.md` is a sanity check only | P1 |
-| **G-stat** | `ctest -L statistical` passes. For a chunk that changes draws on purpose (D2b, M4, M8), `ctest -C full -L statistical-full -j1` (S7's group test, 20 runs per scenario, ~6 min) must pass too | S4 (full coverage after S5; `statistical-full` after S7) |
+| **G-stat** | `ctest -L statistical` passes. For a chunk that changes draws or floating-point results on purpose (D2b, M4, M6, M8), `ctest -C full -L statistical-full -j1` (S7's group test, 20 runs per scenario, ~6 min) must pass too | S4 (full coverage after S5; `statistical-full` after S7) |
 | **G-two-sims** | two `Simulation`s in one process match two separate runs exactly: ctest `two_sims` (`test/two_sims.py`, driver `openMalaria-two-sims`) runs several scenarios one after another in one process and byte-compares each with `test/expected/`; `two_sims_interleaved` (`--interleave`) runs them alive together, taking turns per time step; `two_sims_parallel` (`--parallel N`) runs them on N threads at once, and the same test in a ThreadSanitizer build (`build-tsan/`, `util/gates.sh --tsan`) reports no data race | D9a (one after another); D9f (interleaved); M7a (parallel, ThreadSanitizer) |
 | **G-diff** | for a chunk that replaces a numerical routine (GSL, R_nmath, a distribution): a Catch2 differential test compares the new routine with the old one over a grid of inputs, within a tolerance stated in the test. The old routine stays callable from the test until the chunk ends | M1 |
 | **G-cli** | `util/ab_cli.sh <base build>`: a few scenarios run with default, `--verbose --progress`, `--checkpoint` and `--checkpoint-stop` flags (twice, so the second run resumes) give byte-identical stdout, stderr, outputs, checkpoint files and exit codes. Required for any chunk that touches console output or command-line handling | M3 |
 | **G-threads** | the parallel human update gives identical output for 1, 2 and all cores | M8 |
 
-Every chunk must pass every gate that is available at that point. One exception applies: a chunk whose *purpose* is to change RNG draw order or floating-point results (the numerical library swaps in stage M) may fail G-exact, but must then pass G-stat, plus G-diff where it applies. It must say so in its commit message and in `PROGRESS.md`. Batch such chunks where the order allows, so `test/expected/` is regenerated as few times as possible.
+Every chunk must pass every gate that is available at that point. One exception applies: a chunk whose *purpose* is to change RNG draw order or floating-point results (the numerical library swaps in stage M) may fail G-exact, but must then pass G-stat, plus G-diff where it applies. It must say so in its commit message and in `PROGRESS.md`. Those chunks are D2b, M4, M6 and M8 (Decision 1, amended 2026-11-07 for M6). Batch such chunks where the order allows, so `test/expected/` is regenerated as few times as possible.
 
 ## Dependency overview
 
@@ -92,8 +92,8 @@ Every chunk must pass every gate that is available at that point. One exception 
 A1 → A2 ─┬─ B1 → B2 → B3 → B4 → B5
          ├─ P1
          ├─ S1 → S2 → S3 → S4 → S5 → S6 → S7
-         └─ C1 → C2 → D1 … D9 → E1 … E6 → F0 … F6 → G1 … G3 → H1 … H3 → I1 … I3 → J1 … J4
-B5 → M0 → M1;  B4 → M2 (before D1);  S5 → V1 → D2b;  S7 → D2b;  D9 → M3, M7a;  D2b + S7 → M4;  F6 → M5 → M6;  G3 + M7a → M7b;  G3 + M4 + M7b → M8;  M1 → M9
+         └─ C1 → C2 → D1 … D9 → E1 … E6 → F0 … F6 → R1 → G1 … G3 → H1 → H2 → H3 → I1 … I3
+B5 → M0 → M1;  B4 → M2 (before D1);  S5 → V1 → D2b;  S7 → D2b;  D9 → M3, M7a;  D2b + S7 → M4;  F6 → M5 → M6;  G3 + M7a → M7b;  G3 + M4 + M7b → M8;  M1 → M9;  H2 → J1 … J3;  J3 + M6 → J4
 ```
 - The B, P and S tracks can run in any order relative to each other and to C/D.
 - D2b (splitting the RNG streams) is the first chunk allowed to change draw order, so it requires S6 and S7 (a test with enough power to verify it), and V1, so that no regenerated scenario seed aborts in vector warmup.
@@ -125,12 +125,18 @@ The dependency graph allows many orders. Follow this one unless the user says ot
 | 12b | **M3**, **M7a** | Logging, and a thread-safety gate (simulations on several threads at once, under ThreadSanitizer), once `Simulation` owns all its state. |
 | 13 | **E1 → E7** | Decision 3 answered (XML only). E1 is split into E1a and E1b, E2 into E2a and E2b, E3 into E3a, E3b and E3c (each at its start; E3c added at the start of E3b), E5 into E5a, E5b and E5c (at its start), and E6 into E6a and E6b (at its start); "E1", "E2", "E3", "E5" and "E6" elsewhere mean all their parts. E7 (F107) added after E4. |
 | 14 | **F0 → F6** | |
-| 14b | **M5 → M6** | **Ask the user Decision 7 before M5.** Numerical code is now isolated in components, so each swap stays local. |
-| 14c | **G1 → G3**, then **M7b**, **M8** | M8 needs the per-`Simulation` `Monitor` from G1 for deterministic accumulation. **Ask the user Decision 6 before M7b.** |
-| 15 | **H1 → H3** | **Ask the user Decision 2 before H1.** If Python is a primary goal, do stage J immediately after H2 (before H3 and I). |
-| 16 | **I1 → I3** | **Ask the user Decision 4 before I2.** |
-| 17 | **J1 → J4** | |
-| 18 | **M9** | Any time after M1; at the latest here. |
+| 14b | **M5** | Decision 7 answered (all the way). M6 moved to row 17 by the 2026-11-07 amendment. |
+| 14c | **R1** | Added 2026-11-07: re-scope stages G–J against `src/` as it is, before G1. |
+| 15 | **G1 → G3** | M7b and M8 moved later by the 2026-11-07 amendment. |
+| 15b | **H1**, **H2** | Decision 2 answered (2026-11-07): Python is a primary goal, so J1–J3 come straight after H2, before H3 and I. |
+| 15c | **J1 → J3** | Before J1, ask about the untracked `python/` directory (§ Stage J). |
+| 16 | **H3** | Acceptance is set in its row. |
+| 16b | **I1 → I3** | **Ask the user Decision 4 before I2.** |
+| 17 | **M6** | May fail G-exact (Decision 1, amended 2026-11-07); see its row. |
+| 17b | **M7b** | **Ask the user Decision 6 before M7b.** |
+| 17c | **M9** | Any time after M1; at the latest here. |
+| 18 | **J4** | After M6, so the wheels carry no GSL. |
+| 18b | **M8** | Optional (2026-11-07): do it only if there is time and M7b's replicate-level parallelism is not enough. |
 
 Practical notes for every chunk:
 - Use `build-rework/` as the build dir (see the A2 entry in `PROGRESS.md`). Set `OM_BUILD_DIR=build-rework` for `util/style.sh`.
@@ -138,6 +144,7 @@ Practical notes for every chunk:
 - A chunk that changes behaviour ctest cannot see (error paths, stderr, checkpoint bytes, model paths no scenario reaches) adds variants to `util/ab_scenarios.py` and runs it against the base build, or adds a scenario test whose expected output comes from the base build.
 - Wrap long `ctest` or benchmark runs in `caffeinate -i`. During B1, idle sleep stalled a test run for 990 s.
 - Commit each logical step as it lands, in its own small commit, not one commit per chunk.
+- Docs may be condensed (2026-11-07). A chunk may rewrite a README row or a PLAN *As built* note into a shorter form, e.g. a table, or a pointer to the `PROGRESS.md` entry instead of repeating it, as long as no fact is lost from all three files together. README.md's A/B row should become a table of `util/ab_scenarios.py`'s groups (group, variant count, what it pins).
 - Tools (added after D9b2): `util/gates.sh` runs the gates and prints one line each (`--all <base>` for every gate; results logged in `build-rework/gates.log`); `util/plant.py` plants a bug, runs the gates that should catch it, and restores the code; `util/bridges.py` lists the remaining bridges and their call sites; `util/chunk.py` prints the chunk briefing (`next`), the commit list and logged gates for PROGRESS (`commits`, `gates`), and checks the docs for drift (`check-docs`). The `/next-chunk` and `/close-chunk` skills use them. Hooks in `.claude/settings.json` deny staging everything and `rm -r` on variable paths, ask before push or discarding changes, and clang-format C++ edited by any tool.
 
 ---
@@ -465,6 +472,20 @@ Decision 3 (whether XML stays the main format) must be answered before E1.
 
 Each F chunk needs the previous one; F0 needs E6. **Gates:** G-exact (registry dispatch must keep the creation order), G-unit, G-style, G-perf.
 
+## Stage R: Re-scope the redesign stages
+
+Added 2026-11-07, after M5, at the user's request. The rows of stages G–J were written against the code before D. In F2–F5, each chunk found at its start that the D chunks had already done most of its row, and G1's "per-`Simulation` `Monitor`" is the same: `mon::MonitoringState` has been per-simulation since D9a.
+
+### R1: Rewrite the G, H, I and J rows against today's code
+- **Needs:** F6, M5. **Read:** stages G, H, I, J and M (M7b, M8); § Mapping; § Target layering; FINDINGS F56, F78, F80, F93, F95, F126; the F6 follow-ups in `PROGRESS.md`.
+- **Do:**
+  - For each chunk in G1–G3, H1–H3, I1–I3, J1–J4 and M7b, find what is left to do in `src/`, `apps/` and `test/`: the files it changes, roughly how many are non-mechanical, and an end state that a `git grep` or a test can check.
+  - Rewrite each row as a *Do* that starts from the current code. Split any chunk that would grow past about 20 files of non-mechanical change, now rather than at its start.
+  - List the questions each chunk will have to ask the user (Decision 4 for I2, the `python/` directory for J1, the public shape of `InterventionHost` for H1). Ask the ones whose answers change the rows now, and leave the rest marked in their chunks.
+  - Keep the 2026-11-07 policy: G-exact byte-exact for G1–G3; H3 and I2 acceptance as in their rows.
+- **Done when:** every remaining row of G–J and M7b describes work against the current code, with its file list and end state, and `util/chunk.py next` prints G1's new text.
+- **Gates:** none (docs only); `util/chunk.py check-docs` is clean.
+
 ## Stage G: Monitoring as Reporters (Phase 5)
 
 | Chunk | Do |
@@ -481,7 +502,7 @@ Each F chunk needs the previous one; F0 needs E6. **Gates:** G-exact (registry d
 |---|---|
 | **H1** | Headers under `include/openmalaria/`: `Model`, `Simulation`, `State`, `Reporter`, `Registry`, with pimpl and no internal types exposed |
 | **H2** | A shared library, CMake `install`/`export` and a package config, plus a tiny out-of-tree consumer project used as a test |
-| **H3** | A versioned `State`/checkpoint format, with a round-trip test. Fix F56 here (the user's decision, 2026-10-22): checkpoint `LSTMDrug::vol_dist`, `LSTMDrugConversion::vol_dist_metabolite` and `last_bm`, and `CommonInfection::kn`; then move scenarioPkPdModels to `OM_BOXTEST_NAMES` so it runs with `--checkpoint-stop` |
+| **H3** | A versioned `State`/checkpoint format, with a round-trip test. Fix F56 here (the user's decision, 2026-10-22): checkpoint `LSTMDrug::vol_dist`, `LSTMDrugConversion::vol_dist_metabolite` and `last_bm`, and `CommonInfection::kn`; then move scenarioPkPdModels to `OM_BOXTEST_NAMES` so it runs with `--checkpoint-stop`. *Acceptance (set 2026-11-07):* the A/B variants that compare checkpoint bytes are expected to differ and are not a gate here. Instead: a write–read–write round trip gives identical bytes; stop and resume equals an uninterrupted run for every scenario, PkPdModels included, which is G-exact's checkpoint test; an old-format or truncated checkpoint is rejected with a clear message (A/B variants that pin it); and every changed A/B variant is listed in `PROGRESS.md`. |
 
 **Gates:** all available gates.
 
@@ -490,7 +511,7 @@ Each F chunk needs the previous one; F0 needs E6. **Gates:** G-exact (registry d
 | Chunk | Do |
 |---|---|
 | **I1** | A CLI11 app at `apps/cli/` with a `run` subcommand on the public API and a `--seed` flag. Switch S1's runner from rewriting XML to `--seed`. |
-| **I2** | The `validate`, `resume` and `print …` subcommands. The legacy flags become aliases (Decision 4). Remove the `CommandLine` reads from inside the model. |
+| **I2** | The `validate`, `resume` and `print …` subcommands. The legacy flags become aliases (Decision 4). Remove the `CommandLine` reads from inside the model. *Acceptance (set 2026-11-07):* G-cli variants are expected to change where the CLI does; each change is shown with a `util/ab_expected.py` transform, and every legacy invocation that Decision 4 keeps still gives byte-identical stdout, stderr, outputs and exit codes (I3 makes that a test). |
 | **I3** | Tests that every legacy invocation used in `test/` and `util/` still works |
 
 **Gates:** all available gates.
@@ -506,7 +527,7 @@ Before J1, ask the user what the existing untracked `python/` directory in the f
 | **J3** | A pure-Python `openmalaria.app` layer, plus smoke tests that compare against the CLI output |
 | **J4** | Wheel builds with cibuildwheel in CI |
 
-**Gates:** all available gates, plus the Python smoke tests from J3 onward. Decision 2 (whether Python is a primary goal) may move this stage earlier, to directly after H2.
+**Gates:** all available gates, plus the Python smoke tests from J3 onward. Decision 2 answered (2026-11-07): Python is a primary goal, so J1–J3 come straight after H2 (before H3 and I), and J4 after M6.
 
 **Later and optional:** R bindings. (The threaded "Platform" and the move off CxxTest are now M8 and M9.)
 
@@ -524,11 +545,11 @@ Read § Modernisation policy before any M chunk. Each library enters in its own 
 | **M3b** | M3a | The remaining call sites (about 24 files, plus `CalcNvO.cpp`'s `printf`, which the count of `cout`/`cerr` missed), grouped by module; a `logging` group in `ab_scenarios.py` for converted messages no variant reaches; the F94 levels (checkpoint line info, cum deployment and TSMD debug); F55's typos; close F14. `GenotypesSuite` captures through a callback instead of swapping `std::cout`'s buffer. *As built:* 23 files in five module commits, byte for byte (doubles as `{:g}`, an ostream's default `%.6g`); `CalcNvO`'s `printf` at info. Not converted: `util/CommandLine` (I1), the progress meter (F95), `StreamValidator` (F42), the `WHVivaxSamples` block (F93). Also fixed, by the user's choice: F97, found here (`--print-genotypes` left `std::fixed`/`setprecision(3)` on `cout`). The `logging` A/B group (9 variants) reaches the converted messages no variant did. `ab_expected.py` transforms `f97` (reruns the base without `--print-genotypes`), `f94`, `f55`. See the M3b entry in `PROGRESS.md`. | G-exact, G-unit, G-style, G-perf, G-cli |
 | **M4** | D2b, S7 | Portable random distributions. `random.h` wraps the RNG as a `gsl_rng` to use GSL's `gsl_ran_*` samplers. Replace them with in-tree samplers (or Boost.Random) on the `Simulation` RNG. **Not** the `std::` distributions, whose output differs between libc++, libstdc++ and MSVC, which would break cross-platform reproducibility. Changes draws on purpose. *As built:* in-tree samplers in `util/random_variates.h`; normal and Poisson (mean < 10) draws are unchanged, since GSL used the same algorithms; G-diff in `unittest/RandomVariatesTests.cpp`. See the M4 entry in `PROGRESS.md`. | G-stat, G-diff (moments and KS tests per distribution), G-unit, G-style, G-perf |
 | **M5** | F6, Decision 7 | Linear algebra on Eigen: `gsl_vector`, `gsl_matrix` and `gsl_blas` in `util/vectors.h`, `CalcNvO`, `TransmissionModel` and `PopulationAgeStructure`. Use fixed-size Eigen types where sizes are known (vector life-cycle matrices). *As built:* the linear algebra was only in `CalcNvO`. `TransmissionModel.h` had an unused include and `util/vectors.h` a commented-out declaration, both dropped. Eigen 3.4.1 comes through `om_dependency` as `om_eigen` (with `EIGEN_MPL2_ONLY`) and is used directly inside the component, with the helpers in `CalcNvODetail.h`. No size is known at compile time (`eta` depends on the scenario's EIP and resting durations), so every type is dynamic. `PopulationAgeStructure`'s `gsl_vector` and `CalcNvO`'s `gsl_multiroot` boundary stay for M6, because only GSL's solvers need them. G-diff: Catch2 `[M5]` against a test-only GSL copy, `unittest/CalcNvOGslReference.*`, over 13 parameter sets. G-exact stayed byte-exact (70/70), so Decision 1's stop point was not reached. See the M5 entry in `PROGRESS.md`. | G-diff, G-stat, G-unit, G-style, G-perf |
-| **M6** | M5 | The rest of GSL and R_nmath: root finding, multiroot, minimisation, integration, CDFs and splines (`AnophelesModel`, `CalcNvO`, `WHFalciparum`, `AgeGroupInterpolation`, `sampler`, `LSTMDrug*`, `ITN`, `IRS`, and `PopulationAgeStructure`'s Nelder–Mead fit, whose `gsl_vector` M5 left in place because only `gsl_multimin` needs it), plus `gsl_sf_choose` and `gsl_strerror` in `CalcNvO`, on Boost.Math (header-only, BSL) or Eigen-based solvers. Split M6a (vector model calibration) and M6b (the rest) if needed. When the last use goes, drop GSL (`cmake/FindGSL.cmake`, and M5's G-diff reference copy `unittest/CalcNvOGslReference.*`) and `contrib/R_nmath` from the build. | G-diff, G-stat, G-unit, G-style, G-perf |
+| **M6** | M5 | The rest of GSL and R_nmath: root finding, multiroot, minimisation, integration, CDFs and splines (`AnophelesModel`, `CalcNvO`, `WHFalciparum`, `AgeGroupInterpolation`, `sampler`, `LSTMDrug*`, `ITN`, `IRS`, and `PopulationAgeStructure`'s Nelder–Mead fit, whose `gsl_vector` M5 left in place because only `gsl_multimin` needs it), plus `gsl_sf_choose` and `gsl_strerror` in `CalcNvO`, on Boost.Math (header-only, BSL) or Eigen-based solvers. Split M6a (vector model calibration) and M6b (the rest) if needed. When the last use goes, drop GSL (`cmake/FindGSL.cmake`, and M5's G-diff reference copy `unittest/CalcNvOGslReference.*`) and `contrib/R_nmath` from the build. *Output policy (Decision 1, amended 2026-11-07):* the quadrature in the PK/PD drug models, the root solvers in the EIR calibration and in `WHFalciparum`, the normal CDF in ITN, IRS and the copula, and the age-structure fit all reach scenarios, so outputs will differ in the last bits. M6 may fail G-exact if it passes G-diff for each routine plus `stat_*` and `statfull_*`. Regenerate `test/expected/` once, at the end of M6 (after M6b if it is split), in its own commit that lists which scenarios and measures moved, as M4 did; this is approved in advance. Before that commit, G-exact still holds on every scenario the commits so far do not reach. | G-diff, G-stat (both labels), G-unit, G-style, G-perf |
 | **M7** | D9, M0, Decision 6 | Replicate-level parallelism with oneTBB (or the Decision 6 alternative): an `om::run_replicates` batch API built on `task_group`, used by the S1 runner and later by Python. Extend G-two-sims: N simulations in parallel equal N serial runs. No change inside a simulation. *Split before its start (2026-10-30) at the user's choice into M7a, the thread-safety gate with no new library, now, and M7b, the library and the batch API, just before M8. An `om::run_replicates` written after D9 would be built on `scnXml::Scenario` and `CommandLineOptions`, which E and I replace, and its only user until J would be a test driver; oneTBB is a compiled dependency every CI and wheel build would carry from here on, and replicates need no work-stealing. M8's nested per-human parallelism is what would justify it, and Decision 6 is a distribution question best answered with H2 and J4 in view.* |
 | **M7a** | D9, M0 | Thread-safety gate, no new library. `openMalaria-two-sims --parallel N`: the scenarios are parsed one at a time on the main thread (Xerces), then a pool of N `std::thread`s constructs and runs the simulations at once. ctest `two_sims_parallel`: more simulations than threads, the same scenario more than once, the model families of `two_sims_interleaved`. A ThreadSanitizer build (`build-tsan/`, configured with `-DOM_SANITIZE=thread`) runs it, through `util/gates.sh --tsan` (part of `--all`). Show with `util/plant.py` that a planted shared scratch variable, which leaves every serial and interleaved run byte-identical, is caught. No change inside a simulation. *As built:* `two_sims_parallel` runs 18 simulations on 4 threads (TriggeredMSAT and VecTest twice each, started together; Molineaux, Empirical, Vivax, VivaxPQ, ESTS, DecisionTree5DayDielmo, EffectiveDrug, PkPdModels, 2ITNs, IRS30, GaussianCopulaGamma, SimpleMPDTest, NoInterv, Cohort). `build-tsan/` is RelWithDebInfo; `gates.sh --tsan` builds only the driver there and runs all three two-sims tests (about 2 min), which get 1200 s instead of 120 s in a sanitizer build. `util/plant.py --tsan` runs the same in a plant. Two plants: a per-human local made `static` fails `two_sims_parallel` in Release and under ThreadSanitizer, while every serial and interleaved test passes; a write-only `static` fails only under ThreadSanitizer. Found F99 (`unimplemented_exception::message()` has no terminating NUL). See the M7a entry in `PROGRESS.md`. | G-exact, G-unit, G-style, G-two-sims |
-| **M7b** | G3, M7a, Decision 6 | Replicate-level batch API on the library Decision 6 picks: `om::run_replicates` on the E config types, returning G3's in-memory results, behind a thin `om::` task wrapper that M8 reuses. H1 exposes it and J calls it. The two-sims driver's `--parallel` moves onto it. No change inside a simulation. | G-exact, G-unit, G-style, G-two-sims | G-exact, G-unit, G-style, G-two-sims |
-| **M8** | G3, M4, M7b | Parallel human update, the OpenMM "Platform" (serial and threaded). Needs counter-based per-human RNG streams keyed by (human, step, purpose), using the ChaCha generator already in `contrib/`, so results do not depend on thread count; per-thread monitor accumulators reduced in a fixed order; no shared mutable state in `Host::update`. Changes draws on purpose. Record the speed-up curve in `PROGRESS.md`. | G-stat, G-threads, G-unit, G-style, G-perf (serial platform ≤ +3%) |
+| **M7b** | G3, M7a, Decision 6 | Replicate-level batch API on the library Decision 6 picks: `om::run_replicates` on the E config types, returning G3's in-memory results, behind a thin `om::` task wrapper that M8 reuses. Since the 2026-11-07 amendment it comes after H1–H2 and J1–J3, so it adds itself to the public API and to the Python module. The two-sims driver's `--parallel` moves onto it. No change inside a simulation. | G-exact, G-unit, G-style, G-two-sims | G-exact, G-unit, G-style, G-two-sims |
+| **M8** | G3, M4, M7b | *Optional (2026-11-07): the last chunk, done only if there is time and M7b's replicate-level parallelism is not enough.* Parallel human update, the OpenMM "Platform" (serial and threaded). Needs counter-based per-human RNG streams keyed by (human, step, purpose), using the ChaCha generator already in `contrib/`, so results do not depend on thread count; per-thread monitor accumulators reduced in a fixed order; no shared mutable state in `Host::update`. Changes draws on purpose. Record the speed-up curve in `PROGRESS.md`. | G-stat, G-threads, G-unit, G-style, G-perf (serial platform ≤ +3%) |
 | **M9** | M1 | Port the remaining CxxTest suites to Catch2, including the 4 suites that are not compiled today, or delete them with a reason. Remove `contrib/cxxtest`. | G-exact, G-unit, G-style |
 
 ---
@@ -659,8 +680,8 @@ Licence notes: OpenMalaria is GPL-2.0-or-later. MIT, BSD, BSL and MPL-2.0 code m
 - **Rename churn.** Renames happen per module, in separate commits made by tools.
 
 ## Open decisions (ask the user before the chunk that needs them)
-1. **Before D2b:** which changes may give up byte-for-byte equality and rely on G-stat instead? (Recommended: only chunks whose purpose is to change draw order.) **Answered (2026-10-21): only chunks whose purpose is to change draws: D2b, M4, M8.** Every other chunk, M5/M6 included, stays G-exact. Since G-exact became byte-exact (b7b057e1), a library swap in M5/M6 will likely differ in the last bits even with the same draws; if it does, bring it back to the user before M5 rather than loosening the check.
-2. **Before H1:** are Python bindings a primary goal? If so, move stage J to directly after H2.
+1. **Before D2b:** which changes may give up byte-for-byte equality and rely on G-stat instead? (Recommended: only chunks whose purpose is to change draw order.) **Answered (2026-10-21): only chunks whose purpose is to change draws: D2b, M4, M8.** Every other chunk, M5/M6 included, stays G-exact. Since G-exact became byte-exact (b7b057e1), a library swap in M5/M6 will likely differ in the last bits even with the same draws; if it does, bring it back to the user before M5 rather than loosening the check. **Amended (2026-11-07):** M5 stayed byte-exact. M6 is added to the chunks that may give up G-exact, under the output policy in its row, because its swaps reach scenarios and cannot be bit-identical.
+2. **Before H1:** are Python bindings a primary goal? If so, move stage J to directly after H2. **Answered (2026-11-07): yes.** J1–J3 come straight after H2, before H3 and I; J4 comes after M6. M8 is optional and goes last.
 3. **Before E1:** does XML stay the primary user format, or is YAML/JSON or Python-built config added? **Answered (2026-10-31): XML stays the only format.** E keeps the config structs plain (no `scnXml` types, buildable directly in C++), so a Python-built or JSON front end can later be one more translator beside `io/xml`; none is added in E.
 4. **Before I2:** must the existing CLI flags stay backward compatible, and for how long?
 5. **Before M0:** how are third-party libraries obtained? (Recommended: CMake `FetchContent` with `FIND_PACKAGE_ARGS`, i.e. an installed package first, otherwise a pinned fetch. Alternatives: a vcpkg manifest, which also suits cibuildwheel and Windows; or system packages only.)
