@@ -25,7 +25,7 @@
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 #include "core/util/SpeciesIndexChecker.h"
-#include "components/host/Human.h"
+#include "components/interventions/intervention_host.h"
 #include "R_nmath/qnorm.h"
 #include "core/util/CommandLine.h"
 #include "core/config/interventions.h"
@@ -608,26 +608,26 @@ void HumanITN::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterv
         initial_insecticide = params.max_insecticide;
 }
 
-void HumanITN::update(Host::Human& human) {
+void HumanITN::update(InterventionHost& host) {
     const ITNComponent& params = *component;
     if (deploy_time != Sim::never()) {
         // First use is at age 0 relative to ts0()
         if (params.clock().ts0() >= disposal_time) {
             deploy_time = Sim::never();
-            human.remove_from_cohort(id());
+            host.remove_from_cohort(id());
             return;
         }
 
         int new_holes = 0;
         if (hole_rate > 0)
-            new_holes = human.intervention_rng.poisson(hole_rate);
+            new_holes = host.rng().poisson(hole_rate);
 
         n_holes += new_holes;
         hole_index += new_holes;
 
         const double lambda = n_holes * rip_rate;
         if (lambda > 0)
-            hole_index += params.rip_factor * human.intervention_rng.poisson(lambda);
+            hole_index += params.rip_factor * host.rng().poisson(lambda);
     }
 }
 

@@ -22,7 +22,7 @@
 
 #include "core/Global.h"
 #include "components/interventions/IRS.h"
-#include "components/host/Human.h"
+#include "components/interventions/intervention_host.h"
 #include "core/util/errors.h"
 #include "core/util/SpeciesIndexChecker.h"
 #include "core/util/CommandLine.h"
@@ -218,7 +218,7 @@ void HumanIRS::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterv
     initial_insecticide = irs_params->sample_initial_insecticide(rng);
 }
 
-void HumanIRS::update(Host::Human& human) {}
+void HumanIRS::update(InterventionHost& host) {}
 
 double HumanIRS::relative_attractiveness(size_t species_index) const {
     const IRSComponent& params = *component;

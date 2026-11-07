@@ -39,11 +39,14 @@
 #include "core/util/logging.h"
 #include "core/util/errors.h"
 #include <format>
+#include <map>
+#include <span>
 
 #include <utility>
 
 #include "core/util/SpeciesIndexChecker.h"
 #include "components/host/Human.h"
+#include "components/interventions/intervention_host.h"
 
 namespace OM::interventions {
 
@@ -192,8 +195,8 @@ protected:
         vacc_limits.set(deploy);
     }
 
-    inline void deploy_to_human(Host::Human& human, mon::DeployMethod method) const {
-        intervention->deploy(human, method, vacc_limits);
+    inline void deploy_to_human(InterventionHost& host, mon::DeployMethod method) const {
+        intervention->deploy(host, method, vacc_limits);
     }
 
     bool copula = false;
@@ -245,11 +248,13 @@ public:
     void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
         const SimTime now = clock().now();
         for (Human& human : population) {
-            const SimTime age = human.age(now);
+            InterventionHost& host = human;
+            const SimTime age = host.age(now);
             if (age >= min_age && age < max_age) {
+                const std::span<const double> ento_availability = host.ento_availability();
                 double availability = 0.0;
                 for (size_t i = 0; i < per_host_params().num_species(); ++i)
-                    availability += human.per_host_transmission.anoph_ento_availability[i];
+                    availability += ento_availability[i];
 
                 double probability = coverage;
 
@@ -264,24 +269,25 @@ public:
                         if (per_host_params().num_species() > 1)
                             throw std::runtime_error("only supports one mosquito species");
 
-                        const double ux = per_host_params().get(0).ento_availability->cdf(
-                            human.per_host_transmission.anoph_ento_availability_raw[0]);
+                        const double ux =
+                            per_host_params().get(0).ento_availability->cdf(host.ento_availability_raw()[0]);
                         if (ux < 1) {
                             const double xx = gsl_cdf_ugaussian_Pinv(ux); // Unit interval to Normal
 
                             // Apply the Gaussian copula transformation for correlation
                             const ComponentId cid = sub_pop;
 
-                            /** human.intervention_rng.gauss(0.0, 1.0) is calculated once per component and per human. Re-deployment of
+                            /** host.rng().gauss(0.0, 1.0) is calculated once per component and per human. Re-deployment of
                              * the same component on the same human must use the same gaussian sample. Therefore we store
                              * this value in the human the first time it is calculated. */
                             double g = 0.0;
-                            const auto it = human.per_host_transmission.copula_gaussian_samples.find(cid);
-                            if (it != human.per_host_transmission.copula_gaussian_samples.end())
+                            std::map<ComponentId, double>& copula_samples = host.copula_gaussian_samples();
+                            const auto it = copula_samples.find(cid);
+                            if (it != copula_samples.end())
                                 g = it->second;
                             else {
-                                g = human.intervention_rng.gauss(0.0, 1.0);
-                                human.per_host_transmission.copula_gaussian_samples[cid] = g;
+                                g = host.rng().gauss(0.0, 1.0);
+                                copula_samples[cid] = g;
                             }
                             const double yy = coverage_corr * xx + g * sqrt(1 - coverage_corr * coverage_corr);
 
@@ -294,7 +300,7 @@ public:
                             // Get the final probability from Beta distribution
                             probability = gsl_cdf_beta_Pinv(uy, alpha, beta);
                         } else // Gamma with CV=0
-                            probability = human.intervention_rng.beta(alpha, beta);
+                            probability = host.rng().beta(alpha, beta);
                     } catch (const std::exception& e) {
                         throw std::runtime_error(
                             std::format("[Gaussian copula]: computing correlated intervention probability using "
@@ -306,9 +312,9 @@ public:
 
                 if (availability >= per_host_params().ento_availability_percentile(min_availability) &&
                     availability <= per_host_params().ento_availability_percentile(max_availability)) {
-                    if (sub_pop == ComponentId::whole_pop() || (human.is_in_sub_pop(sub_pop) != complement)) {
-                        if (human.intervention_rng.bernoulli(probability)) {
-                            deploy_to_human(human, mon::DeployMethod::Timed);
+                    if (sub_pop == ComponentId::whole_pop() || (host.is_in_sub_pop(sub_pop) != complement)) {
+                        if (host.rng().bernoulli(probability)) {
+                            deploy_to_human(host, mon::DeployMethod::Timed);
                         }
                     }
                 }
@@ -353,21 +359,23 @@ public:
 
     void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
         // Cumulative case: bring target group's coverage up to target coverage
-        vector<Host::Human*> unprotected;
+        vector<InterventionHost*> unprotected;
         size_t total = 0; // number of humans within age bound and optionally subPop
         const SimTime now = clock().now();
         for (Host::Human& human : population) {
-            const SimTime age = human.age(now);
+            InterventionHost& host = human;
+            const SimTime age = host.age(now);
             if (age >= min_age && age < max_age) {
+                const std::span<const double> ento_availability = host.ento_availability();
                 double availability = 0.0;
                 for (size_t i = 0; i < per_host_params().num_species(); ++i)
-                    availability += human.per_host_transmission.anoph_ento_availability[i];
+                    availability += ento_availability[i];
                 if (availability >= per_host_params().ento_availability_percentile(min_availability) &&
                     availability <= per_host_params().ento_availability_percentile(max_availability)) {
-                    if (sub_pop == ComponentId::whole_pop() || (human.is_in_sub_pop(sub_pop) != complement)) {
+                    if (sub_pop == ComponentId::whole_pop() || (host.is_in_sub_pop(sub_pop) != complement)) {
                         total += 1;
-                        if (!human.is_in_sub_pop(cum_cov_ind))
-                            unprotected.push_back(&human);
+                        if (!host.is_in_sub_pop(cum_cov_ind))
+                            unprotected.push_back(&host);
                     }
                 }
             }
@@ -383,9 +391,9 @@ public:
             const double additional_coverage = (coverage - prop_protected) / (1.0 - prop_protected);
             logging::debug("cum deployment: prop protected {:g}; additionalCoverage {:g}; total {}", prop_protected,
                            additional_coverage, total);
-            for (Human* human : unprotected) {
-                if (human->intervention_rng.uniform_01() < additional_coverage) {
-                    deploy_to_human(*human, mon::DeployMethod::Timed);
+            for (InterventionHost* host : unprotected) {
+                if (host->rng().uniform_01() < additional_coverage) {
+                    deploy_to_human(*host, mon::DeployMethod::Timed);
                 }
             }
         }
@@ -650,25 +658,26 @@ public:
      * 
      * @returns false iff this deployment (and thus all later ones in the
      *  ordered list) happens in the future. */
-    bool filter_and_deploy(Host::Human& human) const {
-        const SimTime age = human.age(clock().now());
+    bool filter_and_deploy(InterventionHost& host) const {
+        const SimTime age = host.age(clock().now());
         if (deploy_age > age) {
             // stop processing continuous deployments for this
             // human for now because remaining ones happen in the future
             return false;
         } else if (deploy_age == age) {
+            const std::span<const double> ento_availability_raw = host.ento_availability_raw();
             double availability = 0.0;
             for (size_t i = 0; i < per_host_params().num_species(); ++i)
-                availability += human.per_host_transmission.anoph_ento_availability_raw[i];
+                availability += ento_availability_raw[i];
 
             if (availability >= per_host_params().ento_availability_percentile(min_availability) &&
                 availability <= per_host_params().ento_availability_percentile(max_availability)) {
                 auto now = clock().interv_date();
                 if (begin <= now && now < end &&
-                    (sub_pop == ComponentId::whole_pop() || (human.is_in_sub_pop(sub_pop) != complement)) &&
-                    human.intervention_rng.uniform_01() < coverage) // RNG call should be last test
+                    (sub_pop == ComponentId::whole_pop() || (host.is_in_sub_pop(sub_pop) != complement)) &&
+                    host.rng().uniform_01() < coverage) // RNG call should be last test
                 {
-                    deploy_to_human(human, mon::DeployMethod::Cts);
+                    deploy_to_human(host, mon::DeployMethod::Cts);
                 }
             }
         } //else: for some reason, a deployment age was missed; ignore it

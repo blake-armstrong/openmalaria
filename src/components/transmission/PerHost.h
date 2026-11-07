@@ -145,7 +145,7 @@ public:
     virtual void redeploy(LocalRng& rng, const HumanVectorInterventionComponent& params) = 0;
 
     /** Per time step update. Used by ITNs to update hole decay. */
-    virtual void update(Host::Human& human) = 0;
+    virtual void update(interventions::InterventionHost& host) = 0;
 
     /** Get effect of deterrencies of interventions, as an attractiveness multiplier.
      * 
@@ -214,7 +214,7 @@ public:
     //@}
 
     /// Call once per time step. Updates net holes.
-    void update(Host::Human& human);
+    void update(interventions::InterventionHost& host);
 
     /// Deploy some intervention component
     void deploy_component(LocalRng& rng, const HumanVectorInterventionComponent& params);

@@ -560,15 +560,16 @@ void InterventionManager::deploy(vector<Host::Human>& population, Transmission::
 
     // deploy continuous interventions
     for (Host::Human& human : population) {
-        uint32_t next_cts_dist = human.next_cts_dist;
+        InterventionHost& host = human;
+        uint32_t next_cts_dist = host.next_continuous_deployment();
         // deploy continuous interventions
         while (next_cts_dist < continuous.size()) {
             if (verbose) {
                 logging::info("deploy::{}::Continuous{}", now, details(continuous[next_cts_dist]));
             }
-            if (!continuous[next_cts_dist].filter_and_deploy(human))
+            if (!continuous[next_cts_dist].filter_and_deploy(host))
                 break; // deployment (and all remaining) happens in the future
-            next_cts_dist = ++human.next_cts_dist;
+            next_cts_dist = ++host.next_continuous_deployment();
         }
     }
 }

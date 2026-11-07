@@ -172,7 +172,7 @@ public:
     }
 
     /// Call once per time step to update holes
-    void update(Host::Human& human) override;
+    void update(InterventionHost& host) override;
 
     /// Get deterrency. See ComponentParams::effect for a more detailed description.
     double relative_attractiveness(size_t species_index) const override;

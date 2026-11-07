@@ -114,9 +114,9 @@ void PerHost::initialise(const PerHostParams& per_host_params, LocalRng& rng, do
     }
 }
 
-void PerHost::update(Host::Human& human) {
+void PerHost::update(interventions::InterventionHost& host) {
     for (auto& active_component : active_components) {
-        active_component->update(human);
+        active_component->update(host);
     }
 }
 

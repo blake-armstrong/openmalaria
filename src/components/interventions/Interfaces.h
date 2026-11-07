@@ -37,9 +37,6 @@ struct Deployment;
 struct DeploymentCondition;
 }
 class Clock;
-namespace Host {
-class Human;
-}
 namespace interventions {
 
 class InterventionHost;

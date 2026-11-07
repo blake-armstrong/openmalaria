@@ -22,7 +22,7 @@
 
 #include "core/Global.h"
 #include "components/interventions/GVI.h"
-#include "components/host/Human.h"
+#include "components/interventions/intervention_host.h"
 #include "core/util/SpeciesIndexChecker.h"
 #include "core/util/errors.h"
 #include "core/util/CommandLine.h"
@@ -93,7 +93,7 @@ void HumanGVI::redeploy(LocalRng& rng, const Transmission::HumanVectorInterventi
     deploy_time = component->clock().now_or_ts1();
 }
 
-void HumanGVI::update(Host::Human& human) {}
+void HumanGVI::update(InterventionHost& host) {}
 
 double HumanGVI::relative_attractiveness(size_t species_index) const {
     const GVIComponent& params = *component;
