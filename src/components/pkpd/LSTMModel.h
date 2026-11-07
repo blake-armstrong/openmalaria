@@ -39,7 +39,8 @@ class DrugRegistry;
 struct PkPdParams;
 
 struct MedicateData {
-    MedicateData() : qty(numeric_limits<double>::signaling_NaN()), time(numeric_limits<double>::signaling_NaN()) {}
+    MedicateData()
+        : qty(std::numeric_limits<double>::signaling_NaN()), time(std::numeric_limits<double>::signaling_NaN()) {}
 
     /// Checkpointing
     template <class S> void operator&(S& stream) {
@@ -144,14 +145,14 @@ private:
      * dose has effect from the start of the following time step. */
     void medicate_drug(LocalRng& rng, size_t type_index, double qty, double time);
 
-    void checkpoint(istream& stream);
-    void checkpoint(ostream& stream);
+    void checkpoint(std::istream& stream);
+    void checkpoint(std::ostream& stream);
 
     /// Drugs with non-zero blood concentrations:
-    vector<unique_ptr<LSTMDrug>> drugs;
+    std::vector<std::unique_ptr<LSTMDrug>> drugs;
 
     /// All pending medications
-    list<MedicateData> medicate_queue;
+    std::list<MedicateData> medicate_queue;
 
     const PkPdParams* params;
 

@@ -49,7 +49,7 @@ public:
     PennyInfection(const PennyInfectionParams& params, SimTime start_date, SimTime latent_p, LocalRng& rng,
                    uint32_t prot_id, int origin);
     /// Resume from a checkpoint
-    PennyInfection(const PennyInfectionParams& params, SimTime latent_p, istream& stream);
+    PennyInfection(const PennyInfectionParams& params, SimTime latent_p, std::istream& stream);
     /// Destructor
     ~PennyInfection() override = default;
 
@@ -62,7 +62,7 @@ public:
     }
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     // function to obtain the summation component of variant specific immunity

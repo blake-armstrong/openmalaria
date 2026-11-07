@@ -55,7 +55,8 @@ public:
                 throw util::FormatError("cannot be negative");
             }
         } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(string("interventions/importedInfections/timed/period: ").append(e.message()));
+            throw util::XmlScenarioError(
+                std::string("interventions/importedInfections/timed/period: ").append(e.message()));
         }
         rate.reserve(imported.rates.size());
         try {
@@ -77,7 +78,8 @@ public:
                 rate.erase(repeated.begin(), repeated.end());
             }
         } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(string("interventions/importedInfections/timed/time: ").append(e.message()));
+            throw util::XmlScenarioError(
+                std::string("interventions/importedInfections/timed/time: ").append(e.message()));
         }
     }
 
@@ -90,7 +92,7 @@ public:
          *  person.
          * 
          * @param pop The Population class encapsulating all humans */
-    void import(vector<Human>& population) {
+    void import(std::vector<Human>& population) {
         if (rate.empty())
             return; // no imported infections
         SimTime now = sim_clock->interv_time();
@@ -136,7 +138,7 @@ private:
         SimTime time = Sim::never();
         double value;
     };
-    vector<Rate> rate;
+    std::vector<Rate> rate;
 };
 }
 }

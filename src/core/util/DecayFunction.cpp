@@ -50,7 +50,7 @@ public:
     double compute(double effective_age) const override {
         // Note: we now require all decay functions to return 0 when time > 0
         // and the DecayFunction is default-constructed. So const *after deployment*.
-        if (effective_age * het_factor == numeric_limits<double>::infinity())
+        if (effective_age * het_factor == std::numeric_limits<double>::infinity())
             return 0.0;
         return 1.0;
     }
@@ -59,8 +59,8 @@ public:
             future(); // decay occurs "in the future" (don't use sim::never() because that is interpreted as being in the past)
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<ConstantDecayFunction> copy = std::make_unique<ConstantDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<ConstantDecayFunction> copy = std::make_unique<ConstantDecayFunction>(*this);
         return std::move(copy);
     }
 };
@@ -81,8 +81,8 @@ public:
 
     SimTime sample_age_of_decay(LocalRng& rng) const override { return round_to_ts_from_days(1.0 / inv_l); }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<StepDecayFunction> copy = make_unique<StepDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<StepDecayFunction> copy = std::make_unique<StepDecayFunction>(*this);
         return std::move(copy);
     }
 
@@ -108,8 +108,8 @@ public:
         return round_to_ts_from_days(rng.uniform_01() / inv_l);
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<LinearDecayFunction> copy = make_unique<LinearDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<LinearDecayFunction> copy = std::make_unique<LinearDecayFunction>(*this);
         return std::move(copy);
     }
 
@@ -130,8 +130,8 @@ public:
         return round_to_ts_from_days(-log(rng.uniform_01()) / inv_l);
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<ExponentialDecayFunction> copy = make_unique<ExponentialDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<ExponentialDecayFunction> copy = std::make_unique<ExponentialDecayFunction>(*this);
         return std::move(copy);
     }
 
@@ -157,8 +157,8 @@ public:
         return round_to_ts_from_days(pow(-log(rng.uniform_01()), 1.0 / k) / const_over_lambda);
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<WeibullDecayFunction> copy = make_unique<WeibullDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<WeibullDecayFunction> copy = std::make_unique<WeibullDecayFunction>(*this);
         return std::move(copy);
     }
 
@@ -180,8 +180,8 @@ public:
         return round_to_ts_from_days(pow(1.0 / rng.uniform_01() - 1.0, 1.0 / k) / inv_l);
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<HillDecayFunction> copy = make_unique<HillDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<HillDecayFunction> copy = std::make_unique<HillDecayFunction>(*this);
         return std::move(copy);
     }
 
@@ -207,8 +207,8 @@ public:
         return round_to_ts_from_days(sqrt(1.0 - k / (k - log(rng.uniform_01()))) / inv_l);
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double) const override {
-        unique_ptr<SmoothCompactDecayFunction> copy = make_unique<SmoothCompactDecayFunction>(*this);
+    std::unique_ptr<DecayFunction> make_het_sample(double) const override {
+        std::unique_ptr<SmoothCompactDecayFunction> copy = std::make_unique<SmoothCompactDecayFunction>(*this);
         return std::move(copy);
     }
 
@@ -223,33 +223,34 @@ public:
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 2)
             throw XmlScenarioError("Operator decay function expects two decay functions, " +
-                                   to_string(decay_sequence.size()) + "  were given.");
+                                   std::to_string(decay_sequence.size()) + "  were given.");
 
         f1 = DecayFunction::make_object(decay_sequence[0], "Operator::f1", clock, command_line);
         f2 = DecayFunction::make_object(decay_sequence[1], "Operator::f2", clock, command_line);
     }
 
-    OperatorDecayFunction(const OperatorDecayFunction& copy, unique_ptr<DecayFunction> f1, unique_ptr<DecayFunction> f2)
+    OperatorDecayFunction(const OperatorDecayFunction& copy, std::unique_ptr<DecayFunction> f1,
+                          std::unique_ptr<DecayFunction> f2)
         : DecayFunction(copy), f1(std::move(f1)), f2(std::move(f2)) {}
 
     double compute(double effective_age) const override {
-        return max(min(op(f1->eval(effective_age), f2->eval(effective_age)), 1.0), 0.0);
+        return std::max(std::min(op(f1->eval(effective_age), f2->eval(effective_age)), 1.0), 0.0);
     }
 
     SimTime sample_age_of_decay(LocalRng& rng) const override {
-        return round_to_ts_from_days(max(f1->sample_age_of_decay(rng), f2->sample_age_of_decay(rng)));
+        return round_to_ts_from_days(std::max(f1->sample_age_of_decay(rng), f2->sample_age_of_decay(rng)));
     }
 
-    unique_ptr<DecayFunction> make_het_sample(double het_factor) const override {
-        unique_ptr<DecayFunction> f1_het_sample = f1->het_sample(het_factor);
-        unique_ptr<DecayFunction> f2_het_sample = f2->het_sample(het_factor);
-        unique_ptr<OperatorDecayFunction> copy =
+    std::unique_ptr<DecayFunction> make_het_sample(double het_factor) const override {
+        std::unique_ptr<DecayFunction> f1_het_sample = f1->het_sample(het_factor);
+        std::unique_ptr<DecayFunction> f2_het_sample = f2->het_sample(het_factor);
+        std::unique_ptr<OperatorDecayFunction> copy =
             make_unique<OperatorDecayFunction>(*this, std::move(f1_het_sample), std::move(f2_het_sample));
         return std::move(copy);
     }
 
 private:
-    unique_ptr<DecayFunction> f1, f2;
+    std::unique_ptr<DecayFunction> f1, f2;
     T op;
 };
 
@@ -260,7 +261,7 @@ public:
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 1)
             throw util::XmlScenarioError("The Emax function expects exactly one user function, but " +
-                                         to_string(decay_sequence.size()) + "  were given.");
+                                         std::to_string(decay_sequence.size()) + "  were given.");
         if (!elt.emax.has_value())
             throw util::XmlScenarioError("Emax function: the Emax parameter is not declared");
         if (!elt.ic50.has_value())
@@ -325,14 +326,14 @@ private:
 };
 
 // -----  interface / static functions  -----
-void DecayFunction::checkpoint_sample(const unique_ptr<DecayFunction>& sample, ostream& stream) const {
+void DecayFunction::checkpoint_sample(const std::unique_ptr<DecayFunction>& sample, std::ostream& stream) const {
     const bool present = static_cast<bool>(sample);
     present & stream;
     if (present)
         sample->het_factor & stream;
 }
 
-void DecayFunction::checkpoint_sample(unique_ptr<DecayFunction>& sample, istream& stream) const {
+void DecayFunction::checkpoint_sample(std::unique_ptr<DecayFunction>& sample, std::istream& stream) const {
     bool present = false;
     present & stream;
     if (present) {
@@ -346,35 +347,36 @@ void DecayFunction::checkpoint_sample(unique_ptr<DecayFunction>& sample, istream
 
 SimTime DecayFunction::round_to_ts_from_days(double days) const { return clock->round_to_ts_from_days(days); }
 
-unique_ptr<DecayFunction> DecayFunction::make_object(const config::DecayFunction& elt, const char* elt_name,
-                                                     const Clock& clock, const CommandLineOptions& command_line) {
+std::unique_ptr<DecayFunction> DecayFunction::make_object(const config::DecayFunction& elt, const char* elt_name,
+                                                          const Clock& clock, const CommandLineOptions& command_line) {
     const std::string& func = elt.function;
     if (func == "constant")
-        return make_unique<ConstantDecayFunction>(elt, clock);
+        return std::make_unique<ConstantDecayFunction>(elt, clock);
     else if (func == "step")
-        return make_unique<StepDecayFunction>(elt, clock, command_line);
+        return std::make_unique<StepDecayFunction>(elt, clock, command_line);
     else if (func == "linear")
-        return make_unique<LinearDecayFunction>(elt, clock, command_line);
+        return std::make_unique<LinearDecayFunction>(elt, clock, command_line);
     else if (func == "exponential")
-        return make_unique<ExponentialDecayFunction>(elt, clock, command_line);
+        return std::make_unique<ExponentialDecayFunction>(elt, clock, command_line);
     else if (func == "weibull")
-        return make_unique<WeibullDecayFunction>(elt, clock, command_line);
+        return std::make_unique<WeibullDecayFunction>(elt, clock, command_line);
     else if (func == "hill")
-        return make_unique<HillDecayFunction>(elt, clock, command_line);
+        return std::make_unique<HillDecayFunction>(elt, clock, command_line);
     else if (func == "smooth-compact")
-        return make_unique<SmoothCompactDecayFunction>(elt, clock, command_line);
+        return std::make_unique<SmoothCompactDecayFunction>(elt, clock, command_line);
     else if (func == "plus")
-        return make_unique<OperatorDecayFunction<std::plus<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::plus<>>>(elt, clock, command_line);
     else if (func == "minus")
-        return make_unique<OperatorDecayFunction<std::minus<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::minus<>>>(elt, clock, command_line);
     else if (func == "divides")
-        return make_unique<OperatorDecayFunction<std::divides<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::divides<>>>(elt, clock, command_line);
     else if (func == "multiplies")
-        return make_unique<OperatorDecayFunction<std::multiplies<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::multiplies<>>>(elt, clock, command_line);
     else if (func == "emax")
-        return make_unique<EmaxFunction>(elt, clock, command_line);
+        return std::make_unique<EmaxFunction>(elt, clock, command_line);
     else
-        throw XmlScenarioError("decay function " + string(elt_name) + " of type " + string(func) + " unrecognized");
+        throw XmlScenarioError("decay function " + std::string(elt_name) + " of type " + std::string(func) +
+                               " unrecognized");
 }
 
 }

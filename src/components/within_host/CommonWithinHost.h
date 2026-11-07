@@ -36,8 +36,6 @@
 #include <memory>
 #include <optional>
 
-using namespace std;
-
 namespace OM::config { // NOLINT(readability-identifier-naming)
 struct HumanWeight;
 }
@@ -87,8 +85,8 @@ public:
 protected:
     void clear_infections(Treatments::Stages stage) override;
 
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     std::unique_ptr<CommonInfection> new_infection(LocalRng& rng, uint32_t genotype, int origin) const;

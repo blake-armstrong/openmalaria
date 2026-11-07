@@ -204,7 +204,7 @@ void Human::update_cohort_set() {
     }
 }
 
-void Human::checkpoint(istream& stream) {
+void Human::checkpoint(std::istream& stream) {
     per_host_transmission.checkpoint(stream, *intervention_manager);
     inf_incidence & stream;
     within_host_model & stream;
@@ -221,7 +221,7 @@ void Human::checkpoint(istream& stream) {
     sub_pop_exp & stream;
 }
 
-void Human::checkpoint(ostream& stream) {
+void Human::checkpoint(std::ostream& stream) {
     per_host_transmission & stream;
     inf_incidence & stream;
     within_host_model & stream;

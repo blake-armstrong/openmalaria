@@ -59,22 +59,22 @@ public:
      * @param elt configuration specifying which function to use and parameters
      * @param eltName Name of the XML element (for reasonable error reporting)
      */
-    static unique_ptr<DecayFunction> make_object(const config::DecayFunction& elt, const char* elt_name,
-                                                 const Clock& clock, const CommandLineOptions& command_line);
+    static std::unique_ptr<DecayFunction> make_object(const config::DecayFunction& elt, const char* elt_name,
+                                                      const Clock& clock, const CommandLineOptions& command_line);
 
     /** Sample a DecayFunction value (should be stored per individual).
      * 
      * Note that a DecayFunction is needed to call eval() even if heterogeneity
      * is not wanted. If sigma = 0 then the random number stream will not be
      * touched. */
-    unique_ptr<DecayFunction> het_sample(LocalRng& rng) const { return het_sample(het->sample(rng)); }
+    std::unique_ptr<DecayFunction> het_sample(LocalRng& rng) const { return het_sample(het->sample(rng)); }
 
     /** Generate a DecayFunction value from an existing sample. */
     std::unique_ptr<DecayFunction> het_sample(NormalSample sample) const { return het_sample(het->sample(sample)); }
 
     /** Generate a DecayFunction value from an existing sample. */
-    unique_ptr<DecayFunction> het_sample(double factor) const {
-        unique_ptr<DecayFunction> sample = make_het_sample(factor);
+    std::unique_ptr<DecayFunction> het_sample(double factor) const {
+        std::unique_ptr<DecayFunction> sample = make_het_sample(factor);
         sample->het_factor = factor;
         return sample;
     }
@@ -99,8 +99,8 @@ public:
     virtual double compute(double age_days) const = 0;
 
     /** Checkpoint a sampled copy, recreating it from this configured function. */
-    void checkpoint_sample(const unique_ptr<DecayFunction>& sample, ostream& stream) const;
-    void checkpoint_sample(unique_ptr<DecayFunction>& sample, istream& stream) const;
+    void checkpoint_sample(const std::unique_ptr<DecayFunction>& sample, std::ostream& stream) const;
+    void checkpoint_sample(std::unique_ptr<DecayFunction>& sample, std::istream& stream) const;
 
 private:
     const Clock* clock;
@@ -111,7 +111,7 @@ private:
 protected:
     SimTime round_to_ts_from_days(double days) const;
 
-    virtual unique_ptr<DecayFunction> make_het_sample(double factor) const = 0;
+    virtual std::unique_ptr<DecayFunction> make_het_sample(double factor) const = 0;
     double het_factor = 0.0;
 };
 

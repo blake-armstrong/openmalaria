@@ -80,7 +80,7 @@ SimTime read_short_duration(const std::string& str, DefaultUnit def_unit, const 
         }
         // otherwise, fall through to below
     }
-    throw util::FormatError(string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s)"));
+    throw util::FormatError(std::string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s)"));
 }
 
 // Parses str, returns v and may set unit
@@ -101,7 +101,8 @@ double parse_duration_and_unit(const std::string& str, DefaultUnit& unit,
         else if (u == 't' || u == 'T')
             unit = STEPS;
         else {
-            throw util::FormatError(string("unknown unit: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
+            throw util::FormatError(
+                std::string("unknown unit: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
         }
     } else if (len == str.size()) {
         if (v == 0.0)
@@ -114,7 +115,7 @@ double parse_duration_and_unit(const std::string& str, DefaultUnit& unit,
                           str);
         }
     } else {
-        throw util::FormatError(string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
+        throw util::FormatError(std::string("bad format: '").append(str).append("' (try e.g. 1 or 2d or 3s or 4y)"));
     }
     return v;
 }
@@ -159,7 +160,7 @@ SimTime parse_date(const std::string& str, const Clock& clock) {
         int year = std::atoi(rx_what[1].str().c_str()), month = std::atoi(rx_what[2].str().c_str()),
             day = std::atoi(rx_what[3].str().c_str());
         if (month < 1 || month > 12 || day < 1 || day > MonthLen[month - 1]) {
-            throw util::FormatError(string(str).append(
+            throw util::FormatError(std::string(str).append(
                 " does not look like a date (expected YYYY-MM-DD with 1≤MM≤12 and 1≤DD≤(days in month))"));
         }
         // We can't overflow: the largest year possible is 9999 which is about

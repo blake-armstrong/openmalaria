@@ -116,7 +116,7 @@ void Episode::report() {
     }
 }
 
-void Episode::operator&(istream& stream) {
+void Episode::operator&(std::istream& stream) {
     time & stream;
     if (time > Sim::zero()) {
         survey_period & stream;
@@ -127,7 +127,7 @@ void Episode::operator&(istream& stream) {
         state = Episode::State(s);
     }
 }
-void Episode::operator&(ostream& stream) {
+void Episode::operator&(std::ostream& stream) {
     time & stream;
     if (time >= Sim::zero()) {
         survey_period & stream;

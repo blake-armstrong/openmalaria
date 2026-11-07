@@ -42,9 +42,9 @@ namespace OM {
 * readCheckpoint/writeCheckpoint prepare to read/write the file,
 * and read/write read and write the actual data. */
 //@{
-int read_checkpoint_num(const string& checkpoint_file_name) {
-    ifstream checkpoint_file;
-    checkpoint_file.open(checkpoint_file_name, fstream::in);
+int read_checkpoint_num(const std::string& checkpoint_file_name) {
+    std::ifstream checkpoint_file;
+    checkpoint_file.open(checkpoint_file_name, std::fstream::in);
     int checkpoint_num = 0;
     checkpoint_file >> checkpoint_num;
     checkpoint_file.close();
@@ -53,7 +53,7 @@ int read_checkpoint_num(const string& checkpoint_file_name) {
     return checkpoint_num;
 }
 
-void checkpoint(istream& stream, const util::CommandLineOptions& command_line, Clock& clock,
+void checkpoint(std::istream& stream, const util::CommandLineOptions& command_line, Clock& clock,
                 util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
                 Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
                 Clinical::InfantMortality& infant_mortality, mon::Continuous& continuous,
@@ -83,20 +83,20 @@ void checkpoint(istream& stream, const util::CommandLineOptions& command_line, C
         clock.checkpoint_step_times(stream);
         master_rngs.checkpoint(stream);
     } catch (const util::CheckpointError& e) { // append " (pos X of Y bytes)"
-        const streamoff pos = stream.tellg();
-        stream.ignore(numeric_limits<streamsize>::max() - 1); // skip to end of file
-        const streamoff size = stream.tellg();
+        const std::streamoff pos = stream.tellg();
+        stream.ignore(std::numeric_limits<std::streamsize>::max() - 1); // skip to end of file
+        const std::streamoff size = stream.tellg();
         throw util::CheckpointError(std::format("{} (pos {} of {} bytes)", e.what(), pos, size));
     }
 
-    stream.ignore(numeric_limits<streamsize>::max() - 1); // skip to end of file
+    stream.ignore(std::numeric_limits<std::streamsize>::max() - 1); // skip to end of file
     if (stream.gcount() != 0) {
         throw util::CheckpointError(std::format("Checkpointing file has {} bytes remaining.\n", stream.gcount()));
     } else if (stream.fail())
         throw util::CheckpointError("stream read error");
 }
 
-void checkpoint(ostream& stream, const util::CommandLineOptions& command_line, Clock& clock,
+void checkpoint(std::ostream& stream, const util::CommandLineOptions& command_line, Clock& clock,
                 util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
                 Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
                 Clinical::InfantMortality& infant_mortality, mon::Continuous& continuous,
@@ -129,7 +129,7 @@ void checkpoint(ostream& stream, const util::CommandLineOptions& command_line, C
         throw util::CheckpointError("stream write error");
 }
 
-void write_checkpoint(const bool started_from_checkpoint, const string& checkpoint_file_name,
+void write_checkpoint(const bool started_from_checkpoint, const std::string& checkpoint_file_name,
                       const util::CommandLineOptions& command_line, Clock& clock, util::MasterRngs& master_rngs,
                       WithinHost::GenotypeRegistry& genotypes, Host::NeonatalMortality& neonatal_mortality,
                       Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
@@ -146,8 +146,8 @@ void write_checkpoint(const bool started_from_checkpoint, const string& checkpoi
     }
 
     { // Open the next checkpoint file for writing:
-        const string name = std::format("{}{}.gz", checkpoint_file_name, checkpoint_num);
-        ogzstream out(name.c_str(), ios::out | ios::binary);
+        const std::string name = std::format("{}{}.gz", checkpoint_file_name, checkpoint_num);
+        ogzstream out(name.c_str(), std::ios::out | std::ios::binary);
         checkpoint(out, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections,
                    infant_mortality, continuous, monitoring, end_time, est_end_time, population, transmission,
                    intervention_manager);
@@ -155,8 +155,8 @@ void write_checkpoint(const bool started_from_checkpoint, const string& checkpoi
     }
 
     { // Indicate which is the latest checkpoint file.
-        ofstream checkpoint_file;
-        checkpoint_file.open(checkpoint_file_name, ios::out);
+        std::ofstream checkpoint_file;
+        checkpoint_file.open(checkpoint_file_name, std::ios::out);
         checkpoint_file << checkpoint_num;
         checkpoint_file.close();
         if (!checkpoint_file)
@@ -165,14 +165,14 @@ void write_checkpoint(const bool started_from_checkpoint, const string& checkpoi
 
     // Truncate the old checkpoint to save disk space, when it existed
     if (old_checkpoint_num != checkpoint_num) {
-        const string name = std::format("{}{}.gz", checkpoint_file_name, old_checkpoint_num);
-        ofstream out(name, ios::out | ios::binary);
+        const std::string name = std::format("{}{}.gz", checkpoint_file_name, old_checkpoint_num);
+        std::ofstream out(name, std::ios::out | std::ios::binary);
         out.close();
     }
 }
 
-void read_checkpoint(const string& checkpoint_file_name, const util::CommandLineOptions& command_line, Clock& clock,
-                     util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
+void read_checkpoint(const std::string& checkpoint_file_name, const util::CommandLineOptions& command_line,
+                     Clock& clock, util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
                      Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
                      Clinical::InfantMortality& infant_mortality, mon::Continuous& continuous,
                      mon::MonitoringState& monitoring, SimTime& end_time, SimTime& est_end_time, Population& population,
@@ -181,8 +181,8 @@ void read_checkpoint(const string& checkpoint_file_name, const util::CommandLine
     const int checkpoint_num = read_checkpoint_num(checkpoint_file_name);
 
     // Open the latest file
-    const string name = std::format("{}{}.gz", checkpoint_file_name, checkpoint_num);
-    igzstream in(name.c_str(), ios::in | ios::binary);
+    const std::string name = std::format("{}{}.gz", checkpoint_file_name, checkpoint_num);
+    igzstream in(name.c_str(), std::ios::in | std::ios::binary);
     //Note: gzstreams are considered "good" when file not open!
     if (!(in.good() && in.rdbuf()->is_open()))
         throw util::CheckpointError("Unable to read file");

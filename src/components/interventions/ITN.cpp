@@ -48,12 +48,12 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
     // NOLINTEND(cppcoreguidelines-pro-type-union-access)
     a.inv_base_survival = 1.0 / (1.0 - a.bf);
     if (!(a.bf >= 0.0 && a.bf < 1.0)) {
-        ostringstream msg;
+        std::ostringstream msg;
         msg << elt_name << ": expected baseFactor to be in range [0,1]";
         throw util::XmlScenarioError(msg.str());
     }
     if (!(a.hole_scaling >= 0.0 && a.insecticide_scaling >= 0.0)) {
-        ostringstream msg;
+        std::ostringstream msg;
         msg << elt_name << ": expected scaling factors to be non-negative";
         throw util::XmlScenarioError(msg.str());
     }
@@ -118,7 +118,7 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
     the probability of sampling a value from our parameterise normal
     distribution greater than Pmax is 0.001. */
         if (!(a.bf + a.hf >= 0.0 && a.bf + a.pf * pmax >= 0.0 && a.bf + a.hf + (a.pf + a.IF) * pmax >= 0.0)) {
-            ostringstream msg;
+            std::ostringstream msg;
             msg << elt_name << ": bounds not met:";
             if (!(a.bf + a.hf >= 0.0))
                 msg << " baseFactor+holeFactor≥0";
@@ -197,7 +197,7 @@ void factors::SurvivalFactor::init(const config::ItnKillingEffect& elt, double m
     distribution greater than Pmax is 0.001. */
         if (!(a.bf + a.hf <= 1.0 && a.hf >= 0.0 && a.bf + a.pf * pmax <= 1.0 && a.pf >= 0.0 &&
               a.bf + a.hf + (a.pf + a.IF) * pmax <= 1.0 && a.hf + (a.pf + a.IF) * pmax >= 0.0)) {
-            ostringstream msg;
+            std::ostringstream msg;
             msg << elt_name << ": bounds not met:";
             if (!(a.bf + a.hf <= 1.0))
                 msg << " baseFactor+holeFactor≤1";
@@ -264,7 +264,7 @@ double factors::SurvivalFactor::rel_p_att(double hole_index, double insecticide_
         assert(p_att >= 0.0);
         return p_att / a.bf;
     } else {
-        const double hole_component = min(log(hole_index + 1.0), b.h_max);
+        const double hole_component = std::min(log(hole_index + 1.0), b.h_max);
         const double insecticide_component = log(insecticide_content + 1.0);
         const double x = exp(b.bf + b.hf * hole_component + b.pf * insecticide_component +
                              b.IF * hole_component * insecticide_component);
@@ -291,7 +291,7 @@ double factors::SurvivalFactor::survival_factor(double hole_index, double insect
             return 1.0;
         return survival_factor;
     } else {
-        const double hole_component = min(log(hole_index + 1.0), b.h_max);
+        const double hole_component = std::min(log(hole_index + 1.0), b.h_max);
         const double insecticide_component = log(insecticide_content + 1.0);
         const double x = exp(b.bf + b.hf * hole_component + b.pf * insecticide_component +
                              b.IF * hole_component * insecticide_component);
@@ -346,9 +346,9 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
     // Print out a warning if nets may increase transmission.
     double pmax = 1.0 - exp(-max_insecticide * a.insecticide_scaling);
     if (!(hf > 0.0 && pf > 0.0 && IF > 0.0 && hf <= 1.0 && pf <= 1.0 && hf * pow(pf * IF, pmax) <= 1.0)) {
-        string note = "Note: since the following bounds are not met, the ITN could make humans more\n"
-                      "attractive to mosquitoes than they would be without a net.\n"
-                      "ITN.description.anophelesParams.deterrency: bounds not met:";
+        std::string note = "Note: since the following bounds are not met, the ITN could make humans more\n"
+                           "attractive to mosquitoes than they would be without a net.\n"
+                           "ITN.description.anophelesParams.deterrency: bounds not met:";
         if (!(hf > 0.0))
             note += "\n  holeFactor>0";
         if (!(pf > 0.0))
@@ -370,7 +370,7 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
 
 void factors::RelativeAttractiveness::init_two_stage(const config::ItnTwoStageDeterrency& elt, double max_insecticide,
                                                      double hole_index_max, bool hole_index_max_present) {
-    b.l_pf_entering = numeric_limits<double>::quiet_NaN();
+    b.l_pf_entering = std::numeric_limits<double>::quiet_NaN();
     if (const auto* entering = std::get_if<config::IrsDeterrency>(&elt.entering)) {
         model = DeterrencyModel::TwoStage;
         const double pf = entering->insecticide_factor;
@@ -441,7 +441,7 @@ double factors::RelativeAttractiveness::relative_attractiveness(double hole_inde
         return rel_avail;
     }
 
-    double factor = numeric_limits<double>::quiet_NaN();
+    double factor = std::numeric_limits<double>::quiet_NaN();
     if (model == DeterrencyModel::TwoStage) {
         // This is essentially a combination of the relative attractiveness as used
         // by IRS and a killing factor.
@@ -473,8 +473,9 @@ double factors::RelativeAttractiveness::relative_attractiveness(double hole_inde
 
 // —————  main, public classes  —————
 
-ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt, const map<string, size_t>& species_name_map,
-                           const Clock& clock, const util::CommandLineOptions& command_line)
+ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt,
+                           const std::map<std::string, size_t>& species_name_map, const Clock& clock,
+                           const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor), sim_clock(&clock) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
@@ -510,10 +511,10 @@ component_types::Type ITNComponent::component_type() const { return component_ty
 
 void ITNComponent::print_details(std::ostream& out) const { out << id().id << "\tITN"; }
 
-unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(LocalRng& rng) const {
+std::unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(LocalRng& rng) const {
     return std::make_unique<HumanITN>(rng, *this);
 }
-unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(istream& stream, ComponentId id) const {
+std::unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(std::istream& stream, ComponentId id) const {
     return std::make_unique<HumanITN>(stream, id, *this);
 }
 
@@ -662,7 +663,7 @@ double HumanITN::rel_fecundity(size_t species_index) const {
     return anoph.rel_fecundity(hole_index, get_insecticide_content(params));
 }
 
-void HumanITN::checkpoint(ostream& stream) {
+void HumanITN::checkpoint(std::ostream& stream) {
     deploy_time & stream;
     disposal_time & stream;
     n_holes & stream;
@@ -672,7 +673,7 @@ void HumanITN::checkpoint(ostream& stream) {
     rip_rate & stream;
     component->insecticide_decay->checkpoint_sample(insecticide_decay_het, stream);
 }
-HumanITN::HumanITN(istream& stream, ComponentId id, const ITNComponent& params)
+HumanITN::HumanITN(std::istream& stream, ComponentId id, const ITNComponent& params)
     : PerHostInterventionData(id, params.clock().now()), component(&params) {
     deploy_time & stream;
     disposal_time & stream;

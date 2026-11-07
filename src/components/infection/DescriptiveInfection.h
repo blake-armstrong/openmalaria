@@ -88,7 +88,7 @@ public:
     DescriptiveInfection(const DescriptiveInfectionParams& params, const Clock& clock, SimTime latent_p, LocalRng& rng,
                          uint32_t genotype, int origin);
     /// Checkpoint loading constructor
-    DescriptiveInfection(const DescriptiveInfectionParams& params, SimTime latent_p, istream& stream);
+    DescriptiveInfection(const DescriptiveInfectionParams& params, SimTime latent_p, std::istream& stream);
     //@}
 
     /** Returns true when age reaches the pre-determined duration (i.e. when
@@ -120,7 +120,7 @@ public:
     static SimTime infection_duration(LocalRng& rng, const Clock& clock);
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
     // Arbitrary predetermined maximum duration of the infection
     SimTime duration = Sim::never();

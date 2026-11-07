@@ -74,7 +74,7 @@ class NewInfections {
 public:
     void add(int count) { new_infections += count; }
     void pre_main_sim_init() { new_infections = 0; }
-    void report(ostream& stream) {
+    void report(std::ostream& stream) {
         stream << '\t' << new_infections;
         new_infections = 0;
     }

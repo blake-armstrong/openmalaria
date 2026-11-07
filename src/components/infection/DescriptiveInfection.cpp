@@ -60,14 +60,14 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
     x_nu_star = parameters[Parameter::XNuStar];
 
     // Read file empirical parasite densities
-    const string densities_filename = command_line.lookup_resource("densities.csv");
-    ifstream f_m_therapy_densities(densities_filename.c_str());
+    const std::string densities_filename = command_line.lookup_resource("densities.csv");
+    std::ifstream f_m_therapy_densities(densities_filename.c_str());
     if (!f_m_therapy_densities.good()) {
-        throw util::BaseException(string("Cannot read ").append(densities_filename), util::error::FileIO);
+        throw util::BaseException(std::string("Cannot read ").append(densities_filename), util::error::FileIO);
     }
 
     //read header of file (unused)
-    string csv_line;
+    std::string csv_line;
     getline(f_m_therapy_densities, csv_line);
 
     // read every line from the stream
@@ -80,21 +80,22 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
 
         std::istringstream csv_stream(csv_line);
 
-        string csv_field1, csv_field2, csv_field3;
+        std::string csv_field1, csv_field2, csv_field3;
 
         // read every element from the line that is seperated by commas
         getline(csv_stream, csv_field1, ',');
         getline(csv_stream, csv_field2, ',');
         getline(csv_stream, csv_field3, ',');
 
-        istringstream csv_num1(csv_field1), csv_num2(csv_field2), csv_num3(csv_field3);
+        std::istringstream csv_num1(csv_field1), csv_num2(csv_field2), csv_num3(csv_field3);
 
         csv_num1 >> i;
         csv_num2 >> j;
         csv_num3 >> meanlogdens;
 
         if (i < 1 || i > NumDurations || j < 1 || j > NumDurations) {
-            throw util::BaseException(string("error in data file: ").append(densities_filename), error::InputResource);
+            throw util::BaseException(std::string("error in data file: ").append(densities_filename),
+                                      error::InputResource);
         }
 
         //fill initial matrix
@@ -144,9 +145,9 @@ void DescriptiveInfection::determine_densities(LocalRng& rng, const Clock& clock
     } else {
         time_step_max_density = 0.0;
 
-        const int32_t inf_age = min(clock.in_steps(infage), MaxDurationTs);
-        const int32_t inf_dur = min(clock.in_steps(duration), MaxDurationTs);
-        density = max(params->mean_log_parasite_count[inf_age][inf_dur], 0.0);
+        const int32_t inf_age = std::min(clock.in_steps(infage), MaxDurationTs);
+        const int32_t inf_dur = std::min(clock.in_steps(duration), MaxDurationTs);
+        density = std::max(params->mean_log_parasite_count[inf_age][inf_dur], 0.0);
 
         // The expected parasite density in the non naive host (AJTM p.9 eq. 9)
         // Note that in published and current implementations Dx is zero.
@@ -172,8 +173,8 @@ void DescriptiveInfection::determine_densities(LocalRng& rng, const Clock& clock
             logging::debug("TSMD hit limit:\t{:g},\t{:g}", density, time_step_max_density);
             not_printed_md_warning = false;
         }
-        density = min(density, MaxDens);
-        time_step_max_density = min(time_step_max_density, MaxDens);
+        density = std::min(density, MaxDens);
+        time_step_max_density = std::min(time_step_max_density, MaxDens);
 
         //Compute the proportion of parasites remaining after innate blood stage effect
         density *= innate_imm_surv_fact;
@@ -191,12 +192,13 @@ void DescriptiveInfection::determine_densities(LocalRng& rng, const Clock& clock
 
 // ———  checkpointing  ———
 
-DescriptiveInfection::DescriptiveInfection(const DescriptiveInfectionParams& params, SimTime latent_p, istream& stream)
+DescriptiveInfection::DescriptiveInfection(const DescriptiveInfectionParams& params, SimTime latent_p,
+                                           std::istream& stream)
     : Infection(latent_p, stream), duration(Sim::never()), params(&params) {
     duration & stream;
     not_printed_md_warning & stream;
 }
-void DescriptiveInfection::checkpoint(ostream& stream) {
+void DescriptiveInfection::checkpoint(std::ostream& stream) {
     Infection::checkpoint(stream);
     duration & stream;
     not_printed_md_warning & stream;

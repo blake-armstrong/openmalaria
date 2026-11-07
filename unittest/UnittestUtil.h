@@ -252,7 +252,7 @@ public:
         const Parameters parameters = model_parameters();
         unittest_options::diagnostics = WithinHost::DiagnosticRegistry(
             parameters, unittest_options::model_options, unittest_options::command_line, diagnostics,
-            config::SurveyDiagnostic{.detection_limit = numeric_limits<double>::quiet_NaN()}, std::nullopt);
+            config::SurveyDiagnostic{.detection_limit = std::numeric_limits<double>::quiet_NaN()}, std::nullopt);
     }
 
     static void PkPdSuiteSetup() {
@@ -398,7 +398,7 @@ public:
 
     static void clearMedicateQueue(pk_pd::LSTMModel& pkpd) { pkpd.medicate_queue.clear(); }
 
-    static unique_ptr<Host::Human> createHuman(SimTime dateOfBirth) {
+    static std::unique_ptr<Host::Human> createHuman(SimTime dateOfBirth) {
         static util::MasterRngs master_rngs(0);
         unittest_options::within_host_model.falciparum.genotypes = &unittest_options::genotypes;
         unittest_options::within_host_model.falciparum.diagnostics = &unittest_options::diagnostics;
@@ -416,7 +416,7 @@ public:
             master_rngs.population);
     }
     // Set the WithinHost model used by the human, and return a pointer to it. Do not delete this!
-    static WithinHost::WHInterface* setHumanWH(Host::Human& human, unique_ptr<WithinHost::WHInterface> wh) {
+    static WithinHost::WHInterface* setHumanWH(Host::Human& human, std::unique_ptr<WithinHost::WHInterface> wh) {
         human.within_host_model = std::move(wh);
         return &*human.within_host_model;
     }

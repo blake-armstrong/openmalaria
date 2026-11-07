@@ -69,11 +69,11 @@ public:
     PerEffectPerHumanVaccine();
 
     /// Checkpointing
-    void operator&(ostream& stream) {
+    void operator&(std::ostream& stream) {
         checkpoint_fields(stream);
         checkpoint_het(stream);
     }
-    void checkpoint(istream& stream, const InterventionManager& interventions) {
+    void checkpoint(std::istream& stream, const InterventionManager& interventions) {
         checkpoint_fields(stream);
         checkpoint_het(stream, interventions);
     }
@@ -92,8 +92,8 @@ private:
     /// Time of last vaccination with this vaccine type
     SimTime time_last_deployment = Sim::never();
     /// Efficacy at last deployment (undecayed)
-    vector<double> per_genotype_initial_efficacy;
-    unique_ptr<util::DecayFunction> het_sample;
+    std::vector<double> per_genotype_initial_efficacy;
+    std::unique_ptr<util::DecayFunction> het_sample;
     const VaccineComponent* params = nullptr;
 
     template <class S> void checkpoint_fields(S& stream) {
@@ -102,8 +102,8 @@ private:
         time_last_deployment & stream;
         per_genotype_initial_efficacy & stream;
     }
-    void checkpoint_het(ostream& stream);
-    void checkpoint_het(istream& stream, const InterventionManager& interventions);
+    void checkpoint_het(std::ostream& stream);
+    void checkpoint_het(std::istream& stream, const InterventionManager& interventions);
 
     friend class PerHumanVaccine;
 };
@@ -123,8 +123,8 @@ public:
                             interventions::VaccineLimits vacc_limits);
 
     /// Checkpointing
-    void operator&(ostream& stream) { effects & stream; }
-    void checkpoint(istream& stream, const InterventionManager& interventions);
+    void operator&(std::ostream& stream) { effects & stream; }
+    void checkpoint(std::istream& stream, const InterventionManager& interventions);
 
 private:
     /// Details for each deployed vaccine for this human

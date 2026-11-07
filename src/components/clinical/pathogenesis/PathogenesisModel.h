@@ -142,8 +142,8 @@ protected:
     /** Create a PathogenesisModel. */
     PathogenesisModel(const PathogenesisParams& params, double comorbidity_factor);
 
-    virtual void checkpoint(istream& stream);
-    virtual void checkpoint(ostream& stream);
+    virtual void checkpoint(std::istream& stream);
+    virtual void checkpoint(std::ostream& stream);
 
 protected:
     virtual double get_p_episode(double time_step_max_density, double total_density) = 0;

@@ -141,7 +141,7 @@ struct MosquitoParams {
     * Doesn't need checkpointing. */
     SimTime eip_duration = Sim::never();
 
-    string name;
+    std::string name;
 };
 
 struct NhhParams {
@@ -150,7 +150,7 @@ struct NhhParams {
     double mosq_prob_find_rest_site{};
     double mosq_prob_resting{};
     double host_fecundity_factor{};
-    string name;
+    std::string name;
 };
 
 struct Nhh {
@@ -164,15 +164,15 @@ struct Nhh {
 
 struct TrapParams {
     double rel_avail = numeric_limits<double>::signaling_NaN(); // Initial availability of a trap relative to an adult
-    unique_ptr<util::DecayFunction> avail_decay;                // Decay of availability
+    std::unique_ptr<util::DecayFunction> avail_decay;           // Decay of availability
 };
 
 struct TrapData {
-    size_t instance{};                   // index in trapParams
-    double initial_avail{};              // initial availability (avail per trap * num traps)
-    unique_ptr<DecayFunction> avail_het; // parameter for decay of availability
-    SimTime deploy_time = Sim::never();  // deploy time (for decay function)
-    SimTime expiry = Sim::never();       // date at which this intervention should be deleted
+    size_t instance{};                        // index in trapParams
+    double initial_avail{};                   // initial availability (avail per trap * num traps)
+    std::unique_ptr<DecayFunction> avail_het; // parameter for decay of availability
+    SimTime deploy_time = Sim::never();       // deploy time (for decay function)
+    SimTime expiry = Sim::never();            // date at which this intervention should be deleted
 };
 
 class AnophelesModel {
@@ -223,10 +223,11 @@ public:
      * @param nonHumanHostPopulations Size of each non-human population
      * @param populationSize Size of the human population (assumed constant)
      */
-    void init_availability(size_t species, const vector<NhhParams>& nhhs, int population_size, PerHostParams& per_host);
+    void init_availability(size_t species, const std::vector<NhhParams>& nhhs, int population_size,
+                           PerHostParams& per_host);
 
-    void init_eir(const vector<double>& init_eir365, vector<double> fs_coeffic_init, double eir_rotate_angle_init,
-                  double prop_infectious, double prop_infected, bool print_annual_eir);
+    void init_eir(const std::vector<double>& init_eir365, std::vector<double> fs_coeffic_init,
+                  double eir_rotate_angle_init, double prop_infectious, double prop_infected, bool print_annual_eir);
 
     /** Scale the internal EIR representation by factor; used as part of
      * initialisation. */
@@ -284,8 +285,8 @@ public:
      * @param sigma_dff sum_i α_i * N_i * P_Bi * P_Ci * P_Di * rel_mosq_fecundity for human hosts i
      * @param isDynamic True to use full model; false to drive model from current contents of S_v.
      */
-    void advance_period(double sum_avail, double sigma_df, vector<double>& sigma_dif_i, vector<double>& sigma_dif_l,
-                        double sigma_dff, bool is_dynamic);
+    void advance_period(double sum_avail, double sigma_df, std::vector<double>& sigma_dif_i,
+                        std::vector<double>& sigma_dif_l, double sigma_dff, bool is_dynamic);
 
     /// Intermediatary from vector model equations used to calculate EIR
     inline double get_init_partial_eir() const {
@@ -294,8 +295,8 @@ public:
     //@}
 
     /// Intermediatary from vector model equations used to calculate EIR
-    inline const vector<double>& get_partial_eir_imported() const { return partial_eir_i; }
-    inline const vector<double>& get_partial_eir_local() const { return partial_eir_l; }
+    inline const std::vector<double>& get_partial_eir_imported() const { return partial_eir_i; }
+    inline const std::vector<double>& get_partial_eir_local() const { return partial_eir_l; }
     //@}
 
     ///@brief Functions called to deploy interventions
@@ -336,8 +337,9 @@ public:
      * @param EIR_factor see parameter partialEIR
      */
     void update(SimTime d0, double ts_p_a, double ts_p_amu, double ts_p_a1, double ts_p_ah, double ts_p_df,
-                const vector<double>& ts_p_dif_i, const vector<double>& ts_p_dif_l, double ts_p_dff, bool is_dynamic,
-                vector<double>& partial_eir_i, vector<double>& partial_eir_l, double eir_factor);
+                const std::vector<double>& ts_p_dif_i, const std::vector<double>& ts_p_dif_l, double ts_p_dff,
+                bool is_dynamic, std::vector<double>& partial_eir_i, std::vector<double>& partial_eir_l,
+                double eir_factor);
 
     /// Intermediatary from vector model equations used to calculate EIR in intervention mode
     inline double get_intervention_eir() const {
@@ -373,8 +375,8 @@ public:
     void summarize(mon::MonitoringState& monitoring, size_t species) const;
     //@}
 
-    virtual void checkpoint(istream& stream) { (*this) & stream; }
-    virtual void checkpoint(ostream& stream) { (*this) & stream; }
+    virtual void checkpoint(std::istream& stream) { (*this) & stream; }
+    virtual void checkpoint(std::ostream& stream) { (*this) & stream; }
 
     /// Checkpointing
     //Note: below comments about what does and doesn't need checkpointing are ignored here.
@@ -616,32 +618,32 @@ public:
     double time_step_n_v0{0.0};
 
     /** Active Non-Human hosts instances in the simulation. */
-    map<string, Nhh> nhh_instances;
+    std::map<std::string, Nhh> nhh_instances;
 
     /** Parameters for trap interventions. Doesn't need checkpointing. */
-    vector<TrapParams> trap_params;
+    std::vector<TrapParams> trap_params;
 
     /** Interventions affecting death rate while seeking (parameters + state) based on a given probability */
-    vector<util::SimpleDecayingValue> prob_additional_death_sugar_feeding_intervs;
+    std::vector<util::SimpleDecayingValue> prob_additional_death_sugar_feeding_intervs;
 
     /** Interventions affecting death rate while seeking (parameters + state) */
-    vector<util::SimpleDecayingValue> seeking_death_rate_intervs;
+    std::vector<util::SimpleDecayingValue> seeking_death_rate_intervs;
 
     /** Interventions affecting probability of dying while ovipositing (pre laying of eggs) (parameters + state) */
-    vector<util::SimpleDecayingValue> prob_death_ovipositing_intervs;
+    std::vector<util::SimpleDecayingValue> prob_death_ovipositing_intervs;
 
     /** Baited trap interventions.
      * 
      * This is the "full" availability: availability per trap times the number
      * of traps. Each deployment has its own availiability along with expiry
      * date; total availability is the sum. */
-    list<TrapData> baited_traps;
+    std::list<TrapData> baited_traps;
 
-    map<string, vector<util::SimpleDecayingValue>> reduce_nhh_availability, reduce_p_b_i, reduce_p_c_i, reduce_p_d_i,
-        reduce_fecundity;
+    std::map<std::string, std::vector<util::SimpleDecayingValue>> reduce_nhh_availability, reduce_p_b_i, reduce_p_c_i,
+        reduce_p_d_i, reduce_fecundity;
 
     /** Description of intervention killing effects on emerging pupae */
-    vector<util::SimpleDecayingValue> emergence_reduction;
+    std::vector<util::SimpleDecayingValue> emergence_reduction;
 
     const Clock* sim_clock;
     const PerHostParams* per_host_params = nullptr;

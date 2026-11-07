@@ -29,8 +29,6 @@
 #include <list>
 #include <memory>
 
-using namespace std;
-
 namespace OM::WithinHost {
 
 struct DescriptiveWithinHostParams {
@@ -55,11 +53,12 @@ public:
     void import_infection(LocalRng& rng) override;
 
     /// load an infection from a checkpoint
-    virtual void load_infection(istream& stream);
+    virtual void load_infection(std::istream& stream);
     void clear_immunity() override;
 
     void update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
-                vector<double>& genotype_weights_i, vector<double>& genotype_weights_l, double age_in_years) override;
+                std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
+                double age_in_years) override;
 
     InfectionOrigin infection_origin() const override;
 
@@ -68,8 +67,8 @@ public:
 protected:
     void clear_infections(Treatments::Stages stage) override;
 
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
     // Doesn't do anything in this model:
     void treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d) override;

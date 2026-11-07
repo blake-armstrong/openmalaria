@@ -33,16 +33,16 @@ namespace OM::util {
 
 // ———  AgeGroupInterpolation derivatives  ———
 
-void AgeGroupInterpolation::output_samples(const string& name, const Clock& clock,
+void AgeGroupInterpolation::output_samples(const std::string& name, const Clock& clock,
                                            const CommandLineOptions& command_line) {
     if (!command_line.option(util::CommandLine::SampleInterpolations)) {
         return;
     }
-    ofstream fstream((name + ".csv").c_str());
+    std::ofstream fstream((name + ".csv").c_str());
 
     const double max = Sim::in_years(clock.max_human_age());
     for (double age = 0.0; age < max; age += 0.1) {
-        fstream << age << "," << this->eval(age) << endl;
+        fstream << age << "," << this->eval(age) << std::endl;
     }
 }
 
@@ -66,7 +66,7 @@ public:
     AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
                               const CommandLineOptions& command_line) {
         if (age_groups.groups.empty()) {
-            throw util::XmlScenarioError(string(elt_name) + ": at least one age group required");
+            throw util::XmlScenarioError(std::string(elt_name) + ": at least one age group required");
         }
 
         auto pos = data_groups.begin();
@@ -77,15 +77,15 @@ public:
             const double lbound = group.lower_bound;
             if (lbound >= greatest_lbound) {
                 greatest_lbound = lbound;
-                pos = data_groups.insert(pos, make_pair(lbound, group.value));
+                pos = data_groups.insert(pos, std::make_pair(lbound, group.value));
             } else
-                throw util::XmlScenarioError(string(elt_name) + ": lower bound " + to_string(lbound) +
-                                             " not greater than previous " + to_string(greatest_lbound));
+                throw util::XmlScenarioError(std::string(elt_name) + ": lower bound " + std::to_string(lbound) +
+                                             " not greater than previous " + std::to_string(greatest_lbound));
         }
 
         // first lower-bound must be 0
         if (data_groups.begin()->first != 0.0)
-            throw util::XmlScenarioError(string(elt_name) + ": first lower-bound must be 0");
+            throw util::XmlScenarioError(std::string(elt_name) + ": first lower-bound must be 0");
 
         output_samples(elt_name, clock, command_line);
     }
@@ -104,7 +104,7 @@ public:
     }
 
     double first_global_maximum() override {
-        double age = 0.0, max = numeric_limits<double>::min();
+        double age = 0.0, max = std::numeric_limits<double>::min();
         for (auto& data_group : data_groups) {
             if (data_group.second > max) {
                 max = data_group.second;
@@ -116,7 +116,7 @@ public:
 
 protected:
     // All data groups as (lower-age-bound, value) pairs.
-    map<double, double> data_groups;
+    std::map<double, double> data_groups;
 };
 
 /** Filter class to convert data groups into points in middle of groups plus
@@ -129,11 +129,11 @@ public:
         auto it = age_groups.groups.begin();
 
         if (it == age_groups.groups.end())
-            throw util::XmlScenarioError(string(elt_name) + ": at least one age group required");
+            throw util::XmlScenarioError(std::string(elt_name) + ": at least one age group required");
 
         // first lower-bound must be 0
         if (it->lower_bound != 0.0)
-            throw util::XmlScenarioError(string(elt_name) + ": first lower-bound must be 0");
+            throw util::XmlScenarioError(std::string(elt_name) + ": first lower-bound must be 0");
 
         // Our insert iterator (used for performance)
         auto pos = data_points.begin();
@@ -145,12 +145,12 @@ public:
             const double lbound = it->lower_bound;
             if (lbound >= greatest_lbound) {
                 const double ins_bound = 0.5 * (greatest_lbound + lbound);
-                pos = data_points.insert(pos, make_pair(ins_bound, last_value));
+                pos = data_points.insert(pos, std::make_pair(ins_bound, last_value));
                 greatest_lbound = lbound;
                 last_value = it->value; // always insert previous value
             } else
-                throw util::XmlScenarioError(string(elt_name) + ": lower bound " + to_string(lbound) +
-                                             " less than previous " + to_string(greatest_lbound));
+                throw util::XmlScenarioError(std::string(elt_name) + ": lower bound " + std::to_string(lbound) +
+                                             " less than previous " + std::to_string(greatest_lbound));
         }
 
         // add a point in middle of last age group (taking upper bound as max-age-years:
@@ -167,7 +167,7 @@ protected:
     // Points to interpolate between in the middle of input age groups. Extra
     // points at zero and infinity are added with equal value to first and last
     // points respectively.
-    map<double, double> data_points;
+    std::map<double, double> data_points;
 };
 
 /** This class gives piecewise linear inpolation on top of input age-group
@@ -181,7 +181,7 @@ public:
         // Add first point at zero
         data_points[0.0] = data_points.begin()->second;
         // add a point at infinity to catch remaining values
-        data_points[numeric_limits<double>::infinity()] = data_points.rbegin()->second;
+        data_points[std::numeric_limits<double>::infinity()] = data_points.rbegin()->second;
 
         output_samples(elt_name, clock, command_line);
     }
@@ -201,7 +201,7 @@ public:
     }
 
     double first_global_maximum() override {
-        double age = 0.0, max = numeric_limits<double>::min();
+        double age = 0.0, max = std::numeric_limits<double>::min();
         for (auto& data_point : data_points) {
             if (data_point.second > max) {
                 max = data_point.second;
@@ -236,7 +236,7 @@ void AgeGroupInterpolator::set(const config::AgeGroupValues& age_groups, const c
     } else if (*interp == "none") {
         obj = new AgeGroupPiecewiseConstant(age_groups, elt_name, clock, command_line);
     } else
-        throw util::XmlScenarioError(string("age group interpolation ") + *interp + " not implemented");
+        throw util::XmlScenarioError(std::string("age group interpolation ") + *interp + " not implemented");
 }
 void AgeGroupInterpolator::reset() {
     assert(obj != nullptr); // should not do that

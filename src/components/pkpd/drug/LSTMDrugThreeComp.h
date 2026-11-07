@@ -27,8 +27,6 @@
 #include "components/pkpd/drug/LSTMDrug.h"
 #include "components/pkpd/drug/LSTMDrugType.h"
 
-using namespace std;
-
 namespace OM {
 
 namespace pk_pd {
@@ -57,8 +55,8 @@ public:
     void update_concentration(double body_mass) override;
 
 protected:
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
     inline double conc() const { return conc_a + conc_b + conc_c - conc_abc; }
 

@@ -47,7 +47,7 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
         if (cts_period < clock.one_ts())
             throw util::FormatError("must be >= 1 time step");
     } catch (const util::FormatError& e) {
-        throw XmlScenarioError(string("monitoring/continuous/period: ").append(e.message()));
+        throw XmlScenarioError(std::string("monitoring/continuous/period: ").append(e.message()));
     }
 
     if (options->during_init.has_value())
@@ -64,30 +64,30 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
 
     if (is_checkpoint) {
         // When loading a check-point, we resume reporting to this file.
-        cts_stream.open(command_line.ctsout_name(), ios::binary | ios::ate | ios::in | ios::out);
+        cts_stream.open(command_line.ctsout_name(), std::ios::binary | std::ios::ate | std::ios::in | std::ios::out);
         if (cts_stream.fail())
             throw util::CheckpointError("Continuous: resume error (no file)");
         return; // checkpoint() sets the saved output position later
     }
 
-    cts_stream.open(command_line.ctsout_name(), ios::binary | ios::out);
+    cts_stream.open(command_line.ctsout_name(), std::ios::binary | std::ios::out);
     cts_stream << "##\t##\n"; // live-graph needs a delimiter specifier when it is not a comma
     if (during_init)
         cts_stream << "simulation time\t";
     cts_stream << "timestep"; // TODO: change to days or remove or leave?
     for (const auto& report : to_report)
         cts_stream << std::get<0>(report);
-    cts_stream << '\n' << flush;
+    cts_stream << '\n' << std::flush;
     stream_offset = cts_stream.tellp();
 }
 
-void Continuous::checkpoint(ostream& stream) {
+void Continuous::checkpoint(std::ostream& stream) {
     if (cts_period == Sim::zero())
         return; // output disabled
 
     stream_offset & stream;
 }
-void Continuous::checkpoint(istream& stream) {
+void Continuous::checkpoint(std::istream& stream) {
     if (cts_period == Sim::zero())
         return; // output disabled
 
@@ -99,31 +99,30 @@ void Continuous::checkpoint(istream& stream) {
     stream_offset & stream;
     // We skip back to the last write-point, so anything written after the
     // last checkpoint will be repeated:
-    cts_stream.seekp(stream_offset, ios_base::beg);
+    cts_stream.seekp(stream_offset, std::ios_base::beg);
 
     if (cts_stream.fail())
         throw util::CheckpointError("Continuous: resume error (bad pos/file)");
 }
 
-void Continuous::register_callback(const string& opt_name, const string& titles, const function<void(ostream&)>& f) {
+void Continuous::register_callback(const std::string& opt_name, const std::string& titles,
+                                   const std::function<void(std::ostream&)>& f) {
     assert(registered.count(opt_name) == 0); // name clash/registered twice?
-    const function<void(const Population&, ostream&)> wrapped = [f](const Population&, ostream& ostream) {
-        f(ostream);
-    };
+    const std::function<void(const Population&, std::ostream&)> wrapped = [f](const Population&,
+                                                                              std::ostream& ostream) { f(ostream); };
     registered[opt_name] = {titles, wrapped};
 }
 
-void Continuous::register_callback(const string& opt_name, const string& titles,
-                                   const function<void(const vector<Host::Human>&, ostream&)>& f) {
+void Continuous::register_callback(const std::string& opt_name, const std::string& titles,
+                                   const std::function<void(const std::vector<Host::Human>&, std::ostream&)>& f) {
     assert(registered.count(opt_name) == 0); // name clash/registered twice?
-    const function<void(const Population&, ostream&)> wrapped = [f](const Population& p, ostream& ostream) {
-        f(p.humans, ostream);
-    };
+    const std::function<void(const Population&, std::ostream&)> wrapped =
+        [f](const Population& p, std::ostream& ostream) { f(p.humans, ostream); };
     registered[opt_name] = {titles, wrapped};
 }
 
-void Continuous::register_callback(const string& opt_name, const string& titles,
-                                   const function<void(Population&, ostream&)>& f) {
+void Continuous::register_callback(const std::string& opt_name, const std::string& titles,
+                                   const std::function<void(Population&, std::ostream&)>& f) {
     assert(registered.count(opt_name) == 0); // name clash/registered twice?
     registered[opt_name] = {titles, f};
 }
@@ -152,7 +151,7 @@ void Continuous::update(Population& population) {
 
     // We must flush often to avoid temporarily outputting partial lines
     // (resulting in incorrect real-time graphs).
-    cts_stream << '\n' << flush;
+    cts_stream << '\n' << std::flush;
 
     stream_offset = cts_stream.tellp();
 }

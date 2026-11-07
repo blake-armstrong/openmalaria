@@ -113,7 +113,7 @@ public:
     const config::HealthSystem& health_system() const { return *new_hs; }
 
 private:
-    unique_ptr<config::HealthSystem> new_hs;
+    std::unique_ptr<config::HealthSystem> new_hs;
     Clinical::ClinicalParams* clinical;
     Clinical::DecisionTreeLibrary* decision_trees;
     WithinHost::WithinHostModel* within_host;
@@ -132,7 +132,7 @@ public:
     void print_details(std::ostream& out) const override { out << "ChangeEIR"; }
 
 private:
-    unique_ptr<config::NonVector> new_eir;
+    std::unique_ptr<config::NonVector> new_eir;
 };
 
 class TimedUninfectVectorsDeployment : public TimedDeployment {
@@ -169,7 +169,7 @@ protected:
      * @param complement Whether to take the complement of the sub-population
      *  to which deployment will be restricted
      */
-    HumanDeploymentBase(const config::Deployment& deploy, shared_ptr<const HumanIntervention> intervention,
+    HumanDeploymentBase(const config::Deployment& deploy, std::shared_ptr<const HumanIntervention> intervention,
                         ComponentId sub_pop, bool complement, const Transmission::PerHostParams& per_host_params)
         : coverage(deploy.coverage), sub_pop(sub_pop), complement(complement), intervention(std::move(intervention)),
           host_params(&per_host_params) {
@@ -205,7 +205,7 @@ protected:
     VaccineLimits vacc_limits;
     ComponentId sub_pop; // ComponentId::wholePop() if deployment is not restricted to a sub-population
     bool complement;
-    shared_ptr<const HumanIntervention> intervention;
+    std::shared_ptr<const HumanIntervention> intervention;
 
     const Transmission::PerHostParams& per_host_params() const { return *host_params; }
 
@@ -224,7 +224,7 @@ public:
      * @param subPop Either ComponentId::wholePop() or a sub-population to which deployment is restricted
      */
     TimedHumanDeployment(SimTime date, const config::MassDeployment& mass,
-                         shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop, bool complement,
+                         std::shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop, bool complement,
                          const Transmission::PerHostParams& per_host_params, const Clock& clock)
         : TimedDeployment(date, clock),
           HumanDeploymentBase(mass, std::move(intervention), sub_pop, complement, per_host_params),
@@ -323,7 +323,7 @@ public:
     }
 
     void print_details(std::ostream& out) const override {
-        out << "Human:" << endl;
+        out << "Human:" << std::endl;
         out << "\tage: " << Sim::in_years(min_age) << "y\tmax age: " << Sim::in_years(max_age) << "y\tsubpop: ";
         if (sub_pop == ComponentId::whole_pop())
             out << "whole";
@@ -351,7 +351,7 @@ public:
      * @param cumCuvId Id of component to test coverage for
      */
     TimedCumulativeHumanDeployment(SimTime date, const config::MassDeployment& mass,
-                                   shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop,
+                                   std::shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop,
                                    bool complement, ComponentId cum_cuv_id,
                                    const Transmission::PerHostParams& per_host_params, const Clock& clock)
         : TimedHumanDeployment(date, mass, std::move(intervention), sub_pop, complement, per_host_params, clock),
@@ -430,7 +430,7 @@ public:
         }
     }
     void print_details(std::ostream& out) const override {
-        out << "VectorTrap:" << endl;
+        out << "VectorTrap:" << std::endl;
         out << "\tratio: " << ratio << "\tlifespan: " << lifespan;
     }
 
@@ -442,7 +442,7 @@ private:
 
 class TimedNonHumanHostsDeployment : public TimedDeployment {
 public:
-    TimedNonHumanHostsDeployment(SimTime date, size_t instance, const string& interv_name,
+    TimedNonHumanHostsDeployment(SimTime date, size_t instance, const std::string& interv_name,
                                  const std::vector<config::NonHumanHostsSpeciesModification>& list,
                                  const config::DecayFunction& decay_config,
                                  Transmission::TransmissionModel& transmission, const Clock& clock,
@@ -452,7 +452,7 @@ public:
         if (vector_model) {
             util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
             for (const config::NonHumanHostsSpeciesModification& anoph : list) {
-                const string& mosq_name = anoph.mosquito;
+                const std::string& mosq_name = anoph.mosquito;
                 const size_t i = checker.get_index(mosq_name);
 
                 Transmission::Anopheles::AnophelesModel* anoph_model = vector_model->species[i].get();
@@ -534,7 +534,7 @@ public:
 
 private:
     size_t instance;
-    string interv_name;
+    std::string interv_name;
 };
 
 constexpr const char* VecModeErr =
@@ -542,7 +542,7 @@ constexpr const char* VecModeErr =
 
 class TimedAddNonHumanHostsDeployment : public TimedDeployment {
 public:
-    TimedAddNonHumanHostsDeployment(SimTime date, const string& interv_name, SimTime lifespan,
+    TimedAddNonHumanHostsDeployment(SimTime date, const std::string& interv_name, SimTime lifespan,
                                     const std::vector<config::NonHumanHostsSpecies>& list,
                                     Transmission::TransmissionModel& transmission,
                                     const Transmission::PerHostParams& per_host_params, const Clock& clock)
@@ -552,7 +552,7 @@ public:
         if (vector_model) {
             util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
             for (const config::NonHumanHostsSpecies& anoph : list) {
-                const string& mosq_name = anoph.mosquito;
+                const std::string& mosq_name = anoph.mosquito;
                 checker.get_index(mosq_name);
 
                 NhhParamsInterv nhh{};
@@ -600,7 +600,7 @@ public:
         }
     }
     void print_details(std::ostream& out) const override {
-        out << "AddNonHumanHosts(" << interv_name << "):" << endl;
+        out << "AddNonHumanHosts(" << interv_name << "):" << std::endl;
         out << "\tlifespan: " << lifespan;
     }
 
@@ -612,9 +612,9 @@ private:
         double mosq_prob_resting;
         double host_fecundity_factor;
     };
-    string interv_name;
+    std::string interv_name;
     SimTime lifespan = Sim::never();
-    std::map<string, NhhParamsInterv> nhh_params;
+    std::map<std::string, NhhParamsInterv> nhh_params;
     const Transmission::PerHostParams* per_host_params;
 };
 
@@ -625,8 +625,8 @@ class ContinuousHumanDeployment : protected HumanDeploymentBase {
 public:
     /// Create, passing deployment age
     ContinuousHumanDeployment(SimTime begin, SimTime end, const config::ContinuousDeployment& elt,
-                              shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop, bool complement,
-                              const Transmission::PerHostParams& per_host_params, const Clock& clock)
+                              std::shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop,
+                              bool complement, const Transmission::PerHostParams& per_host_params, const Clock& clock)
         : HumanDeploymentBase(elt, std::move(intervention), sub_pop, complement, per_host_params), begin(begin),
           end(end), deploy_age(clock.from_years_n(elt.target_age_yrs)), sim_clock(&clock) {
         if (begin < clock.start_date() || end < begin) {
@@ -639,7 +639,7 @@ public:
                             elt.target_age_yrs, clock.in_steps(deploy_age)));
         }
         if (deploy_age > clock.max_human_age()) {
-            ostringstream msg;
+            std::ostringstream msg;
             msg << "continuous intervention must have target age no greater than ";
             msg << Sim::in_years(clock.max_human_age());
             throw util::XmlScenarioError(msg.str());
@@ -685,7 +685,7 @@ public:
     }
 
     inline void print_details(std::ostream& out) const {
-        out << "Human:" << endl;
+        out << "Human:" << std::endl;
         out << "\tbegin: " << begin << "\tend: ";
         if (end == Sim::future())
             out << "(none)";
@@ -714,7 +714,7 @@ private:
 };
 
 struct ByDeployTime {
-    bool operator()(const unique_ptr<TimedDeployment>& a, const unique_ptr<TimedDeployment>& b) const {
+    bool operator()(const std::unique_ptr<TimedDeployment>& a, const std::unique_ptr<TimedDeployment>& b) const {
         return a->date < b->date;
     }
 

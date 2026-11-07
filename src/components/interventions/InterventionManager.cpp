@@ -42,7 +42,7 @@ namespace OM::interventions {
 
 namespace {
 
-template <typename Printable> string details(const Printable& printable) {
+template <typename Printable> std::string details(const Printable& printable) {
     std::ostringstream out;
     printable.print_details(out);
     return out.str();
@@ -78,8 +78,8 @@ HumanIntervention::HumanIntervention(const std::vector<std::string>& component_i
     std::ranges::stable_sort(components, component_cmp);
 
     for (const auto& it : condition_list) {
-        const double min = it.min_value.value_or(-numeric_limits<double>::infinity());
-        const double max = it.max_value.value_or(numeric_limits<double>::infinity());
+        const double min = it.min_value.value_or(-std::numeric_limits<double>::infinity());
+        const double max = it.max_value.value_or(std::numeric_limits<double>::infinity());
         conditions.push_back(mon::setup_condition(monitoring, it.measure, min, max, it.initial_state));
     }
 }
@@ -212,7 +212,8 @@ void InterventionManager::init(const config::Interventions& interventions,
             timed.push_back(std::make_unique<TimedChangeHSDeployment>(
                 date, change.health_system, clinical, decision_trees, within_host, *this, clock, command_line));
         } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
+            throw util::XmlScenarioError(
+                std::string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
         }
     }
     for (const config::TimedChangeEir& change : interventions.change_eir) {
@@ -221,12 +222,13 @@ void InterventionManager::init(const config::Interventions& interventions,
                 change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
             timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, change.eir, clock));
         } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
+            throw util::XmlScenarioError(
+                std::string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
         }
     }
     // species_index_map is not available with the non-vector model or
     // non-dynamic mode, so setting it (lazily) also checks sim mode:
-    map<string, size_t> species_index_map;
+    map<std::string, size_t> species_index_map;
 
     {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
@@ -272,7 +274,7 @@ void InterventionManager::init(const config::Interventions& interventions,
             }
         }
 
-        unique_ptr<HumanInterventionComponent> hi_component =
+        std::unique_ptr<HumanInterventionComponent> hi_component =
             create_human_component(human_components_registry, component.kind, id, component_setup);
         hi_component->set_expire_after(expire_after);
         human_components.push_back(std::move(hi_component));
@@ -309,7 +311,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                     continuous.emplace_back(begin, end, cts, intervention, sub_pop, complement, per_host_params, clock);
                 } catch (const util::FormatError& e) {
                     throw util::XmlScenarioError(
-                        string("interventions/human/deployment/continuous/deploy: ").append(e.message()));
+                        std::string("interventions/human/deployment/continuous/deploy: ").append(e.message()));
                 }
             }
         }
@@ -321,7 +323,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 complement = mass_list.restrict_to_sub_pop->complement;
             }
             try {
-                multimap<SimTime, const config::MassDeployment*> deploy_times;
+                std::multimap<SimTime, const config::MassDeployment*> deploy_times;
                 for (const config::MassDeployment& mass : mass_list.deploy) {
                     SimTime date = unit_parse::read_date(
                         mass.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
@@ -339,20 +341,20 @@ void InterventionManager::init(const config::Interventions& interventions,
                         const SimTime end =
                             unit_parse::read_date(*mass.repeat_end, unit_parse::NONE, clock, command_line);
                         while (date < end) {
-                            deploy_times.insert(make_pair(date, &mass));
+                            deploy_times.insert(std::make_pair(date, &mass));
                             date = date + step;
                         }
                     } else {
-                        deploy_times.insert(make_pair(date, &mass));
+                        deploy_times.insert(std::make_pair(date, &mass));
                     }
                 }
                 SimTime last_date = Sim::never();
                 for (auto& deploy_time : deploy_times) {
                     if (deploy_time.first == last_date) {
-                        ostringstream msg;
+                        std::ostringstream msg;
                         msg << "Timed deployment of components ";
                         bool first = true;
-                        for (const string& component_id : deployment.components) {
+                        for (const std::string& component_id : deployment.components) {
                             if (!first) {
                                 msg << ", ";
                             } else {
@@ -367,7 +369,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                     last_date = deploy_time.first;
                 }
 
-                if (const std::optional<string>& cum_cov = mass_list.cumulative_coverage_component;
+                if (const std::optional<std::string>& cum_cov = mass_list.cumulative_coverage_component;
                     cum_cov.has_value()) {
                     const ComponentId cum_cov_component = get_component_id(*cum_cov);
                     for (auto& deploy_time : deploy_times) {
@@ -384,7 +386,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 }
             } catch (const util::FormatError& e) {
                 throw util::XmlScenarioError(
-                    string("interventions/human/deployment/timed/deploy/time: ").append(e.message()));
+                    std::string("interventions/human/deployment/timed/deploy/time: ").append(e.message()));
             }
         }
     }
@@ -397,7 +399,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                                      "maintenance. If you need it, either use an old OpenMalaria "
                                      "version (pre 32) or request it be reenabled.");
     }
-    for (const string& time : interventions.uninfect_vectors) {
+    for (const std::string& time : interventions.uninfect_vectors) {
         const SimTime date = unit_parse::read_date(
             time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
         timed.push_back(std::make_unique<TimedUninfectVectorsDeployment>(date, clock));
@@ -410,7 +412,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                 if (elt.timed.has_value()) {
                     vector_model->init_vector_interv(elt.intervention, instance, clock, command_line);
 
-                    for (const string& time : *elt.timed) {
+                    for (const std::string& time : *elt.timed) {
                         const SimTime date = unit_parse::read_date(
                             time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
                         timed.push_back(std::make_unique<TimedVectorDeployment>(date, instance, clock));
@@ -444,7 +446,7 @@ void InterventionManager::init(const config::Interventions& interventions,
             size_t instance = 0;
             for (const config::NonHumanHostsModification& elt : *interventions.non_human_hosts_modifications) {
                 if (elt.timed.has_value()) {
-                    for (const string& time : *elt.timed) {
+                    for (const std::string& time : *elt.timed) {
                         const SimTime date = unit_parse::read_date(
                             time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
                         timed.push_back(std::make_unique<TimedNonHumanHostsDeployment>(
@@ -500,7 +502,7 @@ void InterventionManager::init(const config::Interventions& interventions,
     }
 }
 
-ComponentId InterventionManager::get_component_id(const string& text_id) const {
+ComponentId InterventionManager::get_component_id(const std::string& text_id) const {
     auto it = identifier_map.find(text_id);
     if (it == identifier_map.end()) {
         throw util::XmlScenarioError(std::format(
@@ -533,7 +535,7 @@ void InterventionManager::load_from_checkpoint(vector<Host::Human>& population,
 
 std::vector<const config::HealthSystem*> InterventionManager::health_system_changes() const {
     std::vector<const config::HealthSystem*> changes;
-    for (const unique_ptr<TimedDeployment>& deployment : timed) {
+    for (const std::unique_ptr<TimedDeployment>& deployment : timed) {
         if (const auto* change = dynamic_cast<const TimedChangeHSDeployment*>(deployment.get()))
             changes.push_back(&change->health_system());
     }

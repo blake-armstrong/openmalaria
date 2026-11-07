@@ -34,7 +34,7 @@ using namespace ::OM::util;
 
 // ———  static, utility functions  ———
 
-double get_health_system_acr_by_name(const config::TreatmentDetails& td, const string& drug) {
+double get_health_system_acr_by_name(const config::TreatmentDetails& td, const std::string& drug) {
     double val = NAN;
     if (drug == "CQ")
         val = td.cq.value_or(0);
@@ -55,7 +55,7 @@ double get_health_system_acr_by_name(const config::TreatmentDetails& td, const s
     }
 
     if (!(val >= 0.0 && val <= 1.0)) {
-        throw util::XmlScenarioError(string("healthSystem initialACR/compliance/nonCompliersEffective: ")
+        throw util::XmlScenarioError(std::string("healthSystem initialACR/compliance/nonCompliersEffective: ")
                                          .append(drug)
                                          .append(" value must be in range [0,1]"));
     }
@@ -63,7 +63,7 @@ double get_health_system_acr_by_name(const config::TreatmentDetails& td, const s
 }
 
 const std::optional<config::TreatmentOption>&
-get_health_system_treatment_optional(const config::TreatmentActions& treat_acts, const string& drug) {
+get_health_system_treatment_optional(const config::TreatmentActions& treat_acts, const std::string& drug) {
     if (drug == "CQ")
         return treat_acts.cq;
     if (drug == "SP")
@@ -79,14 +79,15 @@ get_health_system_treatment_optional(const config::TreatmentActions& treat_acts,
     throw util::XmlScenarioError("healthSystem.drugRegimen: firstLine / secondLine / inpatient has bad value");
 }
 WithinHost::TreatmentId get_health_system_treatment_by_name(const config::TreatmentActions& treat_acts,
-                                                            const string& drug,
+                                                            const std::string& drug,
                                                             WithinHost::WithinHostModel& within_host,
                                                             const interventions::InterventionManager& interventions,
                                                             const Clock& clock,
                                                             const util::CommandLineOptions& command_line) {
     const std::optional<config::TreatmentOption>& elt = get_health_system_treatment_optional(treat_acts, drug);
     if (!elt.has_value())
-        throw util::XmlScenarioError(string("healthSystem.treatmentActions: description required for ").append(drug));
+        throw util::XmlScenarioError(
+            std::string("healthSystem.treatmentActions: description required for ").append(drug));
     return within_host.treatments.add(*elt, interventions, clock, command_line);
 }
 
@@ -96,9 +97,9 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions, const Clock& clock,
                                             const util::CommandLineOptions& command_line) {
-    const string &first_line = hs_description.drug_regimen.first_line,
-                 &second_line = hs_description.drug_regimen.second_line,
-                 &inpatient = hs_description.drug_regimen.inpatient;
+    const std::string &first_line = hs_description.drug_regimen.first_line,
+                      &second_line = hs_description.drug_regimen.second_line,
+                      &inpatient = hs_description.drug_regimen.inpatient;
 
     // ———  calculate probability of getting treatment  ———
 

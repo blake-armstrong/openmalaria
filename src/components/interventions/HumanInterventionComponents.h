@@ -103,7 +103,7 @@ public:
             time_liver = dur_l;
             time_blood = dur_b;
         } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(string("treatSimple: ").append(e.message()));
+            throw util::XmlScenarioError(std::string("treatSimple: ").append(e.message()));
         }
     }
 

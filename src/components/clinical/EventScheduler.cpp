@@ -118,7 +118,7 @@ void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
 ClinicalEventScheduler::ClinicalEventScheduler(const ClinicalParams& params, double tsf,
                                                mon::MonitoringState& monitoring)
     : ClinicalModel(params, monitoring), case_start_time(Sim::never()), time_of_recovery(Sim::never()),
-      time_last_treatment(Sim::never()), previous_density(numeric_limits<double>::quiet_NaN()) {
+      time_last_treatment(Sim::never()), previous_density(std::numeric_limits<double>::quiet_NaN()) {
     if (tsf != 1.0) {
         // p(treatment seeking) is part of tree & handled generically, so we
         // don't have a way of modifying it.
@@ -384,7 +384,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
         human.remove_first_event(interventions::sub_pop_remove::OnFirstBout);
 }
 
-void ClinicalEventScheduler::checkpoint(istream& stream) {
+void ClinicalEventScheduler::checkpoint(std::istream& stream) {
     ClinicalModel::checkpoint(stream);
     int s = 0;
     s & stream;
@@ -394,7 +394,7 @@ void ClinicalEventScheduler::checkpoint(istream& stream) {
     time_last_treatment & stream;
     previous_density & stream;
 }
-void ClinicalEventScheduler::checkpoint(ostream& stream) {
+void ClinicalEventScheduler::checkpoint(std::ostream& stream) {
     ClinicalModel::checkpoint(stream);
     pg_state & stream;
     case_start_time & stream;

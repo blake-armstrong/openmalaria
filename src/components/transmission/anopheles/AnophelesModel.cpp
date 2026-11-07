@@ -125,7 +125,7 @@ void AnophelesModel::initialise(size_t species, MosquitoParams mosq_params, cons
     uninfected_v[Sim::zero()] = numeric_limits<double>::quiet_NaN(); // index not used
 }
 
-void AnophelesModel::init_availability(size_t species, const vector<NhhParams>& nhhs, int population_size,
+void AnophelesModel::init_availability(size_t species, const std::vector<NhhParams>& nhhs, int population_size,
                                        PerHostParams& per_host) {
     // A: Host seeking
     // Proportion of host-seeking parous mosquitoes (those who have laid eggs)
@@ -225,7 +225,7 @@ void AnophelesModel::init_availability(size_t species, const vector<NhhParams>& 
         // Note: we would do the same for P_dif except that it's multiplied by
         // infectiousness of host to mosquito which is zero.
 
-        const string name = nhh.name;
+        const std::string name = nhh.name;
 
         Nhh nhhi;
         nhhi.avail_i = avail_i;
@@ -257,7 +257,7 @@ mosquito surviving biting, finding a resting site, resting and ovipositing.");
  * @param initialisationEIR In/out parameter: TransmissionModel::initialisationEIR
  * @param EIPDuration parameter from MosqTransmission (used for an estimation)
  */
-void AnophelesModel::init_eir(const vector<double>& init_eir365, vector<double> fs_coeffic_init,
+void AnophelesModel::init_eir(const std::vector<double>& init_eir365, std::vector<double> fs_coeffic_init,
                               double eir_rotate_angle_init, double prop_infectious, double prop_infected,
                               bool print_annual_eir) {
     fs_coeffic = std::move(fs_coeffic_init);
@@ -430,8 +430,8 @@ void AnophelesModel::deploy_vector_trap(LocalRng& rng, size_t species, size_t in
 }
 
 // Every sim::oneTS() days:
-void AnophelesModel::advance_period(double sum_avail, double sigma_df, vector<double>& sigma_dif_i,
-                                    vector<double>& sigma_dif_l, double sigma_dff, bool is_dynamic) {
+void AnophelesModel::advance_period(double sum_avail, double sigma_df, std::vector<double>& sigma_dif_i,
+                                    std::vector<double>& sigma_dif_l, double sigma_dff, bool is_dynamic) {
     /* Largely equations correspond to Nakul Chitnis's model in
       "A mathematic model for the dynamics of malaria in
       mosquitoes feeding on a heterogeneous host population" [MMDM]
@@ -486,7 +486,7 @@ void AnophelesModel::advance_period(double sum_avail, double sigma_df, vector<do
     double modified_nhh_sigma_df = 0.0;
     double modified_nhh_sigma_dff = 0.0;
 
-    map<string, Nhh> current_nhh = nhh_instances;
+    std::map<std::string, Nhh> current_nhh = nhh_instances;
 
     for (auto& it : reduce_nhh_availability) {
         for (const auto& decay : it.second) {
@@ -634,9 +634,9 @@ void AnophelesModel::advance_period(double sum_avail, double sigma_df, vector<do
 }
 
 void AnophelesModel::update(SimTime d0, double ts_p_a, double ts_p_amu, double ts_p_a1, double ts_p_ah, double ts_p_df,
-                            const vector<double>& ts_p_dif_i, const vector<double>& ts_p_dif_l, double ts_p_dff,
-                            bool is_dynamic, vector<double>& partial_eir_i, vector<double>& partial_eir_l,
-                            double eir_factor) {
+                            const std::vector<double>& ts_p_dif_i, const std::vector<double>& ts_p_dif_l,
+                            double ts_p_dff, bool is_dynamic, std::vector<double>& partial_eir_i,
+                            std::vector<double>& partial_eir_l, double eir_factor) {
     double intervention_survival = 1.0;
     for (const auto& i : emergence_reduction)
         intervention_survival *= 1.0 - i.current_value(clock().ts0());
@@ -767,7 +767,7 @@ void AnophelesModel::update(SimTime d0, double ts_p_a, double ts_p_amu, double t
 
 // -----  Summary and intervention functions  -----
 void AnophelesModel::change_eir_intervention(const config::NonVector& non_vector_data) {
-    const vector<double>& daily = non_vector_data.eir_daily;
+    const std::vector<double>& daily = non_vector_data.eir_daily;
 
     // The minimum EIR allowed in the array. The product of the average EIR and a constant.
     const double min_eir = 0.01 * average_eir(non_vector_data);
@@ -775,7 +775,7 @@ void AnophelesModel::change_eir_intervention(const config::NonVector& non_vector
     if (daily.size() < static_cast<size_t>(Sim::one_year()))
         throw util::XmlScenarioError("entomology.anopheles.seasonality.dailyValues insufficient daily data for a year");
 
-    vector<int> n_days(clock().in_steps(Sim::from_days(static_cast<int>(daily.size()) - 1)) + 1, 0);
+    std::vector<int> n_days(clock().in_steps(Sim::from_days(static_cast<int>(daily.size()) - 1)) + 1, 0);
 
     intervention_eir.assign(n_days.size(), 0.0);
 

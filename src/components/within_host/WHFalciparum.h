@@ -32,8 +32,6 @@
 #include <list>
 #include <memory>
 
-using namespace std;
-
 class InfectionImmunitySuite;
 
 namespace OM::mon {
@@ -108,8 +106,8 @@ public:
     ~WHFalciparum() override;
     //@}
 
-    double prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,
-                                         vector<double>& prob_trans_genotype_l) const override;
+    double prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+                                         std::vector<double>& prob_trans_genotype_l) const override;
 
     // No PQ treatment for falciparum in current models:
     void optional_pq_treatment(Host::Human& human) override {}
@@ -180,13 +178,13 @@ protected:
     std::vector<double> y_lag_imported, y_lag_local;
 
     /// The PathogenesisModel introduces illness dependant on parasite density
-    unique_ptr<Pathogenesis::PathogenesisModel> pathogenesis_model;
+    std::unique_ptr<Pathogenesis::PathogenesisModel> pathogenesis_model;
 
     /// End of step on which treatment expires = start of first step after expiry
     SimTime treat_expiry_liver{0}, treat_expiry_blood{0};
 
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
     const FalciparumParams& params() const { return *falciparum_params; }
     const GenotypeRegistry& genotypes() const { return *params().genotypes; }

@@ -63,13 +63,13 @@ public:
     const Clock& clock() const { return *human_params.clock; }
 
     /** Checkpoint (read) */
-    void checkpoint(istream& stream);
+    void checkpoint(std::istream& stream);
 
     /** Checkpoint (write) */
-    void checkpoint(ostream& stream);
+    void checkpoint(std::ostream& stream);
 
     /** The simulated human hosts */
-    vector<Host::Human> humans;
+    std::vector<Host::Human> humans;
 
 private:
     const AgeStructure* age_structure;
@@ -87,24 +87,24 @@ void register_continuous_population_callbacks(mon::Continuous& continuous,
                                               const WithinHost::DiagnosticRegistry& diagnostics);
 
 /// Delegate to print the number of hosts
-void cts_hosts(Population& population, ostream& stream);
+void cts_hosts(Population& population, std::ostream& stream);
 /// Delegate to print cumulative numbers of hosts under various age limits
-void cts_host_demography(Population& population, ostream& stream);
+void cts_host_demography(Population& population, std::ostream& stream);
 /// Delegate to print the number of births since last count
-void cts_recent_births(Population& population, ostream& stream);
+void cts_recent_births(Population& population, std::ostream& stream);
 /// Delegate to print the number of patent hosts
-void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, ostream& stream);
+void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, std::ostream& stream);
 /// Delegate to print immunity's cumulativeh parameter
-void cts_immunity_h(Population& population, ostream& stream);
+void cts_immunity_h(Population& population, std::ostream& stream);
 /// Delegate to print immunity's cumulativeY parameter (mean across population)
-void cts_immunity_y(Population& population, ostream& stream);
+void cts_immunity_y(Population& population, std::ostream& stream);
 /// Delegate to print immunity's cumulativeY parameter (median across population)
-void cts_median_immunity_y(Population& population, ostream& stream);
+void cts_median_immunity_y(Population& population, std::ostream& stream);
 /// Delegate to print the mean age-based availability reduction of each human relative to an adult
-void cts_mean_age_avail_effect(Population& population, ostream& stream);
-void cts_itn_coverage(Population& population, ostream& stream);
-void cts_irs_coverage(Population& population, ostream& stream);
-void cts_gvi_coverage(Population& population, ostream& stream);
+void cts_mean_age_avail_effect(Population& population, std::ostream& stream);
+void cts_itn_coverage(Population& population, std::ostream& stream);
+void cts_irs_coverage(Population& population, std::ostream& stream);
+void cts_gvi_coverage(Population& population, std::ostream& stream);
 
 inline size_t Population::get_size() const { return size; }
 

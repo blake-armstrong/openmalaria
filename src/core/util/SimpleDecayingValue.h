@@ -77,13 +77,13 @@ public:
 
 private:
     /** Description of decay of effects on emergence. */
-    unique_ptr<util::DecayFunction> decay;
+    std::unique_ptr<util::DecayFunction> decay;
 
     /** Initial value. Is initialised to 0. */
     double initial{0.0};
 
     /** Description of larviciding decay. */
-    unique_ptr<util::DecayFunction> het;
+    std::unique_ptr<util::DecayFunction> het;
 
     /** Time of larviciding deployment. */
     SimTime deploy_t = Sim::never();

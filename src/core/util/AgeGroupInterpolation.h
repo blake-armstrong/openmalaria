@@ -46,7 +46,7 @@ struct AgeGroupInterpolation {
 protected:
     /** Sample interpolator between 0 and max age, outputting to a csv file
      * called name.csv. */
-    void output_samples(const string& name, const Clock& clock, const CommandLineOptions& command_line);
+    void output_samples(const std::string& name, const Clock& clock, const CommandLineOptions& command_line);
 };
 
 /** A class representing deterministic interpolation of data collected

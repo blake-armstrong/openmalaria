@@ -85,7 +85,7 @@ public:
      * 
      * Serves to replace health-system and EIR where changeHS/changeEIR
      * interventions have been used. */
-    void load_from_checkpoint(vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
+    void load_from_checkpoint(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
 
     std::vector<const config::HealthSystem*> health_system_changes() const;
 
@@ -95,7 +95,7 @@ public:
      * 
      * Continuous interventions are deployed as humans reach the target ages.
      * Unlike with vaccines, missing one schedule doesn't preclude the next. */
-    void deploy(vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
+    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
 
     /** Get a constant reference to a component class with a certain index.
      * 
@@ -112,21 +112,23 @@ public:
     ComponentId get_component_id(const std::string& text_id) const;
 
     /** The sub-populations for which the given removal option is enabled. */
-    const vector<ComponentId>& remove_at_ids(sub_pop_remove::RemoveAtCode code) const { return remove_at_lists[code]; }
+    const std::vector<ComponentId>& remove_at_ids(sub_pop_remove::RemoveAtCode code) const {
+        return remove_at_lists[code];
+    }
 
 private:
     // Map of textual identifiers to numeric identifiers for components
     std::map<std::string, ComponentId> identifier_map;
     // All human intervention components, indexed by a number. This list is used
     // during initialisation and thereafter only for memory management.
-    vector<unique_ptr<HumanInterventionComponent>> human_components;
+    std::vector<std::unique_ptr<HumanInterventionComponent>> human_components;
     // For each RemoveAtCode (excluding NUM), a list of all sub-population
     // identifiers for which the option is enabled.
-    std::array<vector<ComponentId>, sub_pop_remove::NUM> remove_at_lists;
+    std::array<std::vector<ComponentId>, sub_pop_remove::NUM> remove_at_lists;
     // Continuous interventions, sorted by deployment age (weakly increasing)
-    vector<ContinuousHumanDeployment> continuous;
+    std::vector<ContinuousHumanDeployment> continuous;
     // List of all timed interventions. Should be sorted (time weakly increasing).
-    vector<unique_ptr<TimedDeployment>> timed;
+    std::vector<std::unique_ptr<TimedDeployment>> timed;
     uint32_t next_timed = 0; // not chcekpointed (see loadFromCheckpoint)
     bool verbose = false;
     const Clock* sim_clock = nullptr;

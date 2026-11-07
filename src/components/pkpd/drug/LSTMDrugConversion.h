@@ -27,8 +27,6 @@
 #include "components/pkpd/drug/LSTMDrug.h"
 #include "components/pkpd/drug/LSTMDrugType.h"
 
-using namespace std;
-
 namespace OM {
 
 namespace pk_pd {
@@ -58,8 +56,8 @@ public:
     double get_parent_concentration() const;
 
 protected:
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
     double calculate_factor(const ParamsConvFactor& p, double duration) const;
 

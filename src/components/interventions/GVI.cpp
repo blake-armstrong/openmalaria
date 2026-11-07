@@ -31,8 +31,9 @@
 
 namespace OM::interventions {
 
-GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt, const map<string, size_t>& species_name_map,
-                           const Clock& clock, const util::CommandLineOptions& command_line)
+GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt,
+                           const std::map<std::string, size_t>& species_name_map, const Clock& clock,
+                           const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
     decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock, command_line);
     const double prop_use = elt.usage.value_or(1.0);
@@ -57,10 +58,10 @@ component_types::Type GVIComponent::component_type() const { return component_ty
 
 void GVIComponent::print_details(std::ostream& out) const { out << id().id << "\tGVI"; }
 
-unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(LocalRng& rng) const {
+std::unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(LocalRng& rng) const {
     return std::make_unique<HumanGVI>(rng, *this);
 }
-unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(istream& stream, ComponentId id) const {
+std::unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(std::istream& stream, ComponentId id) const {
     return std::make_unique<HumanGVI>(stream, id, *this);
 }
 
@@ -122,11 +123,11 @@ double HumanGVI::rel_fecundity(size_t species_index) const {
     return anoph.by_protection(effect);
 }
 
-void HumanGVI::checkpoint(ostream& stream) {
+void HumanGVI::checkpoint(std::ostream& stream) {
     deploy_time & stream;
     component->decay->checkpoint_sample(decay_het, stream);
 }
-HumanGVI::HumanGVI(istream& stream, ComponentId id, const GVIComponent& params)
+HumanGVI::HumanGVI(std::istream& stream, ComponentId id, const GVIComponent& params)
     : PerHostInterventionData(id, params.clock().now()), component(&params) {
     deploy_time & stream;
     component->decay->checkpoint_sample(decay_het, stream);

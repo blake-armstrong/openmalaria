@@ -110,9 +110,9 @@ namespace ExtraAsserts {
    * May return NaN, since in any case (x <= NaN) will evaluate false.
    * May not return inf, since (x <= inf) should not pass. */
 double tolerance(double x, double y, double relPrecision = 1e-7, double absPrecision = 1e-7) {
-    double tol = relPrecision * max(fabs(x), fabs(y));
-    if (tol > (numeric_limits<double>::max)())
-        return numeric_limits<double>::quiet_NaN();
+    double tol = relPrecision * std::max(fabs(x), fabs(y));
+    if (tol > (std::numeric_limits<double>::max)())
+        return std::numeric_limits<double>::quiet_NaN();
     if (tol < absPrecision)
         return absPrecision;
     return tol;
@@ -145,8 +145,8 @@ bool approx(double x, double y, double relPrecision = 1e-7, double absPrecision 
 }
 
 template <class T>
-void doAssertVector(const char* file, unsigned line, const char* xExpr, vector<T> x, const char* yExpr, vector<T> y,
-                    T relP, T absP) {
+void doAssertVector(const char* file, unsigned line, const char* xExpr, std::vector<T> x, const char* yExpr,
+                    std::vector<T> y, T relP, T absP) {
     // This first test must throw on failure, so invalid array indices are not accessed:
     _ETS_ASSERT_EQUALS(file, line, x.size(), y.size());
     for (size_t i = 0; i < x.size(); ++i)
@@ -177,7 +177,7 @@ void doAssertVector(const char* file, unsigned line, const char* xExpr, gsl_matr
 
 class ExtraAssertsSuite : public CxxTest::TestSuite {
 public:
-    ExtraAssertsSuite() : NaN(numeric_limits<double>::quiet_NaN()), Inf(numeric_limits<double>::infinity()) {}
+    ExtraAssertsSuite() : NaN(std::numeric_limits<double>::quiet_NaN()), Inf(std::numeric_limits<double>::infinity()) {}
 
     /// Check some IEEE 754 compliance
     void testIEEE754() {

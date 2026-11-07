@@ -32,8 +32,8 @@ namespace OM::util {
 // Utility: converts option strings to codes and back
 class OptionCodeMap {
     // Lookup table to translate the strings used in the XML file to the internal enumerated values:
-    map<string, OptionCodes> code_map;
-    set<string> ignore_options;
+    std::map<std::string, OptionCodes> code_map;
+    std::set<std::string> ignore_options;
     bool deprecation_warnings;
 
 public:
@@ -82,7 +82,7 @@ public:
         code_map["USE_EXACT_NV0_SOLVER"] = UseExactNv0Solver;
     }
 
-    OptionCodes operator[](const string& s) {
+    OptionCodes operator[](const std::string& s) {
         auto code_it = code_map.find(s);
         if (code_it != code_map.end())
             return code_it->second;
@@ -105,7 +105,7 @@ public:
     }
     // reverse-lookup in map; only used for error/debug printing so efficiency is unimportant
     // doesn't ensure code is unique in the map either
-    string to_string(const OptionCodes code) {
+    std::string to_string(const OptionCodes code) {
         for (auto& code_it : code_map) {
             if (code_it.second == code)
                 return code_it.first;
@@ -115,7 +115,7 @@ public:
 };
 
 std::bitset<NumOptions> ModelOptionFlags::get_legacy_default_model_options() {
-    bitset<NumOptions> default_opt_set;
+    std::bitset<NumOptions> default_opt_set;
 
     // Kept for legacy reasons.  That is, when an input XML does not specify a model name
     // and does not set these model options to false, they are turned on *for backwards
@@ -145,7 +145,7 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
     // Print non-default model options:
     if (command_line.option(CommandLine::PrintModelOptions)) {
         const std::bitset<NumOptions> default_opt_set = get_legacy_default_model_options();
-        string line = "Non-default model options:";
+        std::string line = "Non-default model options:";
         for (int i = 0; i < NumOptions; ++i) {
             if (options[i] != default_opt_set[i])
                 line += std::format("\t{}={:d}", code_map.to_string(OptionCodes(i)), options.test(i));
@@ -158,7 +158,7 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
     // An incompatibility triangle, listing options incompatible with each option
     // Doesn't check required versions
     // Originally from "description of variables for interface" excel sheet
-    std::array<bitset<NumOptions>, NumOptions> incompatibilities{};
+    std::array<std::bitset<NumOptions>, NumOptions> incompatibilities{};
 
     incompatibilities[NegativeBinomialMassAction]
         .set(LognormalMassAction)
@@ -222,7 +222,7 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
         if (options[i] && (options & incompatibilities[i]).any()) {
             std::string msg = std::format("Incompatible model options: {}={:d} is incompatible with flags:",
                                           code_map.to_string(OptionCodes(i)), options.test(i));
-            const bitset<NumOptions> incompat = (options & incompatibilities[i]);
+            const std::bitset<NumOptions> incompat = (options & incompatibilities[i]);
             for (size_t j = 0; j < NumOptions; ++j) {
                 if (incompat[j])
                     msg += std::format("\t{}={:d}", code_map.to_string(OptionCodes(j)), options.test(j));
@@ -242,7 +242,7 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
 
     if (one_ts == Sim::from_days(5)) {
         // 5 day TS is okay; some tests specific to this TS:
-        bitset<NumOptions> require_one_day_ts;
+        std::bitset<NumOptions> require_one_day_ts;
         require_one_day_ts.set(ClinicalEventScheduler);
 
         for (size_t i = 0; i < NumOptions; ++i) {

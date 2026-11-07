@@ -36,9 +36,9 @@
 
 namespace OM::util {
 
-BaseException::BaseException(const string& msg, int code) : runtime_error(msg), err_code(code) {}
+BaseException::BaseException(const std::string& msg, int code) : runtime_error(msg), err_code(code) {}
 
-TracedException::TracedException(const string& msg, const char* f, int l, int code, int s)
+TracedException::TracedException(const std::string& msg, const char* f, int l, int code, int s)
     : BaseException(msg, code), file(f), line(l), start(s) {
 #ifdef OM_GNU_STACK_TRACE
     // http://www.gnu.org/software/libc/manual/html_node/Backtraces.html
@@ -55,7 +55,7 @@ TracedException::~TracedException() noexcept {
     free(trace);
 #endif
 }
-ostream& operator<<(ostream& stream, const TracedException& e) {
+std::ostream& operator<<(std::ostream& stream, const TracedException& e) {
     stream << "Call stack";
     if (e.file != nullptr)
         stream << ", starting from " << e.file << ':' << e.line;
@@ -119,16 +119,16 @@ ostream& operator<<(ostream& stream, const TracedException& e) {
     return stream;
 }
 
-UnimplementedException::UnimplementedException(const string& msg)
+UnimplementedException::UnimplementedException(const std::string& msg)
     : BaseException("Sorry, this feature hasn't been implemented by OpenMalaria yet: " + msg, error::NotImplemented) {}
 
-XmlScenarioError::XmlScenarioError(const string& msg) : BaseException(msg, error::XmlScenario) {}
+XmlScenarioError::XmlScenarioError(const std::string& msg) : BaseException(msg, error::XmlScenario) {}
 
-FormatError::FormatError(const string& msg) : XmlScenarioError(msg) {}
+FormatError::FormatError(const std::string& msg) : XmlScenarioError(msg) {}
 
-CheckpointError::CheckpointError(const string& msg) : TracedException(msg, nullptr, 0, error::Checkpoint) {}
+CheckpointError::CheckpointError(const std::string& msg) : TracedException(msg, nullptr, 0, error::Checkpoint) {}
 
-CmdException::CmdException(const string& msg, int code) : BaseException(msg, code) {}
+CmdException::CmdException(const std::string& msg, int code) : BaseException(msg, code) {}
 
 void gsl_handler(const char* reason, const char* file, int line, int gsl_errno) {
     throw TracedException(reason, file, line, error::GSL, 2);

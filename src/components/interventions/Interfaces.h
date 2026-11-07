@@ -65,7 +65,7 @@ enum Type {
 /** Specifies limits on the number of existing doses when deciding whether to
  * vaccinate a human. */
 struct VaccineLimits {
-    VaccineLimits() : max_cum_doses(numeric_limits<uint32_t>::max()) {}
+    VaccineLimits() : max_cum_doses(std::numeric_limits<uint32_t>::max()) {}
     void set(const config::Deployment& deploy);
     uint32_t min_prev_doses{0}, max_cum_doses;
 };
@@ -76,14 +76,14 @@ struct VaccineLimits {
  * from an integer (which could be mis-use). */
 struct ComponentId {
     explicit inline ComponentId(size_t id) : id(id) {}
-    explicit inline ComponentId(istream& stream) { id & stream; }
-    inline void operator&(istream& stream) { id & stream; }
-    inline void operator&(ostream& stream) const { id & stream; }
+    explicit inline ComponentId(std::istream& stream) { id & stream; }
+    inline void operator&(std::istream& stream) { id & stream; }
+    inline void operator&(std::ostream& stream) const { id & stream; }
     inline bool operator==(const ComponentId that) const { return id == that.id; }
     inline bool operator<(const ComponentId that) const { return id < that.id; }
 
     /// Special value indicating the whole population
-    static ComponentId whole_pop() { return ComponentId{numeric_limits<uint32_t>::max()}; }
+    static ComponentId whole_pop() { return ComponentId{std::numeric_limits<uint32_t>::max()}; }
 
     size_t id{};
 };
@@ -168,9 +168,9 @@ public:
 
 protected:
     // List of pointers to components. Does not manage memory (InterventionManager's humanComponents does that).
-    vector<const HumanInterventionComponent*> components;
+    std::vector<const HumanInterventionComponent*> components;
     // List of conditions of deployment. All must be satisfied to deploy.
-    vector<size_t> conditions;
+    std::vector<size_t> conditions;
 };
 
 //TODO: this class is likely more complicated than it needs to be (e.g. SubList
@@ -194,7 +194,7 @@ private:
         double coverage;
     };
 
-    vector<SubList> lists;
+    std::vector<SubList> lists;
 };
 
 }

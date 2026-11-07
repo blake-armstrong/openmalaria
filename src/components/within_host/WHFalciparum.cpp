@@ -190,14 +190,14 @@ bool WHFalciparum::treat_simple(Host::Human& human, SimTime time_liver, SimTime 
         if (time_liver < Sim::zero())
             clear_infections(Treatments::LIVER);
         else
-            treat_expiry_liver = max(treat_expiry_liver, clock().now_or_ts1() + time_liver);
+            treat_expiry_liver = std::max(treat_expiry_liver, clock().now_or_ts1() + time_liver);
         mon::record_event(mon::measure("nLiverStageTreatments"), human);
     }
     if (time_blood != Sim::zero()) {
         if (time_blood < Sim::zero())
             clear_infections(Treatments::BLOOD);
         else
-            treat_expiry_blood = max(treat_expiry_blood, clock().now_or_ts1() + time_blood);
+            treat_expiry_blood = std::max(treat_expiry_blood, clock().now_or_ts1() + time_blood);
         return true; // blood stage treatment
     }
     return false; // no blood stage treatment
@@ -236,7 +236,7 @@ void WHFalciparum::update_immune_status() {
 
 // -----  Checkpointing  -----
 
-void WHFalciparum::checkpoint(istream& stream) {
+void WHFalciparum::checkpoint(std::istream& stream) {
     WHInterface::checkpoint(stream);
     innate_imm_surv_fact & stream;
     cumulative_h & stream;
@@ -251,7 +251,7 @@ void WHFalciparum::checkpoint(istream& stream) {
     treat_expiry_liver & stream;
     treat_expiry_blood & stream;
 }
-void WHFalciparum::checkpoint(ostream& stream) {
+void WHFalciparum::checkpoint(std::ostream& stream) {
     WHInterface::checkpoint(stream);
     innate_imm_surv_fact & stream;
     cumulative_h & stream;

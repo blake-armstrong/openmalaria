@@ -36,7 +36,7 @@ namespace OM::WithinHost {
 
 Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlags& options,
                        const config::Diagnostic& diagnostic)
-    : specificity(numeric_limits<double>::quiet_NaN()), dens_lim(numeric_limits<double>::quiet_NaN()) {
+    : specificity(std::numeric_limits<double>::quiet_NaN()), dens_lim(std::numeric_limits<double>::quiet_NaN()) {
     if (options.option(util::VivaxSimpleModel)) {
         return; // both parameters NaN (set above)
     }
@@ -53,7 +53,7 @@ Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlag
         } else {
             specificity = stochastic.specificity;
             if (specificity < 0.0 || specificity > 1.0) {
-                throw util::XmlScenarioError(string("diagnostics/diagnostic(")
+                throw util::XmlScenarioError(std::string("diagnostics/diagnostic(")
                                                  .append(diagnostic.name)
                                                  .append("): specificity must be in range [0,1]"));
             }
@@ -61,7 +61,7 @@ Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlag
     }
     if (dens_lim < 0.0) {
         throw util::XmlScenarioError(
-            string("diagnostics/diagnostic(").append(diagnostic.name).append("): must have density ≥ 0"));
+            std::string("diagnostics/diagnostic(").append(diagnostic.name).append("): must have density ≥ 0"));
     }
 
     // We use a bias factor to adjust the "units" used to specify the density
@@ -90,7 +90,7 @@ Diagnostic::Diagnostic(const Parameters& parameters, const util::ModelOptionFlag
     uses_hrp2 = diagnostic.mechanism == "HRP2";
 }
 
-Diagnostic::Diagnostic(double min_dens) : specificity(numeric_limits<double>::quiet_NaN()), dens_lim(min_dens) {}
+Diagnostic::Diagnostic(double min_dens) : specificity(std::numeric_limits<double>::quiet_NaN()), dens_lim(min_dens) {}
 
 bool Diagnostic::is_positive(LocalRng& rng, double dens, double dens_hrp2) const {
     if (uses_hrp2) {
@@ -124,14 +124,15 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
         const bool inserted =
             diagnostic_set.insert(make_pair(diagnostic.name, Diagnostic(parameters, options, diagnostic))).second;
         if (!inserted) {
-            throw util::XmlScenarioError(string("diagnostic with this name already set: ").append(diagnostic.name));
+            throw util::XmlScenarioError(
+                std::string("diagnostic with this name already set: ").append(diagnostic.name));
         }
     }
 
     if (options.option(util::VivaxSimpleModel)) {
         // So far the implemented Vivax code does not produce parasite
         // densities, thus this diagnostic model cannot be used.
-        monitoring = &make_deterministic(numeric_limits<double>::quiet_NaN());
+        monitoring = &make_deterministic(std::numeric_limits<double>::quiet_NaN());
     } else if (surveys.detection_limit) {
         if (surveys.diagnostic) {
             throw util::XmlScenarioError("monitoring/surveys: do not "
@@ -144,7 +145,7 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
 
         // This controls whether the detection limit is specified relative to
         // the Garki or other methods.
-        double densitybias = numeric_limits<double>::quiet_NaN();
+        double densitybias = std::numeric_limits<double>::quiet_NaN();
         if (options.option(util::GarkiDensityBias)) {
             densitybias = parameters[Parameter::DensityBiasGarki];
         } else {
@@ -177,16 +178,16 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
     }
 }
 
-const Diagnostic& DiagnosticRegistry::get(const string& name) const {
+const Diagnostic& DiagnosticRegistry::get(const std::string& name) const {
     auto it = diagnostic_set.find(name);
     if (it == diagnostic_set.end()) {
-        throw util::XmlScenarioError(string("diagnostic not found: ").append(name));
+        throw util::XmlScenarioError(std::string("diagnostic not found: ").append(name));
     }
     return it->second;
 }
 
 const Diagnostic& DiagnosticRegistry::make_deterministic(double min_dens) {
-    string name = ""; // anything not matching an existing name is fine
+    std::string name = ""; // anything not matching an existing name is fine
     assert(diagnostic_set.count(name) ==
            0); // we shouldn't need to call make_deterministic more than once, so I think this will do
     auto ret = diagnostic_set.insert(make_pair(std::move(name), Diagnostic(min_dens)));

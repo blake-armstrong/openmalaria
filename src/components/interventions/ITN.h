@@ -149,7 +149,7 @@ private:
 
 class ITNComponent : public Transmission::HumanVectorInterventionComponent {
 public:
-    ITNComponent(ComponentId id, const config::Itn& elt, const map<string, size_t>& species_name_map,
+    ITNComponent(ComponentId id, const config::Itn& elt, const std::map<std::string, size_t>& species_name_map,
                  const Clock& clock, const util::CommandLineOptions& command_line);
 
     void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
@@ -158,16 +158,16 @@ public:
 
     void print_details(std::ostream& out) const override;
 
-    unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
-    unique_ptr<PerHostInterventionData> make_human_part(istream& stream, ComponentId id) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream, ComponentId id) const override;
 
 private:
     /** Per mosquito-species parameters for extended ITN model. */
     class ITNAnopheles {
     public:
         ITNAnopheles()
-            : proportion_protected(numeric_limits<double>::signaling_NaN()),
-              proportion_unprotected(numeric_limits<double>::signaling_NaN()) {}
+            : proportion_protected(std::numeric_limits<double>::signaling_NaN()),
+              proportion_unprotected(std::numeric_limits<double>::signaling_NaN()) {}
         void init(const config::ItnAnopheles& elt, double proportion_use, double max_insecticide);
 
         /// Get deterrency. See ComponentParams::effect for a more detailed description.
@@ -205,13 +205,13 @@ private:
     };
 
     NormalSampler initial_insecticide;
-    unique_ptr<LognormalSampler> hole_rate; // holes per step
-    unique_ptr<LognormalSampler> rip_rate;  // rips per hole per step
-    double max_insecticide;                 // maximum initial insecticide
-    double rip_factor;                      // factor expressing how significant rips are in comparison to holes
-    unique_ptr<DecayFunction> insecticide_decay;
-    unique_ptr<DecayFunction> attrition_of_nets;
-    vector<ITNAnopheles> species; // vector specific params
+    std::unique_ptr<LognormalSampler> hole_rate; // holes per step
+    std::unique_ptr<LognormalSampler> rip_rate;  // rips per hole per step
+    double max_insecticide;                      // maximum initial insecticide
+    double rip_factor;                           // factor expressing how significant rips are in comparison to holes
+    std::unique_ptr<DecayFunction> insecticide_decay;
+    std::unique_ptr<DecayFunction> attrition_of_nets;
+    std::vector<ITNAnopheles> species; // vector specific params
     const Clock* sim_clock;
 
     const Clock& clock() const { return *sim_clock; }
@@ -226,7 +226,7 @@ private:
 class HumanITN : public PerHostInterventionData {
 public:
     HumanITN(LocalRng& rng, const ITNComponent& params);
-    HumanITN(istream& stream, ComponentId id, const ITNComponent& params);
+    HumanITN(std::istream& stream, ComponentId id, const ITNComponent& params);
 
     void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent& params) override;
 
@@ -252,7 +252,7 @@ public:
     double rel_fecundity(size_t species_index) const override;
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     HumanITN(LocalRng& rng, const ITNComponent& params, util::NormalSample handling);
@@ -266,7 +266,7 @@ private:
     // these parameters are sampled from log-normal per net, but thereafter constant:
     double hole_rate{}; // rate at which new holes are created (holes/time-step)
     double rip_rate{};  // rate at which holes are enlarged (rips/hole/time-step)
-    unique_ptr<DecayFunction> insecticide_decay_het;
+    std::unique_ptr<DecayFunction> insecticide_decay_het;
     const ITNComponent* component;
 };
 

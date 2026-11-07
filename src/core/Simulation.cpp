@@ -52,7 +52,7 @@ void print_progress(int& last_percent, SimTime now, SimTime est_end_time) {
     const int percent = (now * 100) / est_end_time;
     if (percent != last_percent) { // avoid huge amounts of output for performance/log-file size reasons
         last_percent = percent;
-        cerr << "\r" << percent << "%\t" << flush;
+        std::cerr << "\r" << percent << "%\t" << std::flush;
     }
 }
 
@@ -112,7 +112,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     per_host_params = Transmission::PerHostParams(scenario.availability_to_mosquitoes, clock, command_line);
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
     continuous.register_callback("new infections", "\tnew infections",
-                                 [this](ostream& stream) { new_infections.report(stream); });
+                                 [this](std::ostream& stream) { new_infections.report(stream); });
     const config::Clinical& clinical_config = scenario.clinical;
     const WithinHost::WithinHostModelNames within_host_names = WithinHost::model_names(model_options);
     within_host_model = std::move(
@@ -195,7 +195,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // length required by vector warmup, and is a whole number of years.
     SimTime warmup = clock.max_human_age();
     if (transmission_model->intervention_mode != Transmission::ForcedEir)
-        warmup = max(warmup, Sim::from_years_i(55)); // Data is summed over 5 years; add an extra 50 for stabilization.
+        warmup =
+            std::max(warmup, Sim::from_years_i(55)); // Data is summed over 5 years; add an extra 50 for stabilization.
 
     warmup_length = Sim::from_years_i(static_cast<int>(ceil(Sim::in_years(warmup))));
 }
@@ -205,7 +206,7 @@ Simulation::~Simulation() = default;
 void Simulation::run(const CheckpointOptions& checkpointing) {
     bool started_from_checkpoint = false;
     if (checkpointing.enabled) {
-        const ifstream checkpoint_file(checkpointing.file_name, ios::in);
+        const std::ifstream checkpoint_file(checkpointing.file_name, std::ios::in);
         started_from_checkpoint = checkpoint_file.is_open();
         if (!started_from_checkpoint)
             errno = 0; // Cleanup errno if file doesn't exist
@@ -288,7 +289,7 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
 }
 
 void Simulation::finish() {
-    cerr << '\r' << flush; // clean last line of progress-output
+    std::cerr << '\r' << std::flush; // clean last line of progress-output
 
     for (Host::Human& human : population_model->humans)
         human.clinical_model->flush_reports();

@@ -337,7 +337,7 @@ bool MolineauxInfection::update_density(LocalRng&, double survival_factor, SimTi
 
 // ———  MolineauxInfection: checkpointing  ———
 
-MolineauxInfection::MolineauxInfection(const MolineauxInfectionParams& params, SimTime latent_p, istream& stream)
+MolineauxInfection::MolineauxInfection(const MolineauxInfectionParams& params, SimTime latent_p, std::istream& stream)
     : CommonInfection(latent_p, stream), params(&params) {
     sm_summation & stream;
     for (float& m : mi) {
@@ -351,7 +351,7 @@ MolineauxInfection::MolineauxInfection(const MolineauxInfectionParams& params, S
     pm_star & stream;
 }
 
-void MolineauxInfection::checkpoint(ostream& stream) {
+void MolineauxInfection::checkpoint(std::ostream& stream) {
     CommonInfection::checkpoint(stream);
 
     sm_summation & stream;
@@ -366,7 +366,7 @@ void MolineauxInfection::checkpoint(ostream& stream) {
     pm_star & stream;
 }
 
-void MolineauxInfection::Variant::operator&(istream& stream) {
+void MolineauxInfection::Variant::operator&(std::istream& stream) {
     bool non_zero = false;
     non_zero & stream;
     if (non_zero) {
@@ -380,7 +380,7 @@ void MolineauxInfection::Variant::operator&(istream& stream) {
     // else: all members are zero-initialised by the constructor, so don't do anything
 }
 
-void MolineauxInfection::Variant::operator&(ostream& stream) {
+void MolineauxInfection::Variant::operator&(std::ostream& stream) {
     const bool non_zero = pi1 != 0.0 || pi2 != 0.0 || si_summation != 0.0;
 
     non_zero & stream;

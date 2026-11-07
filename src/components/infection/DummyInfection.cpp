@@ -48,6 +48,6 @@ bool DummyInfection::update_density(LocalRng& rng, double survival_factor, SimTi
     }
 }
 
-DummyInfection::DummyInfection(SimTime latent_p, istream& stream) : CommonInfection(latent_p, stream) {}
+DummyInfection::DummyInfection(SimTime latent_p, std::istream& stream) : CommonInfection(latent_p, stream) {}
 
 }

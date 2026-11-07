@@ -161,8 +161,8 @@ public:
 
     double get_res_requirements() const override { return numeric_limits<double>::quiet_NaN(); }
 
-    void checkpoint(istream& stream) override { (*this) & stream; }
-    void checkpoint(ostream& stream) override { (*this) & stream; }
+    void checkpoint(std::istream& stream) override { (*this) & stream; }
+    void checkpoint(std::ostream& stream) override { (*this) & stream; }
 
 private:
     template <class S> void operator&(S& stream) {

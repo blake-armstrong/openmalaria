@@ -91,8 +91,8 @@ public:
     }
 
 protected:
-    virtual void checkpoint(istream& stream) {}
-    virtual void checkpoint(ostream& stream) {}
+    virtual void checkpoint(std::istream& stream) {}
+    virtual void checkpoint(std::ostream& stream) {}
 
     /// First is time (days), second is additional concentration (mg / l; for
     /// one- and three-compartment models) or quantity (mg; for conversion model)

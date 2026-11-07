@@ -28,8 +28,6 @@
 #include <iostream>
 #include <sstream>
 
-using namespace std;
-
 /* Macros to ease use of TracedException.
  * msg should be obvious, and code is the program exit code.
  */
@@ -117,11 +115,11 @@ static_assert(error::Max <= 113, "error::Max <= 113");
      * When throwing this or a subclass, give a message which should be
      * informative and clear from a user-perspective, unless the result is a
      * code error. In this case use TracedException. */
-class BaseException : public runtime_error {
+class BaseException : public std::runtime_error {
 public:
     // for common errors, specify a unique TRACED_DEFAULT to help segregate
     // errors in BOINC server summaries; otherwise leave the default
-    explicit BaseException(const string& msg, int code = error::Default);
+    explicit BaseException(const std::string& msg, int code = error::Default);
     /** Get the classification. This should be some value of the
          * error::ErrorCodes enum. */
     inline int get_code() const { return err_code; }
@@ -137,7 +135,7 @@ private:
 /** Extension of BaseException for not-yet-implemented features. */
 class UnimplementedException : public BaseException {
 public:
-    explicit UnimplementedException(const string& msg);
+    explicit UnimplementedException(const std::string& msg);
 };
 
 /** Extension of BaseException which tries to get a stack trace. Also
@@ -160,7 +158,7 @@ public:
          * See TRACED_EXCEPTION and TRACED_EXCEPTION_DEFAULT macros which
          * reduce the number of arguments which need to be passed.
          */
-    explicit TracedException(const string& msg, const char* file, int line, int code = error::TracedDefault,
+    explicit TracedException(const std::string& msg, const char* file, int line, int code = error::TracedDefault,
                              int start = 1);
     ~TracedException() noexcept override;
 
@@ -171,10 +169,10 @@ private:
     size_t length;
     char** trace;
 #endif
-    friend ostream& operator<<(ostream& stream, const TracedException& e);
+    friend std::ostream& operator<<(std::ostream& stream, const TracedException& e);
 };
 /// Print trace to stream (a series of lines, each with \\n appended)
-ostream& operator<<(ostream& stream, const TracedException& e);
+std::ostream& operator<<(std::ostream& stream, const TracedException& e);
 
 /** Thrown to indicate an error in the scenario.xml file.
      * 
@@ -182,13 +180,13 @@ ostream& operator<<(ostream& stream, const TracedException& e);
      * trace doesn't help. Just provide a useful message! */
 class XmlScenarioError : public BaseException {
 public:
-    explicit XmlScenarioError(const string& msg);
+    explicit XmlScenarioError(const std::string& msg);
 };
 
 /** Thrown to indicate a badly formatted parameter. */
 class FormatError : public XmlScenarioError {
 public:
-    explicit FormatError(const string& what_arg);
+    explicit FormatError(const std::string& what_arg);
 };
 
 /** Thrown to indicate an error while loading/saving a checkpoint.
@@ -196,14 +194,14 @@ public:
     * Prepends "Error reading checkpoint: " to the message. */
 class CheckpointError : public TracedException {
 public:
-    explicit CheckpointError(const string& msg);
+    explicit CheckpointError(const std::string& msg);
 };
 
 /** Thrown due to command-line error or to halt, when a command-line
      * argument prompts an early exit. Not an error when errCode==0. */
 class CmdException : public BaseException {
 public:
-    explicit CmdException(const string& msg, int code = error::CommandLine);
+    explicit CmdException(const std::string& msg, int code = error::CommandLine);
 };
 
 /** Set up a GSL handler to throw a traced exception. */
@@ -211,7 +209,7 @@ void set_gsl_handler();
 
 template <typename A, typename B> void do_assertion(A a, B b, const char* file, int line) {
     if (a != b) {
-        ostringstream oss;
+        std::ostringstream oss;
         oss << "Expected " << a << " == " << b;
         throw TracedException(oss.str(), file, line, error::Assertion);
     }
@@ -219,7 +217,7 @@ template <typename A, typename B> void do_assertion(A a, B b, const char* file, 
 
 template <typename T> void do_assertion_tol(T a, T b, T tol, const char* file, int line) {
     if (!((a < b + tol) && (b < a + tol))) {
-        ostringstream oss;
+        std::ostringstream oss;
         oss << "Expected " << a << " == " << b << " to tolerance " << tol;
         throw TracedException(oss.str(), file, line, error::Assertion);
     }

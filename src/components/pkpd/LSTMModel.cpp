@@ -44,7 +44,7 @@ PkPdParams::PkPdParams(const std::optional<config::Pharmacology>& pharmacology,
 
 // ———  non-static set up / tear down functions  ———
 
-void LSTMModel::checkpoint(istream& stream) {
+void LSTMModel::checkpoint(std::istream& stream) {
     // We need an RNG to call createInstance, but override the values later
     // anyway. Hacky solution: create a local RNG.
     LocalRng rng(0, 0);
@@ -61,7 +61,7 @@ void LSTMModel::checkpoint(istream& stream) {
     medicate_queue & stream;
 }
 
-void LSTMModel::checkpoint(ostream& stream) {
+void LSTMModel::checkpoint(std::ostream& stream) {
     drugs.size() & stream;
     for (auto& drug : drugs) {
         drug->get_index() & stream;

@@ -63,8 +63,8 @@ public:
     void init(const std::optional<config::Continuous>& options, bool is_checkpoint, const Clock& clock,
               const util::CommandLineOptions& command_line);
 
-    void checkpoint(ostream& stream);
-    void checkpoint(istream& stream);
+    void checkpoint(std::ostream& stream);
+    void checkpoint(std::istream& stream);
 
     /** Register a callback function which produces output.
 	 *
@@ -78,13 +78,14 @@ public:
 	 * @param outputCb A callback function, which when called, outputs its
 	 * data to the passed stream, with each entry preceeded by '\t'.
 	 */
-    void register_callback(const string& opt_name, const string& titles, const function<void(ostream&)>& f);
+    void register_callback(const std::string& opt_name, const std::string& titles,
+                           const std::function<void(std::ostream&)>& f);
 
-    void register_callback(const string& opt_name, const string& titles,
-                           const function<void(const vector<Host::Human>&, ostream&)>& f);
+    void register_callback(const std::string& opt_name, const std::string& titles,
+                           const std::function<void(const std::vector<Host::Human>&, std::ostream&)>& f);
 
-    void register_callback(const string& opt_name, const string& titles,
-                           const function<void(Population&, ostream&)>& f);
+    void register_callback(const std::string& opt_name, const std::string& titles,
+                           const std::function<void(Population&, std::ostream&)>& f);
 
     /// Generate time-step's output. Called at beginning of time step.
     /// Passed population since some callbacks use this to generate output.
@@ -93,15 +94,15 @@ public:
 private:
     /// This is used to output some statistics in a tab-deliminated-value file.
     /// (It used to be csv, but German Excel can't open csv directly.)
-    fstream cts_stream;
+    std::fstream cts_stream;
 
     // Serializable output position used when resuming from a checkpoint.
-    streamoff stream_offset = 0;
+    std::streamoff stream_offset = 0;
 
-    map<string, tuple<string, std::function<void(Population&, ostream&)>>> registered;
+    std::map<std::string, std::tuple<std::string, std::function<void(Population&, std::ostream&)>>> registered;
 
     // List that we report.
-    vector<tuple<string, std::function<void(Population&, ostream&)>>> to_report;
+    std::vector<std::tuple<std::string, std::function<void(Population&, std::ostream&)>>> to_report;
 
     SimTime cts_period = Sim::zero();
 

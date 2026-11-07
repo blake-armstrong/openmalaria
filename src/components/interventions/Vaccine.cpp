@@ -44,32 +44,33 @@ using namespace OM::util;
 
 namespace {
 
-using LocusAlleles = vector<vector<uint32_t>>;
+using LocusAlleles = std::vector<std::vector<uint32_t>>;
 
-string phenotype_name(const config::VaccinePhenotype& phenotype, size_t index) {
-    return phenotype.name.has_value() ? *phenotype.name : to_string(index);
+std::string phenotype_name(const config::VaccinePhenotype& phenotype, size_t index) {
+    return phenotype.name.has_value() ? *phenotype.name : std::to_string(index);
 }
 
-set<string> restricted_loci(const config::VaccinePhenotype& phenotype) {
-    set<string> loci;
+std::set<std::string> restricted_loci(const config::VaccinePhenotype& phenotype) {
+    std::set<std::string> loci;
     for (const auto& restriction : phenotype.restrictions)
         loci.insert(restriction.on_locus);
     return loci;
 }
 
-util::XmlScenarioError loci_mismatch(const string& locus, const string& restricting, const string& other) {
+util::XmlScenarioError loci_mismatch(const std::string& locus, const std::string& restricting,
+                                     const std::string& other) {
     return util::XmlScenarioError("Vaccine phenotype: locus " + locus + " included in restriction of phenotype " +
                                   restricting + " but not " + other);
 }
 
 LocusAlleles read_restrictions(const config::VaccinePhenotype& phenotype,
                                const WithinHost::GenotypeRegistry& genotypes) {
-    map<string, size_t> locus_index;
+    std::map<std::string, size_t> locus_index;
     LocusAlleles alleles;
     for (const auto& restriction : phenotype.restrictions) {
         const uint32_t allele_code = genotypes.find_allele_code(restriction.on_locus, restriction.to_allele);
 
-        if (allele_code == numeric_limits<uint32_t>::max()) {
+        if (allele_code == std::numeric_limits<uint32_t>::max()) {
             throw util::XmlScenarioError("phenotype has "
                                          "restriction on locus " +
                                          restriction.on_locus + " allele " + restriction.to_allele +
@@ -91,23 +92,23 @@ LocusAlleles read_restrictions(const config::VaccinePhenotype& phenotype,
 }
 
 bool matches(const LocusAlleles& restrictions, const WithinHost::Genotype& genotype) {
-    return std::ranges::all_of(restrictions, [&](const vector<uint32_t>& locus_alleles) {
+    return std::ranges::all_of(restrictions, [&](const std::vector<uint32_t>& locus_alleles) {
         return std::ranges::any_of(locus_alleles, [&](uint32_t allele) { return genotype.alleles.contains(allele); });
     });
 }
 
-vector<vector<double>> per_genotype_efficacy(const vector<config::VaccinePhenotype>& phenotypes,
-                                             const WithinHost::GenotypeRegistry& genotypes) {
-    const set<string> loci = phenotypes.empty() ? set<string>{} : restricted_loci(phenotypes[0]);
-    vector<LocusAlleles> restrictions;
+std::vector<std::vector<double>> per_genotype_efficacy(const std::vector<config::VaccinePhenotype>& phenotypes,
+                                                       const WithinHost::GenotypeRegistry& genotypes) {
+    const std::set<std::string> loci = phenotypes.empty() ? std::set<std::string>{} : restricted_loci(phenotypes[0]);
+    std::vector<LocusAlleles> restrictions;
     restrictions.reserve(phenotypes.size());
     for (size_t i = 0; i < phenotypes.size(); ++i) {
-        const set<string> these_loci = restricted_loci(phenotypes[i]);
-        for (const string& locus : these_loci) {
+        const std::set<std::string> these_loci = restricted_loci(phenotypes[i]);
+        for (const std::string& locus : these_loci) {
             if (!loci.contains(locus))
                 throw loci_mismatch(locus, phenotype_name(phenotypes[i], i), phenotype_name(phenotypes[0], 0));
         }
-        for (const string& locus : loci) {
+        for (const std::string& locus : loci) {
             if (!these_loci.contains(locus))
                 throw loci_mismatch(locus, phenotype_name(phenotypes[0], 0), phenotype_name(phenotypes[i], i));
         }
@@ -117,10 +118,10 @@ vector<vector<double>> per_genotype_efficacy(const vector<config::VaccinePhenoty
     if (loci.empty() && phenotypes.size() > 1)
         throw util::XmlScenarioError("Vaccine phenotype: restrictions required when num. phenotypes > 1");
 
-    const vector<WithinHost::Genotype>& genotype_list = genotypes.genotypes();
-    vector<vector<double>> efficacy(genotype_list.size());
+    const std::vector<WithinHost::Genotype>& genotype_list = genotypes.genotypes();
+    std::vector<std::vector<double>> efficacy(genotype_list.size());
     for (size_t g = 0; g < genotype_list.size(); ++g) {
-        optional<size_t> phenotype;
+        std::optional<size_t> phenotype;
         for (size_t i = 0; i < phenotypes.size(); ++i) {
             if (!matches(restrictions[i], genotype_list[g]))
                 continue;
@@ -152,7 +153,7 @@ VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine&
 
     opt_vaccine_genotype = options.option(util::VaccineGenotype);
 
-    const vector<double>& ies = vaccine.initial_efficacy;
+    const std::vector<double>& ies = vaccine.initial_efficacy;
 
     //cout << ies.size() << " " << ps.size() << " " << WithinHost::Genotypes::N() << endl;
 
@@ -198,7 +199,7 @@ component_types::Type VaccineComponent::component_type() const {
         throw SWITCH_DEFAULT_EXCEPTION;
 }
 
-void VaccineComponent::print_details(ostream& out) const {
+void VaccineComponent::print_details(std::ostream& out) const {
     out << id().id << "\t" << (type == vaccines::PEV ? "PEV" : (type == vaccines::BSV ? "BSV" : "TBV"));
 }
 
@@ -225,17 +226,17 @@ PerEffectPerHumanVaccine::PerEffectPerHumanVaccine(LocalRng& rng, const VaccineC
     het_sample = params.decay_func->het_sample(rng);
 }
 
-void PerEffectPerHumanVaccine::checkpoint_het(ostream& stream) {
+void PerEffectPerHumanVaccine::checkpoint_het(std::ostream& stream) {
     params->decay_func->checkpoint_sample(het_sample, stream);
 }
 
-void PerEffectPerHumanVaccine::checkpoint_het(istream& stream, const InterventionManager& interventions) {
+void PerEffectPerHumanVaccine::checkpoint_het(std::istream& stream, const InterventionManager& interventions) {
     params = dynamic_cast<const VaccineComponent*>(&interventions.get_component(component));
     assert(params != nullptr);
     params->decay_func->checkpoint_sample(het_sample, stream);
 }
 
-void PerHumanVaccine::checkpoint(istream& stream, const InterventionManager& interventions) {
+void PerHumanVaccine::checkpoint(std::istream& stream, const InterventionManager& interventions) {
     size_t l = 0;
     l & stream;
     validate_list_size(static_cast<long>(l));

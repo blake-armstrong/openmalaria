@@ -66,11 +66,11 @@ NeonatalMortality::NeonatalMortality(const config::Clinical& clinical,
     }
 }
 
-void NeonatalMortality::checkpoint(istream& stream) {
+void NeonatalMortality::checkpoint(std::istream& stream) {
     risk_from_maternal_infection & stream;
     prev_by_gestational_age & stream;
 }
-void NeonatalMortality::checkpoint(ostream& stream) {
+void NeonatalMortality::checkpoint(std::ostream& stream) {
     risk_from_maternal_infection & stream;
     prev_by_gestational_age & stream;
 }
@@ -79,7 +79,7 @@ bool NeonatalMortality::event_neonatal_mortality(LocalRng& rng) const {
     return rng.uniform_01() <= risk_from_maternal_infection;
 }
 
-void NeonatalMortality::update(vector<Host::Human>& population, const Clock& clock) {
+void NeonatalMortality::update(std::vector<Host::Human>& population, const Clock& clock) {
     // ———  find potential mothers and their prevalence  ———
     // For individuals in the age range 20-25, we sum:
     int n_counter = 0; // total number

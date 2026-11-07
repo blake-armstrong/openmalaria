@@ -40,9 +40,9 @@ public:
     void tearDown() {}
 
     void testCheckpointing() {
-        stream << setprecision(20);
-        ostream& os(stream);
-        istream& is(stream);
+        stream << std::setprecision(20);
+        std::ostream& os(stream);
+        std::istream& is(stream);
 
         (*test) & os;
         test->clear();
@@ -56,8 +56,8 @@ public:
 
         virtual void clear() { x = 0; }
 
-        virtual void checkpoint(istream& stream) { x & stream; }
-        virtual void checkpoint(ostream& stream) { x & stream; }
+        virtual void checkpoint(std::istream& stream) { x & stream; }
+        virtual void checkpoint(std::ostream& stream) { x & stream; }
 
         template <class S> void operator&(S& stream) { checkpoint(stream); }
 
@@ -68,8 +68,8 @@ public:
     struct DerivedObject : TestObject {
         DerivedObject()
             : y(3.4422e7), b(true), c(-57), s(-2843), l(LONG_MIN), ll(LONG_MIN), uc(250), us(USHRT_MAX), ui(UINT_MAX),
-              ul(ULONG_MAX), ull(0x1000000000ull), f((numeric_limits<float>::min)()),
-              ld((numeric_limits<long double>::max)()), n(numeric_limits<double>::quiet_NaN()) {}
+              ul(ULONG_MAX), ull(0x1000000000ull), f((std::numeric_limits<float>::min)()),
+              ld((std::numeric_limits<long double>::max)()), n(std::numeric_limits<double>::quiet_NaN()) {}
 
         virtual void clear() {
             x = 0;
@@ -88,7 +88,7 @@ public:
             n = 0;
         }
 
-        virtual void checkpoint(istream& stream) {
+        virtual void checkpoint(std::istream& stream) {
             x & stream;
             y & stream;
             b & stream;
@@ -105,7 +105,7 @@ public:
             ld & stream;
             n & stream;
         }
-        virtual void checkpoint(ostream& stream) {
+        virtual void checkpoint(std::ostream& stream) {
             x & stream;
             y & stream;
             b & stream;
@@ -138,11 +138,11 @@ public:
             TS_ASSERT_EQUALS(ul, that.ul);
             TS_ASSERT_EQUALS(ull, that.ull);
             TS_ASSERT(f != 0.0f);
-            TS_ASSERT_DELTA(f, that.f, (numeric_limits<float>::min)());
+            TS_ASSERT_DELTA(f, that.f, (std::numeric_limits<float>::min)());
             TS_ASSERT_EQUALS(f, that.f);
             TS_ASSERT(ld == ld); // not NaN
-            TS_ASSERT(ld != numeric_limits<double>::infinity());
-            TS_ASSERT_DELTA(ld, that.ld, numeric_limits<long double>::epsilon());
+            TS_ASSERT(ld != std::numeric_limits<double>::infinity());
+            TS_ASSERT_DELTA(ld, that.ld, std::numeric_limits<long double>::epsilon());
             TS_ASSERT_EQUALS(ld, that.ld);
             TS_ASSERT(n != that.n); // is an NaN
         }

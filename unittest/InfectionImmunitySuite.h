@@ -51,7 +51,7 @@ public:
                                             unittest_options::within_host_model.treatments,
                                             descriptive_params,
                                             rng,
-                                            numeric_limits<double>::quiet_NaN()};
+                                            std::numeric_limits<double>::quiet_NaN()};
     }
     void tearDown() { delete wh; }
 

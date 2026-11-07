@@ -27,12 +27,12 @@ namespace OM::WithinHost {
 
 using namespace OM::util;
 
-void WHInterface::checkpoint(istream& stream) {
+void WHInterface::checkpoint(std::istream& stream) {
     num_infs & stream;
 
     if (num_infs > MaxInfections)
-        throw util::CheckpointError("numInfs: " + to_string(num_infs));
+        throw util::CheckpointError("numInfs: " + std::to_string(num_infs));
 }
-void WHInterface::checkpoint(ostream& stream) { num_infs & stream; }
+void WHInterface::checkpoint(std::ostream& stream) { num_infs & stream; }
 
 }

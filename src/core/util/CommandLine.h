@@ -30,7 +30,6 @@
 #include <iosfwd>
 #include <limits>
 #include <span>
-using namespace std;
 
 namespace OM {
 namespace util {

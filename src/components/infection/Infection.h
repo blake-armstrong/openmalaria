@@ -46,7 +46,7 @@ class Infection {
 public:
     Infection(SimTime start_date, SimTime latent_p, uint32_t genotype, int origin)
         : start_date(start_date), genotype_code(genotype), origin_code(origin), latent_p(latent_p) {}
-    Infection(SimTime latent_p, istream& stream) : start_date(Sim::never()), latent_p(latent_p) {
+    Infection(SimTime latent_p, std::istream& stream) : start_date(Sim::never()), latent_p(latent_p) {
         start_date & stream;
         density & stream;
         cum_exposure_j & stream;
@@ -99,7 +99,7 @@ public:
     template <class S> void operator&(S& stream) { checkpoint(stream); }
 
 protected:
-    inline virtual void checkpoint(ostream& stream) {
+    inline virtual void checkpoint(std::ostream& stream) {
         start_date & stream;
         density & stream;
         cum_exposure_j & stream;

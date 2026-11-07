@@ -86,19 +86,19 @@ public:
     CourseRegistry(const config::Pharmacology& data, DrugRegistry& drugs);
 
     /** Get the index of a named schedule. */
-    size_t find_schedule(const string& name) const;
+    size_t find_schedule(const std::string& name) const;
 
     /** Get the index of a named dosage table. */
-    size_t find_dosages(const string& name) const;
+    size_t find_dosages(const std::string& name) const;
 
     const Schedule& schedule(size_t index) const { return schedules[index]; }
     const DosageTable& dosage_table(size_t index) const { return dosages[index]; }
 
 private:
     vector<Schedule> schedules;
-    map<string, size_t> schedule_names;
+    map<std::string, size_t> schedule_names;
     vector<DosageTable> dosages;
-    map<string, size_t> dosages_names;
+    map<std::string, size_t> dosages_names;
 };
 
 }

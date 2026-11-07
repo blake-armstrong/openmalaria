@@ -179,7 +179,7 @@ public:
             for (const std::pair<int, Parameter> pair : id_code_to_name_map()) {
                 if (pair.second == name) {
                     const int param_code = pair.first;
-                    throw util::XmlScenarioError("Parameter with index " + to_string(param_code) +
+                    throw util::XmlScenarioError("Parameter with index " + std::to_string(param_code) +
                                                  " required but not described.");
                 }
             }
@@ -229,7 +229,7 @@ private:
 
             const bool param_value_already_set = !param_ids_set_by_user.insert(param_id).second;
             if (param_value_already_set) {
-                throw util::XmlScenarioError("Parameter with index " + to_string(param_id) +
+                throw util::XmlScenarioError("Parameter with index " + std::to_string(param_id) +
                                              " described twice in XML.");
             }
 
@@ -250,7 +250,7 @@ private:
         auto retrieve_param_name = [](const int id) -> Parameter {
             try {
                 return id_code_to_name_map().at(id);
-            } catch (const exception& e) {
+            } catch (const std::exception& e) {
                 logging::error("Error: {}", e.what());
                 throw util::TracedException("Base model attempted to set a value for a parameter with id: " +
                                                 std::to_string(id) + ", which is not currently supported.",

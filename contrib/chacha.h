@@ -82,13 +82,13 @@ public:
     friend std::basic_istream<CharT, Traits>& operator>>(std::basic_istream<CharT, Traits>& is, ChaCha<R>& rng);
 
     // Incomplete checkpointing: assumes RNG was already seeded
-    void binary_checkpoint(ostream& stream) {
+    void binary_checkpoint(std::ostream& stream) {
         stream.write (reinterpret_cast<char*>(&ctr), sizeof(ctr));
     }
-    void binary_checkpoint(istream& stream) {
+    void binary_checkpoint(std::istream& stream) {
         stream.read (reinterpret_cast<char*>(&ctr), sizeof(ctr));
         if (!stream || stream.gcount() != sizeof(ctr))
-            throw runtime_error ("ChaCha::binary_checkpoint: stream read error");
+            throw std::runtime_error ("ChaCha::binary_checkpoint: stream read error");
         if ((ctr % 16) != 0) generate_block();
     }
 

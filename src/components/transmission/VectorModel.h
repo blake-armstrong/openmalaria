@@ -41,20 +41,20 @@ namespace Transmission {
 class VectorModel : public TransmissionModel {
 public:
     /// Get the map of species names to indicies.
-    const map<string, size_t>& get_species_index_map() { return species_index; }
+    const std::map<std::string, size_t>& get_species_index_map() { return species_index; }
 
-    VectorModel(vector<double> init_eir, int intervention_mode,
-                vector<std::unique_ptr<Anopheles::AnophelesModel>> species_list,
-                vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators_list,
-                map<string, size_t> species_index_list, int population_size, util::MasterRng& transmission_rng,
-                size_t n_genotypes, SimTime adult_age, bool vaccine_genotype, const Clock& clock,
-                mon::Continuous& continuous);
+    VectorModel(std::vector<double> init_eir, int intervention_mode,
+                std::vector<std::unique_ptr<Anopheles::AnophelesModel>> species_list,
+                std::vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators_list,
+                std::map<std::string, size_t> species_index_list, int population_size,
+                util::MasterRng& transmission_rng, size_t n_genotypes, SimTime adult_age, bool vaccine_genotype,
+                const Clock& clock, mon::Continuous& continuous);
 
     ~VectorModel() override;
 
     /** Extra initialisation when not loading from a checkpoint, requiring
      * information from the human population structure. */
-    void init2(const vector<Host::Human>& population) override;
+    void init2(const std::vector<Host::Human>& population) override;
 
     virtual void init_vector_interv(const config::VectorIntervention& intervention, size_t instance, const Clock& clock,
                                     const util::CommandLineOptions& command_line);
@@ -65,12 +65,12 @@ public:
 
     SimTime init_iterate() override;
 
-    void vector_update(const vector<Host::Human>& population) override;
+    void vector_update(const std::vector<Host::Human>& population) override;
 
-    double update_kappa(const vector<Host::Human>& population) override;
+    double update_kappa(const std::vector<Host::Human>& population) override;
 
-    void calculate_eir(Host::Human& human, double age_years, vector<double>& eir_i,
-                       vector<double>& eir_l) const override;
+    void calculate_eir(Host::Human& human, double age_years, std::vector<double>& eir_i,
+                       std::vector<double>& eir_l) const override;
 
     virtual void deploy_vector_pop_interv(size_t instance);
     virtual void deploy_vector_trap(size_t instance, double pop_size, SimTime lifespan);
@@ -82,30 +82,30 @@ public:
     void summarize(mon::MonitoringState& monitoring) override;
 
 protected:
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
-    void cts_cb_n_v0(ostream& stream);
-    void cts_cb_p_a(ostream& stream);
-    void cts_cb_p_amu(ostream& stream);
-    void cts_cb_p_a1(ostream& stream);
-    void cts_cb_p_ah(ostream& stream);
-    void cts_cb_p_df(ostream& stream);
-    void cts_cb_p_dif(ostream& stream);
-    void cts_cb_n_v(ostream& stream);
-    void cts_cb_o_v(ostream& stream);
-    void cts_cb_s_v(ostream& stream);
-    void cts_cb_alpha(const vector<Host::Human>& population, ostream& stream);
-    void cts_cb_p_b(const vector<Host::Human>& population, ostream& stream);
-    void cts_cb_p_cd(const vector<Host::Human>& population, ostream& stream);
-    void cts_net_insecticide_content(const vector<Host::Human>& population, ostream& stream);
-    void cts_irs_insecticide_content(const vector<Host::Human>& population, ostream& stream);
-    void cts_irs_effects(const vector<Host::Human>& population, ostream& stream);
-    void cts_cb_res_availability(ostream& stream);
-    void cts_cb_res_requirements(ostream& stream);
+    void cts_cb_n_v0(std::ostream& stream);
+    void cts_cb_p_a(std::ostream& stream);
+    void cts_cb_p_amu(std::ostream& stream);
+    void cts_cb_p_a1(std::ostream& stream);
+    void cts_cb_p_ah(std::ostream& stream);
+    void cts_cb_p_df(std::ostream& stream);
+    void cts_cb_p_dif(std::ostream& stream);
+    void cts_cb_n_v(std::ostream& stream);
+    void cts_cb_o_v(std::ostream& stream);
+    void cts_cb_s_v(std::ostream& stream);
+    void cts_cb_alpha(const std::vector<Host::Human>& population, std::ostream& stream);
+    void cts_cb_p_b(const std::vector<Host::Human>& population, std::ostream& stream);
+    void cts_cb_p_cd(const std::vector<Host::Human>& population, std::ostream& stream);
+    void cts_net_insecticide_content(const std::vector<Host::Human>& population, std::ostream& stream);
+    void cts_irs_insecticide_content(const std::vector<Host::Human>& population, std::ostream& stream);
+    void cts_irs_effects(const std::vector<Host::Human>& population, std::ostream& stream);
+    void cts_cb_res_availability(std::ostream& stream);
+    void cts_cb_res_requirements(std::ostream& stream);
 
-    vector<double> mean_annual_kappa() const;
+    std::vector<double> mean_annual_kappa() const;
 
 public:
     /// RNG used by the transmission model
@@ -119,14 +119,14 @@ public:
 
     double mean_avail = 1.0;
 
-    vector<double> quinquennial_kappa;
+    std::vector<double> quinquennial_kappa;
 
     /** Per anopheles species data.
      *
      * Array will be recreated by constructor, but some members of AnophelesModel
      * need to be checkpointed. */
-    vector<std::unique_ptr<Anopheles::AnophelesModel>> species;
-    vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators;
+    std::vector<std::unique_ptr<Anopheles::AnophelesModel>> species;
+    std::vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators;
 
     /** A map of anopheles species/variant name to an index in species.
      *
@@ -136,7 +136,7 @@ public:
      *
      * Other data read from XML should look up the name here and use the index
      * found. Doesn't need checkpointing. */
-    map<string, size_t> species_index;
+    std::map<std::string, size_t> species_index;
 
     bool opt_vaccine_genotype = false;
 

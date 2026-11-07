@@ -74,9 +74,9 @@ double NormalSampler::sample(LocalRng& rng) const {
     return rng.gauss(mu, sigma);
 }
 
-unique_ptr<util::LognormalSampler> LognormalSampler::from_mean_cv(double mean, double cv,
-                                                                  std::optional<double> truncate) {
-    unique_ptr<LognormalSampler> sampler = std::make_unique<LognormalSampler>();
+std::unique_ptr<util::LognormalSampler> LognormalSampler::from_mean_cv(double mean, double cv,
+                                                                       std::optional<double> truncate) {
+    std::unique_ptr<LognormalSampler> sampler = std::make_unique<LognormalSampler>();
     sampler->truncate = truncate;
 
     // The distribution is "const"
@@ -84,7 +84,7 @@ unique_ptr<util::LognormalSampler> LognormalSampler::from_mean_cv(double mean, d
         sampler->sigma = 0.0;
         // as a special case, we can support mean == CV == 0
         if (mean == 0.0)
-            sampler->mu = -numeric_limits<double>::infinity();
+            sampler->mu = -std::numeric_limits<double>::infinity();
         else if (mean > 0)
             sampler->mu = log(mean);
         else
@@ -112,9 +112,9 @@ unique_ptr<util::LognormalSampler> LognormalSampler::from_mean_cv(double mean, d
     return sampler;
 }
 
-unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanVariance(double mean, double variance,
-                                                                      std::optional<double> truncate) {
-    unique_ptr<LognormalSampler> sampler = std::make_unique<LognormalSampler>();
+std::unique_ptr<util::LognormalSampler> LognormalSampler::fromMeanVariance(double mean, double variance,
+                                                                           std::optional<double> truncate) {
+    std::unique_ptr<LognormalSampler> sampler = std::make_unique<LognormalSampler>();
     sampler->truncate = truncate;
 
     // The distribution is "const"
@@ -179,13 +179,13 @@ double LognormalSampler::cdf(double x) const {
     return gsl_cdf_lognormal_P(x, mu, sigma);
 }
 
-unique_ptr<util::GammaSampler> GammaSampler::from_mean_cv(double mean, double cv, std::optional<double> truncate) {
+std::unique_ptr<util::GammaSampler> GammaSampler::from_mean_cv(double mean, double cv, std::optional<double> truncate) {
     if (mean <= 0)
         throw util::XmlScenarioError("gamma: required mean > 0");
     if (cv < 0)
         throw util::XmlScenarioError("gamma: required CV >= 0");
 
-    unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
+    std::unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
     sampler->truncate = truncate;
     sampler->mu = mean;
     sampler->cv = cv;
@@ -204,14 +204,14 @@ unique_ptr<util::GammaSampler> GammaSampler::from_mean_cv(double mean, double cv
     return sampler;
 }
 
-unique_ptr<util::GammaSampler> GammaSampler::fromMeanVariance(double mean, double variance,
-                                                              std::optional<double> truncate) {
+std::unique_ptr<util::GammaSampler> GammaSampler::fromMeanVariance(double mean, double variance,
+                                                                   std::optional<double> truncate) {
     if (mean <= 0)
         throw util::XmlScenarioError("gamma: required mean > 0");
     if (variance < 0)
         throw util::XmlScenarioError("gamma: required variance >= 0");
 
-    unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
+    std::unique_ptr<GammaSampler> sampler = std::make_unique<GammaSampler>();
     sampler->truncate = truncate;
     sampler->mu = mean;
     sampler->variance = variance;

@@ -52,7 +52,7 @@ public:
              d = d + Sim::one_day()) {
             // blood stage starts 15 days after creation
             UnittestUtil::incrTime(Sim::one_day());
-            infection->update(m_rng, 1.0, d, numeric_limits<double>::quiet_NaN());
+            infection->update(m_rng, 1.0, d, std::numeric_limits<double>::quiet_NaN());
         }
     }
     void tearDown() { delete infection; }
@@ -62,70 +62,70 @@ public:
     // Parasite growth is stochastic, so there's not a lot we can test, except for reproducability
     void testUpdatedInf() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 11.209717);
     }
     void testUpdated2Inf() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 0.63470257);
     }
     void testUpdated3Inf() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 3.1082018);
     }
     void testUpdated4Inf() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 0.34730828);
     }
     void testUpdatedInf1() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 11.209717);
     }
 
     void testUpdatedReducedInf() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 0.1, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 0.1, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         // This is, as expected, 1/10th of that in testUpdated2Inf
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 0.063470257);
     }
     void testUpdatedReducedInf2() {
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 0.1, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 0.1, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         UnittestUtil::incrTime(UnittestUtil::clock().one_ts());
-        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), numeric_limits<double>::quiet_NaN());
+        infection->update(m_rng, 1.0, UnittestUtil::clock().ts1(), std::numeric_limits<double>::quiet_NaN());
         // This is completely different due to stochasitic effects
         if (dump_emprical)
-            cout << setprecision(8) << infection->get_density() << endl;
+            std::cout << std::setprecision(8) << infection->get_density() << std::endl;
         TS_ASSERT_APPROX(infection->get_density(), 0.28751462);
     }
 

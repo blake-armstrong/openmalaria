@@ -34,8 +34,6 @@
 #include <optional>
 #include <string>
 
-using namespace std;
-
 class UnittestUtil;
 
 namespace OM {
@@ -123,9 +121,9 @@ public:
     VivaxBrood(VivaxBrood&&) = default;
     VivaxBrood& operator=(VivaxBrood&&) = default;
     /** Save a checkpoint. */
-    void checkpoint(ostream& stream);
+    void checkpoint(std::ostream& stream);
     /** Create from checkpoint. */
-    VivaxBrood(istream& stream);
+    VivaxBrood(std::istream& stream);
 
     struct UpdResult {
         UpdResult() = default;
@@ -160,7 +158,7 @@ public:
 private:
     // list of times at which the merozoite and hypnozoites release, ordered by
     // time of release, soonest last (i.e. last element is next one to release)
-    vector<SimTime> release_dates;
+    std::vector<SimTime> release_dates;
 
     // Either sim::never() (no blood stage) or the start of the time step on
     // which the blood stage will clear.
@@ -200,15 +198,16 @@ public:
     WHVivax& operator=(WHVivax&&) = delete;
     //@}
 
-    double prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,
-                                         vector<double>& prob_trans_genotype_l) const override;
+    double prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+                                         std::vector<double>& prob_trans_genotype_l) const override;
 
     bool summarize(Host::Human& human) const override;
 
     void import_infection(LocalRng& rng) override;
 
     void update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
-                vector<double>& genotype_weights_i, vector<double>& genotype_weights_l, double age_in_years) override;
+                std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
+                double age_in_years) override;
 
     bool diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const override;
 
@@ -223,8 +222,8 @@ protected:
     bool treat_simple(Host::Human& human, SimTime time_liver, SimTime time_blood) override;
     void optional_pq_treatment(Host::Human& human) override;
 
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
     // None of these do anything in this model:
     void treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d) override;
@@ -237,7 +236,7 @@ private:
     const Pathogenesis::PathogenesisParams* pathogenesis;
     const TreatmentRegistry* treatments;
 
-    list<VivaxBrood> infections;
+    std::list<VivaxBrood> infections;
 
     /* Is flagged as never getting PQ: this is a heterogeneity factor. Example:
      * Set to zero if everyone can get PQ, 0.5 if females can't get PQ and

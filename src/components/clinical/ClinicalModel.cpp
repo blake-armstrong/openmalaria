@@ -58,7 +58,7 @@ ClinicalParams::ClinicalParams(const ClinicalSetup& setup) : diagnostics(setup.d
         odds_ratio_threshold = exp((*setup.parameters)[Parameter::LogOddsRatioCfCommunity]);
         non_malaria_infant_mortality = (*setup.parameters)[Parameter::NonMalariaInfantMortality];
     } catch (const util::FormatError& e) {
-        throw util::XmlScenarioError(string("model/clinical/healthSystemMemory: ").append(e.message()));
+        throw util::XmlScenarioError(std::string("model/clinical/healthSystemMemory: ").append(e.message()));
     }
     health_system_memory_fix = options.option(util::HealthSystemMemoryFix);
     vivax_simple_model = options.option(util::VivaxSimpleModel);
@@ -163,8 +163,8 @@ void check_health_system_changes(const ClinicalModelRegistry& registry, const Cl
         scratch.set_health_system(*change, scratch_trees, scratch_within_host, interventions, clock, quiet);
 }
 
-unique_ptr<ClinicalModel> ClinicalParams::create(double treatment_seeking_factor,
-                                                 mon::MonitoringState& monitoring) const {
+std::unique_ptr<ClinicalModel> ClinicalParams::create(double treatment_seeking_factor,
+                                                      mon::MonitoringState& monitoring) const {
     if (kind == Kind::EventScheduler) {
         return std::make_unique<ClinicalEventScheduler>(*this, treatment_seeking_factor, monitoring);
     } else if (kind == Kind::ImmediateOutcomes) {
@@ -232,11 +232,11 @@ void ClinicalModel::update_infant_deaths(SimTime age, InfantMortality& infant_mo
     }
 }
 
-void ClinicalModel::checkpoint(istream& stream) {
+void ClinicalModel::checkpoint(std::istream& stream) {
     latest_report & stream;
     doomed & stream;
 }
-void ClinicalModel::checkpoint(ostream& stream) {
+void ClinicalModel::checkpoint(std::ostream& stream) {
     latest_report & stream;
     doomed & stream;
 }
@@ -252,11 +252,11 @@ void InfantMortality::pre_main_sim_init() {
     std::ranges::fill(infant_intervals_at_risk, 0);
 }
 
-void InfantMortality::checkpoint(istream& stream) {
+void InfantMortality::checkpoint(std::istream& stream) {
     infant_deaths & stream;
     infant_intervals_at_risk & stream;
 }
-void InfantMortality::checkpoint(ostream& stream) {
+void InfantMortality::checkpoint(std::ostream& stream) {
     infant_deaths & stream;
     infant_intervals_at_risk & stream;
 }

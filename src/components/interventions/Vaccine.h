@@ -69,11 +69,11 @@ private:
     vaccines::Types type;
 
     /// Function representing decay of effect
-    unique_ptr<util::DecayFunction> decay_func;
+    std::unique_ptr<util::DecayFunction> decay_func;
 
     /* Vaccine type specific parameters
      * Initial mean efficacy, definition depends on vaccine type */
-    vector<vector<double>> per_genotype_initial_mean_efficacy;
+    std::vector<std::vector<double>> per_genotype_initial_mean_efficacy;
 
     size_t n_genotypes;
 

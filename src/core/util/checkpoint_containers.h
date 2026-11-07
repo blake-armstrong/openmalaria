@@ -30,26 +30,26 @@
 namespace OM::util::checkpoint {
 ///@brief Operator& for smart pointers
 //@{
-template <class T> void operator&(unique_ptr<T>& x, ostream& stream) { (*x) & stream; }
+template <class T> void operator&(std::unique_ptr<T>& x, std::ostream& stream) { (*x) & stream; }
 
-template <class T> void operator&(unique_ptr<T>& x, istream& stream) { (*x) & stream; }
+template <class T> void operator&(std::unique_ptr<T>& x, std::istream& stream) { (*x) & stream; }
 //@}
 
 ///@brief Operator& for stl containers
 //@{
-template <class U, class V, class S> void operator&(pair<U, V> x, S& stream) {
+template <class U, class V, class S> void operator&(std::pair<U, V> x, S& stream) {
     x.first & stream;
     x.second & stream;
 }
 
-template <class T> void operator&(vector<T>& x, ostream& stream) {
+template <class T> void operator&(std::vector<T>& x, std::ostream& stream) {
     x.size() & stream;
     for (T& y : x) {
         y & stream;
     }
 }
 
-template <class T> void operator&(vector<T>& x, istream& stream) {
+template <class T> void operator&(std::vector<T>& x, std::istream& stream) {
     size_t l = 0;
     l & stream;
     validate_list_size(static_cast<long>(l));
@@ -60,7 +60,7 @@ template <class T> void operator&(vector<T>& x, istream& stream) {
 }
 
 /// Version of above taking an element to initialize each element from.
-template <class T> void checkpoint(vector<T>& x, istream& stream, T template_instance) {
+template <class T> void checkpoint(std::vector<T>& x, std::istream& stream, T template_instance) {
     size_t l = 0;
     l & stream;
     validate_list_size(static_cast<long>(l));
@@ -70,13 +70,13 @@ template <class T> void checkpoint(vector<T>& x, istream& stream, T template_ins
     }
 }
 
-template <class T> void operator&(list<T> x, ostream& stream) {
+template <class T> void operator&(std::list<T> x, std::ostream& stream) {
     x.size() & stream;
     for (T& y : x) {
         y & stream;
     }
 }
-template <class T> void operator&(list<T>& x, istream& stream) {
+template <class T> void operator&(std::list<T>& x, std::istream& stream) {
     size_t l = 0;
     l & stream;
     validate_list_size(static_cast<long>(l));
@@ -108,14 +108,14 @@ template <class K, class V> void operator&(std::map<K, V>& m, std::istream& stre
     }
 }
 
-void operator&(const map<string, double>& x, ostream& stream);
-void operator&(map<string, double>& x, istream& stream);
+void operator&(const std::map<std::string, double>& x, std::ostream& stream);
+void operator&(std::map<std::string, double>& x, std::istream& stream);
 
-void operator&(const map<double, double>& x, ostream& stream);
-void operator&(map<double, double>& x, istream& stream);
+void operator&(const std::map<double, double>& x, std::ostream& stream);
+void operator&(std::map<double, double>& x, std::istream& stream);
 
-void operator&(const multimap<double, double>& x, ostream& stream);
-void operator&(multimap<double, double>& x, istream& stream);
+void operator&(const std::multimap<double, double>& x, std::ostream& stream);
+void operator&(std::multimap<double, double>& x, std::istream& stream);
 //@}
 
 }

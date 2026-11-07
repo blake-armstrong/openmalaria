@@ -41,7 +41,7 @@ using util::NormalSampler;
 
 class IRSComponent : public Transmission::HumanVectorInterventionComponent {
 public:
-    IRSComponent(ComponentId id, const config::Irs& elt, const map<string, size_t>& species_name_map,
+    IRSComponent(ComponentId id, const config::Irs& elt, const std::map<std::string, size_t>& species_name_map,
                  const Clock& clock, const util::CommandLineOptions& command_line);
 
     void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
@@ -50,16 +50,16 @@ public:
 
     void print_details(std::ostream& out) const override;
 
-    unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
-    unique_ptr<PerHostInterventionData> make_human_part(istream& stream, ComponentId) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream, ComponentId) const override;
 
 private:
     /** Per mosquito-species parameters for extended IRS model. */
     class IRSAnopheles {
     public:
         IRSAnopheles()
-            : proportion_protected(numeric_limits<double>::signaling_NaN()),
-              proportion_unprotected(numeric_limits<double>::signaling_NaN()) {}
+            : proportion_protected(std::numeric_limits<double>::signaling_NaN()),
+              proportion_unprotected(std::numeric_limits<double>::signaling_NaN()) {}
         void init(const config::IrsAnopheles& elt, double proportion_use, double max_insecticide);
 
         /// Get deterrency. See ComponentParams::effect for a more detailed description.
@@ -144,8 +144,8 @@ private:
 
     NormalSampler initial_insecticide;
     double max_insecticide; // maximum initial insecticide
-    unique_ptr<DecayFunction> insecticide_decay;
-    vector<IRSAnopheles> species; // vector specific params
+    std::unique_ptr<DecayFunction> insecticide_decay;
+    std::vector<IRSAnopheles> species; // vector specific params
     const Clock* sim_clock;
 
     const Clock& clock() const { return *sim_clock; }
@@ -160,7 +160,7 @@ private:
 class HumanIRS : public PerHostInterventionData {
 public:
     HumanIRS(LocalRng& rng, const IRSComponent& params);
-    HumanIRS(istream& stream, ComponentId id, const IRSComponent& params);
+    HumanIRS(std::istream& stream, ComponentId id, const IRSComponent& params);
 
     void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent& params) override;
 
@@ -186,7 +186,7 @@ public:
     double rel_fecundity(size_t species_index) const override;
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     // this is sampled for each deployment: initial insecticide content doesn't
@@ -194,7 +194,7 @@ private:
     double initial_insecticide{}; // units: mg/m²
 
     // this parameter is sampled on first deployment, but never resampled for the same human:
-    unique_ptr<DecayFunction> insecticide_decay_het;
+    std::unique_ptr<DecayFunction> insecticide_decay_het;
     const IRSComponent* component;
 };
 

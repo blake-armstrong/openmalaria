@@ -46,8 +46,8 @@ public:
      * @param elt Component description from XML
      * @param species_name_map Map of species names to indices.
      */
-    GVIComponent(ComponentId, const config::Gvi& elt, const map<string, size_t>& species_name_map, const Clock& clock,
-                 const util::CommandLineOptions& command_line);
+    GVIComponent(ComponentId, const config::Gvi& elt, const std::map<std::string, size_t>& species_name_map,
+                 const Clock& clock, const util::CommandLineOptions& command_line);
 
     void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
 
@@ -55,20 +55,20 @@ public:
 
     void print_details(std::ostream& out) const override;
 
-    unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
-    unique_ptr<PerHostInterventionData> make_human_part(istream& stream, ComponentId) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream, ComponentId) const override;
 
 private:
     /** Per mosquito-species parameters for generic vector intervention model. */
     class GVIAnopheles {
     public:
         GVIAnopheles()
-            : proportion_protected(numeric_limits<double>::signaling_NaN()),
-              proportion_unprotected(numeric_limits<double>::signaling_NaN()),
-              deterrency(numeric_limits<double>::signaling_NaN()),
-              preprandial_killing(numeric_limits<double>::signaling_NaN()),
-              postprandial_killing(numeric_limits<double>::signaling_NaN()),
-              fecundity_reduction(numeric_limits<double>::signaling_NaN()) {}
+            : proportion_protected(std::numeric_limits<double>::signaling_NaN()),
+              proportion_unprotected(std::numeric_limits<double>::signaling_NaN()),
+              deterrency(std::numeric_limits<double>::signaling_NaN()),
+              preprandial_killing(std::numeric_limits<double>::signaling_NaN()),
+              postprandial_killing(std::numeric_limits<double>::signaling_NaN()),
+              fecundity_reduction(std::numeric_limits<double>::signaling_NaN()) {}
         void init(const config::GviAnopheles& elt, double proportion_use);
 
         /// Return x*proportionProtected + proportionUnprotected
@@ -84,8 +84,8 @@ private:
         friend class HumanGVI;
     };
 
-    unique_ptr<DecayFunction> decay;
-    vector<GVIAnopheles> species; // vector specific params
+    std::unique_ptr<DecayFunction> decay;
+    std::vector<GVIAnopheles> species; // vector specific params
     const Clock* sim_clock;
 
     const Clock& clock() const { return *sim_clock; }
@@ -101,7 +101,7 @@ private:
 class HumanGVI : public PerHostInterventionData {
 public:
     HumanGVI(LocalRng& rng, const GVIComponent& params);
-    HumanGVI(istream& stream, ComponentId id, const GVIComponent& params);
+    HumanGVI(std::istream& stream, ComponentId id, const GVIComponent& params);
 
     void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent&) override;
 
@@ -125,11 +125,11 @@ public:
     double rel_fecundity(size_t species_index) const override;
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     // this parameter is sampled on first deployment, but never resampled for the same human:
-    unique_ptr<DecayFunction> decay_het;
+    std::unique_ptr<DecayFunction> decay_het;
     const GVIComponent* component;
 };
 

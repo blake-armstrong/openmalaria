@@ -26,8 +26,6 @@
 #include "core/Global.h"
 #include "components/clinical/pathogenesis/PathogenesisModel.h"
 
-using namespace std;
-
 namespace OM::WithinHost::Pathogenesis {
 
 /// Müller presentation model.
@@ -55,8 +53,8 @@ public:
     double get_p_episode(double time_step_max_density, double total_density) override;
 
 protected:
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 };
 
 /// Predetermined episodes presentation model.

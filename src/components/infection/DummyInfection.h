@@ -34,7 +34,7 @@ namespace OM::WithinHost {
 class DummyInfection : public CommonInfection {
 public:
     /// For checkpointing (don't use for anything else)
-    DummyInfection(SimTime latent_p, istream& stream);
+    DummyInfection(SimTime latent_p, std::istream& stream);
     //! Constructor
     DummyInfection(SimTime start_date, SimTime latent_p, LocalRng& rng, uint32_t prot_id, int origin);
 

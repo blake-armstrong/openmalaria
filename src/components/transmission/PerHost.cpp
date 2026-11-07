@@ -52,7 +52,7 @@ PerHostParams::PerHostParams(const config::AgeGroupValues& availability_to_mosqu
 
 void PerHostParams::calc_availability_percentiles() {
     const int n_samples = 100000;
-    vector<double> samples(n_samples, 0.0);
+    std::vector<double> samples(n_samples, 0.0);
 
     // Using a different seed to make sure old results will not change
     // Does it really matter?
@@ -92,7 +92,7 @@ double PerHostParams::ento_availability_percentile(int p) const {
 
 // -----  PerHost non-static -----
 
-PerHost::PerHost() : relative_availability_het(numeric_limits<double>::signaling_NaN()) {}
+PerHost::PerHost() : relative_availability_het(std::numeric_limits<double>::signaling_NaN()) {}
 
 void PerHost::initialise(const PerHostParams& per_host_params, LocalRng& rng, double availability_factor) {
     params = &per_host_params;
@@ -180,13 +180,13 @@ bool PerHost::has_active_interv(interventions::component_types::Type type,
     return false;
 }
 
-void PerHost::checkpoint_intervs(ostream& stream) {
+void PerHost::checkpoint_intervs(std::ostream& stream) {
     active_components.size() & stream;
     for (auto& active_component : active_components) {
         active_component & stream;
     }
 }
-void PerHost::checkpoint_intervs(istream& stream, const interventions::InterventionManager& interventions) {
+void PerHost::checkpoint_intervs(std::istream& stream, const interventions::InterventionManager& interventions) {
     size_t l = 0;
     l & stream;
     validate_list_size(l);

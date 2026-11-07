@@ -60,13 +60,13 @@ public:
     MolineauxInfection(const MolineauxInfectionParams& params, SimTime start_date, SimTime latent_p, LocalRng& rng,
                        uint32_t prot_id, int origin);
     // Load from a checkpoint:
-    MolineauxInfection(const MolineauxInfectionParams& params, SimTime latent_p, istream& stream);
+    MolineauxInfection(const MolineauxInfectionParams& params, SimTime latent_p, std::istream& stream);
     ~MolineauxInfection() override = default;
 
     bool update_density(LocalRng& rng, double survival_factor, SimTime bs_age, double body_mass) override;
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     // Note: we also have inherited parameters:
@@ -85,8 +85,8 @@ private:
 
     struct Variant {
         /// Checkpointing
-        void operator&(ostream& stream);
-        void operator&(istream& stream);
+        void operator&(std::ostream& stream);
+        void operator&(std::istream& stream);
 
         float pi1{0.0}, pi2{0.0}; // Pi(t+1), Pi(t+2): variant's i density (PRBC/μl blood)
         float si_summation{0.0};  // sum in eqn 6
@@ -94,7 +94,7 @@ private:
         std::array<float, Taus> lagged_pi{}; // Pi(τ) for τ ∈ {t - δ_v, ..., t - 2}
     };
     // variant-specific data; variants[i-1] corresponds to variant i in the paper
-    vector<Variant> variants;
+    std::vector<Variant> variants;
 
     const MolineauxInfectionParams* params;
 

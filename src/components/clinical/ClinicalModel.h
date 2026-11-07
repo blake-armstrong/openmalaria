@@ -110,8 +110,8 @@ protected:
      * @param ageGroup Survey age group of human. */
     virtual void do_clinical_update(Human& human, double age_years, WithinHost::Pathogenesis::StatePair& pg) = 0;
 
-    virtual void checkpoint(istream& stream);
-    virtual void checkpoint(ostream& stream);
+    virtual void checkpoint(std::istream& stream);
+    virtual void checkpoint(std::ostream& stream);
 
     /** Last episode; report to survey pending a new episode or human's death. */
     Episode latest_report;
@@ -155,8 +155,8 @@ public:
 
     void pre_main_sim_init();
 
-    void checkpoint(istream& stream);
-    void checkpoint(ostream& stream);
+    void checkpoint(std::istream& stream);
+    void checkpoint(std::ostream& stream);
 
     void report_risk(size_t index, bool is_doomed);
 

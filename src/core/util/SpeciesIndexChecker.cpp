@@ -26,7 +26,7 @@
 
 namespace OM::util {
 
-size_t SpeciesIndexChecker::get_index(const string& species) {
+size_t SpeciesIndexChecker::get_index(const std::string& species) {
     if (found.count(species) > 0) {
         throw util::XmlScenarioError(std::format(
             R"(Intervention "{}" has multiple descriptions for vector species "{}")", interv_name, species));

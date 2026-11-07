@@ -40,7 +40,7 @@ namespace {
 // Represent a set of loci: all possible combinations of alleles
 // This is actually just machinery to calculate the list of all genotypes
 struct LocusSet {
-    LocusSet(const config::ParasiteLocus& locus, map<string, map<string, uint32_t>>& allele_codes,
+    LocusSet(const config::ParasiteLocus& locus, std::map<std::string, std::map<std::string, uint32_t>>& allele_codes,
              uint32_t& next_allele_code) {
         alleles.reserve(locus.alleles.size());
         double cum_p = 0.0;
@@ -52,13 +52,13 @@ struct LocusSet {
         }
         if (cum_p < 0.999 || cum_p > 1.001)
             throw util::XmlScenarioError("expected sum of initial probabilities of alleles to be 1, but for the " +
-                                         to_string(alleles.size()) + " alleles under locus " + locus.name +
-                                         " this is " + to_string(cum_p));
+                                         std::to_string(alleles.size()) + " alleles under locus " + locus.name +
+                                         " this is " + std::to_string(cum_p));
 
         alleles[0].init_freq += 1.0 - cum_p; // account for any small errors by adjusting the first frequency
     }
     void include(LocusSet& that) {
-        vector<Genotype> new_alleles;
+        std::vector<Genotype> new_alleles;
         new_alleles.reserve(alleles.size() * that.alleles.size());
         for (size_t i = 0; i < alleles.size(); i += 1) {
             for (size_t j = 0; j < that.alleles.size(); j += 1) {
@@ -69,7 +69,7 @@ struct LocusSet {
         alleles.swap(new_alleles);
     }
 
-    vector<Genotype> alleles;
+    std::vector<Genotype> alleles;
 };
 
 }
@@ -124,13 +124,13 @@ GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>
             cum_p += genotype_list[i].init_freq;
             const auto genotype_id = static_cast<uint32_t>(i);
             assert(genotype_id == i);
-            cum_initial_freqs.insert(make_pair(cum_p, genotype_id));
+            cum_initial_freqs.insert(std::make_pair(cum_p, genotype_id));
         }
 
         // Test cum_p is approx. 1.0 in case the input tree is wrong.
         if (cum_p < 0.999 || cum_p > 1.001)
             throw util::XmlScenarioError("decision tree (random node): expected probability sum to be 1.0 but found " +
-                                         to_string(cum_p));
+                                         std::to_string(cum_p));
 
         // last cum_p might be slightless less than 1 due to arithmetic errors; add a failsafe:
         cum_initial_freqs[1.0] = genotype_list.size() - 1;
@@ -148,7 +148,7 @@ void GenotypeRegistry::print_genotypes() const {
     uint32_t n_allele_codes = 0;
     for (const Genotype& genotype : genotype_list)
         n_allele_codes = std::max(n_allele_codes, *genotype.alleles.rbegin() + 1);
-    vector<pair<string, string>> allele_names(n_allele_codes);
+    std::vector<std::pair<std::string, std::string>> allele_names(n_allele_codes);
     for (const auto& [locus, codes] : allele_codes) {
         for (const auto& [allele, code] : codes) {
             assert(code < allele_names.size());
@@ -157,11 +157,11 @@ void GenotypeRegistry::print_genotypes() const {
     }
 
     // determine our columns
-    map<string, uint32_t> longest; // longest name in column; key is locus
+    std::map<std::string, uint32_t> longest; // longest name in column; key is locus
     for (const Genotype& genotype : genotype_list) {
         if (longest.size() == 0) {
             for (const uint32_t allele : genotype.alleles) {
-                const string& locus = allele_names[allele].first;
+                const std::string& locus = allele_names[allele].first;
 
                 longest[locus] = locus.length(); // locus name is included in column
             }
@@ -178,11 +178,11 @@ void GenotypeRegistry::print_genotypes() const {
     }
 
     // find original loci order
-    vector<string> loci;
+    std::vector<std::string> loci;
     loci.reserve(longest.size());
     for (size_t i = 0; loci.size() < longest.size(); ++i) {
         assert(i < allele_names.size());
-        const string& locus = allele_names[i].first;
+        const std::string& locus = allele_names[i].first;
         if (std::ranges::find(loci, locus) == loci.end()) {
             loci.push_back(locus);
         }
@@ -191,25 +191,25 @@ void GenotypeRegistry::print_genotypes() const {
     const int id_width = genotype_id_width(genotype_list.size());
     logging::info("");
 
-    string header = std::format("|{:>{}}", "Genotype", id_width);
+    std::string header = std::format("|{:>{}}", "Genotype", id_width);
     for (const auto& locus : loci)
         header += std::format("|{:>{}}", locus, longest[locus]);
     logging::info("{}|{:>9}|{:>7}|", header, "init freq", "fitness");
 
-    string rule = "|" + string(id_width, '-');
+    std::string rule = "|" + std::string(id_width, '-');
     for (const auto& locus : loci)
-        rule += "|" + string(longest[locus], '-');
-    logging::info("{}|{}|{}|", rule, string(9, '-'), string(7, '-'));
+        rule += "|" + std::string(longest[locus], '-');
+    logging::info("{}|{}|{}|", rule, std::string(9, '-'), std::string(7, '-'));
 
     for (size_t i = 0; i < genotype_list.size(); ++i) {
         const Genotype& genotype = genotype_list[i];
-        map<string, string> locus_allele; // to find allele for each locus
+        std::map<std::string, std::string> locus_allele; // to find allele for each locus
         for (const uint32_t allele : genotype.alleles) {
             assert(allele < allele_names.size());
             locus_allele[allele_names[allele].first] = allele_names[allele].second;
         }
 
-        string row = std::format("|{:>{}}", i * GenotypeOutputIdStep, id_width);
+        std::string row = std::format("|{:>{}}", i * GenotypeOutputIdStep, id_width);
         for (const auto& locus : loci) {
             auto la = locus_allele.find(locus);
             assert(la != locus_allele.end());
@@ -219,17 +219,17 @@ void GenotypeRegistry::print_genotypes() const {
     }
 }
 
-uint32_t GenotypeRegistry::find_allele_code(const string& locus, const string& allele) const {
+uint32_t GenotypeRegistry::find_allele_code(const std::string& locus, const std::string& allele) const {
     auto it = allele_codes.find(locus);
     if (it == allele_codes.end())
-        return numeric_limits<uint32_t>::max();
+        return std::numeric_limits<uint32_t>::max();
     auto it2 = it->second.find(allele);
     if (it2 == it->second.end())
-        return numeric_limits<uint32_t>::max();
+        return std::numeric_limits<uint32_t>::max();
     return it2->second;
 }
 
-uint32_t GenotypeRegistry::sample_genotype(LocalRng& rng, vector<double>& genotype_weights) const {
+uint32_t GenotypeRegistry::sample_genotype(LocalRng& rng, std::vector<double>& genotype_weights) const {
     if (current_mode == SampleMode::First) {
         return 0; // always the first genotype code
     } else if (current_mode == SampleMode::Initial || genotype_weights.size() == 0) {
@@ -265,11 +265,11 @@ double GenotypeRegistry::initial_freq(size_t genotype) const {
 
 // ———  checkpointing  ———
 
-void GenotypeRegistry::checkpoint(ostream& stream) const {
+void GenotypeRegistry::checkpoint(std::ostream& stream) const {
     const int t = static_cast<int>(current_mode);
     t & stream;
 }
-void GenotypeRegistry::checkpoint(istream& stream) {
+void GenotypeRegistry::checkpoint(std::istream& stream) {
     int t = 0;
     t & stream;
     current_mode = static_cast<SampleMode>(t);

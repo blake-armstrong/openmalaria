@@ -44,7 +44,7 @@ void Schedule::load(const std::vector<config::pkpd::Medication>& seq, DrugRegist
 void DosageTable::load(const std::vector<config::pkpd::DosageRange>& seq, bool is_body_mass) {
     use_mass = is_body_mass;
     mult_mass_kg = false;
-    double last_mult = 0.0, last_age = numeric_limits<double>::quiet_NaN();
+    double last_mult = 0.0, last_age = std::numeric_limits<double>::quiet_NaN();
     for (const config::pkpd::DosageRange& age : seq) {
         if (last_age != last_age) {
             if (age.lowerbound != 0.0)
@@ -58,7 +58,7 @@ void DosageTable::load(const std::vector<config::pkpd::DosageRange>& seq, bool i
         last_mult = age.dose_mult;
         last_age = age.lowerbound;
     }
-    table[numeric_limits<double>::infinity()] = last_mult;
+    table[std::numeric_limits<double>::infinity()] = last_mult;
 }
 
 CourseRegistry::CourseRegistry(const config::Pharmacology& data, DrugRegistry& drugs) {
@@ -98,22 +98,22 @@ inline void invalid_model() {
     throw util::XmlScenarioError("use of PK/PD treatment requires use of a compatible infection model and "
                                  "specification of pharmacology/treatments");
 }
-size_t CourseRegistry::find_schedule(const string& name) const {
+size_t CourseRegistry::find_schedule(const std::string& name) const {
     if (schedule_names.size() == 0)
         invalid_model();
     auto iter = schedule_names.find(name);
     if (iter == schedule_names.end()) {
-        throw util::XmlScenarioError(string("no treatment schedule with this name: ").append(name));
+        throw util::XmlScenarioError(std::string("no treatment schedule with this name: ").append(name));
     }
     return iter->second;
 }
 
-size_t CourseRegistry::find_dosages(const string& name) const {
+size_t CourseRegistry::find_dosages(const std::string& name) const {
     if (dosages_names.size() == 0)
         invalid_model();
     auto iter = dosages_names.find(name);
     if (iter == dosages_names.end()) {
-        throw util::XmlScenarioError(string("no dosage table with this name: ").append(name));
+        throw util::XmlScenarioError(std::string("no dosage table with this name: ").append(name));
     }
     return iter->second;
 }

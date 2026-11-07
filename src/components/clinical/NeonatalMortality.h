@@ -51,15 +51,15 @@ public:
     NeonatalMortality(const config::Clinical& clinical, const WithinHost::DiagnosticRegistry& diagnostics,
                       const util::CommandLineOptions& command_line, const Clock& clock);
 
-    void checkpoint(istream& stream);
-    void checkpoint(ostream& stream);
+    void checkpoint(std::istream& stream);
+    void checkpoint(std::ostream& stream);
 
     /** Called for each birth; returns true if infant dies due to mother's
    * infection. */
     bool event_neonatal_mortality(LocalRng& rng) const;
 
     /** Calculate risk of a neonatal mortality based on humans 20-25 years old. */
-    void update(vector<Human>& population, const Clock& clock);
+    void update(std::vector<Human>& population, const Clock& clock);
 
 private:
     /// Probability for a newborn to die (indirect death) because the mother is infected.

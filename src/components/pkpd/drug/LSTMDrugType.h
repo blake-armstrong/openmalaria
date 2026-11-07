@@ -35,8 +35,6 @@
 #include <memory>
 #include <map>
 
-using namespace std;
-
 namespace OM {
 namespace WithinHost {
 class CommonInfection;
@@ -146,13 +144,13 @@ private:
     size_t metabolite{0};
 
     /** A mapping from genotype codes to phenotypes for this drug. */
-    vector<uint32_t> genotype_mapping;
+    std::vector<uint32_t> genotype_mapping;
 
     // TODO: at the moment we're storing all PK & PD data regardless of which
     // model is used. Evaluate whether this is sensible or not.
 
     /* PD parameters (may vary based on infection genotype). */
-    vector<LSTMDrugPD> pd_params;
+    std::vector<LSTMDrugPD> pd_params;
 
     /*PK parameters required - varies with humans age and severity of disease*/
     /** Concentration, below which drug is deemed not to have an effect and is
@@ -200,25 +198,25 @@ public:
      *
      * Throws if the drug isn't found, so you can rely on it returning a valid
      * index if it doesn't throw. Marks the drug and its metabolite as in use. */
-    size_t find_drug(const string& abbreviation);
+    size_t find_drug(const std::string& abbreviation);
 
     /** Get a reference to drug type data for some index. */
     const LSTMDrugType& get(size_t index) const { return drug_types.at(index); }
 
     /** Get a list of all drug types which are (possibly) being used. */
-    const vector<size_t>& drugs_in_use() const { return in_use; }
+    const std::vector<size_t>& drugs_in_use() const { return in_use; }
 
     /** Create a per-human drug module for a given drug index. */
-    unique_ptr<LSTMDrug> create_instance(LocalRng& rng, size_t index) const;
+    std::unique_ptr<LSTMDrug> create_instance(LocalRng& rng, size_t index) const;
 
 private:
     void drug_is_used(size_t index);
 
     // Not checkpointed.
-    vector<LSTMDrugType> drug_types;
-    map<string, size_t> drug_type_names;
+    std::vector<LSTMDrugType> drug_types;
+    std::map<std::string, size_t> drug_type_names;
     // List of all indices of drugs being used
-    vector<size_t> in_use;
+    std::vector<size_t> in_use;
 };
 
 }

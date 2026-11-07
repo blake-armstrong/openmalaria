@@ -53,7 +53,7 @@ uint32_t cohort_set_output_id(const MonitoringState& state, uint32_t cohort_set)
     return out_num;
 }
 
-template <typename T> void write_binary_value(ostream& stream, const T& value) {
+template <typename T> void write_binary_value(std::ostream& stream, const T& value) {
     stream.write(reinterpret_cast<const char*>(&value), sizeof(value));
 }
 
@@ -91,16 +91,16 @@ void add_store(MonitoringState& state, const OutMeasure& om, size_t n_species, s
     store.n_drugs = force_no_categories ? 1 : (om.dims & Dim::Drug ? n_drugs : 1);
     const size_t report_count = store.size() * state.n_surveys;
     if (om.is_double)
-        store.reports.emplace<vector<double>>(report_count, 0.0);
+        store.reports.emplace<std::vector<double>>(report_count, 0.0);
     else
-        store.reports.emplace<vector<int>>(report_count, 0);
+        store.reports.emplace<std::vector<int>>(report_count, 0);
     state.stores_by_measure[om.measure].push_back(state.stores.size());
     state.stores.push_back(std::move(store));
 }
 
 } // namespace
 
-void init_stores(MonitoringState& state, const vector<OutMeasure>& enabled_measures, size_t n_species,
+void init_stores(MonitoringState& state, const std::vector<OutMeasure>& enabled_measures, size_t n_species,
                  size_t n_genotypes, size_t n_drugs) {
     state.stores.clear();
     state.stores_by_measure.assign(MeasureCount, {});
@@ -141,7 +141,7 @@ void update_conditions(MonitoringState& state) {
     }
 }
 
-void write_text_row(ostream& stream, int survey, int column, int measure, double value, bool is_double) {
+void write_text_row(std::ostream& stream, int survey, int column, int measure, double value, bool is_double) {
     stream << survey << '\t' << column << '\t' << measure << '\t';
     if (is_double) {
         stream << value;
@@ -155,7 +155,7 @@ void write_text_row(ostream& stream, int survey, int column, int measure, double
 size_t output_age_groups(const internal::MeasureStore& store) { return store.n_ages == 1 ? 1 : store.n_ages - 1; }
 
 template <class Writer>
-void write_measure(const MonitoringState& state, ostream& stream, Writer write_row, size_t survey,
+void write_measure(const MonitoringState& state, std::ostream& stream, Writer write_row, size_t survey,
                    const internal::MeasureStore& store) {
     const OutMeasure& om = store.output;
     const size_t survey_start = survey * store.size();
@@ -194,7 +194,7 @@ void write_measure(const MonitoringState& state, ostream& stream, Writer write_r
 enum class ValueType : std::uint8_t { All, Integer, Double };
 
 template <class Writer>
-void write_rows(const MonitoringState& state, ostream& stream, const Clinical::InfantMortality& infant_mortality,
+void write_rows(const MonitoringState& state, std::ostream& stream, const Clinical::InfantMortality& infant_mortality,
                 Writer write_row, ValueType type = ValueType::All) {
     for (size_t survey = 0; survey < state.n_surveys; ++survey) {
         for (const internal::MeasureStore& store : state.stores) {
@@ -220,7 +220,8 @@ uint64_t count_rows(const MonitoringState& state, bool is_double) {
     return count;
 }
 
-void write_binary(const MonitoringState& state, ostream& stream, const Clinical::InfantMortality& infant_mortality) {
+void write_binary(const MonitoringState& state, std::ostream& stream,
+                  const Clinical::InfantMortality& infant_mortality) {
     static_assert(std::endian::native == std::endian::little, "output.bin uses little-endian values");
     static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559, "output.bin needs IEEE-754 doubles");
     static_assert(std::numeric_limits<int>::digits <= std::numeric_limits<int32_t>::digits,
@@ -238,7 +239,7 @@ void write_binary(const MonitoringState& state, ostream& stream, const Clinical:
         for (const ValueType type : {ValueType::Integer, ValueType::Double}) {
             write_rows(
                 state, stream, infant_mortality,
-                [&](ostream& output, int survey, int column, int measure, double, bool) {
+                [&](std::ostream& output, int survey, int column, int measure, double, bool) {
                     write_binary_value<int32_t>(output, select(survey, column, measure));
                 },
                 type);
@@ -249,22 +250,23 @@ void write_binary(const MonitoringState& state, ostream& stream, const Clinical:
     write_id_column([](int, int, int measure) { return measure; });
     write_rows(
         state, stream, infant_mortality,
-        [](ostream& output, int, int, int, double value, bool) {
+        [](std::ostream& output, int, int, int, double value, bool) {
             assert(std::trunc(value) == value);
             write_binary_value<int32_t>(output, static_cast<int32_t>(value));
         },
         ValueType::Integer);
     write_rows(
         state, stream, infant_mortality,
-        [](ostream& output, int, int, int, double value, bool) { write_binary_value<double>(output, value); },
+        [](std::ostream& output, int, int, int, double value, bool) { write_binary_value<double>(output, value); },
         ValueType::Double);
 }
 
-void write_text(const MonitoringState& state, ostream& stream, const Clinical::InfantMortality& infant_mortality) {
+void write_text(const MonitoringState& state, std::ostream& stream, const Clinical::InfantMortality& infant_mortality) {
     write_rows(state, stream, infant_mortality, write_text_row);
 }
 
-template <class Stream, class Writer> void write_output(const string& filename, ios::openmode mode, Writer writer) {
+template <class Stream, class Writer>
+void write_output(const std::string& filename, std::ios::openmode mode, Writer writer) {
     Stream stream(filename.c_str(), mode);
     if (!stream.rdbuf()->is_open()) {
         throw util::BaseException("Unable to open monitoring output file \"" + filename + "\"", util::error::FileIO);
@@ -286,7 +288,7 @@ void update_survey_numbers(MonitoringState& state) {
 }
 
 } // namespace
-size_t setup_condition(MonitoringState& state, const string& measure_name, double min_value, double max_value,
+size_t setup_condition(MonitoringState& state, const std::string& measure_name, double min_value, double max_value,
                        bool initial_state) {
     const OutMeasure om = find_out_measure(measure_name);
     if (om.measure == InvalidMeasure) {
@@ -379,8 +381,8 @@ template <typename Stream> void checkpoint(MonitoringState& state, Stream& strea
             store.reports);
     }
 }
-template void checkpoint<ostream>(MonitoringState& state, ostream& stream);
-template void checkpoint<istream>(MonitoringState& state, istream& stream);
+template void checkpoint<std::ostream>(MonitoringState& state, std::ostream& stream);
+template void checkpoint<std::istream>(MonitoringState& state, std::istream& stream);
 // ———  surveys  ———
 
 void init_main_sim(MonitoringState& state) {
@@ -397,16 +399,16 @@ void conclude_survey(MonitoringState& state) {
 
 void write_survey_data(const MonitoringState& state, const util::CommandLineOptions& command_line,
                        const Clinical::InfantMortality& infant_mortality) {
-    const string& filename = command_line.output_name();
+    const std::string& filename = command_line.output_name();
     const bool binary = command_line.output_format() == util::CommandLine::OutputFormat::Bin;
     const auto write = binary ? write_binary : write_text;
-    const auto writer = [&](ostream& stream) { write(state, stream, infant_mortality); };
-    const ios::openmode mode = ios::out | ios::binary;
+    const auto writer = [&](std::ostream& stream) { write(state, stream, infant_mortality); };
+    const std::ios::openmode mode = std::ios::out | std::ios::binary;
 
     if (command_line.option(util::CommandLine::CompressOutput)) {
         write_output<ogzstream>(filename, mode, writer);
     } else {
-        write_output<ofstream>(filename, mode, writer);
+        write_output<std::ofstream>(filename, mode, writer);
     }
 }
 

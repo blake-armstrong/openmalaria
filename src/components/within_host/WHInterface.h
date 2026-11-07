@@ -31,8 +31,6 @@
 
 #include "core/Parameters.h"
 
-using namespace std;
-
 class UnittestUtil;
 
 namespace OM {
@@ -56,7 +54,7 @@ struct TreatmentId {
     inline bool operator!=(const TreatmentId that) { return id != that.id; }
 
     /// Default constructor: construct to an initial value. Don't pass this value to WHInterface::treatment()!
-    TreatmentId() : id(numeric_limits<uint32_t>::max()) {}
+    TreatmentId() : id(std::numeric_limits<uint32_t>::max()) {}
 
 private:
     explicit TreatmentId(uint32_t id) : id(id) {}
@@ -97,8 +95,8 @@ public:
      * 
      * Calulates the probability for imported infections _i and
      * for local infections _l */
-    virtual double prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,
-                                                 vector<double>& prob_trans_genotype_l) const = 0;
+    virtual double prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+                                                 std::vector<double>& prob_trans_genotype_l) const = 0;
 
     /// @returns true if host has patent parasites
     virtual bool summarize(Host::Human& human) const = 0;
@@ -143,7 +141,7 @@ public:
      * @param bsvFactor Parasite survival factor for blood-stage vaccines
      */
     virtual void update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
-                        vector<double>& genotype_weights_i, vector<double>& genotype_weights_l,
+                        std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
                         double age_in_years) = 0;
 
     /** TODO: this should not need to be exposed. It is currently used by a
@@ -189,8 +187,8 @@ public:
     static const int MaxInfections = 21;
 
 protected:
-    virtual void checkpoint(istream& stream);
-    virtual void checkpoint(ostream& stream);
+    virtual void checkpoint(std::istream& stream);
+    virtual void checkpoint(std::ostream& stream);
 
     /// Multiplicity of infection
     int num_infs{0};

@@ -53,7 +53,7 @@ std::string without_final_newline(std::string text) {
 
 CheckpointOptions checkpoint_options(const util::CommandLineOptions& command_line) {
     CheckpointOptions options;
-    const string& name = command_line.checkpoint_name();
+    const std::string& name = command_line.checkpoint_name();
     if (!name.empty())
         options.file_name = name;
     options.enabled = command_line.option(util::CommandLine::Checkpoint);
@@ -66,7 +66,7 @@ CheckpointOptions checkpoint_options(const util::CommandLineOptions& command_lin
 /// main() — loads scenario XML and runs simulation
 int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
     int exit_status = EXIT_SUCCESS;
-    string scenario_file;
+    std::string scenario_file;
 
     try {
         util::set_gsl_handler();
@@ -117,7 +117,7 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
     } catch (const OM::util::BaseException& e) {
         logging::error("Error: {}", e.message());
         exit_status = e.get_code();
-    } catch (const exception& e) {
+    } catch (const std::exception& e) {
         logging::error("Error: {}", e.what());
         exit_status = EXIT_FAILURE;
     } catch (...) {

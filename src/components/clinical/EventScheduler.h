@@ -47,8 +47,8 @@ public:
 protected:
     void do_clinical_update(Human& human, double age_years, WithinHost::Pathogenesis::StatePair& pg) override;
 
-    void checkpoint(istream& stream) override;
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     // Note on memory usage: Pathogenesis::State is and enum (an int), so we

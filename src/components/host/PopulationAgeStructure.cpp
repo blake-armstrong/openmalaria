@@ -38,10 +38,10 @@ struct DemographyFit {
     explicit DemographyFit(const config::Demography& demography);
 
     double set_demo_parameters(double param1, double param2);
-    void calc_cum_age_prop(vector<double>& cum_age_prop, const Clock& clock) const;
+    void calc_cum_age_prop(std::vector<double>& cum_age_prop, const Clock& clock) const;
 
-    vector<double> age_group_bounds;
-    vector<double> age_group_percent;
+    std::vector<double> age_group_bounds;
+    std::vector<double> age_group_percent;
     double mu0 = 0.0;
     double mu1 = 0.0;
     double alpha0 = 0.0;
@@ -139,8 +139,8 @@ double DemographyFit::set_demo_parameters(double param1, double param2) {
 
     const size_t ngroups = age_group_percent.size();
     double sumpred = 0.0;
-    vector<double> m(ngroups, 0);
-    vector<double> pred(ngroups, 0);
+    std::vector<double> m(ngroups, 0);
+    std::vector<double> pred(ngroups, 0);
 
     for (size_t i = 0; i < ngroups - 1; i++) {
         const double midpt = (age_group_bounds[i + 1] + age_group_bounds[i]) * 0.5;
@@ -168,7 +168,7 @@ double DemographyFit::set_demo_parameters(double param1, double param2) {
     return result;
 }
 
-void DemographyFit::calc_cum_age_prop(vector<double>& cum_age_prop, const Clock& clock) const {
+void DemographyFit::calc_cum_age_prop(std::vector<double>& cum_age_prop, const Clock& clock) const {
     cum_age_prop[0] = 0.0;
     for (size_t j = 1; j < cum_age_prop.size(); ++j) {
         const SimTime age = clock.from_ts(static_cast<int>(cum_age_prop.size() - j - 1));

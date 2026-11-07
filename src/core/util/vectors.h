@@ -40,13 +40,13 @@ namespace vectors {
 ///@brief Basic operations on std::vector
 //@{
 /// Scale all elements of a vector by a in-situ
-inline void scale(vector<double>& vec, double a) {
+inline void scale(std::vector<double>& vec, double a) {
     for (double& i : vec)
         i *= a;
 }
 
 /// Return sum of all elements
-inline double sum(const vector<double>& vec) {
+inline double sum(const std::vector<double>& vec) {
     double r = 0.0;
     for (const double i : vec)
         r += i;
@@ -54,10 +54,10 @@ inline double sum(const vector<double>& vec) {
 }
 
 /// Return arithmetric mean
-inline double mean(const vector<double>& vec) { return sum(vec) / static_cast<double>(vec.size()); }
+inline double mean(const std::vector<double>& vec) { return sum(vec) / static_cast<double>(vec.size()); }
 
 /// Add one vector into another (x += y)
-inline void add_to(vector<double>& x, vector<double>& y) {
+inline void add_to(std::vector<double>& x, std::vector<double>& y) {
     assert(x.size() == y.size());
     for (size_t i = 0; i < x.size(); ++i) {
         x[i] += y[i];
@@ -71,7 +71,7 @@ inline void add_to(vector<double>& x, vector<double>& y) {
    *
    * In detail: true when (fabs(a-b) <= max(fabs(a),fabs(b)) * lim_fact). */
 inline bool approx_equal(const double a, const double b, const double lim_fact = 1e-6) {
-    const bool equal = (fabs(a - b) <= max(fabs(a), fabs(b)) * lim_fact);
+    const bool equal = (fabs(a - b) <= std::max(fabs(a), fabs(b)) * lim_fact);
 #ifndef NDEBUG
     if (!equal) {
         logging::warn("not approx equal: {:g}, {:g}", a, b);
@@ -82,7 +82,7 @@ inline bool approx_equal(const double a, const double b, const double lim_fact =
 
 /// Returns true if vec1 and vec2 have equal length and all elements are
 /// approximately equal (see approxEqual for double parameters).
-inline bool approx_equal(const vector<double>& vec1, const vector<double>& vec2, const double lim_fact) {
+inline bool approx_equal(const std::vector<double>& vec1, const std::vector<double>& vec2, const double lim_fact) {
     if (vec1.size() != vec2.size())
         return false;
     for (size_t i = 0; i < vec1.size(); ++i) {
@@ -104,7 +104,7 @@ inline bool approx_equal(const vector<double>& vec1, const vector<double>& vec2,
    * @param i_array Input values; a vector of size T.
    * @param fc Output values. Should already be allocated, with length
    *    2*N-1 for 1 ≤ N ≤ T. */
-inline void log_dft(const vector<double>& i_array, vector<double>& fc) {
+inline void log_dft(const std::vector<double>& i_array, std::vector<double>& fc) {
     if (fc.size() > 2 * i_array.size() || mod_nn(static_cast<int>(fc.size()), 2) == 0)
         throw TRACED_EXCEPTION_DEFAULT("Require DFT FC.size() to be 2*n-1 for n<=iArray.size()");
 
@@ -131,7 +131,7 @@ inline void log_dft(const vector<double>& i_array, vector<double>& fc) {
    * @param i_array Integrals of inputs on curve.
    * @param fc Fourier Series coefficients.
    */
-inline void log_fourier_coefficients(const vector<double>& i_array, vector<double>& fc) {
+inline void log_fourier_coefficients(const std::vector<double>& i_array, std::vector<double>& fc) {
     log_dft(i_array, fc);
     for (size_t i = 1; i < fc.size(); ++i)
         fc[i] *= 2;
@@ -173,7 +173,7 @@ inline void exp_idft(std::vector<double>& t_array, const std::vector<double>& fc
 }
 
 /// Utility to print a vector (operator must be in namespace)
-template <class T> ostream& operator<<(ostream& out, vector<T> vec) {
+template <class T> std::ostream& operator<<(std::ostream& out, std::vector<T> vec) {
     out << '[';
     if (vec.size())
         out << vec[0];

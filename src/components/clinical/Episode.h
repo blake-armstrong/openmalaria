@@ -102,8 +102,8 @@ public:
     void update(const Host::Human& human, Episode::State new_state);
 
     /// Checkpointing
-    void operator&(istream& stream);
-    void operator&(ostream& stream); ///< ditto
+    void operator&(std::istream& stream);
+    void operator&(std::ostream& stream); ///< ditto
 
     /// Time of event, potentially never
     SimTime time = Sim::never();

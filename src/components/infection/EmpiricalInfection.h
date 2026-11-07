@@ -39,7 +39,7 @@ public:
     /// @brief Construction and destruction
     //@{
     /// For checkpointing (don't use for anything else)
-    EmpiricalInfection(const EmpiricalInfectionParams& params, SimTime latent_p, istream& stream);
+    EmpiricalInfection(const EmpiricalInfectionParams& params, SimTime latent_p, std::istream& stream);
     /// Per instance initialisation; create new inf.
     EmpiricalInfection(const EmpiricalInfectionParams& params, SimTime start_date, SimTime latent_p, LocalRng& rng,
                        uint32_t prot_id, int origin, double growth_rate_multiplier);
@@ -57,7 +57,7 @@ public:
     bool update_density(LocalRng& rng, double survival_factor, SimTime bs_age, double) override;
 
 protected:
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 
 private:
     double get_inflated_density(LocalRng& rng, double non_inflated_density);

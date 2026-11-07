@@ -35,19 +35,19 @@ using std::set;
  * and a suitable error message. */
 class SpeciesIndexChecker {
 public:
-    SpeciesIndexChecker(string interv_name, const map<string, size_t>& indices)
+    SpeciesIndexChecker(std::string interv_name, const std::map<std::string, size_t>& indices)
         : interv_name(std::move(interv_name)), indices(indices) {}
 
     /** Return the index in speciesIndex of mosquito, throwing if not found. */
-    size_t get_index(const string& species);
+    size_t get_index(const std::string& species);
 
     /** Throw if some species was missed. */
     void check_none_missed() const;
 
 private:
-    string interv_name;
-    const map<string, size_t>& indices;
-    set<string> found;
+    std::string interv_name;
+    const std::map<std::string, size_t>& indices;
+    set<std::string> found;
 };
 
 }

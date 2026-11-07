@@ -122,24 +122,24 @@ public:
     uint32_t& next_continuous_deployment() override { return next_cts_dist; }
 
     /** Checkpoint (read) */
-    void checkpoint(istream& stream);
+    void checkpoint(std::istream& stream);
 
     /** Checkpoint (write) */
-    void checkpoint(ostream& stream);
+    void checkpoint(std::ostream& stream);
 
     /** Contains per-species vector data (VectorModel only). */
     Transmission::PerHost per_host_transmission;
 
     /** The WithinHostModel models parasite density and immunity */
-    unique_ptr<WithinHost::WHInterface> within_host_model;
+    std::unique_ptr<WithinHost::WHInterface> within_host_model;
 
     /** The InfectionIncidenceModel translates per-host EIR into new infections */
-    unique_ptr<InfectionIncidenceModel> inf_incidence;
+    std::unique_ptr<InfectionIncidenceModel> inf_incidence;
 
     /** The ClinicalModel encapsulates pathogenesis (sickness status),
     * case management (medicating drugs)
     * and clinical outcomes (morbidity, reporting). */
-    unique_ptr<Clinical::ClinicalModel> clinical_model;
+    std::unique_ptr<Clinical::ClinicalModel> clinical_model;
 
     util::LocalRng host_rng;         // NOLINT(cppcoreguidelines-non-private-member-variables-in-classes)
     util::LocalRng clinical_rng;     // NOLINT(cppcoreguidelines-non-private-member-variables-in-classes)

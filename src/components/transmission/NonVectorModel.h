@@ -34,7 +34,7 @@ namespace OM::Transmission {
 //! Base transmission model, as used in Phase A
 class NonVectorModel : public TransmissionModel {
 public:
-    NonVectorModel(vector<double> init_eir, int intervention_mode, const config::NonVector& non_vector_data,
+    NonVectorModel(std::vector<double> init_eir, int intervention_mode, const config::NonVector& non_vector_data,
                    size_t n_genotypes, SimTime adult_age, bool vaccine_genotype, const Clock& clock,
                    mon::Continuous& continuous)
         : TransmissionModel(std::move(init_eir), intervention_mode, n_genotypes, adult_age, vaccine_genotype, clock,
@@ -42,11 +42,11 @@ public:
           n_spore(Sim::from_days(non_vector_data.eip_duration)) {
         lagged_kappa.resize(clock.in_steps(n_spore) + 1, 0.0);
 
-        vector<int> n_days(clock.steps_per_year(), 0);
+        std::vector<int> n_days(clock.steps_per_year(), 0);
         // The minimum EIR allowed in the array. The product of the average EIR and a constant.
         const double min_eir = min_eir_mult * average_eir(non_vector_data);
 
-        const vector<double>& daily = non_vector_data.eir_daily;
+        const std::vector<double>& daily = non_vector_data.eir_daily;
         if (daily.size() < static_cast<size_t>(Sim::one_year()))
             throw util::XmlScenarioError("insufficient EIRDaily data for a year");
 
@@ -75,7 +75,7 @@ public:
 
     ~NonVectorModel() override = default;
 
-    void init2(const vector<Host::Human>& population) override {
+    void init2(const std::vector<Host::Human>& population) override {
         simulation_mode = ForcedEir;
     } // no set-up needed; just indicate we're ready to roll
 
@@ -116,8 +116,8 @@ public:
         if (n_spore != Sim::from_days(non_vector_data.eip_duration))
             throw util::XmlScenarioError("change-of-EIR intervention cannot change EIP duration");
 
-        const vector<double>& daily = non_vector_data.eir_daily;
-        vector<int> n_days(clock().in_steps(Sim::from_days(static_cast<int>(daily.size()) - 1)) + 1, 0);
+        const std::vector<double>& daily = non_vector_data.eir_daily;
+        std::vector<int> n_days(clock().in_steps(Sim::from_days(static_cast<int>(daily.size()) - 1)) + 1, 0);
         intervention_eir.assign(n_days.size(), 0.0);
         const auto required_days = static_cast<size_t>(clock().end_date() - clock().start_date()) + 1;
         if (daily.size() < required_days) {
@@ -142,7 +142,7 @@ public:
 
         // I've no idea what this should be, so until someone asks it can be NaN.
         // It was -9.99 and later 0.0. It could of course be recalculated from interventionEIR.
-        annual_eir = numeric_limits<double>::quiet_NaN();
+        annual_eir = std::numeric_limits<double>::quiet_NaN();
     }
 
     void uninfect_vectors() override {
@@ -152,7 +152,7 @@ public:
         lagged_kappa.assign(lagged_kappa.size(), 0.0);
     }
 
-    double update_kappa(const vector<Host::Human>& population) override {
+    double update_kappa(const std::vector<Host::Human>& population) override {
         const double current_kappa = TransmissionModel::update_kappa(population);
         if (simulation_mode == ForcedEir) {
             initial_kappa[clock().modulo_steps(clock().ts1(), static_cast<int>(initial_kappa.size()))] = current_kappa;
@@ -160,8 +160,8 @@ public:
         return current_kappa;
     }
 
-    void calculate_eir(Host::Human& human, double age_years, vector<double>& genotype_eir_i,
-                       vector<double>& genotype_eir_l) const override {
+    void calculate_eir(Host::Human& human, double age_years, std::vector<double>& genotype_eir_i,
+                       std::vector<double>& genotype_eir_l) const override {
         genotype_eir_i.resize(1);
         genotype_eir_l.resize(1); // no support for per-genotype tracking in this model (possible, but we're lazy)
         // where the full model, with estimates of human mosquito transmission is in use, use this:
@@ -202,14 +202,14 @@ public:
     }
 
 private:
-    void checkpoint(istream& stream) override {
+    void checkpoint(std::istream& stream) override {
         TransmissionModel::checkpoint(stream);
         n_spore & stream;
         intervention_eir & stream;
         initial_kappa & stream;
     }
 
-    void checkpoint(ostream& stream) override {
+    void checkpoint(std::ostream& stream) override {
         TransmissionModel::checkpoint(stream);
         n_spore & stream;
         intervention_eir & stream;
@@ -242,7 +242,7 @@ private:
      * sim::intervTime().inSteps() used each time-step.
      *
      * Units: inoculations per adult per time step */
-    vector<double> intervention_eir;
+    std::vector<double> intervention_eir;
 
     /** When simulationMode == dynamicEIR, this is the annual cycle of kappa
      * from the warmup phase and has length 1 year (in time steps).
@@ -252,7 +252,7 @@ private:
      *
      * In either case, sim::ts0().moduloSteps(initialKappa.size()) is the index
      * for the current infectiousness during updates. */
-    vector<double> initial_kappa;
+    std::vector<double> initial_kappa;
 };
 } // namespace OM::Transmission
 

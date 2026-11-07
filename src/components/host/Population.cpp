@@ -110,7 +110,7 @@ void Population::update() {
     }
 }
 
-void Population::checkpoint(istream& stream) {
+void Population::checkpoint(std::istream& stream) {
     size & stream;
     recent_births & stream;
 
@@ -119,10 +119,10 @@ void Population::checkpoint(istream& stream) {
         humans.back().checkpoint(stream);
     }
     if (humans.size() != size)
-        throw util::CheckpointError("Population: out of data (read " + to_string(humans.size()) + " humans)");
+        throw util::CheckpointError("Population: out of data (read " + std::to_string(humans.size()) + " humans)");
 }
 
-void Population::checkpoint(ostream& stream) {
+void Population::checkpoint(std::ostream& stream) {
     size & stream;
     recent_births & stream;
     for (Host::Human& human : humans)
@@ -138,9 +138,10 @@ void register_continuous_population_callbacks(mon::Continuous& continuous,
     continuous.register_callback("hosts", "\thosts", &cts_hosts);
     continuous.register_callback("host demography", cts_demog_title, &cts_host_demography);
     continuous.register_callback("recent births", "\trecent births", &cts_recent_births);
-    continuous.register_callback(
-        "patent hosts", "\tpatent hosts",
-        [&diagnostics](Population& population, ostream& stream) { cts_patent_hosts(population, diagnostics, stream); });
+    continuous.register_callback("patent hosts", "\tpatent hosts",
+                                 [&diagnostics](Population& population, std::ostream& stream) {
+                                     cts_patent_hosts(population, diagnostics, stream);
+                                 });
     continuous.register_callback("immunity h", "\timmunity h", &cts_immunity_h);
     continuous.register_callback("immunity Y", "\timmunity Y", &cts_immunity_y);
     continuous.register_callback("median immunity Y", "\tmedian immunity Y", &cts_median_immunity_y);
@@ -150,12 +151,12 @@ void register_continuous_population_callbacks(mon::Continuous& continuous,
     continuous.register_callback("GVI coverage", "\tGVI coverage", &cts_gvi_coverage);
 }
 
-void cts_hosts(Population& population, ostream& stream) {
+void cts_hosts(Population& population, std::ostream& stream) {
     // this option is intended for debugging human initialization; normally this should equal size.
     stream << '\t' << population.get_size();
 }
 
-void cts_host_demography(Population& population, ostream& stream) {
+void cts_host_demography(Population& population, std::ostream& stream) {
     auto iter = population.humans.crbegin();
     int cum_count = 0;
     for (const double ubound : CtsDemogAgeGroups) {
@@ -167,12 +168,12 @@ void cts_host_demography(Population& population, ostream& stream) {
     }
 }
 
-void cts_recent_births(Population& population, ostream& stream) {
+void cts_recent_births(Population& population, std::ostream& stream) {
     stream << '\t' << population.get_recent_births();
     population.reset_recent_births();
 }
 
-void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, ostream& stream) {
+void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, std::ostream& stream) {
     int patent = 0;
     for (Host::Human& human : population.humans) {
         auto diag = diagnostics.monitoring_diagnostic();
@@ -182,7 +183,7 @@ void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegist
     stream << '\t' << patent;
 }
 
-void cts_immunity_h(Population& population, ostream& stream) {
+void cts_immunity_h(Population& population, std::ostream& stream) {
     double x = 0.0;
     for (const Host::Human& human : population.humans) {
         x += human.within_host_model->get_cumulative_h();
@@ -191,7 +192,7 @@ void cts_immunity_h(Population& population, ostream& stream) {
     stream << '\t' << x;
 }
 
-void cts_immunity_y(Population& population, ostream& stream) {
+void cts_immunity_y(Population& population, std::ostream& stream) {
     double x = 0.0;
     for (const Host::Human& human : population.humans) {
         x += human.within_host_model->get_cumulative_y();
@@ -200,8 +201,8 @@ void cts_immunity_y(Population& population, ostream& stream) {
     stream << '\t' << x;
 }
 
-void cts_median_immunity_y(Population& population, ostream& stream) {
-    vector<double> list;
+void cts_median_immunity_y(Population& population, std::ostream& stream) {
+    std::vector<double> list;
     list.reserve(population.get_size());
     for (const Host::Human& human : population.humans) {
         list.push_back(human.within_host_model->get_cumulative_y());
@@ -217,7 +218,7 @@ void cts_median_immunity_y(Population& population, ostream& stream) {
     stream << '\t' << x;
 }
 
-void cts_mean_age_avail_effect(Population& population, ostream& stream) {
+void cts_mean_age_avail_effect(Population& population, std::ostream& stream) {
     int n_humans = 0;
     double avail = 0.0;
     for (const Host::Human& human : population.humans) {
@@ -230,7 +231,7 @@ void cts_mean_age_avail_effect(Population& population, ostream& stream) {
     stream << '\t' << avail / n_humans;
 }
 
-void cts_itn_coverage(Population& population, ostream& stream) {
+void cts_itn_coverage(Population& population, std::ostream& stream) {
     int n_active = 0;
     for (const Host::Human& human : population.humans) {
         n_active += human.per_host_transmission.has_active_interv(interventions::component_types::ITN,
@@ -240,7 +241,7 @@ void cts_itn_coverage(Population& population, ostream& stream) {
     stream << '\t' << coverage;
 }
 
-void cts_irs_coverage(Population& population, ostream& stream) {
+void cts_irs_coverage(Population& population, std::ostream& stream) {
     int n_active = 0;
     for (const Host::Human& human : population.humans) {
         n_active += human.per_host_transmission.has_active_interv(interventions::component_types::IRS,
@@ -250,7 +251,7 @@ void cts_irs_coverage(Population& population, ostream& stream) {
     stream << '\t' << coverage;
 }
 
-void cts_gvi_coverage(Population& population, ostream& stream) {
+void cts_gvi_coverage(Population& population, std::ostream& stream) {
     int n_active = 0;
     for (const Host::Human& human : population.humans) {
         n_active += human.per_host_transmission.has_active_interv(interventions::component_types::GVI,

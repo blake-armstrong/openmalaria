@@ -29,8 +29,6 @@
 #include <cassert>
 #include <vector>
 
-using namespace std;
-
 namespace OM::WithinHost {
 
 /**

@@ -167,12 +167,12 @@ void CM5DayCommon::severe_malaria(Human& human, Episode::State pg_state, double 
 
 // ———  per-human, intervention & checkpointing  ———
 
-void CM5DayCommon::checkpoint(istream& stream) {
+void CM5DayCommon::checkpoint(std::istream& stream) {
     ClinicalModel::checkpoint(stream);
     t_last_treatment & stream;
     treatment_seeking_factor & stream;
 }
-void CM5DayCommon::checkpoint(ostream& stream) {
+void CM5DayCommon::checkpoint(std::ostream& stream) {
     ClinicalModel::checkpoint(stream);
     t_last_treatment & stream;
     treatment_seeking_factor & stream;

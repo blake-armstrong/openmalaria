@@ -72,7 +72,7 @@ Treatments::Treatments(const config::TreatmentOption& elt, const interventions::
                 time_blood = len;
             }
         } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(string(".../clearInfections/timesteps: ").append(e.message()));
+            throw util::XmlScenarioError(std::string(".../clearInfections/timesteps: ").append(e.message()));
         }
     }
 }

@@ -26,6 +26,6 @@ namespace OM::WithinHost {
 
 CommonInfection::~CommonInfection() = default;
 
-void CommonInfection::checkpoint(ostream& stream) { Infection::checkpoint(stream); }
+void CommonInfection::checkpoint(std::ostream& stream) { Infection::checkpoint(stream); }
 
 }

@@ -43,7 +43,7 @@ public:
     /// @brief Construction and destruction
     //@{
     /// For checkpointing (don't use for anything else)
-    CommonInfection(SimTime latent_p, istream& stream) : Infection(latent_p, stream) {}
+    CommonInfection(SimTime latent_p, std::istream& stream) : Infection(latent_p, stream) {}
     /// Per instance initialisation; create new inf.
     CommonInfection(SimTime start_date, SimTime latent_p, uint32_t genotype, int origin)
         : Infection(start_date, latent_p, genotype, origin) {}
@@ -64,7 +64,7 @@ public:
             return update_density(rng, survival_factor, bs_age, body_mass);
     }
 
-    map<size_t, double> kn; // IC50^slope per drug type, if sampled
+    std::map<size_t, double> kn; // IC50^slope per drug type, if sampled
 
 protected:
     /** Update: calculate new density.
@@ -78,7 +78,7 @@ protected:
      * @returns True when the infection goes extinct. */
     virtual bool update_density(LocalRng& rng, double survival_factor, SimTime bs_age, double body_mass) = 0;
 
-    void checkpoint(ostream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 };
 
 }

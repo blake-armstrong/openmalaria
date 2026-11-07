@@ -280,7 +280,7 @@ double PennyInfection::get_clonal_summation(int age_days) {
     return clonal_summation;
 }
 
-PennyInfection::PennyInfection(const PennyInfectionParams& params, SimTime latent_p, istream& stream)
+PennyInfection::PennyInfection(const PennyInfectionParams& params, SimTime latent_p, std::istream& stream)
     : CommonInfection(latent_p, stream), params(&params) {
     for (double& cir : cir_densities) {
         cir & stream;
@@ -295,7 +295,7 @@ PennyInfection::PennyInfection(const PennyInfectionParams& params, SimTime laten
     clonal_summation & stream;
 }
 
-void PennyInfection::checkpoint(ostream& stream) {
+void PennyInfection::checkpoint(std::ostream& stream) {
     CommonInfection::checkpoint(stream);
     for (const double cir : cir_densities) {
         cir & stream;

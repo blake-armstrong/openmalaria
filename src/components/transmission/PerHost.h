@@ -69,7 +69,7 @@ public:
 
     /** Availability heterogeneity factor
      * This multiplies the entoAvailabilityFactor. */
-    unique_ptr<util::Sampler> ento_availability;
+    std::unique_ptr<util::Sampler> ento_availability;
 
     /** Probability of mosquito successfully biting host (P_B_i) */
     util::BetaSampler prob_mosq_biting;
@@ -123,8 +123,8 @@ public:
 
 private:
     AgeGroupInterpolator rel_avail_age;
-    vector<PerHostAnophParams> species;
-    vector<double> ento_availability_percentiles;
+    std::vector<PerHostAnophParams> species;
+    std::vector<double> ento_availability_percentiles;
 };
 
 /**
@@ -170,7 +170,7 @@ public:
     inline bool is_deployed() const { return deploy_time != Sim::never(); }
 
     /// Checkpointing (write only)
-    void operator&(ostream& stream) {
+    void operator&(std::ostream& stream) {
         component_id & stream; // must be first; read externally so that the correct
                                // makeHumanPart function can be found
         checkpoint(stream);
@@ -182,7 +182,7 @@ protected:
         : deploy_time(deploy_time), component_id(id) {}
 
     /// Checkpointing: write
-    virtual void checkpoint(ostream& stream) = 0;
+    virtual void checkpoint(std::ostream& stream) = 0;
 
     SimTime deploy_time = Sim::never();      // time of deployment or sim::never()
     interventions::ComponentId component_id; // component id; don't change
@@ -194,9 +194,9 @@ public:
     ~HumanVectorInterventionComponent() override = default;
 
     /** Create a new object to store human-specific details of deployment. */
-    virtual unique_ptr<PerHostInterventionData> make_human_part(LocalRng&) const = 0;
-    virtual unique_ptr<PerHostInterventionData> make_human_part(istream& stream,
-                                                                interventions::ComponentId id) const = 0;
+    virtual std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng&) const = 0;
+    virtual std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream,
+                                                                     interventions::ComponentId id) const = 0;
 
 protected:
     explicit HumanVectorInterventionComponent(interventions::ComponentId id) : HumanInterventionComponent(id) {}
@@ -301,11 +301,11 @@ public:
                            const interventions::InterventionManager& interventions) const;
 
     /// Checkpointing
-    void operator&(ostream& stream) {
+    void operator&(std::ostream& stream) {
         checkpoint_fields(stream);
         checkpoint_intervs(stream);
     }
-    void checkpoint(istream& stream, const interventions::InterventionManager& interventions) {
+    void checkpoint(std::istream& stream, const interventions::InterventionManager& interventions) {
         checkpoint_fields(stream);
         checkpoint_intervs(stream, interventions);
     }
@@ -319,20 +319,20 @@ public:
     double relative_availability_het;
 
     /** Species availability rate of human to mosquitoes */
-    vector<double> anoph_ento_availability_raw;
+    std::vector<double> anoph_ento_availability_raw;
 
     /** Species availability rate of human to mosquitoes, including heterogeneity factor
      * and base rate, but excluding age and intervention factors. */
-    vector<double> anoph_ento_availability;
+    std::vector<double> anoph_ento_availability;
 
     /** Species probability of mosquito successfully biting host (P_B_i) in the absense of
      * interventions. */
-    vector<double> anoph_prob_mosq_biting;
+    std::vector<double> anoph_prob_mosq_biting;
 
     /** Species probability of mosquito escaping human and finding a resting site, then
      * resting without dying, after biting the human (P_C_i * P_D_i) in the
      * absense of interventions. */
-    vector<double> anoph_prob_mosq_resting;
+    std::vector<double> anoph_prob_mosq_resting;
 
     /** @brief gaussian sample used in the deployment of intervention 
      * components using the gaussian copula transformation. The factors are 
@@ -350,10 +350,10 @@ private:
         outside_transmission & stream;
         copula_gaussian_samples & stream;
     }
-    void checkpoint_intervs(ostream& stream);
-    void checkpoint_intervs(istream& stream, const interventions::InterventionManager& interventions);
+    void checkpoint_intervs(std::ostream& stream);
+    void checkpoint_intervs(std::istream& stream, const interventions::InterventionManager& interventions);
 
-    vector<unique_ptr<PerHostInterventionData>> active_components;
+    std::vector<std::unique_ptr<PerHostInterventionData>> active_components;
 
     const PerHostParams* params = nullptr;
 };

@@ -46,8 +46,8 @@ HypnozoiteReleaseDistribution::HypnozoiteReleaseDistribution(const config::Hypno
     : sampler(create_sampler(distribution)), latent_relapse(distribution.latent_relapse) {}
 
 SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const Clock& clock) const {
-    const double liver_stage_maximum_days = 16.0 * 30.0; // maximum of about 16 months in liver stage
-    double delay = numeric_limits<double>::quiet_NaN();  // in days
+    const double liver_stage_maximum_days = 16.0 * 30.0;     // maximum of about 16 months in liver stage
+    double delay = std::numeric_limits<double>::quiet_NaN(); // in days
     int count = 0;
     const int maxcount = 1000;
 
@@ -171,7 +171,7 @@ SimTime VivaxParams::sample_release_delay(LocalRng& rng) const {
 // ———  per-brood code  ———
 
 VivaxBrood::VivaxBrood(LocalRng& rng, const VivaxParams& params, int origin, WHVivax* host) : origin(origin) {
-    set<SimTime> releases; // used to initialise release_dates; a set is better to use now but a vector later
+    std::set<SimTime> releases; // used to initialise release_dates; a set is better to use now but a vector later
 
     // primary blood stage plus hypnozoites (relapses)
     const SimTime now = params.clock->now_or_ts0();
@@ -190,7 +190,7 @@ VivaxBrood::VivaxBrood(LocalRng& rng, const VivaxParams& params, int origin, WHV
     // Copy times to the vector, backwards (smallest last):
     release_dates.insert(release_dates.end(), releases.rbegin(), releases.rend());
 }
-void VivaxBrood::checkpoint(ostream& stream) {
+void VivaxBrood::checkpoint(std::ostream& stream) {
     release_dates & stream;
     blood_stage_clear_date & stream;
     primary_has_started & stream;
@@ -200,7 +200,7 @@ void VivaxBrood::checkpoint(ostream& stream) {
     had_relapse & stream;
     origin & stream;
 }
-VivaxBrood::VivaxBrood(istream& stream) {
+VivaxBrood::VivaxBrood(std::istream& stream) {
     release_dates & stream;
     blood_stage_clear_date & stream;
     primary_has_started & stream;
@@ -276,7 +276,8 @@ void VivaxBrood::treatment_ls() {
 WHVivax::WHVivax(const VivaxParams& params, const Pathogenesis::PathogenesisParams& pathogenesis,
                  const TreatmentRegistry& treatments, LocalRng& rng, double comorbidity_factor)
     : params(&params), pathogenesis(&pathogenesis), treatments(&treatments),
-      p_event(numeric_limits<double>::quiet_NaN()), p_first_relapse_event(numeric_limits<double>::quiet_NaN()) {
+      p_event(std::numeric_limits<double>::quiet_NaN()),
+      p_first_relapse_event(std::numeric_limits<double>::quiet_NaN()) {
     if (comorbidity_factor != 1.0) {
         throw TRACED_EXCEPTION_DEFAULT("This vivax model cannot be used with comorbidity heterogeneity");
     }
@@ -284,8 +285,8 @@ WHVivax::WHVivax(const VivaxParams& params, const Pathogenesis::PathogenesisPara
     no_pq = (p_het_no_pq > 0.0 && rng.bernoulli(p_het_no_pq));
 }
 
-double WHVivax::prob_transmission_to_mosquito(vector<double>& prob_trans_genotype_i,
-                                              vector<double>& prob_trans_genotype_l) const {
+double WHVivax::prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+                                              std::vector<double>& prob_trans_genotype_l) const {
     const SimTime latest_ts0 = params->clock->latest_ts0();
     for (const auto& infection : infections) {
         if (infection.is_patent(latest_ts0)) {
@@ -322,7 +323,8 @@ void WHVivax::import_infection(LocalRng& rng) {
 }
 
 void WHVivax::update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
-                     vector<double>& genotype_weights_i, vector<double>& genotype_weights_l, double age_in_years) {
+                     std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
+                     double age_in_years) {
     p_severe = 0.0;
 
     // create new infections, letting the constructor do the initialisation work:
@@ -471,7 +473,7 @@ bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_
         if ((hs.ignore_no_pq || !no_pq) &&
             (hs.effectiveness_pq == 1.0 || human.host_rng.bernoulli(hs.effectiveness_pq))) {
             if (time_liver >= Sim::zero()) {
-                treat_expiry_liver = max(treat_expiry_liver, params->clock->now_or_ts1() + time_liver);
+                treat_expiry_liver = std::max(treat_expiry_liver, params->clock->now_or_ts1() + time_liver);
             } else {
                 for (auto& infection : infections) {
                     infection.treatment_ls();
@@ -489,7 +491,7 @@ bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_
                 infection.treatment_bs();
             }
         } else {
-            treat_expiry_blood = max(treat_expiry_blood, params->clock->now_or_ts1() + time_blood);
+            treat_expiry_blood = std::max(treat_expiry_blood, params->clock->now_or_ts1() + time_blood);
         }
         return true; // blood stage treatment
     }
@@ -498,7 +500,7 @@ bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_
 
 // ———  boring stuff: checkpointing and set-up  ———
 
-void WHVivax::checkpoint(istream& stream) {
+void WHVivax::checkpoint(std::istream& stream) {
     WHInterface::checkpoint(stream);
     size_t len = 0;
     len & stream;
@@ -515,7 +517,7 @@ void WHVivax::checkpoint(istream& stream) {
     p_event & stream;
     p_first_relapse_event & stream;
 }
-void WHVivax::checkpoint(ostream& stream) {
+void WHVivax::checkpoint(std::ostream& stream) {
     WHInterface::checkpoint(stream);
     infections.size() & stream;
     for (auto& infection : infections) {

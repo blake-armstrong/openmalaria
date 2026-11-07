@@ -45,13 +45,13 @@ EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOption
        */
       inflation_mean(1.09635), inflation_variance(0.172029), extinction_level(0.0100976), overall_multiplier(0.697581) {
     sub_patent_limit = 10.0 / overall_multiplier;
-    const string fname = command_line.lookup_resource("autoRegressionParameters.csv");
-    fstream f_auto_regression_parameters(fname.c_str(), ios::in);
+    const std::string fname = command_line.lookup_resource("autoRegressionParameters.csv");
+    std::fstream f_auto_regression_parameters(fname.c_str(), std::ios::in);
     if (!f_auto_regression_parameters.is_open())
-        throw BaseException(string("file not found: ").append(fname), util::error::FileIO);
+        throw BaseException(std::string("file not found: ").append(fname), util::error::FileIO);
 
     //read header of file (unused)
-    string csv_line;
+    std::string csv_line;
     getline(f_auto_regression_parameters, csv_line);
     if (csv_line != "day,mub1,sigb1,mub2,sigb2,mub3,sigb3")
         // this check is here to catch unexpected alterations
@@ -62,7 +62,7 @@ EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOption
 
         std::istringstream csv_stream(csv_line);
 
-        string csv_field1, csv_field2, csv_field3, csv_field4, csv_field5, csv_field6, csv_field7;
+        std::string csv_field1, csv_field2, csv_field3, csv_field4, csv_field5, csv_field6, csv_field7;
 
         // read every element from the line that is separated by commas
         getline(csv_stream, csv_field1, ',');
@@ -73,7 +73,7 @@ EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOption
         getline(csv_stream, csv_field6, ',');
         getline(csv_stream, csv_field7, ',');
 
-        istringstream csv_num1(csv_field1), csv_num2(csv_field2), csv_num3(csv_field3), csv_num4(csv_field4),
+        std::istringstream csv_num1(csv_field1), csv_num2(csv_field2), csv_num3(csv_field3), csv_num4(csv_field4),
             csv_num5(csv_field5), csv_num6(csv_field6), csv_num7(csv_field7);
 
         int day = 0;
@@ -214,14 +214,14 @@ void EmpiricalInfectionParams::override_inflation_factors(double inflation_mean,
 
 // -----  checkpointing  -----
 
-EmpiricalInfection::EmpiricalInfection(const EmpiricalInfectionParams& params, SimTime latent_p, istream& stream)
+EmpiricalInfection::EmpiricalInfection(const EmpiricalInfectionParams& params, SimTime latent_p, std::istream& stream)
     : CommonInfection(latent_p, stream), params(&params) {
     lagged_log_densities[0] & stream;
     lagged_log_densities[1] & stream;
     lagged_log_densities[2] & stream;
     patent_growth_rate_multiplier & stream;
 }
-void EmpiricalInfection::checkpoint(ostream& stream) {
+void EmpiricalInfection::checkpoint(std::ostream& stream) {
     CommonInfection::checkpoint(stream);
     lagged_log_densities[0] & stream;
     lagged_log_densities[1] & stream;

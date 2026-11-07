@@ -32,8 +32,9 @@
 
 namespace OM::interventions {
 
-IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt, const map<string, size_t>& species_name_map,
-                           const Clock& clock, const util::CommandLineOptions& command_line)
+IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt,
+                           const std::map<std::string, size_t>& species_name_map, const Clock& clock,
+                           const util::CommandLineOptions& command_line)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
@@ -62,10 +63,10 @@ component_types::Type IRSComponent::component_type() const { return component_ty
 
 void IRSComponent::print_details(std::ostream& out) const { out << id().id << "\tIRS"; }
 
-unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(LocalRng& rng) const {
+std::unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(LocalRng& rng) const {
     return std::make_unique<HumanIRS>(rng, *this);
 }
-unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(istream& stream, ComponentId id) const {
+std::unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(std::istream& stream, ComponentId id) const {
     return std::make_unique<HumanIRS>(stream, id, *this);
 }
 
@@ -90,7 +91,8 @@ void IRSComponent::IRSAnopheles::init(const config::IrsAnopheles& elt, double pr
 }
 
 IRSComponent::IRSAnopheles::RelativeAttractiveness::RelativeAttractiveness()
-    : l_pf(numeric_limits<double>::signaling_NaN()), insecticide_scaling(numeric_limits<double>::signaling_NaN()) {}
+    : l_pf(std::numeric_limits<double>::signaling_NaN()),
+      insecticide_scaling(std::numeric_limits<double>::signaling_NaN()) {}
 void IRSComponent::IRSAnopheles::RelativeAttractiveness::init(const config::IrsDeterrency& elt) {
     const double pf = elt.insecticide_factor;
     insecticide_scaling = elt.insecticide_scaling_factor;
@@ -119,9 +121,9 @@ void IRSComponent::IRSAnopheles::RelativeAttractiveness::init(const config::IrsD
     l_pf = log(pf);
 }
 IRSComponent::IRSAnopheles::SurvivalFactor::SurvivalFactor()
-    : bf(numeric_limits<double>::signaling_NaN()), pf(numeric_limits<double>::signaling_NaN()),
-      insecticide_scaling(numeric_limits<double>::signaling_NaN()),
-      inv_base_survival(numeric_limits<double>::signaling_NaN()) {}
+    : bf(std::numeric_limits<double>::signaling_NaN()), pf(std::numeric_limits<double>::signaling_NaN()),
+      insecticide_scaling(std::numeric_limits<double>::signaling_NaN()),
+      inv_base_survival(std::numeric_limits<double>::signaling_NaN()) {}
 void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEffect& elt, const char* elt_name,
                                                       double max_insecticide) {
     bf = elt.base_factor;
@@ -129,12 +131,12 @@ void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEf
     insecticide_scaling = elt.insecticide_scaling_factor;
     inv_base_survival = 1.0 / (1.0 - bf);
     if (!(bf >= 0.0 && bf < 1.0)) {
-        ostringstream msg;
+        std::ostringstream msg;
         msg << "IRS.description.anophelesParams." << elt_name << ": expected baseFactor to be in range [0,1]";
         throw util::XmlScenarioError(msg.str());
     }
     if (!(insecticide_scaling >= 0.0)) {
-        ostringstream msg;
+        std::ostringstream msg;
         msg << "IRS.description.anophelesParams." << elt_name << ": expected scaling factor to be non-negative";
         throw util::XmlScenarioError(msg.str());
     }
@@ -166,7 +168,7 @@ void IRSComponent::IRSAnopheles::SurvivalFactor::init(const config::IrsKillingEf
     parameterise normal distribution greater than Pmax is 0.001. */
     const double pmax = 1.0 - exp(-max_insecticide * insecticide_scaling);
     if (!(pf >= 0.0 && bf + pf * pmax <= 1.0)) {
-        ostringstream msg;
+        std::ostringstream msg;
         msg << "IRS.description.anophelesParams." << elt_name << ": expected insecticideFactor≥0, baseFactor+" << pmax
             << "×insecticideFactor≤1";
         throw util::XmlScenarioError(msg.str());
@@ -247,12 +249,12 @@ double HumanIRS::rel_fecundity(size_t species_index) const {
     return anoph.by_protection(effect);
 }
 
-void HumanIRS::checkpoint(ostream& stream) {
+void HumanIRS::checkpoint(std::ostream& stream) {
     deploy_time & stream;
     initial_insecticide & stream;
     component->insecticide_decay->checkpoint_sample(insecticide_decay_het, stream);
 }
-HumanIRS::HumanIRS(istream& stream, ComponentId id, const IRSComponent& params)
+HumanIRS::HumanIRS(std::istream& stream, ComponentId id, const IRSComponent& params)
     : PerHostInterventionData(id, params.clock().now()), component(&params) {
     deploy_time & stream;
     initial_insecticide & stream;

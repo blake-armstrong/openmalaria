@@ -39,7 +39,7 @@ namespace OM::util {
      */
 class NormalSample {
 public:
-    NormalSample() : x(numeric_limits<double>::signaling_NaN()) {}
+    NormalSample() : x(std::numeric_limits<double>::signaling_NaN()) {}
 
     /// convert sample to N(mu,sigma)
     double as_normal(double mu, double sigma) const;
@@ -67,7 +67,8 @@ private:
 /** Sampler for normal values */
 class NormalSampler {
 public:
-    NormalSampler() : mu(numeric_limits<double>::signaling_NaN()), sigma(numeric_limits<double>::signaling_NaN()) {}
+    NormalSampler()
+        : mu(std::numeric_limits<double>::signaling_NaN()), sigma(std::numeric_limits<double>::signaling_NaN()) {}
 
     /** Set parameters such that samples taken are:
          * X ~ N( m, s² )
@@ -131,8 +132,8 @@ public:
          * @param CV    Desired coefficient of variation (must be ≥ 0).
          * @throws util::XmlScenarioError  If mean < 0 or CV < 0, or if mean > 0 but CV == 0 is invalid.
          */
-    static unique_ptr<util::LognormalSampler> from_mean_cv(double mean, double cv,
-                                                           std::optional<double> truncate = std::nullopt);
+    static std::unique_ptr<util::LognormalSampler> from_mean_cv(double mean, double cv,
+                                                                std::optional<double> truncate = std::nullopt);
 
     /**
          * Configure the log-normal distribution from a target mean and variance.
@@ -149,8 +150,8 @@ public:
          * @param variance  Desired variance of X (must be ≥ 0).
          * @throws util::XmlScenarioError  If mean ≤ 0 or variance < 0.
          */
-    static unique_ptr<util::LognormalSampler> fromMeanVariance(double mean, double variance,
-                                                               std::optional<double> truncate = std::nullopt);
+    static std::unique_ptr<util::LognormalSampler> fromMeanVariance(double mean, double variance,
+                                                                    std::optional<double> truncate = std::nullopt);
 
     /** Scale the mean (i.e. multiply by a scalar).
          * 
@@ -211,8 +212,8 @@ public:
          * @param CV    Desired coefficient of variation (must be ≥ 0).
          * @throws util::XmlScenarioError  If mean ≤ 0 or CV < 0.
          */
-    static unique_ptr<util::GammaSampler> from_mean_cv(double mean, double cv,
-                                                       std::optional<double> truncate = std::nullopt);
+    static std::unique_ptr<util::GammaSampler> from_mean_cv(double mean, double cv,
+                                                            std::optional<double> truncate = std::nullopt);
 
     /**
          * Configure the gamma distribution from a target mean and variance.
@@ -229,8 +230,8 @@ public:
          * @param variance  Desired variance of the distribution (must be ≥ 0).
          * @throws util::XmlScenarioError  If mean ≤ 0 or variance < 0.
          */
-    static unique_ptr<util::GammaSampler> fromMeanVariance(double mean, double variance,
-                                                           std::optional<double> truncate = std::nullopt);
+    static std::unique_ptr<util::GammaSampler> fromMeanVariance(double mean, double variance,
+                                                                std::optional<double> truncate = std::nullopt);
 
     /** Get the mean. */
     double mean() const override;
@@ -265,7 +266,7 @@ private:
 
 /** Create a new <SamplerT> from a sampled value's configuration. */
 template <typename SamplerT>
-inline unique_ptr<SamplerT> create_sampler(double mean, const config::SampledValueCV& elt) {
+inline std::unique_ptr<SamplerT> create_sampler(double mean, const config::SampledValueCV& elt) {
     // 1.  Compile‑time identify which concrete sampler we are handling ─────
     constexpr bool IsLognormal = std::is_same_v<SamplerT, LognormalSampler>;
     constexpr bool IsGamma = std::is_same_v<SamplerT, GammaSampler>;
@@ -336,7 +337,7 @@ inline std::unique_ptr<LognormalSampler> create_sampler(const config::SampledVal
      * variance zero is also supported, meaning return the mean. */
 class BetaSampler {
 public:
-    BetaSampler() : a(numeric_limits<double>::signaling_NaN()), b(numeric_limits<double>::signaling_NaN()) {}
+    BetaSampler() : a(std::numeric_limits<double>::signaling_NaN()), b(std::numeric_limits<double>::signaling_NaN()) {}
 
     /** Set parameters: alpha, beta.
          * 
@@ -367,7 +368,8 @@ private:
 /** Sampler for the Weibull distribution. */
 class WeibullSampler {
 public:
-    WeibullSampler() : scale(numeric_limits<double>::signaling_NaN()), shape(numeric_limits<double>::signaling_NaN()) {}
+    WeibullSampler()
+        : scale(std::numeric_limits<double>::signaling_NaN()), shape(std::numeric_limits<double>::signaling_NaN()) {}
 
     /** Set parameters from scale, shape. */
     inline void set_scale_shape(double lambda, double k) {

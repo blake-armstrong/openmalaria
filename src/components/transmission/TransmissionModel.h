@@ -55,7 +55,7 @@ inline double average_eir(const config::NonVector& non_vector_data) {
     // Calculates the arithmetic mean of the whole daily EIR vector read from the .XML file
     double val_average_eir = 0.0;
     size_t i = 0;
-    for (const vector<double>& daily = non_vector_data.eir_daily; i < daily.size(); ++i) {
+    for (const std::vector<double>& daily = non_vector_data.eir_daily; i < daily.size(); ++i) {
         val_average_eir += daily[i];
     }
     if (i == 0)
@@ -67,7 +67,7 @@ inline double average_eir(const config::DailyValues& vector_data) {
     // Calculates the arithmetic mean of the whole daily EIR vector read from the .XML file
     double val_average_eir = 0.0;
     size_t i = 0;
-    for (const vector<double>& daily = vector_data.values; i < daily.size(); ++i) {
+    for (const std::vector<double>& daily = vector_data.values; i < daily.size(); ++i) {
         val_average_eir += daily[i];
     }
     if (i == 0)
@@ -113,21 +113,22 @@ protected:
     /// Reads all entomological parameters from the input datafile.
     /// @param entoData input configuration for model
     /// @param n_genotypes number of genotypes transmission model is using
-    TransmissionModel(vector<double> initialisation_eir, int intervention_mode, size_t n_genotypes, SimTime adult_age,
-                      bool vaccine_genotype, const Clock& clock, mon::Continuous& continuous)
+    TransmissionModel(std::vector<double> initialisation_eir, int intervention_mode, size_t n_genotypes,
+                      SimTime adult_age, bool vaccine_genotype, const Clock& clock, mon::Continuous& continuous)
         : sim_clock(&clock), n_genotypes(n_genotypes), initialisation_eir(std::move(initialisation_eir)),
           intervention_mode(intervention_mode), lagged_kappa(clock.steps_per_year(), 0.0),
-          annual_average_kappa(numeric_limits<double>::signaling_NaN()), adult_age(adult_age),
+          annual_average_kappa(std::numeric_limits<double>::signaling_NaN()), adult_age(adult_age),
           opt_vaccine_genotype(vaccine_genotype) {
         // Set VACCINE_GENOTYPE option
 
-        continuous.register_callback("input EIR", "\tinput EIR", [this](ostream& stream) { cts_cb_input_eir(stream); });
+        continuous.register_callback("input EIR", "\tinput EIR",
+                                     [this](std::ostream& stream) { cts_cb_input_eir(stream); });
         continuous.register_callback("simulated EIR", "\tsimulated EIR",
-                                     [this](ostream& stream) { cts_cb_simulated_eir(stream); });
+                                     [this](std::ostream& stream) { cts_cb_simulated_eir(stream); });
         continuous.register_callback("human infectiousness", "\thuman infectiousness",
-                                     [this](ostream& stream) { cts_cb_kappa(stream); });
+                                     [this](std::ostream& stream) { cts_cb_kappa(stream); });
         continuous.register_callback("num transmitting humans", "\tnum transmitting humans",
-                                     [this](ostream& stream) { cts_cb_num_transmitting_humans(stream); });
+                                     [this](std::ostream& stream) { cts_cb_num_transmitting_humans(stream); });
     }
 
 public:
@@ -136,7 +137,7 @@ public:
 
     /** Extra initialisation when not loading from a checkpoint, requiring
      * information from the human population structure. */
-    virtual void init2(const vector<Host::Human>& population) = 0;
+    virtual void init2(const std::vector<Host::Human>& population) = 0;
 
     /// Checkpointing
     template <class S> void operator&(S& stream) { checkpoint(stream); }
@@ -179,7 +180,7 @@ public:
     /** Needs to be called each step of the simulation before Human::update().
      *
      * when the vector model is used this updates mosquito populations. */
-    virtual void vector_update(const vector<Host::Human>& population) {};
+    virtual void vector_update(const std::vector<Host::Human>& population) {};
 
     virtual void change_eir_intervention(const config::NonVector&) = 0;
 
@@ -207,8 +208,8 @@ public:
      *    the non-vector model), the length is set to one.
      * @returns the sum of EIR across genotypes
      */
-    double get_eir(Host::Human& human, SimTime age, double age_years, vector<double>& genotype_eir_i,
-                   vector<double>& genotype_eir_l) {
+    double get_eir(Host::Human& human, SimTime age, double age_years, std::vector<double>& genotype_eir_i,
+                   std::vector<double>& genotype_eir_l) {
         /* For the NonVector model, the EIR should just be multiplied by the
          * availability. For the Vector model, the availability is also required
          * for internal calculations, but again the EIR should be multiplied by the
@@ -235,7 +236,7 @@ public:
     /** Needs to be called each time-step after Human::update() to update summary
      * statististics related to transmission. Also returns kappa (the average
      * human infectiousness weighted by availability to mosquitoes). */
-    virtual double update_kappa(const vector<Host::Human>& population) {
+    virtual double update_kappa(const std::vector<Host::Human>& population) {
         // We calculate kappa for output and the non-vector model.
         double sum_wt_kappa = 0.0;
         double sum_weight = 0.0;
@@ -249,8 +250,8 @@ public:
                 human.per_host_transmission.relative_availability_het_age(Sim::in_years(human.age(ts1)));
             sum_weight += avail;
 
-            vector<double> prob_trans_genotype_i(num_genotypes());
-            vector<double> prob_trans_genotype_l(num_genotypes());
+            std::vector<double> prob_trans_genotype_i(num_genotypes());
+            std::vector<double> prob_trans_genotype_l(num_genotypes());
             const double p_transmit =
                 human.within_host_model->prob_transmission_to_mosquito(prob_trans_genotype_i, prob_trans_genotype_l);
 
@@ -278,7 +279,7 @@ public:
             lagged_kappa[l_k_mod] = 0.0; // no humans: no infectiousness
         } else {
             if (!(sum_weight > DBL_MIN * 10.0)) { // if approx. eq. 0, negative or an NaN
-                ostringstream msg;
+                std::ostringstream msg;
                 msg << "sumWeight is invalid: " << sum_weight << ", " << sum_wt_kappa << ", " << population.size();
                 throw TRACED_EXCEPTION(msg.str(), util::error::SumWeight);
             }
@@ -327,10 +328,10 @@ protected:
      *    individual human is exposed to, per parasite genotype, in units of
      *    inoculations per day. Length set by callee. 
      *    _i for imported infections and _l for local infections */
-    virtual void calculate_eir(Host::Human& human, double age_years, vector<double>& genotype_eir_i,
-                               vector<double>& genotype_eir_l) const = 0;
+    virtual void calculate_eir(Host::Human& human, double age_years, std::vector<double>& genotype_eir_i,
+                               std::vector<double>& genotype_eir_l) const = 0;
 
-    virtual void checkpoint(istream& stream) {
+    virtual void checkpoint(std::istream& stream) {
         simulation_mode & stream;
         intervention_mode & stream;
         initialisation_eir & stream;
@@ -348,7 +349,7 @@ protected:
         num_transmitting_humans & stream;
     }
 
-    virtual void checkpoint(ostream& stream) {
+    virtual void checkpoint(std::ostream& stream) {
         simulation_mode & stream;
         intervention_mode & stream;
         initialisation_eir & stream;
@@ -368,17 +369,17 @@ protected:
 
 private:
     // The times here should be for the last updated index of arrays:
-    void cts_cb_input_eir(ostream& stream) {
+    void cts_cb_input_eir(std::ostream& stream) {
         const int prev_step = (clock().now() - clock().one_ts()) / clock().one_ts();
         // Note: prevStep may be negative, hence util::mod not mod_nn:
         stream << '\t' << initialisation_eir[util::mod(prev_step, static_cast<int>(clock().steps_per_year()))];
     }
-    void cts_cb_simulated_eir(ostream& stream) { stream << '\t' << ts_adult_eir; }
-    void cts_cb_kappa(ostream& stream) {
+    void cts_cb_simulated_eir(std::ostream& stream) { stream << '\t' << ts_adult_eir; }
+    void cts_cb_kappa(std::ostream& stream) {
         // The latest time-step's kappa:
         stream << '\t' << lagged_kappa[clock().modulo_steps(clock().now(), static_cast<int>(lagged_kappa.size()))];
     }
-    void cts_cb_num_transmitting_humans(ostream& stream) { stream << '\t' << num_transmitting_humans; }
+    void cts_cb_num_transmitting_humans(std::ostream& stream) { stream << '\t' << num_transmitting_humans; }
 
 protected:
     size_t num_genotypes() const { return n_genotypes; }
@@ -404,7 +405,7 @@ public:
      *
      * Not checkpointed; doesn't need to be except when a changeEIR intervention
      * occurs. */
-    vector<double> initialisation_eir;
+    std::vector<double> initialisation_eir;
 
     /** The type of EIR calculation. Checkpointed. */
     int simulation_mode{ForcedEir};
@@ -420,7 +421,7 @@ public:
      * non-vector model.
      *
      * Checkpointed. */
-    vector<double> lagged_kappa;
+    std::vector<double> lagged_kappa;
 
     /** Total annual infectious bites per adult.
      *
