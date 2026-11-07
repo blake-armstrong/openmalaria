@@ -3,8 +3,6 @@ As a brief description of the testing scenarios here (of the form scenarioX.xml)
 Name	description
 
 1
-2
-3
 4
 5
 6
@@ -16,7 +14,6 @@ Name	description
 DummyPKPD	A basic test of the EventScheduler and Tiago's drug code
 CevCq		As DummyPKPD; slightly better perhaps
 Empirical		A test for the Empirical within-host model
-IPT                   Another IPT test
 
 Vector		 used for various tests and has changed a few times
 VecTest		Vector model scenario; intended to remain unchanged as a test-case
@@ -26,7 +23,6 @@ VecMonthly      Test using monthly EIR inputs instead of Fourier coefficients.
 
 Cohort          A test for cohorts.
 EffectiveDrug   A test for EventScheduler clinical model using an artificial 100% effective drug, with no lasting effect.
-ESCMTest        Another EventScheduler model test.
 Molineaux       A test for the Molineaux 1-day timestep infection model.
 
 Uninfect        A scenario using special interventions to uninfect humans and vectors.

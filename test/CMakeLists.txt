@@ -11,14 +11,11 @@ configure_file (
 
 # working tests (with checkpointing):
 set (OM_BOXTEST_NAMES
-  #disabled because of IPT:
-  # 2 3 IPT VT
-  1 4 5 6 9 10 11 12
+  1 4 5 6 9 10 11 12 12a
   2ITNs
   Cohort
   EffectiveDrug
   Empirical
-  # ESCMTest (cannot be updated to new format due to dropped features and weirdness)
   ESTS
   ESChangeHS
   Genotypes
@@ -32,13 +29,10 @@ set (OM_BOXTEST_NAMES
   MSAT
   MSAT_HRP2
   MSATShiftedSchedules
-  # disabled due to test failure (TODO: since when?)
-  # MultiVecPopInterventions
   NamawalaArabiensis
   NoInterv
   NoMPDLarviciding
   Penny
-  # model deactivated: R_0
   Rach5IC
   SimpleMPDLarviciding
   SimpleMPDTest
@@ -46,8 +40,6 @@ set (OM_BOXTEST_NAMES
   TrapTest
   TriggeredMSAT
   VecFullTest
-  # disabled because the vector lifecycle model isn't yet done:
-  # VecLCMonthly VecLCTest
   VecMonthly
   VecTest
   Vivax
