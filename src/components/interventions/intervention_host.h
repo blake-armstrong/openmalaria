@@ -40,7 +40,7 @@ namespace Clinical {
 class CMDecisionTree;
 struct CMDTOut;
 }
-namespace Transmission {
+namespace Transmission { // NOLINT(readability-identifier-naming)
 class HumanVectorInterventionComponent;
 }
 
