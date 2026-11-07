@@ -104,7 +104,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | M3a | done | 689cfe15, 05e29e78, 9d0761e5, bd273976, 6b474581, 3e8fd719, 4764addf, 35bdcb83, 9c0eb6c2, (this log entry) |
 | M3b | done | ad03850c, 0664b1fd, 45345703, e187162d, 59da38cc, 49b3af70, bbef89e2, 99a30993, b55e4083, 042a827e, 99e7f74a, (this log entry) |
 | M4 | done | 1d4cc809, 0cbf0d72, 1856ab43, (this log entry) |
-| M5 | todo | |
+| M5 | done | fc87e267, 98ba88b3, a9168101, bc0ee1a5, e8aac7bd, 13a9d784, (this log entry) |
 | M6 | todo | |
 | M7 | split | M7a, M7b |
 | M7a | done | 7f0100a2, 20ef0e4b, 888950d3, 8eee2548, 372eb714, f9188e91, (this log entry) |
@@ -3087,3 +3087,74 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - Within-host, clinical and monitoring still reach into `Human` (`treat_simple(Human&)`, `CMHostData`, `mon::record_*(…, const Human&)`). G1 removes monitoring's.
   - F126: `Deployments.h` still holds `VaccineLimits::set`.
 - Next: M5 (ask Decision 7 first).
+
+### M5: linear algebra on Eigen (done, 2026-11-07)
+- Base: 3e3bab61. The base worktree `../om-bench-base` was moved to 3e3bab61 and rebuilt.
+- Asked at its start: Decision 7, how far GSL goes. The user chose all the way (the recommendation): Eigen here, Boost.Math and small in-tree solvers in M6, then GSL leaves the build.
+- Inventory at the base:
+  - `CalcNvO.cpp` held all of PLAN's linear algebra: `gsl_blas_dgemv`/`dgemm`, the LU decomposition and inverse, `gsl_eigen_nonsymm`, and `gsl_vector`/`gsl_matrix` everywhere.
+  - `TransmissionModel.h` had only an unused `gsl_vector.h` include, and `util/vectors.h` only a commented-out declaration.
+  - `PopulationAgeStructure.cpp` uses `gsl_vector` only as the argument of `gsl_multimin` (Nelder–Mead), so it moves to M6 with the minimiser.
+  - Only ctest `ExactNv0` (`USE_EXACT_NV0_SOLVER`) reaches `CalcNvO`.
+- Commits:
+  - fc87e267: PLAN records Decision 7's answer. The M6 row gains `PopulationAgeStructure`'s minimiser, `gsl_sf_choose`/`gsl_strerror` in `CalcNvO`, `cmake/FindGSL.cmake` and this chunk's reference copy.
+  - 98ba88b3: Eigen 3.4.1 (latest 3.4.x, 2025-09-29) through `om_dependency(Eigen3 … FIND_PACKAGE_ARGS NO_MODULE)`. It is not installed here, so it is fetched.
+    - As a subproject, 3.4.1 turns off its own tests, BLAS/LAPACK, demos, docs and CMake package. It prints one CMake deprecation warning (it sets CMP0146 to OLD).
+    - `om_eigen`, an INTERFACE target, adds `EIGEN_MPL2_ONLY` and is linked `PRIVATE` to `om_components`.
+    - DEPENDENCIES.md has the row, including the note that Eigen's `install()` rules must be kept out of J4's wheel.
+  - a9168101: G-diff harness.
+    - `unittest/CalcNvOGslReference.*` is the GSL `CalcNvO`: the same GSL calls in the same order, with RAII owners in place of malloc/free. It leaves out the dormant paths and two side-effect-free extras: an initial residual evaluation and the failure log line.
+    - `unittest/CalcNvOTests.cpp` `[M5]` uses 13 parameter sets anchored on the arguments `ExactNv0` passes. Those were captured from one run with a temporary dump, not committed: τ 3, θs 11, 150 humans plus one animal host, the gambiae (μ 0.236) and funestus (μ 0.646) availabilities, and an Nv0 starting guess of 5.3 × Sv.
+    - The other sets vary Sv seasonality (flat, mild, steep), Kvi (constant), the host groups (humans only; two human groups and animals), τ/θs (2/10, 4/10, 3/12). Two sets must throw: an unstable orbit (spectral radius ≥ 1) and a hundredfold Sv drop (negative emergence).
+    - At this commit production was still GSL and every outcome matched bit for bit (`WithinULP` 0), which shows the copy is faithful.
+  - bc0ee1a5: the port.
+    - `Eigen::MatrixXd`/`VectorXd` throughout. No size is known at compile time (`eta` comes from the scenario), so there are no fixed-size types, against PLAN's suggestion.
+    - Eigen products replace dgemv/dgemm, `PartialPivLU` the LU inverse and `EigenSolver` the eigen solve. A non-converged eigen solve or an exactly singular I − Xtp throws `TracedException` with `error::GSL`, as the GSL handler did.
+    - `CalcNvO.h` keeps only `calc_init_mosq_emerge_rate` (and gets a header guard). The helpers move to `CalcNvODetail.h`, namespace `calc_nvo`, included only by `CalcNvO.cpp` and the test.
+    - `calc_upsilon` returns the matrices and drops the `pa`/`p_ai` out-parameters, which no caller read.
+    - Λ = e0·Nv0, so the forcing terms are column scalings. GSL's dgemv against a vector with one non-zero entry gives the same bits.
+    - The dormant alternatives (`calc_xp_pre_performance_patch`, and `solve_nv0_linear` with `calc_sv_jacobian`) are ported rather than deleted, and tested (F128).
+    - The value types remove F129's leak and unused arrays.
+    - What is still GSL: `gsl_multiroot_fsolver_hybrids`, which reaches the Eigen code only through `calc_sv_diff_rf` (a `Map` over its vectors, after checking `stride == 1`), plus `gsl_sf_choose` and `gsl_strerror`.
+    - The test switches to stated tolerances, and the reference gains `intermediates()` and a GSL copy of `calc_sv_jacobian`. `unittest-catch2` links `om_eigen`.
+  - e8aac7bd: drops the unused include in `TransmissionModel.h` and the dead declaration in `util/vectors.h`. Release and Debug build without them.
+  - 13a9d784: FINDINGS F128–F130; PLAN M5 as built; README gets a G-diff row in the gate table (missing since M1).
+- End state: `grep -rn 'gsl_\(blas\|linalg\|matrix\|eigen\|permutation\)' src` finds nothing. `gsl_vector` is left only in `CalcNvO.cpp` (the multiroot boundary) and `PopulationAgeStructure.cpp`, both for M6. 9 files changed besides the docs: 4 in `src/`, 4 in `unittest/` and `src/CMakeLists.txt`.
+- G-diff (`[M5]`, measured on this Mac, arm64):
+
+  | Quantity | Measured | Tolerance |
+  |---|---|---|
+  | Xtp | exact | 1e-12 |
+  | (I − Xtp)⁻¹ | 4e-28 | 1e-12 |
+  | Jacobian | 3e-16 | 1e-12 |
+  | Spectral radius | 3e-15 | 1e-12 |
+  | Nv0 | 1.4e-9 | 1e-7 |
+  | Pre-patch vs optimised orbit | 2.4e-15 | 1e-12 |
+  | Linear solve vs root-find | 2.3e-9 | 1e-7 |
+
+  - The matrix errors are relative to each matrix's largest entry, over the 12 stable cases. The spectral radius is over all 13.
+  - In the unstable case only the spectral radius is compared. Production throws there before inverting, and the diverging products differ at O(1) (Jacobian 2.4 relative), which is not a defect.
+  - Nv0's 1.4e-9 comes from the root-finder: its finite-difference Jacobian magnifies 1e-15 differences, and it stops anywhere within its 1e-7 residual.
+  - Both versions throw the same errors in the same cases.
+- Gates (`util/gates.sh --all 3e3bab61` at e8aac7bd; strict ctest also on the working tree before the port was committed):
+  - G-exact / G-unit / G-two-sims: 70/70 in `build-rework` and `build-debug`. `ExactNv0` stayed byte-exact (its outputs have 6 significant digits), so Decision 1's stop point was not reached and `test/expected/` is unchanged.
+  - A/B (base 3e3bab61): 0 of 469 variants differ. G-cli: 0 of 34.
+  - G-stat: 53 passed, 13 disabled. G-two-sims ThreadSanitizer: 3 passed, 0 race reports.
+  - G-style (since 3e3bab61): clean.
+  - G-perf: median per-pair ratio 1.0060 (+0.60%), spreads 2.65% / 3.32% (base / candidate), load 3.31 at the start. No benchmark scenario uses the exact Nv0 solver.
+  - Planted bug (`util/plant.py`, restored and rebuilt): the tail product in `calc_x0p` reversed (`upsilon[i] * tail`). Caught by ctest (2 of 70: `unittest-catch2` and `ExactNv0`).
+- Findings:
+  - F128: dormant alternative solvers. The linear solve is exact for this linear map and avoids `gsl_multiroot`.
+  - F129: leaked double allocation and unused arrays, fixed in bc0ee1a5.
+  - F130: the result depends on the incoming emergence rate as the starting guess.
+- Surprises:
+  - Eigen's product for `func_x` gave Xtp bit-identical to gslcblas in every case. Only the GEMVs, the inverse and the eigen solve differed, and only in the last bits.
+  - Eigen's vectorised kernels are outside `-ffp-contract=off`, so x86-64 CI may round `CalcNvO` differently from arm64. Within the G-diff tolerances, and CI compares scenarios within 1e-6, but the README CI row's "all three platforms compute the same outputs" now holds only to that precision for `ExactNv0`'s internals.
+- Follow-ups:
+  - M6:
+    - replace `gsl_multiroot` in `CalcNvO` (or settle F128 with the linear solve), `gsl_sf_choose`, and `gsl_multimin` in `PopulationAgeStructure`;
+    - delete `unittest/CalcNvOGslReference.*` and `[M5]`'s GSL comparison, keeping the alternative-path checks or turning the GSL values into stored references;
+    - drop `cmake/FindGSL.cmake`.
+  - The legacy `MosqLifeCycleSuite.h` (F124, not built) and the GSL overloads in `unittest/ExtraAsserts.h` still mention `gsl_vector`. M9 or F124's fix removes them.
+  - J4: keep Eigen's `install()` rules out of the wheel.
+- Next: M6.
