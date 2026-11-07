@@ -39,6 +39,7 @@
 #include <cstddef>
 #include <memory>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace calc_nvo_gsl_reference {
@@ -227,6 +228,51 @@ void calc_inv1minus_a(gsl_matrix* inv1_a, const gsl_matrix* a, int n) {
     gsl_linalg_LU_invert(b.get(), p.get(), inv1_a);
 }
 
+void calc_sv_jacobian(gsl_matrix* j, const std::vector<MatrixPtr>& upsilon, const gsl_matrix* inv1_xtp, int eta, int mt,
+                      int thetap) {
+    const auto index_sv = to_size(2 * mt);
+    MatrixPtr dcur = new_matrix(eta, thetap);
+    MatrixPtr dnext = new_matrix(eta, thetap);
+    const MatrixPtr tail = new_matrix(eta, eta);
+    const MatrixPtr mmul = new_matrix(eta, eta);
+    const VectorPtr col0 = new_vector(eta);
+    const VectorPtr tmp = new_vector(eta);
+
+    gsl_matrix_set_identity(tail.get());
+    for (int s = thetap - 1; s >= 0; --s) {
+        for (int r = 0; r < eta; ++r) {
+            gsl_vector_set(col0.get(), to_size(r), gsl_matrix_get(tail.get(), to_size(r), 0));
+        }
+        gsl_blas_dgemv(CblasNoTrans, 1.0, inv1_xtp, col0.get(), 0.0, tmp.get());
+        gsl_vector_view dcol = gsl_matrix_column(dcur.get(), to_size(s));
+        gsl_vector_memcpy(&dcol.vector, tmp.get());
+        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, tail.get(), upsilon[to_size(s)].get(), 0.0, mmul.get());
+        gsl_matrix_memcpy(tail.get(), mmul.get());
+    }
+    for (int s = 0; s < thetap; ++s) {
+        gsl_matrix_set(j, 0, to_size(s), gsl_matrix_get(dcur.get(), index_sv, to_size(s)));
+    }
+    for (int t = 1; t < thetap; ++t) {
+        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, upsilon[to_size(t - 1)].get(), dcur.get(), 0.0, dnext.get());
+        gsl_matrix_set(dnext.get(), 0, to_size(t - 1), gsl_matrix_get(dnext.get(), 0, to_size(t - 1)) + 1.0);
+        for (int s = 0; s < thetap; ++s) {
+            gsl_matrix_set(j, to_size(t), to_size(s), gsl_matrix_get(dnext.get(), index_sv, to_size(s)));
+        }
+        std::swap(dcur, dnext);
+    }
+}
+
+std::vector<double> to_row_major(const gsl_matrix* a) {
+    std::vector<double> out;
+    out.reserve(a->size1 * a->size2);
+    for (std::size_t r = 0; r < a->size1; ++r) {
+        for (std::size_t c = 0; c < a->size2; ++c) {
+            out.push_back(gsl_matrix_get(a, r, c));
+        }
+    }
+    return out;
+}
+
 std::vector<VectorPtr> calc_lambda(const gsl_vector* nv0, int eta, int thetap) {
     std::vector<VectorPtr> lambda(to_size(thetap));
     for (int t = 0; t < thetap; ++t) {
@@ -376,6 +422,44 @@ double calc_init_mosq_emerge_rate(std::vector<double>& mosq_emerge_rate_vector, 
         }
     }
     return 0.0;
+}
+
+Intermediates intermediates(int thetap, int tau, int thetas, int n, int m, const std::vector<double>& ni,
+                            const std::vector<double>& alphai, double muv_a, double thetad,
+                            const std::vector<double>& p_bi, const std::vector<double>& p_ci,
+                            const std::vector<double>& p_di, const std::vector<double>& p_ei,
+                            const std::vector<double>& kvi_init) {
+    const gsl_matrix_const_view kvi_view = gsl_matrix_const_view_array(kvi_init.data(), to_size(thetap), to_size(n));
+    const int mt = thetas + tau - 1;
+    const int eta = 2 * mt + tau;
+
+    std::vector<MatrixPtr> upsilon(to_size(thetap));
+    const Hosts hosts{.n = n,
+                      .m = m,
+                      .ni = ni,
+                      .alphai = alphai,
+                      .muv_a = muv_a,
+                      .thetad = thetad,
+                      .p_bi = p_bi,
+                      .p_ci = p_ci,
+                      .p_di = p_di,
+                      .p_ei = p_ei};
+    calc_upsilon(upsilon, thetap, eta, mt, tau, thetas, hosts, &kvi_view.matrix);
+
+    const MatrixPtr xtp = new_matrix(eta, eta);
+    func_x(xtp.get(), upsilon, thetap, 0, eta);
+    const MatrixPtr inv1_xtp = new_matrix(eta, eta);
+    calc_inv1minus_a(inv1_xtp.get(), xtp.get(), eta);
+    const MatrixPtr jacobian = new_matrix(thetap, thetap);
+    calc_sv_jacobian(jacobian.get(), upsilon, inv1_xtp.get(), eta, mt, thetap);
+
+    Intermediates out;
+    out.eta = eta;
+    out.xtp = to_row_major(xtp.get());
+    out.inv1_xtp = to_row_major(inv1_xtp.get());
+    out.jacobian = to_row_major(jacobian.get());
+    out.spectral_radius = calc_spectral_radius(xtp.get(), eta);
+    return out;
 }
 
 }

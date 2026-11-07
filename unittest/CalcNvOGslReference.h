@@ -27,6 +27,20 @@
 
 namespace calc_nvo_gsl_reference {
 
+struct Intermediates {
+    int eta = 0;
+    std::vector<double> xtp;
+    std::vector<double> inv1_xtp;
+    std::vector<double> jacobian;
+    double spectral_radius = 0.0;
+};
+
+Intermediates intermediates(int thetap, int tau, int thetas, int n, int m, const std::vector<double>& ni,
+                            const std::vector<double>& alphai, double muv_a, double thetad,
+                            const std::vector<double>& p_bi, const std::vector<double>& p_ci,
+                            const std::vector<double>& p_di, const std::vector<double>& p_ei,
+                            const std::vector<double>& kvi_init);
+
 double calc_init_mosq_emerge_rate(std::vector<double>& mosq_emerge_rate_vector, int thetap, int tau, int thetas, int n,
                                   int m, const std::vector<double>& ni, const std::vector<double>& alphai, double muv_a,
                                   double thetad, const std::vector<double>& p_bi, const std::vector<double>& p_ci,

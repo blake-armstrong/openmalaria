@@ -19,206 +19,431 @@
 
 /* Entomology model coordinator: Nakul Chitnis. */
 
-#include <cstdlib>
-#include <cstring>
-#include <cmath>
-#include <gsl/gsl_matrix.h>
-#include <gsl/gsl_vector.h>
-#include <gsl/gsl_linalg.h>
-#include <gsl/gsl_sf.h>
-#include <gsl/gsl_complex.h>
-#include <gsl/gsl_complex_math.h>
-#include <gsl/gsl_multiroots.h>
-
 #include "components/transmission/anopheles/CalcNvO.h"
+#include "components/transmission/anopheles/CalcNvODetail.h"
+
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 
-#include <vector>
-#include <algorithm>
+#include <Eigen/Eigenvalues>
+#include <Eigen/LU>
+#include <gsl/gsl_errno.h>
+#include <gsl/gsl_multiroots.h>
+#include <gsl/gsl_sf.h>
+
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <vector>
 
-constexpr int modp(int i, int n) noexcept {
-    const int r = i % n;
-    return (r < 0) ? r + n : r;
-}
+namespace calc_nvo {
+namespace {
 
-struct SvDiffParams {
-    const gsl_vector* sv_from_eir;
-    const std::vector<gsl_matrix*>* upsilon;
-    gsl_matrix* inv1_xtp;
-    int eta;
-    int mt;
-    int thetap;
+std::size_t to_size(int n) { return static_cast<std::size_t>(n); }
+
+struct GslVectorFree {
+    void operator()(gsl_vector* v) const { gsl_vector_free(v); }
+};
+struct MultirootSolverFree {
+    void operator()(gsl_multiroot_fsolver* s) const { gsl_multiroot_fsolver_free(s); }
 };
 
-static void calc_lambda(gsl_vector** lambda, gsl_vector* nv0, int eta, int thetap) {
-    for (int t = 0; t < thetap; ++t) {
-        lambda[t] = gsl_vector_calloc(eta);
-        gsl_vector_set(lambda[t], 0, gsl_vector_get(nv0, t));
+struct SvDiffParams {
+    const std::vector<Matrix>* upsilon;
+    const Matrix* inv1_xtp;
+    const Eigen::Ref<const Vector>* sv_from_eir;
+    int mt;
+};
+
+/* CalcPSTS() calculates probabilities of surviving the extrinsic
+ * incubation period (or part of). The returned variables are the sums
+ * to $k_+$ and $k_{l+}$ (including the binomial coefficients and 
+ * probabilities in (2.3c) of the paper. 
+ *
+ * Currently, this returns scalar values because neither $P_A$, nor
+ * $P_{df}$, depend on the phase of the period.
+ *
+ * Note that sumklplus here is defined as sumlv in MATLAB.
+ * 
+ * sumkplusPtr and sumklplus are OUT parameters.
+ * All other parameters are IN parameter.
+ */
+void calc_psts(double& sumkplus, std::vector<double>& sumklplus, int thetas, int tau, double pa, double pdf) {
+    const int kplus = thetas / tau - 1; // $k_+$ in model.
+
+    // Evaluate sumkplus
+    sumkplus = 0.;
+    for (int j = 0; j <= kplus; j++) {
+        const double tempbin = gsl_sf_choose(thetas - (j + 1) * tau + j, j); // binomial
+        const double temppap = pow(pa, thetas - (j + 1) * tau);
+        const double temppdfp = pow(pdf, j);
+        const double temp = tempbin * temppap * temppdfp;
+        sumkplus = sumkplus + temp;
+    }
+
+    // Evaluate sumklplus
+    for (int l = 1; l <= tau - 1; l++) {
+        const int klplus = (thetas + l) / tau - 2; // $k_{l+}$ in model.
+        sumklplus[to_size(l - 1)] = 0;
+
+        for (int j = 0; j <= klplus; j++) {
+            const double tempbin = gsl_sf_choose(thetas + l - (j + 2) * tau + j, j); // binomial
+            const double temppap = pow(pa, thetas + l - (j + 2) * tau);
+            const double temppdfp = pow(pdf, j + 1);
+            const double temp = tempbin * temppap * temppdfp;
+            sumklplus[to_size(l - 1)] = sumklplus[to_size(l - 1)] + temp;
+        }
     }
 }
 
-[[maybe_unused]] static void calc_xp_pre_performance_patch(gsl_vector** xp, const std::vector<gsl_matrix*>& upsilon,
-                                                           gsl_vector** lambda, gsl_matrix* inv1_xtp, int eta,
-                                                           int thetap) {
-    gsl_vector* vtemp = gsl_vector_calloc(eta);
-    gsl_matrix* mtemp = gsl_matrix_calloc(eta, eta);
-    gsl_vector* x0p = gsl_vector_calloc(eta);
-
-    // Pre-7b6a2b91 version: recompute X(thetap, i+1) with FuncX() for each i.
-    for (int i = 0; i < thetap; ++i) {
-        func_x(mtemp, upsilon, thetap, i + 1, eta);
-        gsl_blas_dgemv(CblasNoTrans, 1.0, mtemp, lambda[i], 1.0, vtemp);
+Vector calc_x0p(const std::vector<Matrix>& upsilon, const Eigen::Ref<const Vector>& nv0, const Matrix& inv1_xtp) {
+    const Eigen::Index eta = inv1_xtp.rows();
+    Matrix tail = Matrix::Identity(eta, eta);
+    Vector forcing = Vector::Zero(eta);
+    for (Eigen::Index i = nv0.size() - 1; i >= 0; --i) {
+        forcing += tail.col(0) * nv0(i);
+        tail = tail * upsilon[static_cast<std::size_t>(i)];
     }
-    gsl_blas_dgemv(CblasNoTrans, 1.0, inv1_xtp, vtemp, 0.0, x0p);
-
-    xp[0] = gsl_vector_calloc(eta);
-    func_x(mtemp, upsilon, 0, 0, eta);
-    gsl_blas_dgemv(CblasNoTrans, 1.0, mtemp, x0p, 1.0, xp[0]);
-
-    for (int t = 1; t < thetap; ++t) {
-        xp[t] = gsl_vector_calloc(eta);
-        gsl_blas_dgemv(CblasNoTrans, 1.0, upsilon[t - 1], xp[t - 1], 1.0, xp[t]);
-        gsl_vector_add(xp[t], lambda[t - 1]);
-    }
-
-    gsl_vector_free(vtemp);
-    gsl_vector_free(x0p);
-    gsl_matrix_free(mtemp);
+    return inv1_xtp * forcing;
 }
 
-static void calc_xp_optimized(gsl_vector** xp, const std::vector<gsl_matrix*>& upsilon, gsl_vector** lambda,
-                              gsl_matrix* inv1_xtp, int eta, int thetap) {
-    gsl_vector* vtemp = gsl_vector_calloc(eta);
-    gsl_matrix* mtemp = gsl_matrix_calloc(eta, eta);
-    gsl_matrix* tail = gsl_matrix_calloc(eta, eta);
-    gsl_matrix* mmul = gsl_matrix_calloc(eta, eta);
-    gsl_vector* x0p = gsl_vector_calloc(eta);
-
-    // Performance patch compute x0p with a backward tail-product
-    // pass instead of calling FuncX() repeatedly inside the forcing sum.
-    gsl_matrix_set_identity(tail);
-    gsl_vector_set_zero(vtemp);
-    for (int i = thetap - 1; i >= 0; --i) {
-        gsl_blas_dgemv(CblasNoTrans, 1.0, tail, lambda[i], 1.0, vtemp);
-        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, tail, upsilon[i], 0.0, mmul);
-        gsl_matrix_memcpy(tail, mmul);
+std::vector<Vector> propagate_orbit(const std::vector<Matrix>& upsilon, const Eigen::Ref<const Vector>& nv0,
+                                    Vector x0p) {
+    std::vector<Vector> xp;
+    xp.reserve(upsilon.size());
+    xp.push_back(std::move(x0p));
+    for (std::size_t t = 1; t < upsilon.size(); ++t) {
+        Vector next = upsilon[t - 1] * xp[t - 1];
+        next(0) += nv0(static_cast<Eigen::Index>(t - 1));
+        xp.push_back(std::move(next));
     }
-    gsl_blas_dgemv(CblasNoTrans, 1.0, inv1_xtp, vtemp, 0.0, x0p);
-
-    xp[0] = gsl_vector_calloc(eta);
-    func_x(mtemp, upsilon, 0, 0, eta);
-    gsl_blas_dgemv(CblasNoTrans, 1.0, mtemp, x0p, 1.0, xp[0]);
-
-    for (int t = 1; t < thetap; ++t) {
-        xp[t] = gsl_vector_calloc(eta);
-        gsl_blas_dgemv(CblasNoTrans, 1.0, upsilon[t - 1], xp[t - 1], 1.0, xp[t]);
-        gsl_vector_add(xp[t], lambda[t - 1]);
-    }
-
-    gsl_vector_free(vtemp);
-    gsl_vector_free(x0p);
-    gsl_matrix_free(mtemp);
-    gsl_matrix_free(tail);
-    gsl_matrix_free(mmul);
+    return xp;
 }
 
-static void calc_xp(gsl_vector** xp, const std::vector<gsl_matrix*>& upsilon, gsl_vector** lambda, gsl_matrix* inv1_xtp,
-                    int eta, int thetap) {
-    // Uncomment the next line and comment out the optimized call below to use
-    // the exact pre-performance-patch CalcXP implementation for comparison.
-    //CalcXP_pre_performance_patch(xp, Upsilon, Lambda, inv1Xtp, eta, thetap);
-    calc_xp_optimized(xp, upsilon, lambda, inv1_xtp, eta, thetap);
-}
-
-static void calc_sv_diff(gsl_vector* sv_diff, const gsl_vector* sv_from_eir, const std::vector<gsl_matrix*>& upsilon,
-                         gsl_vector* nv0, gsl_matrix* inv1_xtp, int eta, int mt, int thetap) {
-    gsl_vector** lambda = (gsl_vector**)malloc(thetap * sizeof(gsl_vector*));
-    gsl_vector** xp = (gsl_vector**)malloc(thetap * sizeof(gsl_vector*));
-    gsl_vector* svfrom_nv0 = gsl_vector_calloc(thetap);
-
-    calc_lambda(lambda, nv0, eta, thetap);
-    calc_xp(xp, upsilon, lambda, inv1_xtp, eta, thetap);
-
-    const int index_sv = 2 * mt;
-    for (int i = 0; i < thetap; ++i) {
-        gsl_vector_set(svfrom_nv0, i, gsl_vector_get(xp[i], index_sv));
+int calc_sv_diff_rf(const gsl_vector* x, void* p, gsl_vector* f) {
+    if (x->stride != 1 || f->stride != 1) {
+        return GSL_EINVAL;
     }
-
-    gsl_vector_memcpy(sv_diff, svfrom_nv0);
-    gsl_vector_sub(sv_diff, sv_from_eir);
-
-    for (int i = 0; i < thetap; ++i) {
-        gsl_vector_free(lambda[i]);
-        gsl_vector_free(xp[i]);
-    }
-
-    free(lambda);
-    free(xp);
-    gsl_vector_free(svfrom_nv0);
-}
-
-static int calc_sv_diff_rf(const gsl_vector* x, void* p, gsl_vector* f) {
-    const auto* params = static_cast<const SvDiffParams*>(p);
-
-    gsl_vector* nv0 = gsl_vector_calloc(params->thetap);
-    gsl_vector_memcpy(nv0, x);
-
-    calc_sv_diff(f, params->sv_from_eir, *params->upsilon, nv0, params->inv1_xtp, params->eta, params->mt,
-                 params->thetap);
-
-    gsl_vector_free(nv0);
+    const auto& params = *static_cast<const SvDiffParams*>(p);
+    const Eigen::Map<const Vector> nv0(x->data, static_cast<Eigen::Index>(x->size));
+    Eigen::Map<Vector>(f->data, static_cast<Eigen::Index>(f->size)) =
+        calc_sv_diff(*params.upsilon, nv0, *params.sv_from_eir, *params.inv1_xtp, params.mt);
     return GSL_SUCCESS;
 }
 
-[[maybe_unused]] static int solve_nv0_rootfind(gsl_vector* nv0, const gsl_vector* sv_from_eir,
-                                               const std::vector<gsl_matrix*>& upsilon, gsl_matrix* inv1_xtp, int eta,
-                                               int mt, int thetap) {
-    const double eps_abs_rf = 1e-7;
-    const size_t maxiter_rf = 1000;
+}
 
-    // printf("Solving with GSL multiroot (Sv(Nv0) - SvfromEIR)... ");
+/* CalcUpsilon returns thetap
+ * matrices assuming there is only one host of humans..
+ * Each matrix is Upsilon(t).
+ *
+ * $Upsilon(t)$ is the evolution of the mosquito population over one
+ * time step. There are three main system variables:
+ * $N_v$: The total number of host-seeking mosquitoes.
+ * $O_v$: The number of infected host-seeking mosquitoes.
+ * $S_v$: The number of infectious host-seeking mosquitoes.
+ *
+ * As the difference equations go back more than one time step, 
+ * the size of the system is larger than 3.
+ * For $N_v$ and $O_v$, we need to go back mt steps.
+ * For $S_v$ we need to go back tau steps.
+ * So the size of the system, eta = 2 mt + tau.
+ * The first column of Upsilon(t) (indexed by 0 in C) corresponds to
+ * $N_v(t)$ - as it depends on the other paramters at previous times.
+ * The (mt+1)^th column of Upsilon(t) (indexed by mt in C) corresponds to
+ * $O_v(t)$ - as it depends on the other paramters at previous times.
+ * The (2mt+1)^th column of Upsilon(t) (indexed by 2mt in C) corresponds to
+ * $S_v(t)$ - as it depends on the other paramters at previous times.
+ * All other columns have 1 in the subdiagonal.
+ *
+ * For now, we write this code assuming that the parameters where we
+ * are ignoring dependence on host type, or phase of the period, (and
+ * have defined as doubles) will remove doubles. We do not code for
+ * generality. If we make changes to these data types later, we will
+ * change the code then. We code this, as is, to make it easier now, 
+ * as we do not know what parameters we will change. It should 
+ * hopefully, not be too difficult to change the code later (and
+ * create a new general CalcUpsilon). Let's hope....
+ *
+ * 
+ * All parameters are IN parameters.
+ */
+std::vector<Matrix> calc_upsilon(int thetap, int eta, int mt, int tau, int thetas, const Hosts& hosts,
+                                 const Eigen::Ref<const RowMajorMatrix>& kvi) {
 
-    struct SvDiffParams pararootfind = {sv_from_eir, &upsilon, inv1_xtp, eta, mt, thetap};
+    // $P_{dif}$: Probability that a mosquito finds a host on a given
+    // night and then completes the feeding cycle and gets infected.
+    std::vector<double> pdif(to_size(thetap));
 
-    gsl_multiroot_function frootfind;
-    frootfind.f = &calc_sv_diff_rf;
-    frootfind.n = thetap;
-    frootfind.params = &pararootfind;
+    // $P_{duf}$: Probability that a mosquito finds a host on a given
+    // night and then completes the feeding cycle and does not get infected.
+    std::vector<double> pduf(to_size(thetap));
 
-    gsl_vector* sv_diff = gsl_vector_calloc(thetap);
-    calc_sv_diff(sv_diff, sv_from_eir, upsilon, nv0, inv1_xtp, eta, mt, thetap);
-    // printf("The $l^1$ norm of SvDiff is %.17e \n", gsl_blas_dasum(SvDiff));
-    gsl_vector_free(sv_diff);
+    // PA = exp(- (sum_i alpha_i N_i + mu_vA) * theta_d)
+    // (computed in the same "sum then exp" style as the original code)
+    double temp = 0.0;
+    for (int i = 0; i < hosts.n; i++)
+        temp += hosts.alphai[to_size(i)] * hosts.ni[to_size(i)];
 
-    gsl_vector* xrootfind = gsl_vector_alloc(thetap);
-    gsl_vector_memcpy(xrootfind, nv0);
+    const double pa = exp(-(temp + hosts.muv_a) * hosts.thetad);
 
-    const gsl_multiroot_fsolver_type* trootfind = gsl_multiroot_fsolver_hybrids;
-    gsl_multiroot_fsolver* srootfind = gsl_multiroot_fsolver_alloc(trootfind, thetap);
+    // $P_{df}$: Probability that a mosquito finds a host on a given
+    // night and then completes the feeding cycle.
+    double pdf = 0.0;
 
-    // printf("Starting root-finding \n");
-    // printf("About to set root-finding solver \n");
-    int status = gsl_multiroot_fsolver_set(srootfind, &frootfind, xrootfind);
-    // printf("Set root-finding \n");
-    size_t iter = 0;
-    // printf("iter = %5lu Nv0(1) = % .3f ||f||_1 = % .3f \n",
-    // iter, gsl_vector_get(srootfind->x, 0), gsl_blas_dasum(srootfind->f));
+    // Pdf = sum_i PAi_i * PBi_i * PCi_i * PDi_i * PEi
+    for (int i = 0; i < hosts.n; i++) {
+        const auto h = to_size(i);
+        const double p_ai_i = (1.0 - pa) * (hosts.alphai[h] * hosts.ni[h]) / (temp + hosts.muv_a);
+        pdf += p_ai_i * hosts.p_bi[h] * hosts.p_ci[h] * hosts.p_di[h] * hosts.p_ei[h];
+    }
+
+    // Precompute weights w[i] (independent of k)
+    std::vector<double> w(to_size(hosts.n));
+    const double denom = (temp + hosts.muv_a);
+
+    for (int i = 0; i < hosts.n; ++i) {
+        const auto h = to_size(i);
+        const double p_ai_i = (1.0 - pa) * (hosts.alphai[h] * hosts.ni[h]) / denom;
+        w[h] = p_ai_i * hosts.p_bi[h] * hosts.p_ci[h] * hosts.p_di[h] * hosts.p_ei[h];
+    }
+
+    // Evaluate Pdif and Pduf.
+    // Pdif(k) = sum_i [ w_i * Kvi(k,i) ]
+    // Pduf(k) = Pdf - Pdif(k)
+    for (int k = 0; k < thetap; ++k) {
+        double pdif_k = 0.0;
+
+        // If only human groups can have non-zero Kvi, iterate only them:
+        for (int i = 0; i < hosts.m; ++i) {
+            pdif_k += w[to_size(i)] * kvi(k, i);
+        }
+        // If you want fully general (allow Kvi for any host), use i < n.
+
+        if (pdif_k < 0.0)
+            pdif_k = 0.0;
+        if (pdif_k > pdf)
+            pdif_k = pdf;
+
+        pdif[to_size(k)] = pdif_k;
+        pduf[to_size(k)] = pdf - pdif_k;
+    }
+
+    // The probability of a mosquito surviving the extrinsic incubation
+    // period.
+    // This is the sum of j from 0 to k_+ in (2.3c).
+    double sumkplus = 0;
+
+    // This is an array of the sums from 0 to k_{l+} in (2.3c).
+    // Note that sumklplus here is defined as sumlv in MATLAB.
+    std::vector<double> sumklplus(to_size(tau - 1));
+
+    // Calculate probabilities of mosquito surviving the extrinsic
+    // incubation period.
+    // These currently do not depend on the phase of the period.
+    calc_psts(sumkplus, sumklplus, thetas, tau, pa, pdf);
+
+    // We start creating the matrices now.
+    // Refer to Section 2.1 of JBD Paper for how this matrix is created.
+    const Eigen::Index sv_row = 2 * static_cast<Eigen::Index>(mt);
+    std::vector<Matrix> upsilon(to_size(thetap), Matrix::Zero(eta, eta));
+    for (int k = 0; k < thetap; k++) {
+        Matrix& u = upsilon[to_size(k)];
+
+        for (int i = 0; i < eta; i++) {
+            // Set 1's along the subdiagonal of all rows except the three
+            // rows for the the main system variables.
+            if (!((i == 0) || (i == mt) || (i == (2 * mt)))) {
+                u(i, i - 1) = 1.0;
+            }
+        }
+        // for $N_v$.
+        u(0, 0) = pa;
+        temp = pdf + u(0, tau - 1);
+        u(0, tau - 1) = temp;
+
+        // for $O_v$.
+        // We add thetap to i, to ensure that it's positive.
+        // % is the mod function.
+        temp = pdif[to_size((k + thetap - tau) % thetap)];
+        u(mt, tau - 1) = temp;
+        u(mt, mt) = pa;
+        temp = pduf[to_size((k + thetap - tau) % thetap)] + u(mt, mt + tau - 1);
+        u(mt, mt + tau - 1) = temp;
+
+        // for $S_v$.
+        temp = pdif[to_size((k + thetap - thetas) % thetap)] * sumkplus;
+        u(sv_row, thetas - 1) = temp;
+        u(sv_row, mt + thetas - 1) = -temp;
+        for (int l = 1; l <= tau - 1; l++) {
+            temp = pdif[to_size((k + thetap - thetas - l) % thetap)] * sumklplus[to_size(l - 1)];
+            u(sv_row, thetas + l - 1) = temp;
+            u(sv_row, mt + thetas + l - 1) = -temp;
+        }
+        u(sv_row, sv_row) = pa;
+        temp = pdf + u(sv_row, sv_row + tau - 1);
+        u(sv_row, sv_row + tau - 1) = temp;
+    }
+    return upsilon;
+}
+
+/* FuncX() calculates X(t,s).
+ *
+ * Note that we have to be careful with indices here. 
+ * Cushing (1995) has indices starting at 0 and ending at $\theta_p -1$.
+ * In our notes, and in MATLAB, the indices start at 1 and end at $\theta_p$.
+ *
+ *       X(t,s) = \Upsilon(t-1)*...*Upsilon(s) for t \geq s+1
+ *              = I                            for t = s.
+ *
+ * Here, FuncX() is defined for s>=0 and t>=1.
+ * 
+ * All parameters are IN parameters.
+ */
+Matrix func_x(const std::vector<Matrix>& upsilon, int t, int s, int eta) {
+    Matrix x = Matrix::Identity(eta, eta);
+    for (int i = s; i < t; i++) {
+        x = upsilon[to_size(i)] * x;
+    }
+    return x;
+}
+
+/* CalcSpectralRadius() calculates the spectral radius of a given matrix.
+ *
+ * Given an n by n, real, nonsymmetric matrix, A, 
+ * this routine calcultes its spectral radius,
+ * that is, the eigenvalue with the largest absolute value.
+ * 
+ * A, n, and fntestentopar are IN parameters.
+ */
+double calc_spectral_radius(const Matrix& a) {
+    const Eigen::EigenSolver<Matrix> solver(a, false);
+    if (solver.info() != Eigen::Success) {
+        throw TRACED_EXCEPTION("maximum iterations reached without finding all eigenvalues", ::OM::util::error::GSL);
+    }
+    return solver.eigenvalues().cwiseAbs().maxCoeff();
+}
+
+/* CalcInv1minusA() calculates the inverse of (I-A) where A is a 
+ * given matrix.
+ *
+ * Given an n by n, real matrix, A, 
+ * this routine calcultes the inverse of (I-A) where I is the 
+ * n by n identity matrix.
+ * 
+ * A, n, and fntestentopar are IN parameters.
+ */
+Matrix calc_inv1minus_a(const Matrix& a) {
+    const Eigen::PartialPivLU<Matrix> lu(Matrix::Identity(a.rows(), a.cols()) - a);
+    if ((lu.matrixLU().diagonal().array() == 0.0).any()) {
+        throw TRACED_EXCEPTION("matrix is singular", ::OM::util::error::GSL);
+    }
+    return lu.inverse();
+}
+
+std::vector<Vector> calc_xp(const std::vector<Matrix>& upsilon, const Eigen::Ref<const Vector>& nv0,
+                            const Matrix& inv1_xtp) {
+    return propagate_orbit(upsilon, nv0, calc_x0p(upsilon, nv0, inv1_xtp));
+}
+
+std::vector<Vector> calc_xp_pre_performance_patch(const std::vector<Matrix>& upsilon,
+                                                  const Eigen::Ref<const Vector>& nv0, const Matrix& inv1_xtp) {
+    const auto thetap = static_cast<int>(upsilon.size());
+    const auto eta = static_cast<int>(inv1_xtp.rows());
+    Vector forcing = Vector::Zero(eta);
+    for (int i = 0; i < thetap; ++i) {
+        forcing += func_x(upsilon, thetap, i + 1, eta).col(0) * nv0(i);
+    }
+    return propagate_orbit(upsilon, nv0, inv1_xtp * forcing);
+}
+
+Vector calc_sv_diff(const std::vector<Matrix>& upsilon, const Eigen::Ref<const Vector>& nv0,
+                    const Eigen::Ref<const Vector>& sv_from_eir, const Matrix& inv1_xtp, int mt) {
+    const std::vector<Vector> xp = calc_xp(upsilon, nv0, inv1_xtp);
+    const Eigen::Index index_sv = 2 * static_cast<Eigen::Index>(mt);
+    Vector sv_diff(sv_from_eir.size());
+    for (Eigen::Index i = 0; i < sv_from_eir.size(); ++i) {
+        sv_diff(i) = xp[static_cast<std::size_t>(i)](index_sv) - sv_from_eir(i);
+    }
+    return sv_diff;
+}
+
+/* CalcSvJacobian builds the analytic Jacobian J for the map Nv0 -> Sv.
+ *
+ * J is a thetap x thetap matrix where:
+ *   J(t,s) = d Sv(t) / d Nv0(s)
+ * and Sv(t) is extracted from the periodic orbit state xp[t] at indexSv = 2*mt.
+ *
+ * This exploits linearity of the periodic-orbit construction:
+ *  - Lambda[s] = e0 * Nv0(s)
+ *  - x0 = (I - Xtp)^{-1} * sum_s X(thetap, s+1) * Lambda[s]
+ *  - xp recursion: xp[t] = Upsilon[t-1] * xp[t-1] + Lambda[t-1]
+ */
+Matrix calc_sv_jacobian(const std::vector<Matrix>& upsilon, const Matrix& inv1_xtp, int mt) {
+    const auto thetap = static_cast<Eigen::Index>(upsilon.size());
+    const Eigen::Index eta = inv1_xtp.rows();
+    const Eigen::Index index_sv = 2 * static_cast<Eigen::Index>(mt);
+
+    Matrix j(thetap, thetap);
+
+    // D(t) is eta x thetap: D(t)[:,s] = d xp(t)[*] / d Nv0(s)
+    Matrix dcur(eta, thetap);
+    Matrix dnext(eta, thetap);
+
+    // 1) Build D(0): derivative of x0p wrt each Nv0(s).
+    //    We mirror CalcXP's backward tail product so that tail at step s is
+    //    exactly the X(thetap, s+1) used in the forcing sum.
+    Matrix tail = Matrix::Identity(eta, eta);
+    for (Eigen::Index s = thetap - 1; s >= 0; --s) {
+        dcur.col(s).noalias() = inv1_xtp * tail.col(0);
+        tail = tail * upsilon[static_cast<std::size_t>(s)];
+    }
+    j.row(0) = dcur.row(index_sv);
+
+    // 2) Forward sensitivity recursion matching CalcXP:
+    //      xp[t] = Upsilon[t-1] * xp[t-1] + Lambda[t-1]
+    //    with Lambda[t-1] = e0 * Nv0(t-1)
+    for (Eigen::Index t = 1; t < thetap; ++t) {
+        dnext.noalias() = upsilon[static_cast<std::size_t>(t - 1)] * dcur;
+        dnext(0, t - 1) += 1.0;
+        j.row(t) = dnext.row(index_sv);
+        dcur.swap(dnext);
+    }
+    return j;
+}
+
+int solve_nv0_rootfind(Eigen::Ref<Vector> nv0, const Eigen::Ref<const Vector>& sv_from_eir,
+                       const std::vector<Matrix>& upsilon, const Matrix& inv1_xtp, int mt) {
+    constexpr double EpsAbsRf = 1e-7;
+    constexpr std::size_t MaxIterRf = 1000;
+    const auto thetap = static_cast<std::size_t>(nv0.size());
+
+    SvDiffParams params{.upsilon = &upsilon, .inv1_xtp = &inv1_xtp, .sv_from_eir = &sv_from_eir, .mt = mt};
+    gsl_multiroot_function frootfind{.f = &calc_sv_diff_rf, .n = thetap, .params = &params};
+
+    const std::unique_ptr<gsl_vector, GslVectorFree> xrootfind(gsl_vector_alloc(thetap));
+    Eigen::Map<Vector>(xrootfind->data, nv0.size()) = nv0;
+
+    const std::unique_ptr<gsl_multiroot_fsolver, MultirootSolverFree> srootfind(
+        gsl_multiroot_fsolver_alloc(gsl_multiroot_fsolver_hybrids, thetap));
+
+    int status = gsl_multiroot_fsolver_set(srootfind.get(), &frootfind, xrootfind.get());
+    std::size_t iter = 0;
     if (status == GSL_SUCCESS) {
-        do {
+        for (;;) {
             ++iter;
-            status = gsl_multiroot_fsolver_iterate(srootfind);
-            // printf("iter = %5lu Nv0(1) = % .3f ||f||_1 = % .3f \n",
-            // iter, gsl_vector_get(srootfind->x, 0), gsl_blas_dasum(srootfind->f));
+            status = gsl_multiroot_fsolver_iterate(srootfind.get());
             if (status != GSL_SUCCESS) {
                 break;
             }
-            status = gsl_multiroot_test_residual(srootfind->f, eps_abs_rf);
-        } while (status == GSL_CONTINUE && iter < maxiter_rf);
+            status = gsl_multiroot_test_residual(srootfind->f, EpsAbsRf);
+            if (status != GSL_CONTINUE || iter >= MaxIterRf) {
+                break;
+            }
+        }
     }
 
-    gsl_vector_memcpy(nv0, srootfind->x);
+    nv0 = Eigen::Map<const Vector>(srootfind->x->data, nv0.size());
 
     if (status == GSL_CONTINUE) {
         status = GSL_EMAXITER;
@@ -226,40 +451,15 @@ static int calc_sv_diff_rf(const gsl_vector* x, void* p, gsl_vector* f) {
     if (status != GSL_SUCCESS) {
         OM::logging::info("root finding failed: {}", gsl_strerror(status));
     }
-
-    gsl_multiroot_fsolver_free(srootfind);
-    gsl_vector_free(xrootfind);
     return status;
 }
 
-[[maybe_unused]] static int solve_nv0_linear(gsl_vector* nv0, const gsl_vector* sv_from_eir,
-                                             const std::vector<gsl_matrix*>& upsilon, gsl_matrix* inv1_xtp, int eta,
-                                             int mt, int thetap) {
-    // printf("Solving linear system with analytic Jacobian (Nv0 -> Sv)... ");
-
-    gsl_matrix* j = gsl_matrix_calloc(thetap, thetap);
-    calc_sv_jacobian(j, upsilon, inv1_xtp, eta, mt, thetap);
-
-    gsl_matrix* jlu = gsl_matrix_alloc(thetap, thetap);
-    gsl_matrix_memcpy(jlu, j);
-    gsl_permutation* perm = gsl_permutation_alloc(thetap);
-    int signum = 0;
-
-    int status = gsl_linalg_LU_decomp(jlu, perm, &signum);
-    if (status == GSL_SUCCESS) {
-        status = gsl_linalg_LU_solve(jlu, perm, sv_from_eir, nv0);
-    }
-    if (status) {
-        // printf("Linear LU Nv0 solve failed: %s\n", gsl_strerror(status));
-    }
-
-    gsl_permutation_free(perm);
-    gsl_matrix_free(jlu);
-    gsl_matrix_free(j);
-    return status;
+Vector solve_nv0_linear(const Eigen::Ref<const Vector>& sv_from_eir, const std::vector<Matrix>& upsilon,
+                        const Matrix& inv1_xtp, int mt) {
+    return calc_sv_jacobian(upsilon, inv1_xtp, mt).partialPivLu().solve(sv_from_eir);
 }
 
-using namespace std;
+}
 
 /* calcInitMosqEmergeRate() calculates the mosquito emergence rate given
  * all other parameters.
@@ -326,96 +526,47 @@ double calc_init_mosq_emerge_rate(
 	 * physically which we use in intermediate equations. We try to give names that
 	 * we use in the papers referenced above. 
 	 *
-	 * We may append a 'CV' or 'CM' to gsl_vectors and gsl_matrices to distinguish them
-	 * if we feel it is necessary.
-	 *
-	 * As far as possible, we try to use gsl_vectors instead of arrays to allow more
-	 * flexibility.
-	 *
 	 */
 
-    gsl_vector_view nv0_view = gsl_vector_view_array(mosq_emerge_rate_vector.data(), thetap);
-    gsl_vector* nv0 = &nv0_view.vector; // $N_{v0}$: mosqEmergeRate
+    // $N_{v0}$: mosqEmergeRate
+    Eigen::Map<calc_nvo::Vector> nv0(mosq_emerge_rate_vector.data(), thetap);
 
-    const auto kvi_view = gsl_matrix_const_view_array(kvi_init.data(), thetap, n);
-    const gsl_matrix* kvi = &kvi_view.matrix;
-
-    // State variables.
-    // $x_p(t)$: The periodic orbit of all eta state variables.
-    gsl_vector** xp = (gsl_vector**)malloc(thetap * sizeof(gsl_vector*));
-    // $N_v^{(p)}(t)$.
-    // The periodic values of the total number of host-seeking mosquitoes.
-    gsl_vector* nvp = gsl_vector_calloc(thetap);
-    // $O_v^{(p)}(t)$.
-    // The periodic values of the number of infected host-seeking mosquitoes.
-    gsl_vector* ovp = gsl_vector_calloc(thetap);
-    // $S_v^{(p)}(t)$.
-    // The periodic values of the number of infectious host-seeking mosquitoes.
-    gsl_vector* svp = gsl_vector_calloc(thetap);
+    const Eigen::Map<const calc_nvo::RowMajorMatrix> kvi(kvi_init.data(), thetap, n);
 
     // The number of infectious mosquitoes over every day of the cycle.
     // calculated from the EIR data.
     // $S_v$ (from EIR).
-    gsl_vector_const_view sv_from_eir_view = gsl_vector_const_view_array(sv_init.data(), thetap);
-    const gsl_vector* sv_from_eir = &sv_from_eir_view.vector;
-
-    // The set of thetap matrices that determine the dynamics of the system
-    // from one step to the next.
-    // $\Upsilon(t)$ (over all time , $t \in [1, \theta_p]$).
-    std::vector<gsl_matrix*> upsilon(thetap, nullptr);
-
-    // The set of thetap vectors that determine the forcing of the system
-    // from one step to the next.
-    // $\Lambda(t)$ (over all time , $t \in [1, \theta_p]$).
-    gsl_vector** lambda = (gsl_vector**)malloc(thetap * sizeof(gsl_vector*));
+    const Eigen::Map<const calc_nvo::Vector> sv_from_eir(sv_init.data(), thetap);
 
     // Parameters that help to describe the order of the system.
     // It is the maximum number of time steps we go back for $N_v$ and $O_v$.
     const int mt = thetas + tau - 1;
     const int eta = 2 * mt + tau; // $\eta$: The order of the system.
 
+    // The set of thetap matrices that determine the dynamics of the system
+    // from one step to the next.
+    // $\Upsilon(t)$ (over all time , $t \in [1, \theta_p]$).
+    const calc_nvo::Hosts hosts{.n = n,
+                                .m = m,
+                                .ni = ni,
+                                .alphai = alphai,
+                                .muv_a = muv_a,
+                                .thetad = thetad,
+                                .p_bi = p_bi,
+                                .p_ci = p_ci,
+                                .p_di = p_di,
+                                .p_ei = p_ei};
+    const std::vector<calc_nvo::Matrix> upsilon = calc_nvo::calc_upsilon(thetap, eta, mt, tau, thetas, hosts, kvi);
+
     // $X_{\theta_p}$.
     // The product of all the evolution matrices.
     // $X_{\theta_p} = X(\theta_p+1,1)$.
     // Refer to Cushing (1995) and the paper for the periodic entomological model
     // for more information.
-    gsl_matrix* xtp = gsl_matrix_calloc(eta, eta);
-
-    // $(\mathbb{I}-X_{\theta_p})^{-1}$.
-    // The inverse of the identity matrix minus Xtp.
-    gsl_matrix* inv1_xtp = gsl_matrix_calloc(eta, eta);
-
-    // Allocate memory for gsl_matrices and initialize to 0.
-    xtp = gsl_matrix_calloc(eta, eta);
-    inv1_xtp = gsl_matrix_calloc(eta, eta);
-
-    // Probability that a mosquito survives one day of host-seeking but does not find a host.
-    // Dimensionless.
-    // $P_A$ in model. Vector of length $\theta_p$.
-    double pa = 0.0;
-
-    // Probability that on a given day, a mosquito finds a host of type $i$.
-    // Dimensionless.
-    // $P_{A^i}$ in model. Matrix of size $n \times \theta_p$.
-    // - no dependence on the phase of the period - or the type of host.
-    double p_ai = 0.0;
-
-    // Create matrices in Upsilon.
-    // We also define PA and PAi in the same routine.
-    // For now, we treat PA and PAi as scalars since we are
-    // defining most parameters as scalars. If we do change things later, which we
-    // may, then we will change the code accordingly. We will need to go through
-    // a lot of changes anyway.
-    calc_upsilon(upsilon, pa, p_ai, thetap, eta, mt, tau, thetas, n, m, ni.data(), alphai.data(), muv_a, thetad,
-                 p_bi.data(), p_ci.data(), p_di.data(), p_ei.data(), kvi);
-
-    // Calculate $X_{\theta_p}$.
-    // Refer to Cushing (1995) and the paper for the periodic entomological model
-    // for more information.
-    func_x(xtp, upsilon, thetap, 0, eta);
+    const calc_nvo::Matrix xtp = calc_nvo::func_x(upsilon, thetap, 0, eta);
 
     // We should now find the spectral radius of Xtp and show that it's less than 1.
-    const double sr_xtp = calc_spectral_radius(xtp, eta);
+    const double sr_xtp = calc_nvo::calc_spectral_radius(xtp);
 
     // If the spectral radius of Xtp is greater than or equal to 1, then
     // we are not guaranteed the existence of a unique globally asymptotically
@@ -429,38 +580,13 @@ double calc_init_mosq_emerge_rate(
                                         ::OM::util::error::VectorFitting);
     }
 
-    // Calculate the inverse of (I-Xtp).
-    calc_inv1minus_a(inv1_xtp, xtp, eta);
+    // $(\mathbb{I}-X_{\theta_p})^{-1}$.
+    // The inverse of the identity matrix minus Xtp.
+    const calc_nvo::Matrix inv1_xtp = calc_nvo::calc_inv1minus_a(xtp);
 
-    // Uncomment the linear solver below to use it instead of root-finding.
-    // Root-finding is the default method.
-    const int st = solve_nv0_rootfind(nv0, sv_from_eir, upsilon, inv1_xtp, eta, mt, thetap);
-    //int st = solve_Nv0_linear(Nv0, SvfromEIR, Upsilon, inv1Xtp, eta, mt, thetap);
-    (void)st;
+    calc_nvo::solve_nv0_rootfind(nv0, sv_from_eir, upsilon, inv1_xtp, mt);
 
-    bool has_negative_nv0 = false;
-    for (int i = 0; i < thetap; ++i) {
-        if (gsl_vector_get(nv0, i) < 0.0) {
-            has_negative_nv0 = true;
-            break;
-        }
-    }
-
-    // Deallocate memory for vectors and matrices.
-    gsl_vector_free(nvp);
-    gsl_vector_free(ovp);
-    gsl_vector_free(svp);
-
-    gsl_matrix_free(xtp);
-    gsl_matrix_free(inv1_xtp);
-
-    for (int i = 0; i < thetap; i++)
-        gsl_matrix_free(upsilon[i]);
-
-    free(lambda);
-    free(xp);
-
-    if (has_negative_nv0) {
+    if ((nv0.array() < 0.0).any()) {
         throw ::OM::util::BaseException(
             "The exact emergence solver produced negative emergence rates. "
             "With the current mosquito mortality/survival parameters, the requested EIR likely "
@@ -475,403 +601,3 @@ double calc_init_mosq_emerge_rate(
 
     return 0.0;
 }
-/********************************************************************/
-
-/*******************************************************************/
-/* CalcUpsilon returns a pointer to an array of thetap 
- * GSL matrices assuming there is only one host of humans..
- * Each matrix is Upsilon(t).
- *
- * $Upsilon(t)$ is the evolution of the mosquito population over one
- * time step. There are three main system variables:
- * $N_v$: The total number of host-seeking mosquitoes.
- * $O_v$: The number of infected host-seeking mosquitoes.
- * $S_v$: The number of infectious host-seeking mosquitoes.
- *
- * As the difference equations go back more than one time step, 
- * the size of the system is larger than 3.
- * For $N_v$ and $O_v$, we need to go back mt steps.
- * For $S_v$ we need to go back tau steps.
- * So the size of the system, eta = 2 mt + tau.
- * The first column of Upsilon(t) (indexed by 0 in C) corresponds to
- * $N_v(t)$ - as it depends on the other paramters at previous times.
- * The (mt+1)^th column of Upsilon(t) (indexed by mt in C) corresponds to
- * $O_v(t)$ - as it depends on the other paramters at previous times.
- * The (2mt+1)^th column of Upsilon(t) (indexed by 2mt in C) corresponds to
- * $S_v(t)$ - as it depends on the other paramters at previous times.
- * All other columns have 1 in the subdiagonal.
- *
- * For now, we write this code assuming that the parameters where we
- * are ignoring dependence on host type, or phase of the period, (and
- * have defined as doubles) will remove doubles. We do not code for
- * generality. If we make changes to these data types later, we will
- * change the code then. We code this, as is, to make it easier now, 
- * as we do not know what parameters we will change. It should 
- * hopefully, not be too difficult to change the code later (and
- * create a new general CalcUpsilon). Let's hope....
- *
- * 
- * Upsilon, PAPtr, and PAiPtr are OUT parameters.
- * All other parameters are IN parameters.
- */
-void calc_upsilon(std::vector<gsl_matrix*>& upsilon, double& pa, double& p_ai, int thetap, int eta, int mt, int tau,
-                  int thetas, int n, int m, const double* ni, const double* alphai, double muv_a, double thetad,
-                  const double* p_bi, const double* p_ci, const double* p_di, const double* p_ei,
-                  const gsl_matrix* kvi) {
-
-    // $P_{dif}$: Probability that a mosquito finds a host on a given
-    // night and then completes the feeding cycle and gets infected.
-    gsl_vector* pdif = gsl_vector_calloc(thetap);
-
-    // $P_{duf}$: Probability that a mosquito finds a host on a given
-    // night and then completes the feeding cycle and does not get infected.
-    gsl_vector* pduf = gsl_vector_calloc(thetap);
-
-    // PA = exp(- (sum_i alpha_i N_i + mu_vA) * theta_d)
-    // (computed in the same "sum then exp" style as the original code)
-    double temp = 0.0;
-    for (int i = 0; i < n; i++)
-        temp += alphai[i] * ni[i];
-
-    pa = exp(-(temp + muv_a) * thetad);
-
-    // Keep PAi as a scalar for minimal changes:
-    // Probability of encountering one of the first m host types.
-    p_ai = 0.0;
-    for (int i = 0; i < m; i++)
-        p_ai += (1.0 - pa) * (alphai[i] * ni[i]) / (temp + muv_a);
-
-    // $P_{df}$: Probability that a mosquito finds a host on a given
-    // night and then completes the feeding cycle.
-    double pdf = 0.0;
-    ;
-
-    // Pdf = sum_i PAi_i * PBi_i * PCi_i * PDi_i * PEi
-    for (int i = 0; i < n; i++) {
-        const double p_ai_i = (1.0 - pa) * (alphai[i] * ni[i]) / (temp + muv_a);
-        pdf += p_ai_i * p_bi[i] * p_ci[i] * p_di[i] * p_ei[i];
-    }
-
-    // Precompute weights w[i] (independent of k)
-    std::vector<double> w(n);
-    const double denom = (temp + muv_a);
-
-    for (int i = 0; i < n; ++i) {
-        const double p_ai_i = (1.0 - pa) * (alphai[i] * ni[i]) / denom;
-        w[i] = p_ai_i * p_bi[i] * p_ci[i] * p_di[i] * p_ei[i];
-    }
-
-    // Evaluate Pdif and Pduf.
-    // Pdif(k) = sum_i [ w_i * Kvi(k,i) ]
-    // Pduf(k) = Pdf - Pdif(k)
-    for (int k = 0; k < thetap; ++k) {
-        const double* krow = gsl_matrix_const_ptr(kvi, k, 0); // row k, col 0
-        double pdif_k = 0.0;
-
-        // If only human groups can have non-zero Kvi, iterate only them:
-        for (int i = 0; i < m; ++i) {
-            pdif_k += w[i] * krow[i];
-        }
-        // If you want fully general (allow Kvi for any host), use i < n.
-
-        if (pdif_k < 0.0)
-            pdif_k = 0.0;
-        if (pdif_k > pdf)
-            pdif_k = pdf;
-
-        gsl_vector_set(pdif, k, pdif_k);
-        gsl_vector_set(pduf, k, pdf - pdif_k);
-    }
-
-    // The probability of a mosquito surviving the extrinsic incubation
-    // period.
-    // This is the sum of j from 0 to k_+ in (2.3c).
-    double sumkplus = 0;
-
-    // This is an array of the sums from 0 to k_{l+} in (2.3c).
-    // Note that sumklplus here is defined as sumlv in MATLAB.
-    double* sumklplus = (double*)malloc((tau - 1) * sizeof(double));
-
-    // Calculate probabilities of mosquito surviving the extrinsic
-    // incubation period.
-    // These currently do not depend on the phase of the period.
-    calc_psts(sumkplus, sumklplus, thetas, tau, pa, pdf);
-
-    // We start creating the matrices now.
-    // Refer to Section 2.1 of JBD Paper for how this matrix is created.
-    for (int k = 0; k < thetap; k++) {
-        upsilon[k] = gsl_matrix_calloc(eta, eta);
-
-        for (int i = 0; i < eta; i++) {
-            // Set 1's along the subdiagonal of all rows except the three
-            // rows for the the main system variables.
-            if (!((i == 0) || (i == mt) || (i == (2 * mt)))) {
-                gsl_matrix_set(upsilon[k], i, i - 1, 1.0);
-            }
-        }
-        // for $N_v$.
-        gsl_matrix_set(upsilon[k], 0, 0, pa);
-        temp = pdf + gsl_matrix_get(upsilon[k], 0, tau - 1);
-        gsl_matrix_set(upsilon[k], 0, tau - 1, temp);
-
-        // for $O_v$.
-        // We add thetap to i, to ensure that it's positive.
-        // % is the mod function.
-        temp = gsl_vector_get(pdif, (k + thetap - tau) % thetap);
-        gsl_matrix_set(upsilon[k], mt, tau - 1, temp);
-        gsl_matrix_set(upsilon[k], mt, mt, pa);
-        temp = gsl_vector_get(pduf, (k + thetap - tau) % thetap) + gsl_matrix_get(upsilon[k], mt, mt + tau - 1);
-        gsl_matrix_set(upsilon[k], mt, mt + tau - 1, temp);
-
-        // for $S_v$.
-        temp = gsl_vector_get(pdif, (k + thetap - thetas) % thetap) * sumkplus;
-        gsl_matrix_set(upsilon[k], 2 * mt, thetas - 1, temp);
-        gsl_matrix_set(upsilon[k], 2 * mt, mt + thetas - 1, -temp);
-        for (int l = 1; l <= tau - 1; l++) {
-            temp = gsl_vector_get(pdif, (k + thetap - thetas - l) % thetap) * sumklplus[l - 1];
-            gsl_matrix_set(upsilon[k], 2 * mt, thetas + l - 1, temp);
-            gsl_matrix_set(upsilon[k], 2 * mt, mt + thetas + l - 1, -temp);
-        }
-        gsl_matrix_set(upsilon[k], 2 * mt, 2 * mt, pa);
-        temp = pdf + gsl_matrix_get(upsilon[k], 2 * mt, 2 * mt + tau - 1);
-        gsl_matrix_set(upsilon[k], 2 * mt, 2 * mt + tau - 1, temp);
-    }
-
-    // Deallocate memory for vectors
-    gsl_vector_free(pdif);
-    gsl_vector_free(pduf);
-
-    free(sumklplus);
-}
-/********************************************************************/
-
-/*******************************************************************/
-/* CalcSvJacobian builds the analytic Jacobian J for the map Nv0 -> Sv.
- *
- * J is a thetap x thetap matrix where:
- *   J(t,s) = d Sv(t) / d Nv0(s)
- * and Sv(t) is extracted from the periodic orbit state xp[t] at indexSv = 2*mt.
- *
- * This exploits linearity of the periodic-orbit construction:
- *  - Lambda[s] = e0 * Nv0(s)
- *  - x0 = (I - Xtp)^{-1} * sum_s X(thetap, s+1) * Lambda[s]
- *  - xp recursion: xp[t] = Upsilon[t-1] * xp[t-1] + Lambda[t-1]
- */
-void calc_sv_jacobian(gsl_matrix* j, const std::vector<gsl_matrix*>& upsilon, gsl_matrix* inv1_xtp, int eta, int mt,
-                      int thetap) {
-
-    const int index_sv = 2 * mt;
-
-    // D(t) is eta x thetap: D(t)[:,s] = d xp(t)[*] / d Nv0(s)
-    gsl_matrix* dcur = gsl_matrix_calloc(eta, thetap);
-    gsl_matrix* dnext = gsl_matrix_calloc(eta, thetap);
-
-    // Scratch objects.
-    gsl_matrix* tail = gsl_matrix_calloc(eta, eta);
-    gsl_matrix* mmul = gsl_matrix_calloc(eta, eta);
-    gsl_vector* col0 = gsl_vector_calloc(eta);
-    gsl_vector* tmp = gsl_vector_calloc(eta);
-
-    // 1) Build D(0): derivative of x0p wrt each Nv0(s).
-    //    We mirror CalcXP's backward tail product so that tail at step s is
-    //    exactly the X(thetap, s+1) used in the forcing sum.
-    gsl_matrix_set_identity(tail);
-    for (int s = thetap - 1; s >= 0; --s) {
-        // col0 = tail * e0, but e0 selects the first column of tail.
-        for (int r = 0; r < eta; ++r) {
-            gsl_vector_set(col0, r, gsl_matrix_get(tail, r, 0));
-        }
-
-        // tmp = inv1Xtp * col0
-        gsl_blas_dgemv(CblasNoTrans, 1.0, inv1_xtp, col0, 0.0, tmp);
-
-        // Set column s of Dcur to tmp
-        gsl_vector_view dcol = gsl_matrix_column(dcur, s);
-        gsl_vector_memcpy(&dcol.vector, tmp);
-
-        // Update tail = tail * Upsilon[s]
-        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, tail, upsilon[s], 0.0, mmul);
-        gsl_matrix_memcpy(tail, mmul);
-    }
-
-    // Fill Jacobian row for t=0
-    for (int s = 0; s < thetap; ++s) {
-        gsl_matrix_set(j, 0, s, gsl_matrix_get(dcur, index_sv, s));
-    }
-
-    // 2) Forward sensitivity recursion matching CalcXP:
-    //      xp[t] = Upsilon[t-1] * xp[t-1] + Lambda[t-1]
-    //    with Lambda[t-1] = e0 * Nv0(t-1)
-    for (int t = 1; t < thetap; ++t) {
-        // Dnext = Upsilon[t-1] * Dcur
-        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, upsilon[t - 1], dcur, 0.0, dnext);
-
-        // Add e0 to column (t-1): Dnext(0, t-1) += 1
-        gsl_matrix_set(dnext, 0, t - 1, gsl_matrix_get(dnext, 0, t - 1) + 1.0);
-
-        // Jacobian row t = row indexSv of Dnext
-        for (int s = 0; s < thetap; ++s) {
-            gsl_matrix_set(j, t, s, gsl_matrix_get(dnext, index_sv, s));
-        }
-
-        // Swap Dcur and Dnext
-        gsl_matrix* tmp_m = dcur;
-        dcur = dnext;
-        dnext = tmp_m;
-    }
-
-    gsl_vector_free(tmp);
-    gsl_vector_free(col0);
-    gsl_matrix_free(mmul);
-    gsl_matrix_free(tail);
-    gsl_matrix_free(dnext);
-    gsl_matrix_free(dcur);
-}
-/********************************************************************/
-
-/*******************************************************************/
-/* CalcPSTS() calculates probabilities of surviving the extrinsic
- * incubation period (or part of). The returned variables are the sums
- * to $k_+$ and $k_{l+}$ (including the binomial coefficients and 
- * probabilities in (2.3c) of the paper. 
- *
- * Currently, this returns scalar values because neither $P_A$, nor
- * $P_{df}$, depend on the phase of the period.
- *
- * Note that sumklplus here is defined as sumlv in MATLAB.
- * 
- * sumkplusPtr and sumklplus are OUT parameters.
- * All other parameters are IN parameter.
- */
-void calc_psts(double& sumkplus, double* sumklplus, int thetas, int tau, double pa, double pdf) {
-    const int kplus = thetas / tau - 1; // $k_+$ in model.
-
-    // Evaluate sumkplus
-    sumkplus = 0.;
-    for (int j = 0; j <= kplus; j++) {
-        const double tempbin = gsl_sf_choose(thetas - (j + 1) * tau + j, j); // binomial
-        const double temppap = pow(pa, thetas - (j + 1) * tau);
-        const double temppdfp = pow(pdf, j);
-        const double temp = tempbin * temppap * temppdfp;
-        sumkplus = sumkplus + temp;
-    }
-
-    // Evaluate sumklplus
-    for (int l = 1; l <= tau - 1; l++) {
-        const int klplus = (thetas + l) / tau - 2; // $k_{l+}$ in model.
-        sumklplus[l - 1] = 0;
-
-        for (int j = 0; j <= klplus; j++) {
-            const double tempbin = gsl_sf_choose(thetas + l - (j + 2) * tau + j, j); // binomial
-            const double temppap = pow(pa, thetas + l - (j + 2) * tau);
-            const double temppdfp = pow(pdf, j + 1);
-            const double temp = tempbin * temppap * temppdfp;
-            sumklplus[l - 1] = sumklplus[l - 1] + temp;
-        }
-    }
-}
-/********************************************************************/
-
-/*******************************************************************/
-/* FuncX() calculates X(t,s).
- *
- * Note that we have to be careful with indices here. 
- * Cushing (1995) has indices starting at 0 and ending at $\theta_p -1$.
- * In our notes, and in MATLAB, the indices start at 1 and end at $\theta_p$.
- *
- *       X(t,s) = \Upsilon(t-1)*...*Upsilon(s) for t \geq s+1
- *              = I                            for t = s.
- *
- * Here, FuncX() is defined for s>=0 and t>=1.
- * 
- * X is an OUT parameter.
- * All other parameters are IN parameters.
- */
-void func_x(gsl_matrix* x, const std::vector<gsl_matrix*>& upsilon, int t, int s, int eta) {
-    gsl_matrix* temp = gsl_matrix_calloc(eta, eta);
-
-    gsl_matrix_set_identity(x);
-
-    for (int i = s; i < t; i++) {
-        gsl_blas_dgemm(CblasNoTrans, CblasNoTrans, 1.0, upsilon[i], x, 0.0, temp);
-        gsl_matrix_memcpy(x, temp);
-    }
-    gsl_matrix_free(temp);
-}
-/********************************************************************/
-
-/*******************************************************************/
-/* CalcSpectralRadius() calculates the spectral radius of a given matrix.
- *
- * Given an n by n, real, nonsymmetric matrix, A, 
- * this routine calcultes its spectral radius,
- * that is, the eigenvalue with the largest absolute value.
- * 
- * A, n, and fntestentopar are IN parameters.
- */
-
-double calc_spectral_radius(gsl_matrix* a, int n) {
-    gsl_vector* abseval = gsl_vector_calloc(n);              // Vector of the absolute values of eigenvalues.
-    gsl_matrix* b = gsl_matrix_calloc(n, n);                 // Use to keep A safe.
-    gsl_vector_complex* eval = gsl_vector_complex_calloc(n); // Vector of eigenvalues.
-    // Allocate memory for workspace to evaluate the eigenvalues.
-    gsl_eigen_nonsymm_workspace* w = gsl_eigen_nonsymm_alloc(n);
-
-    // Copy A into B to keep it safe.
-    gsl_matrix_memcpy(b, a);
-
-    // Calculate eigenvalues of B:
-    gsl_eigen_nonsymm(b, eval, w);
-
-    // Calculate the absolute values of the eigenvalues.
-    for (int i = 0; i < n; i++) {
-        const gsl_complex ztemp = gsl_vector_complex_get(eval, i);
-        const double temp = gsl_complex_abs(ztemp);
-        gsl_vector_set(abseval, i, temp);
-    }
-
-    // Find the largest eigenvalue.
-    const double sr = gsl_vector_max(abseval); // sprectral radius
-
-    // Free memory.
-    gsl_matrix_free(b);
-    gsl_vector_complex_free(eval);
-    gsl_eigen_nonsymm_free(w);
-    gsl_vector_free(abseval);
-
-    return sr;
-}
-/********************************************************************/
-
-/*******************************************************************/
-/* CalcInv1minusA() calculates the inverse of (I-A) where A is a 
- * given matrix.
- *
- * Given an n by n, real matrix, A, 
- * this routine calcultes the inverse of (I-A) where I is the 
- * n by n identity matrix.
- * 
- * A, n, and fntestentopar are IN parameters.
- * inv1A is an OUT parameter.
- */
-
-void calc_inv1minus_a(gsl_matrix* inv1_a, gsl_matrix* a, int n) {
-    // Data types required to compute inverse.
-    gsl_matrix* b = gsl_matrix_calloc(n, n); // We calculate (I-A) in B.
-    gsl_permutation* p = gsl_permutation_alloc(n);
-
-    gsl_matrix_set_identity(b); // B = I.
-    gsl_matrix_sub(b, a);       // B = I-A.
-
-    int signum = 0;
-    // Calculate LU decomposition of (I-A).
-    gsl_linalg_LU_decomp(b, p, &signum);
-
-    // Use LU decomposition to calculate inverse.
-    gsl_linalg_LU_invert(b, p, inv1_a);
-
-    // Free memory.
-    gsl_matrix_free(b);
-    gsl_permutation_free(p);
-}
-/********************************************************************/

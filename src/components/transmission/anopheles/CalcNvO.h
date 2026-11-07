@@ -17,16 +17,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-/* This file should contain the headers of all routines that we write in the C
- * program.
- */
-
-/* We also include library headers here. */
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <math.h>
-#include <gsl/gsl_matrix.h>
+#ifndef HMOD_CALC_NVO
+#define HMOD_CALC_NVO
 
 #include <vector>
 
@@ -49,18 +41,4 @@ double calc_init_mosq_emerge_rate(
     const std::vector<double>& sv_init            // Sv (length n)
 );
 
-void calc_upsilon(std::vector<gsl_matrix*>& upsilon, double& pa, double& p_ai, int thetap, int eta, int mt, int tau,
-                  int thetas, int n, int m, const double* ni, const double* alphai, double muv_a, double thetad,
-                  const double* p_bi, const double* p_ci, const double* p_di, const double* p_ei,
-                  const gsl_matrix* kvi);
-
-void calc_sv_jacobian(gsl_matrix* j, const std::vector<gsl_matrix*>& upsilon, gsl_matrix* inv1_xtp, int eta, int mt,
-                      int thetap);
-
-void calc_psts(double& sumkplus, double* sumklplus, int thetas, int tau, double pa, double pdf);
-
-void func_x(gsl_matrix* x, const std::vector<gsl_matrix*>& upsilon, int t, int s, int n);
-
-double calc_spectral_radius(gsl_matrix* a, int n);
-
-void calc_inv1minus_a(gsl_matrix* inv1_a, gsl_matrix* a, int n);
+#endif

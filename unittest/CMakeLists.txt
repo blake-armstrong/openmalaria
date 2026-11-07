@@ -136,6 +136,7 @@ add_executable (unittest-catch2
 target_link_libraries (unittest-catch2
   Catch2::Catch2WithMain
   om_simulation
+  om_eigen
   om_io_xml
   schema
   contrib
