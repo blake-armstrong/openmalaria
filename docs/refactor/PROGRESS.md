@@ -85,7 +85,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F5 | done | 50fb815f, b16b4bcc, 6d026c0a, e43e50ef, bdf364fe, c84258d8, (this log entry) |
 | F6 | done | 0a3bf263, 6c507082, db4031f1, a07cabc9, a6ca87d8, f398dfdd, 6730cce1, (this log entry) |
 | R1 | done | 1e340287, 543881bc, (this log entry) |
-| R2 | done | f239beee, b1bc45b6, 2bd12b5f, b65a1feb, 99cd7a90, 7618057f, 87c20552, cc19c604, 49f6980d, 6e93c6a8, (this log entry) |
+| R2 | done | f239beee, b1bc45b6, 2bd12b5f, b65a1feb, 99cd7a90, 7618057f, 87c20552, cc19c604, 49f6980d, 6e93c6a8, d8312c04, c0b94588, 6492dc60, (this amendment) |
 | R3 | todo | |
 | G1 | todo | |
 | G2 | todo | |
@@ -3238,7 +3238,7 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
 
 ### R2: dead code and old tests (done, 2026-11-07)
 - Base: 3725d225. The base worktree `../om-bench-base` was moved to 3725d225; its build needed no work (no C++ changed since a4837a3e).
-- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,331 lines at the base, 35,826 after (−505).
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,331 lines at the base, 35,826 after the close and 35,824 after F132 (−507).
 - Asked the user at the start (2026-11-07):
   - `using namespace std`: `errors.h` had it at global scope and ~80 files include it, so removing it spread far past the row's ~35 files. Chosen: qualify with `std::` everywhere, as mechanical commits listed in `.git-blame-ignore-revs` (recommended), over a per-`.cpp` directive or a split.
   - `--debug-vector-fitting`: remove the option with its flag (recommended), over keeping it as a no-op.
@@ -3252,6 +3252,7 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - 87c20552 (mechanical, in `.git-blame-ignore-revs` by cc19c604): `using namespace std` removed from the 14 headers; 113 files changed. A script built `build-rework` with `-k 0` and inserted `std::` where clang reported an undeclared name, restricted to a list of std names. A first, unrestricted run qualified cascade errors too (constructor parameter names after a misparsed `vector<double>` parameter, locals called `copy`, `sample` and `list`), so it was reverted before any commit and rerun with the list. Hand edits: three constructors whose leading `vector<double>` parameter clang misparsed without reporting `vector` (`TransmissionModel`, `VectorModel`, `NonVectorModel`) and one local `list` the script prefixed. `contrib/chacha.h` relied on `errors.h`'s directive and is qualified too.
   - 49f6980d: `NonVectorModel.h`'s `#ifndef NDEBUG` block, which the Release build does not compile, qualified after `build-debug` failed in the first gate run.
   - 6e93c6a8: FINDINGS, PLAN as built, README (`r2` in the G-cli row).
+  - c0b94588 (mechanical, in `.git-blame-ignore-revs` by 6492dc60): F132. After the close (d8312c04) the user asked why F132 was left; it was the same problem as the directives and cheap, so it was done: the global `using std::…` declarations in `LSTMMedicate.h`, `AnophelesModel.h`, `EmergenceRateEstimator.h`, `SpeciesIndexChecker.h`, `PkPdComplianceSuite.h` and `WHMock.h` (a `using namespace std`) are deleted and the names qualified by the same restricted script, run in both `build-rework` and `build-debug`; 18 files. Gates rerun at 6492dc60 (below).
 - Gates (`util/gates.sh --all 3725d225` at 49f6980d):
   - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug` (70 at the base plus `12a`).
   - A/B (base 3725d225): 29 of 469 differ; G-cli: 12 of 33. All 41 write a checkpoint or print the help text. `util/ab_expected.py base candidate r2` over every group and `cli`: 0 of 502 differ from the expected change, 41 changed as expected.
@@ -3261,11 +3262,12 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - Planted bugs:
     - `nPatentByGenotype` recorded as 2 in `DescriptiveWithinHost` (`util/plant.py`): ctest 1 of 71 fails, `12a` only.
     - `test/expected/ctsoutGenotypes.txt` restored: the Genotypes test fails with "No output 'ctsout.txt', but expected/ctsoutGenotypes.txt exists".
-- Findings: F132 (global `using std::…` declarations left in six headers). F131 gets an R2 note. Closed: F4, F5, F6, F8, F34, F42, F66, F93.
+  - Rerun at 6492dc60, after c0b94588: G-exact / G-unit / G-two-sims 71/71 in both builds; A/B 29 of 469 and G-cli 12 of 33, the same variants; `ab_expected.py … r2` 0 of 502 differ (41 changed as expected); G-stat 53 passed; ThreadSanitizer 3/3, no races; G-style clean; G-perf median ratio 1.0078 (+0.78%), spreads 2.90%/1.63%, load 4.67 at the start.
+- Findings: F132 (global `using std::…` declarations left in six headers), fixed in R2 after the user asked why it was left (c0b94588). F131 gets an R2 note. Closed: F4, F5, F6, F8, F34, F42, F66, F93, F132.
 - Surprises:
   - `test/old/` also held `scenarioESCMTest.xml`, which the row did not list.
   - `output12a.txt` was stale from its first line; nothing had run it since at least schema 50.
   - The qualification script compiled only Release code, so a debug-only block broke `build-debug` in the first gate run.
   - The checkpointed command-line flags made a removed CLI option a checkpoint-format change.
-- Follow-ups: F132 (header `using` declarations) for a later modernise pass. R3 next.
+- Follow-ups: R3 next.
 - Next: R3.
