@@ -60,7 +60,9 @@ InfectionIncidenceParams::InfectionIncidenceParams(const Parameters& parameters,
     if (model_options.option(util::NegativeBinomialMassAction)) {
         kind = Kind::NegativeBinomial;
         inf_rate_shape_param = (baseline_avail_shape_param + 1.0) / (r_square_gamma * baseline_avail_shape_param - 1.0);
-        inf_rate_shape_param = std::max(inf_rate_shape_param, 0.0);
+        if (!(inf_rate_shape_param > 0.0)) {
+            throw util::XmlScenarioError("bad parameter 16 (BASELINE_AVAILABILITY_SHAPE)");
+        }
     } else if (model_options.option(util::LognormalMassAction)) {
         kind = Kind::LogNormal;
 
