@@ -83,7 +83,8 @@ void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_
         if ((om.measure == measure("sumlogDens") || om.measure == measure("logDensByGenotype")) &&
             diagnostics.monitoring_diagnostic().allows_false_positives()) {
             throw util::XmlScenarioError("measure " + option.name +
-                                         " may not be used when monitoring diagnostic sensitivity < 1");
+                                         " may not be used when the monitoring diagnostic can give false positives "
+                                         "(specificity < 1 or a deterministic limit ≤ 0)");
         }
 
         auto apply_category = [&](Dim flag, const std::optional<bool>& category, const char* label) {

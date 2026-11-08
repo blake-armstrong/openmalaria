@@ -102,6 +102,13 @@ def f55_typos(ctx, index, code, stdout, stderr):
         "compartment2 or  conversion", "compartment2 or conversion")
 
 
+def f117_false_positive_message(ctx, index, code, stdout, stderr):
+    return code, stdout, stderr.replace(
+        "may not be used when monitoring diagnostic sensitivity < 1",
+        "may not be used when the monitoring diagnostic can give false positives (specificity < 1 or a "
+        "deterministic limit ≤ 0)")
+
+
 def f103_no_species_before_error(ctx, index, code, stdout, stderr):
     if stderr.startswith(ANNUAL_EIR_REQUIRED) or ("\n" + ANNUAL_EIR_REQUIRED) in stderr:
         stdout = SPECIES_ANNUAL_EIR_LINE.sub("", stdout)
@@ -269,6 +276,8 @@ TRANSFORMS = {
     "r2": (r2_no_debug_vector_fitting, "R2: --debug-vector-fitting, which did nothing, is gone "
                                                      "from the help text and the checkpointed command-line flags"),
     "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
+    "f117": (f117_false_positive_message, "F117: the log-density measures' false-positive error names "
+                                          "specificity and the deterministic limit, not sensitivity"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
                         "deployment and TSMD hit limit at debug, absent from a Release build"),
