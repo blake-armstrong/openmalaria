@@ -203,6 +203,8 @@ public:
     /** Get a reference to drug type data for some index. */
     const LSTMDrugType& get(size_t index) const { return drug_types.at(index); }
 
+    size_t size() const { return drug_types.size(); }
+
     /** Get a list of all drug types which are (possibly) being used. */
     const std::vector<size_t>& drugs_in_use() const { return in_use; }
 

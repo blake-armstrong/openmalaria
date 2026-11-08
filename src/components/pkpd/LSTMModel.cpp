@@ -31,6 +31,7 @@
 #include "core/util/logging.h"
 
 #include <cassert>
+#include <format>
 
 namespace OM::pk_pd {
 
@@ -55,6 +56,10 @@ void LSTMModel::checkpoint(std::istream& stream) {
     for (size_t i = 0; i < num_drugs; ++i) {
         size_t index = 0;
         index & stream;
+        if (index >= params->drugs.size()) {
+            throw util::CheckpointError(std::format("drug index {} is out of range: the scenario describes {} drugs",
+                                                    index, params->drugs.size()));
+        }
         drugs.push_back(params->drugs.create_instance(rng, index));
         drugs.back() & stream;
     }

@@ -85,6 +85,17 @@ def extend_checkpoint_before_resume(work, index):
             f.write(gzip.compress(data + bytes(9), mtime=0))
 
 
+def drugs_in_warmup_without_by_drug_measures(s):
+    s = rep(s, '<treatSimple durationLiver="0" durationBlood="1t"/>', '<treatPKPD schedule="CQ_3_dose" dosage="CQ"/>')
+    return re.sub(r'<option name="(nHostDrugConcNonZero|sumLogDrugConcNonZero)"[^>]*/>', "", s)
+
+
+def resume_with_genotypes_drugs_only(work, index):
+    if index == 1:
+        with open(os.path.join(work, "scenario.xml"), "w") as f:
+            f.write(drugs_in_warmup_without_by_drug_measures(read(G)))
+
+
 def vivax_lsd(p_no="0.3", ignore=None, puse=None, eff="0.8"):
     x = f'<liverStageDrug><pHumanCannotReceive value="{p_no}"/>'
     if ignore is not None:
@@ -812,6 +823,9 @@ GROUPS = {
         Variant("conversion_three_comp", G, with_drugs(DHA, artesunate(), piperaquine())),
         Variant("conversion_three_comp_checkpoint", G, with_drugs(DHA, artesunate(), piperaquine()), ["--checkpoint"],
                 runs=2),
+        Variant("checkpoint_fewer_drugs_on_resume", G,
+                lambda s: drugs_in_warmup_without_by_drug_measures(with_drugs(DHA, artesunate(), piperaquine())(s)),
+                ["--checkpoint"], runs=2, before_run=resume_with_genotypes_drugs_only),
         Variant("conversion_three_comp_print", G, with_drugs(DHA, artesunate(), piperaquine()), ["--print-genotypes"]),
         Variant("conversion_ic50_cv", G, with_ic50_cv(with_drugs(DHA, artesunate(), piperaquine()))),
         Variant("conversion_ic50_cv_correlation_half", G,

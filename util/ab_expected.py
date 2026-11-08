@@ -109,6 +109,16 @@ def f117_false_positive_message(ctx, index, code, stdout, stderr):
         "deterministic limit ≤ 0)")
 
 
+F54_CHECKPOINT_ERROR = ("Checkpoint error: drug index 2 is out of range: the scenario describes 1 drugs "
+                        "(pos -1 of -1 bytes)\nCall stack:\nsorry, no trace from this platform!\n")
+
+
+def f54_drug_index_checked(ctx, index, code, stdout, stderr):
+    if ctx.variant.name == "checkpoint_fewer_drugs_on_resume" and index == 1 and code < 0:
+        return 68, stdout, stderr + F54_CHECKPOINT_ERROR
+    return code, stdout, stderr
+
+
 def f103_no_species_before_error(ctx, index, code, stdout, stderr):
     if stderr.startswith(ANNUAL_EIR_REQUIRED) or ("\n" + ANNUAL_EIR_REQUIRED) in stderr:
         stdout = SPECIES_ANNUAL_EIR_LINE.sub("", stdout)
@@ -278,6 +288,8 @@ TRANSFORMS = {
     "f114": (f114_spelling, "F114: deployments spelt right in the duplicate timed-deployment date error"),
     "f117": (f117_false_positive_message, "F117: the log-density measures' false-positive error names "
                                           "specificity and the deterministic limit, not sensitivity"),
+    "f54": (f54_drug_index_checked, "F54: a resume whose checkpoint names a drug index the scenario does not "
+                                    "describe fails with a checkpoint error (exit 68) where the base crashed"),
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
                         "deployment and TSMD hit limit at debug, absent from a Release build"),
