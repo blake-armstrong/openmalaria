@@ -77,7 +77,7 @@ DrugRegistry::DrugRegistry(const std::vector<config::pkpd::Drug>& drug_data,
         const string& abbrev = drug.abbrev;
         // Check drug doesn't already exist
         if (drug_type_names.find(abbrev) != drug_type_names.end())
-            throw TRACED_EXCEPTION_DEFAULT(string("Drug added twice: ").append(abbrev));
+            throw util::XmlScenarioError("Drug added twice: " + abbrev);
 
         const size_t i = drug_types.size();
         drug_types.emplace_back(i, drug, *this, genotypes, print_genotypes);
