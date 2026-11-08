@@ -75,6 +75,8 @@ ExpandedModelSetup named_model(const std::optional<std::string>& name) {
 }
 
 ExpandedModelSetup expand_named_model(const ModelSetup& setup) {
+    if (!setup.name.has_value() && !setup.parameters.has_value())
+        throw util::XmlScenarioError("a model setup needs a model name or parameters");
     ExpandedModelSetup out = named_model(setup.name);
     if (setup.parameters.has_value())
         out.interval = setup.parameters->interval;

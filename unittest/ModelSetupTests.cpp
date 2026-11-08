@@ -53,8 +53,9 @@ TEST_CASE("Without a model name the scenario's setup is used as it is", "[model_
     CHECK(expanded.options == setup.options);
 }
 
-TEST_CASE("Without a model name or parameters the interval is zero", "[model_setup]") {
-    CHECK(expand_named_model(ModelSetup{}) == ExpandedModelSetup{});
+TEST_CASE("A setup without a model name or parameters is an error", "[model_setup]") {
+    CHECK_THROWS_MATCHES(expand_named_model(ModelSetup{.options = {{.name = "TRANS_HET"}}}), util::XmlScenarioError,
+                         Catch::Matchers::Message("a model setup needs a model name or parameters"));
 }
 
 TEST_CASE("The base model sets the interval, parameters and options", "[model_setup]") {
