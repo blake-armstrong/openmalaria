@@ -313,6 +313,10 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
         throw util::XmlScenarioError(
             "ITN.description.anophelesParams.deterrency: expected scaling factors to be non-negative");
     }
+    if (!(IF > 0.0)) {
+        throw util::XmlScenarioError("ITN.description.anophelesParams.deterrency: interactionFactor must be positive "
+                                     "since we take its logarithm.");
+    }
 
     /* We need to ensure the relative availability is non-negative. However,
      * since it's an exponentiated value, it always will be.
@@ -345,7 +349,7 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
      * limits of killing effect arguments below. */
     // Print out a warning if nets may increase transmission.
     double pmax = 1.0 - exp(-max_insecticide * a.insecticide_scaling);
-    if (!(hf > 0.0 && pf > 0.0 && IF > 0.0 && hf <= 1.0 && pf <= 1.0 && hf * pow(pf * IF, pmax) <= 1.0)) {
+    if (!(hf > 0.0 && pf > 0.0 && hf <= 1.0 && pf <= 1.0 && hf * pow(pf * IF, pmax) <= 1.0)) {
         std::string note = "Note: since the following bounds are not met, the ITN could make humans more\n"
                            "attractive to mosquitoes than they would be without a net.\n"
                            "ITN.description.anophelesParams.deterrency: bounds not met:";
@@ -353,8 +357,6 @@ void factors::RelativeAttractiveness::init_single_stage(const config::ItnDeterre
             note += "\n  holeFactor>0";
         if (!(pf > 0.0))
             note += "\n  insecticideFactor>0";
-        if (!(IF > 0.0))
-            note += "\n  interactionFactor>0";
         if (!(hf <= 1.0))
             note += "\n  holeFactor≤1";
         if (!(pf <= 1.0))
