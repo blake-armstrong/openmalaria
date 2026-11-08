@@ -154,7 +154,9 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // genotypes (both from Human, from Population::init()) and
     // monitoring age groups (from Surveys.init()):
     // Note: PerHost dependency can be postponed; it is only used to set adultAge
-    const size_t pop_size = demography.pop_size;
+    if (demography.pop_size < 1)
+        throw util::XmlScenarioError("demography.popSize must be at least 1");
+    const auto pop_size = static_cast<size_t>(demography.pop_size);
 
     population_model = std::make_unique<Population>(pop_size, age_structure,
                                                     Host::HumanParams{.per_host = &per_host_params,

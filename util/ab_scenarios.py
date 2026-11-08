@@ -1125,6 +1125,7 @@ GROUPS = {
         Variant("demography_max_age_fraction", "scenario5.xml",
                 lambda s: rep(s, 'maximumAgeYrs="90"', 'maximumAgeYrs="50.5"')),
         Variant("demography_pop_size_odd", "scenario5.xml", lambda s: rep(s, 'popSize="100"', 'popSize="137"')),
+        Variant("demography_pop_size_zero", "scenario5.xml", lambda s: rep(s, 'popSize="100"', 'popSize="0"')),
     ],
     "interventions": [
         Variant("print_monitoring_all", MA, args=["--print-interventions"]),
