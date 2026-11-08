@@ -86,7 +86,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | F6 | done | 0a3bf263, 6c507082, db4031f1, a07cabc9, a6ca87d8, f398dfdd, 6730cce1, (this log entry) |
 | R1 | done | 1e340287, 543881bc, (this log entry) |
 | R2 | done | f239beee, b1bc45b6, 2bd12b5f, b65a1feb, 99cd7a90, 7618057f, 87c20552, cc19c604, 49f6980d, 6e93c6a8, d8312c04, c0b94588, 6492dc60, (this amendment) |
-| R3 | todo | |
+| R3 | done | e350af5b, ba997c14, 830241d1, cd1b4bf7, fa8d117f, d1793c84, 25d0b104, e2fd6923, e1441e3b, c472cb2e, ca0919e4, (this log entry) |
 | G1 | todo | |
 | G2 | todo | |
 | G3 | todo | |
@@ -3271,3 +3271,36 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - The checkpointed command-line flags made a removed CLI option a checkpoint-format change.
 - Follow-ups: R3 next.
 - Next: R3.
+
+### R3: the error-reporting findings (done, 2026-11-08)
+- Base: b229bd40. The base worktree `../om-bench-base` was moved to b229bd40 and rebuilt.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 35,824 lines at the base, 35,850 after (+26: nine checks and the schema-file lookup, less the old trace parser and errno branch).
+- Asked the user while planning (2026-11-08): F98 with `interactionFactor="0"` NaNs only where an ITN's insecticide component is exactly 0 (−inf × 0), so an undeployed ITN, or one whose insecticide never reaches 0, can finish on the base. Chosen: reject `interactionFactor ≤ 0` on read (recommended), over a check where the NaN arises or rejecting only negative values. This is a deliberate narrowing of § Change policy's "a scenario the base accepts is still accepted" for those cases.
+- Commits (each check sits where the core consumes the config, so a `config::Scenario` built in code gets it too):
+  - e350af5b: F117. `mon::init_reporting`'s message says false positives (specificity < 1 or a deterministic limit ≤ 0), not sensitivity. `util/ab_expected.py` transform `f117`.
+  - ba997c14: F119. `expand_named_model` throws `XmlScenarioError` for a setup with neither a name nor parameters; the Catch2 test that pinned interval 0 now pins the error.
+  - 830241d1: F3. `Simulation` rejects `popSize < 1` before the `size_t` cast. A/B `host/demography_pop_size_zero` added (`popSize="0"`). No negative variant: the base hangs on one (below).
+  - cd1b4bf7: F76. The negative-binomial branch throws the LogNormal branch's `bad parameter 16` when the shape is not positive; the `std::max` clamp is gone. The shape, not parameter 16, is tested, so every case the base accepted is still accepted (k < −1 gives a positive shape).
+  - fa8d117f: F98. `init_single_stage` throws for `!(interactionFactor > 0)`, worded like the two-stage entering check; the note's unreachable `interactionFactor>0` line is gone.
+  - d1793c84: F55's duplicate drug: `XmlScenarioError` instead of `TRACED_EXCEPTION_DEFAULT`.
+  - 25d0b104: F54. `DrugRegistry::size()`; `LSTMModel::checkpoint` throws `CheckpointError` for an index out of range. A/B `pkpd/checkpoint_fewer_drugs_on_resume`: scenarioGenotypes with DHA, AS and PPQ3 added, `treatPKPD` in the initial health system so drugs are held at the checkpoint (written at the start of the intervention period), and without the two by-drug measures, whose store sizes would otherwise fail the monitoring checkpoint first; resumed with a scenario describing only CQ. Transform `f54`.
+  - e2fd6923: F96. `parse_scenario` catches the XSD exception, reads the schema file the scenario's `schemaLocation` names, and throws the new `util::SchemaFileMissing` (exit 67) if it does not exist (cwd-relative, as the stream parse resolves it); `main` prints the old message for it and no longer includes `<cerrno>`. Xerces names the file only in a warning ("unable to open primary document entity"), so its wording is not relied on. G-cli `cli/schema_missing` added.
+  - e1441e3b: F121. `TracedException` holds `std::vector<std::string>` frames, copied from `backtrace_symbols`, whose array is freed at once; no destructor (rule of zero). The parser, which wrote into that array, is `format_frame(std::string_view)`, compiled on every platform where `<cxxabi.h>` exists (MSVC is still supported). Catch2 tests: copy and assignment keep message, code and stream output; `format_frame` on mangled, unmangled, nameless and parenless frames.
+  - c472cb2e: the regex constant renamed for G-style (the `--all` run reported it).
+  - ca0919e4: FINDINGS, PLAN as built, README (A/B counts: 505 variants; `f117` and `f54` in the G-cli row).
+- Gates (`util/gates.sh --all b229bd40 --error-class` at e1441e3b; Release ctest at each commit):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug`.
+  - A/B: 1 of 471 differ, 8 within exit-code class. CLASS: `host/neg_bin_param_16_small` (74 → 69), `host/demography_pop_size_zero` (75 → 69), `logging/itn_deterrency_interaction_zero` (73 → 69), `pkpd/drug_twice` (65 → 69), `registries/diagnostics_false_positive_log_density` (69, message), and `transmission/mass_action_het_first`, `_second`, `_and_life_cycle` (69 on both: these also have parameter 16 at 0.05 under `NEGATIVE_BINOMIAL_MASS_ACTION`, so the F76 error is now reported before the heterogeneity-distribution one; § Change policy allows the order). DIFF: `pkpd/checkpoint_fewer_drugs_on_resume` only (base SIGSEGV, candidate 68). `util/ab_expected.py … f117 registries`: 1 changed as expected; `… f54 pkpd`: 1 changed as expected (`drug_twice`, F55's, is covered by `--error-class`).
+  - G-cli: 0 of 34 differ. G-stat: 53 passed, 14 disabled. ThreadSanitizer: 3/3, no race reports. G-perf: median ratio 0.9942 (−0.58%), spreads 8.23%/8.17%, load 3.16.
+  - G-style: one naming warning, fixed in c472cb2e; rerun at c472cb2e clean, with Release ctest 71/71 and G-cli 0 of 34.
+  - Planted bug: the F96 existence check made never to fire (`util/plant.py --ab cli`): caught by `cli/schema_missing` alone (1 of 34).
+  - Not run by any gate: F121's `backtrace`/`backtrace_symbols` capture, compiled only on glibc; there is no Linux build here. CI builds it on the next push (none made).
+- Findings: F134 (a parameter 16 below −1 under `NEGATIVE_BINOMIAL_MASS_ACTION` passes the F76 check and is still reported as a C++ bug, `sumWeight is invalid`, exit 78, on the base too). Closed: F3, F54, F55, F76, F96, F98, F117, F119, F121.
+- Surprises:
+  - F3's recorded symptom is out of date: at the base a negative `popSize` hangs (scenario1 and scenario5 at −5), building a population of nearly 2^64; only 0 gives the initialKappa error.
+  - Resuming with a scenario that lists fewer drugs first fails on the monitoring store sizes of the by-drug measures, and with drugs given only in the intervention period no drug is held at the checkpoint; F54's variant had to avoid both.
+  - The three `mass_action_het_*` variants showed that some existing variants carried the F76 input error as a second, unreported error.
+- Follow-ups:
+  - F134 for E or J's config validation.
+  - Check F121's glibc capture in the first Linux CI run.
+- Next: G1.
