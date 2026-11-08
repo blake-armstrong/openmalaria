@@ -539,6 +539,7 @@ Added by R1 (2026-11-07). These are the fixes § Change policy allows without as
 - **End state:** each finding listed is in FINDINGS § Closed with its commit.
 - **Size:** about 12 files, all small.
 - **Gates:** G-exact, G-unit, G-style, G-two-sims, A/B and G-cli with `--error-class`.
+- *As built:* as planned, in 13 files plus the two A/B scripts. Each check sits where the core consumes the config (`Simulation`, `InfectionIncidenceParams`, `RelativeAttractiveness`, `DrugRegistry`, `expand_named_model`), not in `io/xml`, so a scenario built in code gets it too. F3's variant uses `popSize="0"`: the base hangs on a negative one. F98 rejects `interactionFactor ≤ 0` on read although the base can run such an ITN to the end in some cases (the user's choice, 2026-11-08). F54's variant crashes the base, so it is shown with the `f54` transform, not `--error-class`. F121 copies the frames and moves their parsing into `format_frame`, compiled on every platform. One new finding, F134. See the R3 entry in `PROGRESS.md`.
 
 ## Stage G: Monitoring as Reporters (Phase 5)
 
