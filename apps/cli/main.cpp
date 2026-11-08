@@ -31,7 +31,6 @@
 
 #include <xsd/cxx/tree/exceptions.hxx>
 
-#include <cerrno>
 #include <sstream>
 #include <string>
 
@@ -84,22 +83,18 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
             logging::error("Command-line error: {}", e.what());
             exit_status = e.get_code();
         }
+    } catch (const OM::util::SchemaFileMissing&) {
+        logging::error("Parsing scenario file failed.\n\tLikely the XSD schema file is not present at an expected "
+                       "location/with expected filename.");
+        exit_status = OM::util::error::XSD;
     } catch (const ::xsd::cxx::tree::exception<char>& e) {
-        if (errno ==
-            2) // Errno value 2 corresponds to "No such file or directory" i.e. this is not a mismatch between scenario contents and schema rules.
-        {
-            // We don't print the content of the xsdcxx exception since the error messages are not relevant to the user in this case.
-            logging::error("Parsing scenario file failed.\n\tLikely the XSD schema file is not present at an expected "
-                           "location/with expected filename.");
-        } else {
-            // e.what() returns a concise error message e.g. "instance document parsing failed".
-            // Whereas inserting e into a stream inserts the (possibly long and repetitive) list of error messages arising from the parsing attempt.
-            logging::error("XSD error: {}\n{}", e.what(), streamed(e));
+        // e.what() returns a concise error message e.g. "instance document parsing failed".
+        // Whereas inserting e into a stream inserts the (possibly long and repetitive) list of error messages arising from the parsing attempt.
+        logging::error("XSD error: {}\n{}", e.what(), streamed(e));
 
-            // We print this *after* the above since users are more likely to take note of the tail of stderr/stdout output than the head.
-            logging::error("Parsing scenario file failed.\n\tLikely the XSD schema is named/located correctly but the "
-                           "scenario does not conform to the schema.");
-        }
+        // We print this *after* the above since users are more likely to take note of the tail of stderr/stdout output than the head.
+        logging::error("Parsing scenario file failed.\n\tLikely the XSD schema is named/located correctly but the "
+                       "scenario does not conform to the schema.");
         exit_status = OM::util::error::XSD;
     } catch (const OM::util::CheckpointError& e) {
         logging::error("Checkpoint error: {}", e.what());

@@ -1497,6 +1497,7 @@ GROUPS = {
         Variant("extended_checkpoint", "scenario5.xml", args=["--checkpoint"], runs=2,
                 before_run=extend_checkpoint_before_resume),
         Variant("schema_error", "scenario5.xml", lambda s: rep(s, "<monitoring", '<monitoring bogus="1"')),
+        Variant("schema_missing", "scenario5.xml", lambda s: rep(s, " scenario_current.xsd", " scenario_missing.xsd")),
     ],
 }
 

@@ -128,6 +128,9 @@ FormatError::FormatError(const std::string& msg) : XmlScenarioError(msg) {}
 
 CheckpointError::CheckpointError(const std::string& msg) : TracedException(msg, nullptr, 0, error::Checkpoint) {}
 
+SchemaFileMissing::SchemaFileMissing(const std::string& schema_file)
+    : BaseException("schema file not found: " + schema_file, error::XSD) {}
+
 CmdException::CmdException(const std::string& msg, int code) : BaseException(msg, code) {}
 
 void gsl_handler(const char* reason, const char* file, int line, int gsl_errno) {

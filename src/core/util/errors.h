@@ -204,6 +204,11 @@ public:
     explicit CmdException(const std::string& msg, int code = error::CommandLine);
 };
 
+class SchemaFileMissing : public BaseException {
+public:
+    explicit SchemaFileMissing(const std::string& schema_file);
+};
+
 /** Set up a GSL handler to throw a traced exception. */
 void set_gsl_handler();
 

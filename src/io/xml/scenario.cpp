@@ -35,13 +35,27 @@
 #include "core/util/logging.h"
 #include "core/util/version.h"
 
+#include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <memory>
+#include <optional>
+#include <regex>
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 namespace {
+
+std::optional<std::string> schema_file_named_in(const std::string& path) {
+    std::ifstream file_stream(path, std::ios::binary);
+    const std::string text{std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>()};
+    static const std::regex location(R"(schemaLocation\s*=\s*"[^"]*\s([^\s"]+)\s*")");
+    std::smatch match;
+    if (!std::regex_search(text, match, location))
+        return std::nullopt;
+    return match[1].str();
+}
 
 std::unique_ptr<scnXml::Scenario> parse_scenario(const std::string& path) {
     // Opening by filename causes a schema lookup in the scenario file's dir,
@@ -54,7 +68,15 @@ std::unique_ptr<scnXml::Scenario> parse_scenario(const std::string& path) {
     if (!file_stream.good()) {
         throw util::XmlScenarioError("Error: unable to open " + path);
     }
-    std::unique_ptr<scnXml::Scenario> scenario = scnXml::parseScenario(file_stream);
+    std::unique_ptr<scnXml::Scenario> scenario;
+    try {
+        scenario = scnXml::parseScenario(file_stream);
+    } catch (const ::xsd::cxx::tree::exception<char>&) {
+        const std::optional<std::string> schema_file = schema_file_named_in(path);
+        if (schema_file.has_value() && !std::filesystem::exists(*schema_file))
+            throw util::SchemaFileMissing(*schema_file);
+        throw;
+    }
     file_stream.close();
 
     const int scenario_version = scenario->getSchemaVersion();
