@@ -50,9 +50,9 @@ namespace {
 std::optional<std::string> schema_file_named_in(const std::string& path) {
     std::ifstream file_stream(path, std::ios::binary);
     const std::string text{std::istreambuf_iterator<char>(file_stream), std::istreambuf_iterator<char>()};
-    static const std::regex location(R"(schemaLocation\s*=\s*"[^"]*\s([^\s"]+)\s*")");
+    static const std::regex SchemaLocation(R"(schemaLocation\s*=\s*"[^"]*\s([^\s"]+)\s*")");
     std::smatch match;
-    if (!std::regex_search(text, match, location))
+    if (!std::regex_search(text, match, SchemaLocation))
         return std::nullopt;
     return match[1].str();
 }
