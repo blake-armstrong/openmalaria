@@ -24,10 +24,17 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <sstream>
 #include <string>
 #include <string_view>
 
 namespace {
+
+std::string streamed(const OM::util::TracedException& e) {
+    std::ostringstream out;
+    out << e;
+    return out.str();
+}
 
 constexpr std::string_view Prefix = "Sorry, this feature hasn't been implemented by OpenMalaria yet: ";
 
@@ -46,4 +53,26 @@ TEST_CASE("each unimplemented_exception keeps its message after another's is rea
     const char* first_message = first.message();
     CHECK(std::string(second.message()) == std::string(Prefix) + "second");
     CHECK(std::string(first_message) == std::string(Prefix) + "first");
+}
+
+TEST_CASE("a copied or assigned traced exception keeps its message, code and call stack", "[errors][F121]") {
+    const OM::util::TracedException original("original", "origin.cpp", 12, 70);
+    const OM::util::TracedException copy(original); // NOLINT(performance-unnecessary-copy-initialization)
+    OM::util::TracedException assigned("other", nullptr, 0);
+    assigned = original;
+    const auto check_same_as_original = [&original](const OM::util::TracedException& e) {
+        CHECK(std::string(e.what()) == "original");
+        CHECK(e.get_code() == 70);
+        CHECK(streamed(e) == streamed(original));
+    };
+    check_same_as_original(copy);
+    check_same_as_original(assigned);
+    CHECK(streamed(original).starts_with("Call stack, starting from origin.cpp:12:\n"));
+}
+
+TEST_CASE("a call-stack frame shows its offset and demangled function", "[errors][F121]") {
+    CHECK(OM::util::format_frame("./openMalaria(_ZN2OM4util3fooEv+0x1a) [0x5555]") == "+0x1a\tOM::util::foo()");
+    CHECK(OM::util::format_frame("/lib/libc.so.6(__libc_start_main+0x80) [0x1]") == "+0x80\t__libc_start_main()");
+    CHECK(OM::util::format_frame("./openMalaria(+0x1a) [0x5555]") == "+0x1a\t()");
+    CHECK(OM::util::format_frame("[0x5555]") == "[0x5555]");
 }

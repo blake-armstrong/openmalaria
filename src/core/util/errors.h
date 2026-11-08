@@ -24,6 +24,8 @@
 #define OM_UTIL_ERRORS
 
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <vector>
 #include <iostream>
 #include <sstream>
@@ -160,17 +162,14 @@ public:
          */
     explicit TracedException(const std::string& msg, const char* file, int line, int code = error::TracedDefault,
                              int start = 1);
-    ~TracedException() noexcept override;
 
 private:
     const char* file;
-    int line, start;
-#ifdef OM_GNU_STACK_TRACE
-    size_t length;
-    char** trace;
-#endif
+    int line;
+    std::vector<std::string> frames;
     friend std::ostream& operator<<(std::ostream& stream, const TracedException& e);
 };
+std::string format_frame(std::string_view frame);
 /// Print trace to stream (a series of lines, each with \\n appended)
 std::ostream& operator<<(std::ostream& stream, const TracedException& e);
 

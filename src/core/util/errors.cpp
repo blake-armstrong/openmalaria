@@ -21,40 +21,74 @@
  */
 
 #include "core/util/errors.h"
+#include <array>
+#include <cstdlib>
+#include <memory>
 #include <ostream>
-#include <iostream>
 #include <gsl_errno.h>
-#include <cstring>
 
 #ifdef __GNU_LIBRARY__
 #include <execinfo.h>
-#include <stdlib.h>
+#endif
+#if __has_include(<cxxabi.h>)
 #include <cxxabi.h>
 #endif
 
-/** Standard exception classes for OpenMalaria. */
-
 namespace OM::util {
+
+namespace {
+
+std::string demangled([[maybe_unused]] const std::string& symbol) {
+#if __has_include(<cxxabi.h>)
+    int status = 0;
+    const std::unique_ptr<char, void (*)(void*)> name(abi::__cxa_demangle(symbol.c_str(), nullptr, nullptr, &status),
+                                                      std::free);
+    if (name != nullptr)
+        return name.get();
+#endif
+    return {};
+}
+
+}
 
 BaseException::BaseException(const std::string& msg, int code) : runtime_error(msg), err_code(code) {}
 
-TracedException::TracedException(const std::string& msg, const char* f, int l, int code, int s)
-    : BaseException(msg, code), file(f), line(l), start(s) {
+TracedException::TracedException(const std::string& msg, const char* f, int l, int code, [[maybe_unused]] int start)
+    : BaseException(msg, code), file(f), line(l) {
 #ifdef OM_GNU_STACK_TRACE
-    // http://www.gnu.org/software/libc/manual/html_node/Backtraces.html
-// probably 100 is big enough
-#define MAX_STACK_SIZE 100
-    void* array[MAX_STACK_SIZE];
+    constexpr int MaxStackSize = 100;
+    std::array<void*, MaxStackSize> addresses{};
+    const int length = backtrace(addresses.data(), MaxStackSize);
+    const std::unique_ptr<char*, void (*)(void*)> symbols(backtrace_symbols(addresses.data(), length), std::free);
+    if (symbols != nullptr) {
+        for (int i = start; i < length; ++i)
+            frames.emplace_back(symbols.get()[i]);
+    }
+#endif
+}
 
-    length = backtrace(array, MAX_STACK_SIZE);
-    trace = backtrace_symbols(array, length);
-#endif
+std::string format_frame(std::string_view frame) {
+    const size_t open = frame.find('(');
+    if (open == std::string_view::npos)
+        return std::string(frame);
+    const size_t plus = frame.find('+', open + 1);
+    const size_t close = frame.find(')', plus == std::string_view::npos ? open + 1 : plus + 1);
+    const size_t name_end = plus == std::string_view::npos ? close : plus;
+    const std::string name(frame.substr(open + 1, name_end == std::string_view::npos ? name_end : name_end - open - 1));
+    std::string out;
+    std::string readable;
+    if (plus != std::string_view::npos) {
+        out += '+';
+        out += frame.substr(plus + 1, close == std::string_view::npos ? close : close - plus - 1);
+        readable = demangled(name);
+    }
+    if (!readable.empty())
+        out += '\t' + readable;
+    else if (close != std::string_view::npos)
+        out += '\t' + name + "()";
+    return out;
 }
-TracedException::~TracedException() noexcept {
-#ifdef OM_GNU_STACK_TRACE
-    free(trace);
-#endif
-}
+
 std::ostream& operator<<(std::ostream& stream, const TracedException& e) {
     stream << "Call stack";
     if (e.file != nullptr)
@@ -63,56 +97,8 @@ std::ostream& operator<<(std::ostream& stream, const TracedException& e) {
 #ifdef OM_NO_STACK_TRACE
     stream << "backtrace capture disabled\n";
 #elif defined OM_GNU_STACK_TRACE
-    // demangle output: http://gcc.gnu.org/onlinedocs/libstdc++/manual/ext_demangling.html
-    // spec: http://www.ib.cnea.gov.ar/~oop/biblio/libstdc++/namespaceabi.html
-
-    //string binary;
-    // Usually e.start=1: we skip the first frame (TracedException constructor)
-    for (size_t i = e.start; i < e.length; ++i) {
-        char* line = e.trace[i];
-        char* lb = strchr(line, '(');
-        char* plus = 0;
-        char* rb = 0;
-        char* demangled = 0;
-        if (lb != 0) {
-            /* Print out the path to the binary? Seems pointless.
-            if( binary != string( line, lb-line ) ){
-                binary = string( line, lb-line );
-                stream << "in " << binary << ":\n";
-            }
-            */
-            *lb = '\0';
-            plus = strchr(lb + 1, '+');
-            if (plus != 0) {
-                *plus = '\0';
-                int status;
-                demangled = abi::__cxa_demangle(lb + 1, 0, 0, &status);
-                /*if( status != 0 ){
-                    cerr << "status: "<<status<<"\tstring:"<<lb+1<<endl;
-                }*/
-                rb = strchr(plus + 1, ')');
-            } else {
-                rb = strchr(lb + 1, ')');
-            }
-            if (rb != 0) {
-                *rb = '\0';
-            }
-        }
-        if (lb == 0) {
-            stream << line;
-        } else {
-            if (plus != 0) {
-                stream << "+" << (plus + 1);
-            }
-            if (demangled != 0) {
-                stream << '\t' << demangled;
-                free(demangled);
-            } else if (lb != 0 && rb > lb) {
-                stream << '\t' << (lb + 1) << "()";
-            }
-        }
-        stream << '\n';
-    }
+    for (const std::string& frame : e.frames)
+        stream << format_frame(frame) << '\n';
 #else
     stream << "sorry, no trace from this platform!\n";
 #endif
