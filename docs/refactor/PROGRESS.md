@@ -3343,3 +3343,12 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H1c1: `Surveys` belongs to the `Model`; `Simulation`'s 18 edges go when it moves.
   - The schema text of `om:DTReport/@outputNumber` (F135) whenever the schema is next edited.
 - Next: G2.
+
+### Plan amendment: gate tiers and batches (2026-11-09, after G1)
+- The user found the gates slow. G1's full run (`util/gates.sh --all`) took about 25 minutes: A/B 14.5, G-perf 4.3, ThreadSanitizer 3, the builds, both ctest runs, G-cli, G-stat and G-style under 4 together.
+- Asked, Claude recommended two tiers and nine batches, and a faster A/B runner; the user agreed to both.
+- 36a353e1: `util/ab_scenarios.py` runs variants 4 at a time (`-j`, default `$OM_JOBS` or 4, the user's core limit) and caches the base binary's results in `ab-cache` next to it (`--base-cache`, `--no-cache`), keyed by the binary, the `test/` resources, the schema file and each variant's scenario text, arguments, run count, omitted resource and before-run hook. At G1's HEAD: the same result lines as the serial run; 4.7 minutes cold, 2.0 warm; 57 MB per base binary.
+- PLAN: new § Gate tiers and batches. Every chunk runs the fast tier (both builds' ctest, G-style, the A/B groups it touched, G-cli when relevant); the last chunk of a batch runs `--all` against the batch's base, so G-perf's limit covers the batch. The base worktree moves only at a batch's start. Batches: G2–G3; H1a–H1c2; H1d–H2; J1–J3; H3; I1–I3; M6; M7b and M9; J4 (K1 and M8 alone). Session protocol step 5 and § Gates point to it.
+- `util/chunk.py next` prints the section and a `Gates:` line (the chunk's batch, whether to move the base worktree, which tier); the `next-chunk` and `close-chunk` skills follow it.
+- Unchanged: the gates themselves, G-exact byte-exact, the commit pattern, planted bugs, the findings log.
+

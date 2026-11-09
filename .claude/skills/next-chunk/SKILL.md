@@ -39,7 +39,9 @@ then Read with offset).
 
 ## 3. Base worktree
 
-The chunk's base is HEAD at its start. If the briefing says the base worktree is elsewhere:
+The chunk's base is HEAD at its start. The A/B base is the batch's base (PLAN § Gate tiers
+and batches): the briefing's `Gates:` line says whether this is a batch's first chunk. Only then,
+if the base worktree is elsewhere:
 
 ```sh
 git -C ../om-bench-base checkout --detach <base>

@@ -127,6 +127,33 @@ def open_findings(findings, words):
     return hits
 
 
+def batch_of(plan, chunk):
+    """The chunks of the batch (PLAN § Gate tiers and batches) that holds chunk, or [] if none lists it."""
+    for line in section(plan, r"^## Gate tiers and batches").splitlines():
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) > 3 and cells[1].isdigit():
+            chunks = [c.strip() for c in cells[2].split(",")]
+            if any(chunk == c or (chunk.startswith(c) and len(chunk) > len(c)) for c in chunks):
+                return chunks
+    return []
+
+
+def batch_note(plan, chunk, rows):
+    batch = batch_of(plan, chunk)
+    if not batch:
+        return None, "not in a batch: run the full tier (`util/gates.sh --all <base>`) at its end"
+    first = next((c for c in batch if chunk.startswith(c)), batch[0]) == batch[0]
+    last = next((c for c in batch if chunk.startswith(c)), batch[0]) == batch[-1]
+    done = {c for c, s, _ in rows if s == "done"}
+    if first and not any(c in done for c in batch):
+        where = "first chunk of its batch: move the base worktree to HEAD"
+    else:
+        where = "later chunk of its batch: keep the base worktree at the batch base"
+    tier = ("last chunk of the batch: fast tier per step, then the full tier, `util/gates.sh --all <batch base>`"
+            if last else "fast tier: `util/gates.sh --style <chunk base> --ab <groups> [--cli]`")
+    return first, f"batch {', '.join(batch)}; {where}; {tier}"
+
+
 def cmd_next(args):
     plan, progress, findings = read("PLAN.md"), read("PROGRESS.md"), read("FINDINGS.md")
     rows = status_table(progress)
@@ -151,6 +178,7 @@ def cmd_next(args):
     print("## PLAN Part 1 (protocol, gates, practical notes)\n")
     print(section(plan, r"^## Session protocol"))
     print(section(plan, r"^## Gates"))
+    print(section(plan, r"^## Gate tiers and batches"))
     print(section(plan, r"^## Change policy"))
     order = section(plan, r"^## Recommended order")
     print(order[order.index(PRACTICAL_NOTES):] if PRACTICAL_NOTES in order else "")
@@ -174,8 +202,11 @@ def cmd_next(args):
     head = git("rev-parse", "--short", "HEAD")
     base = subprocess.run(["git", "-C", os.path.join(ROOT, "..", "om-bench-base"), "rev-parse", "--short", "HEAD"],
                           text=True, capture_output=True).stdout.strip()
+    first, note = batch_note(plan, chunk, rows)
+    move = base != head and first is not False
     print(f"## State\n\nHEAD {head}; tree {'clean' if not git('status', '--porcelain', '--', 'src', 'apps', 'unittest', 'test', 'util', 'docs') else 'has changes'}; "
-          f"base worktree ../om-bench-base at {base or '?'}" + ("" if base == head else f" (move it to {head} and rebuild)"))
+          f"base worktree ../om-bench-base at {base or '?'}" + (f" (move it to {head} and rebuild)" if move else ""))
+    print(f"\nGates: {note}")
     return 0
 
 

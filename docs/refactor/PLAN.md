@@ -51,7 +51,7 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
    `util/chunk.py next` (the `/next-chunk` skill) prints exactly these parts, about 3–4k tokens; read the files themselves only for something it does not show (`util/chunk.py section NAME` prints one Part 3 section).
 3. **Check the chunk's prerequisites** against `PROGRESS.md`. If any is missing, stop and say so.
 4. **Do only that chunk.** If it is clearly growing beyond one session (more than ~20 files of non-mechanical change), stop at a green point. Split the rest into a new chunk ID (e.g. `D4b`) and record the split in both `PLAN.md` and `PROGRESS.md`.
-5. **Pass the gates the chunk lists** (below).
+5. **Pass the gates the chunk lists** (below), in the tier § Gate tiers and batches gives it (from G2 on).
 6. **Commit** on `throwaway_ai_rework`:
    - Keep mechanical commits (formatting, renames, file moves) separate from logic commits.
    - Stage files by name, never with `git add -A`, because `.cache/` and `python/` are untracked user files.
@@ -84,7 +84,30 @@ The work is split into **small, self-contained chunks**. Each chunk fits in one 
 | **G-cli** | `util/ab_cli.sh <base build>`: a few scenarios run with default, `--verbose --progress`, `--checkpoint` and `--checkpoint-stop` flags (twice, so the second run resumes) give byte-identical stdout, stderr, outputs, checkpoint files and exit codes. Required for any chunk that touches console output or command-line handling. Since § Change policy (2026-11-07), only the outputs and the exit-code class are fixed: changes to console text or checkpoint bytes are shown with a `util/ab_expected.py` transform | M3 |
 | **G-threads** | the parallel human update gives identical output for 1, 2 and all cores | M8 |
 
-Every chunk must pass every gate that is available at that point. One exception applies: a chunk whose *purpose* is to change RNG draw order or floating-point results (the numerical library swaps in stage M) may fail G-exact, but must then pass G-stat, plus G-diff where it applies. It must say so in its commit message and in `PROGRESS.md`. Those chunks are D2b, M4, M6 and M8 (Decision 1, amended 2026-11-07 for M6). Batch such chunks where the order allows, so `test/expected/` is regenerated as few times as possible.
+Every chunk must pass every gate that is available at that point. One exception applies: a chunk whose *purpose* is to change RNG draw order or floating-point results (the numerical library swaps in stage M) may fail G-exact, but must then pass G-stat, plus G-diff where it applies. It must say so in its commit message and in `PROGRESS.md`. Those chunks are D2b, M4, M6 and M8 (Decision 1, amended 2026-11-07 for M6). Batch such chunks where the order allows, so `test/expected/` is regenerated as few times as possible. From G2 on, § Gate tiers and batches says which gates run for every chunk and which once per batch.
+
+## Gate tiers and batches
+
+Added 2026-11-09, after G1, at the user's request. G1's full run took about 25 minutes: A/B 14.5 (before `util/ab_scenarios.py` ran variants in parallel and cached the base's results: 4.7 cold, 2.0 warm), G-perf 4.3, ThreadSanitizer 3, everything else under 4. From G2 on, the remaining chunks are grouped into batches, and the slow gates run once per batch.
+
+- **Every chunk (fast tier, a few minutes):** `util/gates.sh --style <chunk base> --ab <groups> [--cli]`: both builds and their ctest (G-exact, G-unit, G-two-sims), G-style since the chunk's base, the A/B groups whose code the chunk changed (all groups when unsure), and G-cli when the chunk touches console output, command-line handling or checkpoint bytes. Planted bugs and G-diff as before.
+- **Last chunk of a batch (full tier):** `util/gates.sh --all <batch base>` (with `--error-class` where needed): every gate, including all A/B groups, G-stat, ThreadSanitizer and G-perf, against the commit the batch started from. G-perf's 1.03 limit applies to the batch as a whole.
+- **Base worktree:** moved to HEAD only at the start of a batch's first chunk. Every chunk of the batch compares A/B with the batch base, whose results stay in the cache. A difference an earlier chunk of the batch made on purpose shows again in later chunks' runs; it already has its transform or PROGRESS note.
+- A failing full-tier gate is fixed before the batch's last PROGRESS entry is committed; the fast tier bisects over the batch's commits.
+- A chunk the table does not list (K1, M8) is a batch of its own; a chunk split during a batch stays in it.
+- `PROGRESS.md`: each chunk's entry lists its fast-tier results; the batch's last entry lists the full tier.
+
+| # | Chunks | Notes |
+|---|---|---|
+| 1 | G2, G3 | Reporters, and the rest of monitoring. |
+| 2 | H1a, H1b, H1c1, H1c2 | Config validation, then `Model` and `Simulation`; ThreadSanitizer matters most here (a `Model` shared by simulations). |
+| 3 | H1d, H1e, H2 | H1e still starts with its question to the user. |
+| 4 | J1, J2, J3 | The Python smoke tests run in every chunk. |
+| 5 | H3 | Alone: the checkpoint format, with acceptance set in its row. |
+| 6 | I1, I2, I3 | G-cli in every chunk. |
+| 7 | M6 | Alone: may fail G-exact; G-stat and `statistical-full` are its gates. |
+| 8 | M7b, M9 | |
+| 9 | J4 | Alone. |
 
 ## Change policy
 

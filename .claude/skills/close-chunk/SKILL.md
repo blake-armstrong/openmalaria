@@ -1,6 +1,6 @@
 ---
 name: close-chunk
-description: Finish a refactor chunk - run every gate with util/gates.sh, check the docs for drift with util/chunk.py check-docs, and write the FINDINGS, PLAN as-built, README and PROGRESS commits from the logged gate results and commit list. Use when a chunk's code commits are in and its gates are due, before telling the user the chunk is done.
+description: Finish a refactor chunk - run its gate tier with util/gates.sh (the full tier when it ends a batch), check the docs for drift with util/chunk.py check-docs, and write the FINDINGS, PLAN as-built, README and PROGRESS commits from the logged gate results and commit list. Use when a chunk's code commits are in and its gates are due, before telling the user the chunk is done.
 ---
 
 # Close a chunk
@@ -9,9 +9,18 @@ Arguments: the chunk ID and its base commit (the HEAD the chunk started from).
 
 ## 1. Gates
 
+PLAN § Gate tiers and batches: the briefing's `Gates:` line (`util/chunk.py next <ID>`) says
+whether the chunk ends its batch.
+
 ```sh
-util/gates.sh --all <base>     # G-exact/G-unit/G-two-sims on both builds, A/B, G-stat, G-style, G-perf
+util/gates.sh --style <base> --ab <groups> [--cli]   # fast tier: every chunk
+util/gates.sh --all <batch base>                     # full tier: the last chunk of a batch, or a chunk in no batch
 ```
+
+The fast tier runs both builds' ctest, G-style since the chunk's base, the A/B groups whose
+code the chunk changed (all when unsure) and G-cli when it touches console output, the command
+line or checkpoint bytes. The full tier adds every A/B group, G-stat, ThreadSanitizer and
+G-perf, against the commit the batch started from.
 
 Each line is also logged in `build-rework/gates.log` with HEAD. A failing gate is fixed
 before any docs commit. For G-perf, the line records the load average at the start; if it
