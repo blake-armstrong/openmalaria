@@ -268,8 +268,14 @@ void check_same(const mon::CtsoutTable& a, const mon::CtsoutTable& b) {
 }
 
 void check_ctsout_types(const mon::CtsoutTable& table) {
-    for (const mon::CtsoutSeries& column : table.columns)
+    for (const mon::CtsoutSeries& column : table.columns) {
+        CAPTURE(column.title);
         std::visit([&](const auto& values) { CHECK(values.size() == table.size()); }, column.values);
+        if (column.title == "new infections" || column.title == "patent hosts" || column.title == "recent births")
+            CHECK(std::holds_alternative<std::vector<std::int64_t>>(column.values));
+        if (column.title == "input EIR" || column.title == "simulated EIR")
+            CHECK(std::holds_alternative<std::vector<double>>(column.values));
+    }
     if (!table.simulation_step.empty())
         CHECK(table.simulation_step.size() == table.size());
 }
