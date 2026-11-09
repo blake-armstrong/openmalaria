@@ -89,7 +89,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | R3 | done | e350af5b, ba997c14, 830241d1, cd1b4bf7, fa8d117f, d1793c84, 25d0b104, e2fd6923, e1441e3b, c472cb2e, ca0919e4, (this log entry) |
 | G1 | done | c1078cdb, a9249052, f667e21c, acf04d9b, 87e82931, 381b4908, 5e323dbe, 625f255c, 204a60e7, 4db58e30, dbc14b34, e8383314, 0dce9508, 49518e1a, bef80be5, 4f6113c8, (this log entry) |
 | G2 | done | 655b27b0, 5e1840f9, a64433cb, 142de0cd, 4169eb86, 77e020b3, 6292476d, 22bafe8c, (this log entry) |
-| G3 | todo | |
+| G3 | done | 8852e1c0, 87679368, b408c799, 78d28b68, 9fa7d44b, 14069577, acf46cce, (this log entry) |
 | H1 | split | H1a–H1e |
 | H1a | todo | |
 | H1b | todo | |
@@ -3379,3 +3379,40 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H1d: the remaining `CommandLineOptions` in monitoring (`unit_parse`, `--print-survey-times`), `AgeGroupInterpolation.cpp`'s CSV `ofstream`, and `Simulation::run`'s checkpoint probe.
   - H1e: `main.cpp` and `two_sims.cpp` build the file reporters from the options in two copies of `survey_reporter`.
 - Next: G3 (last chunk of batch 1: full tier against dd2d8cd5).
+
+### G3: MemoryReporter (done, 2026-11-09)
+- Base: 3c49a746. A/B and the full tier against dd2d8cd5, the base of batch 1 (G2, G3); G3 ends the batch. The base worktree stayed at dd2d8cd5.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,014 lines at the base, 36,341 after (+327: the memory reporter and the shared walk header, less the loops that left `file_reporters.cpp`).
+- Commits:
+  - 8852e1c0: G2's follow-up. `write_measure`'s loops move into `src/monitoring/survey_values.h` (`for_each_survey_value`, with `cohort_set_output_id` and `output_age_groups`), visiting survey → store → cohort → age group → species → genotype → drug as before and passing each value with its indices and cohort number. The file reporter keeps the column encoding (`output_column`), the integer/double filter for `output.bin` and the IMR row. Bytes unchanged (G-exact, A/B).
+  - 87679368: `mon::MemoryReporter` (`src/monitoring/memory_reporter.{h,cpp}`). `SurveyTable` is columnar, so J1 can hand each column to NumPy: a list of measures (name, output number, integer or double) that rows index; survey (0-based) and its date (`SimTime`, from `survey_dates`); age group, species, genotype and drug (0-based); cohort as `output.txt`'s cohort number; values as doubles; all-cause IMR as an optional scalar. `CtsoutTable`: simulation steps (filled only when ctsout runs during init), intervention steps (`nullopt` for `nan`), one `CtsoutSeries` per title holding `int64` or `double` values as they came; a column that changes type throws (a code error). Its checkpoint hooks write the ctsout rows with their own loops, since the generic vector helper caps a list at 2,000 entries; the CLI and `two_sims` attach no memory reporter, so their checkpoint files are unchanged (G-cli).
+  - b408c799: `SurveyMeasure` gains the measure's dimensions (a reader needs them to know which index columns apply; the test's encoding needs them too). The defaulted `==` on the tables went: ctsout holds NaN (`simulated EIR`, `res req` during init), so two equal tables compared unequal. `SurveyMeasure` keeps its `==`.
+  - 78d28b68: `unittest/MemoryReporterTests.cpp`. Five scenarios (SimpleMPDTest: ctsout during init and per-species measures; Cohort; PkPdModels: drugs; 4: all-cause IMR; MonitoringAll: every measure, by drug too), each loaded once and cut to 20 humans, run with the text and binary survey reporters, the ctsout reporter and the memory reporter attached together. The test encodes the memory rows itself (`row_key`, the `output.txt` column formula written again) and checks `output.txt` and `ctsout.txt` byte for byte against the memory tables formatted as the writers do, and `output.bin`'s ids and values exactly. A run with only the memory reporter gives the same tables (bitwise on doubles). SimpleMPDTest stopped at its checkpoint, with rows already in the table, and resumed by a new `Simulation` and reporter gives the uninterrupted tables. `unittest/temp_dir.h` holds `TempDir` and `contents` for this file and `ReporterTests.cpp`. `unittest-catch2` depends on `inlined_xsd` and gets `OM_TEST_DIR` and `OM_SCHEMA_DIR`.
+  - 9fa7d44b: G-style in the test (a checked optional, a `span` read in place of pointer arithmetic, `reserve`).
+  - 14069577: the test checks that `new infections`, `patent hosts` and `recent births` are `int64` in memory and the EIR columns `double`, after a planted bug storing every ctsout value as double went uncaught.
+  - acf46cce: FINDINGS, PLAN as built, README's G-unit row.
+- Gates:
+  - Fast tier at 78d28b68 (`util/gates.sh --style dd2d8cd5 --ab monitoring`): 71/71 in `build-rework` and `build-debug`; A/B `monitoring` 0 of 41 differ; G-style failed on three test lines, fixed in 9fa7d44b (`util/style.sh check dd2d8cd5` clean).
+  - Full tier at 14069577 (`util/gates.sh --all dd2d8cd5`), for batch 1:
+    - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug`.
+    - A/B: 0 of 473 variants differ. G-cli: 0 of 34 differ.
+    - G-stat: 53/53 (14 disabled).
+    - ThreadSanitizer: 3/3, no race reports.
+    - G-style: clean.
+    - G-perf: median ratio 0.9909 (−0.91%), spreads 1.20%/1.70% (base/candidate). The load average was 6.09 at the start, but the ratio is far from the limit.
+  - The `[scenario]` tests take about 3 s in `build-rework` and in `build-debug`.
+  - Planted bugs (`util/plant.py`):
+    - The memory reporter stores the cohort as the age group: caught by `unittest-catch2`.
+    - Its checkpoint read drops the simulation steps: caught by `unittest-catch2` (the resume test).
+    - Every ctsout value stored as double: not caught at first (below 1e6 both types print alike in `ctsout.txt`), then caught by `unittest-catch2` after 14069577.
+    - The shared walk drops the last drug: caught by 9 ctest tests (`unittest-catch2` through `output.bin`'s row count, 7 scenarios with several drugs, `two_sims_parallel`) and 15 of the 41 A/B `monitoring` variants.
+- Findings: F138 (the schema is looked up in the working directory, so a library caller loading XML from elsewhere fails; candidate H1e). F56: G3 note.
+- Surprises:
+  - The scenarios took 1–3.7 s each in the CLI, not the ~0.1 s that `build-rework`'s ctest cost data suggests. Time goes to the human updates over the warm-up, not to the XML load, so the tests cut the population to 20 (2.8 s for all, from 21 s at full size).
+  - PkPdModels' resumed tables differ from the uninterrupted run (F56), so the resume test uses SimpleMPDTest.
+  - Ctsout has NaN values, so table equality has to be bitwise.
+- Follow-ups:
+  - H1e: the results' public form (G3's tables as plain types). `SurveyTable` gives the all-cause IMR value but not its output number (the test assumes the default, 21 in `Defs`); the dimensions are `OutMeasures.h`'s bitmask. F138 for `Model` from an XML file.
+  - H3: the memory reporter's checkpoint is the only reporter state besides the ctsout offset; with the versioned format it can become one block.
+  - J1: `CtsoutTable::intervention_step` is a vector of optionals; NumPy needs a mask or NaN.
+- Next: H1a (batch 2: H1a, H1b, H1c1, H1c2; move the base worktree to HEAD at its start).
