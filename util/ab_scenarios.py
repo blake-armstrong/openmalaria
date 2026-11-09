@@ -1626,8 +1626,8 @@ class BaseCache:
     def path(self, binary, variant, text):
         xsd = schema_name(text)
         built = os.path.join(os.path.dirname(binary), "schema", xsd)
-        key = repr((self.binary_digest, self.resources, file_digest(built if os.path.isfile(built) else
-                                                                    os.path.join(SCHEMA, xsd)),
+        schema = built if os.path.isfile(built) else os.path.join(SCHEMA, xsd)
+        key = repr((self.binary_digest, self.resources, file_digest(schema) if os.path.isfile(schema) else None,
                     text, variant.args, variant.omit_resource, variant.runs, variant.pass_scenario,
                     function_source(variant.before_run)))
         return os.path.join(self.directory, hashlib.sha256(key.encode()).hexdigest() + ".pickle")
