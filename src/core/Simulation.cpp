@@ -231,10 +231,17 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
     finish();
 }
 
+void Simulation::begin_reports(bool resumed) {
+    continuous.init(continuous_config, cts_columns, clock, command_line);
+    const mon::ReportLayout layout{.surveys = surveys, .ctsout = continuous.layout()};
+    for (mon::Reporter* reporter : reporters)
+        reporter->begin(layout, resumed);
+}
+
 void Simulation::resume(const std::string& checkpoint_file) {
-    continuous.init(continuous_config, cts_columns, true, clock, command_line);
+    begin_reports(true);
     read_checkpoint(checkpoint_file, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections,
-                    infant_mortality, continuous, recorder, end_time, est_end_time, *population_model,
+                    infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
                     *transmission_model, intervention_manager);
     mon::update_survey_numbers(surveys, recorder);
 
@@ -243,7 +250,7 @@ void Simulation::resume(const std::string& checkpoint_file) {
 }
 
 void Simulation::start_new(const CheckpointOptions& checkpointing) {
-    continuous.init(continuous_config, cts_columns, false, clock, command_line);
+    begin_reports(false);
     population_model->create_initial_humans();
     transmission_model->init2(population_model->humans);
 
@@ -287,7 +294,7 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
 
     if (checkpointing.enabled) {
         write_checkpoint(false, checkpointing.file_name, command_line, clock, master_rngs, genotypes,
-                         neonatal_mortality, new_infections, infant_mortality, continuous, recorder, end_time,
+                         neonatal_mortality, new_infections, infant_mortality, reporters, recorder, end_time,
                          est_end_time, *population_model, *transmission_model, intervention_manager);
         if (checkpointing.stop_after_write)
             throw util::CmdException("Checkpoint test: checkpoint written", util::error::None);
@@ -331,7 +338,7 @@ void Simulation::step() {
 
     // Monitoring. clock.now() gives time of end of last step,
     // and is when reporting happens in our time-series.
-    continuous.update();
+    continuous.update(reporters);
     if (clock.interv_date() == mon::next_survey_date(surveys, recorder)) {
         for (Host::Human& human : population.humans)
             Host::summarize(human, only_new_episode);

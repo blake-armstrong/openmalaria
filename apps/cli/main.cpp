@@ -28,6 +28,7 @@
 
 #include "core/Simulation.h"
 #include "io/xml/scenario.h"
+#include "monitoring/file_reporters.h"
 
 #include <xsd/cxx/tree/exceptions.hxx>
 
@@ -73,7 +74,9 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         util::CommandLineOptions command_line = util::CommandLine::parse({argv, static_cast<size_t>(argc)});
         scenario_file = command_line.scenario_path();
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
+        mon::CtsoutFileReporter ctsout(command_line.ctsout_name());
         Simulation simulation(io::xml::load_scenario(scenario_file), std::move(command_line));
+        simulation.add_reporter(ctsout);
         simulation.run(checkpointing);
     } catch (const OM::util::CmdException& e) {
         if (e.get_code() == 0) {

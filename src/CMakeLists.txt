@@ -111,6 +111,7 @@ set (OM_COMPONENTS_CPP
   monitoring/Monitoring.cpp
   monitoring/init.cpp
   monitoring/Continuous.cpp
+  monitoring/file_reporters.cpp
 )
 
 set (OM_SIMULATION_CPP

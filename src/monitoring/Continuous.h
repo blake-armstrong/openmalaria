@@ -26,12 +26,10 @@
 #include "core/Global.h"
 #include "core/config/monitoring.h"
 #include "core/monitoring/cts_columns.h"
+#include "core/monitoring/reporter.h"
 
-#include <fstream>
-#include <functional>
 #include <optional>
-#include <string>
-#include <tuple>
+#include <span>
 #include <vector>
 
 namespace OM {
@@ -41,50 +39,19 @@ class CommandLineOptions;
 }
 namespace mon {
 
-/** Functions dealing with continuous output data.
-     *
-     * Requirements:
-     *  (1) frequency of and which data is output should be controllable
-     *  (2) format should be compatible with LiveGraph and (German) Excel.
-     */
 class Continuous {
 public:
-    Continuous() = default;
-    Continuous(const Continuous&) = delete;
-    Continuous& operator=(const Continuous&) = delete;
-    Continuous(Continuous&&) = delete;
-    Continuous& operator=(Continuous&&) = delete;
-    ~Continuous() = default;
+    void init(const std::optional<config::Continuous>& options, const CtsColumns& columns, const Clock& clock,
+              const util::CommandLineOptions& command_line);
 
-    /** Load XML description of options. If resuming from a checkpoint,
-	 * append to output; if not, make sure it's not there (on boinc we
-	 * assume we shouldn't overwrite existing files for security reasons).
-	 * 
-	 * Callbacks should be registered before init() is called. */
-    void init(const std::optional<config::Continuous>& options, const CtsColumns& columns, bool is_checkpoint,
-              const Clock& clock, const util::CommandLineOptions& command_line);
+    CtsLayout layout() const;
 
-    void checkpoint(std::ostream& stream);
-    void checkpoint(std::istream& stream);
-
-    /// Generate time-step's output. Called at beginning of time step.
-    void update();
+    void update(std::span<Reporter* const> reporters) const;
 
 private:
-    /// This is used to output some statistics in a tab-deliminated-value file.
-    /// (It used to be csv, but German Excel can't open csv directly.)
-    std::fstream cts_stream;
-
-    // Serializable output position used when resuming from a checkpoint.
-    std::streamoff stream_offset = 0;
-
-    // List that we report.
     std::vector<CtsColumn> to_report;
-
     SimTime cts_period = Sim::zero();
-
     bool during_init = false;
-
     const Clock* sim_clock = nullptr;
 
     const Clock& clock() const { return *sim_clock; }

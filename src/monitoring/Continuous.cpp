@@ -25,17 +25,11 @@
 #include "core/util/CommandLine.h"
 #include "core/util/UnitParse.h"
 
-#include <vector>
-#include <map>
-#include <fstream>
-
 namespace OM::mon {
 using util::XmlScenarioError;
 
-/* Initialise: enable outputs registered and requested in XML.
-         * Search for Continuous::registerCallback to see outputs available. */
-void Continuous::init(const std::optional<config::Continuous>& options, const CtsColumns& columns, bool is_checkpoint,
-                      const Clock& clock, const util::CommandLineOptions& command_line) {
+void Continuous::init(const std::optional<config::Continuous>& options, const CtsColumns& columns, const Clock& clock,
+                      const util::CommandLineOptions& command_line) {
     sim_clock = &clock;
     if (!options.has_value()) {
         cts_period = Sim::zero();
@@ -61,81 +55,31 @@ void Continuous::init(const std::optional<config::Continuous>& options, const Ct
         if (option.value)
             to_report.push_back(registered_output->second);
     }
-
-    if (is_checkpoint) {
-        // When loading a check-point, we resume reporting to this file.
-        cts_stream.open(command_line.ctsout_name(), std::ios::binary | std::ios::ate | std::ios::in | std::ios::out);
-        if (cts_stream.fail())
-            throw util::CheckpointError("Continuous: resume error (no file)");
-        return; // checkpoint() sets the saved output position later
-    }
-
-    cts_stream.open(command_line.ctsout_name(), std::ios::binary | std::ios::out);
-    cts_stream << "##\t##\n"; // live-graph needs a delimiter specifier when it is not a comma
-    if (during_init)
-        cts_stream << "simulation time\t";
-    cts_stream << "timestep"; // TODO: change to days or remove or leave?
-    for (const CtsColumn& column : to_report) {
-        for (const std::string& title : column.titles)
-            cts_stream << '\t' << title;
-    }
-    cts_stream << '\n' << std::flush;
-    stream_offset = cts_stream.tellp();
 }
 
-void Continuous::checkpoint(std::ostream& stream) {
-    if (cts_period == Sim::zero())
-        return; // output disabled
-
-    stream_offset & stream;
-}
-void Continuous::checkpoint(std::istream& stream) {
-    if (cts_period == Sim::zero())
-        return; // output disabled
-
-    /* We attempt to resume output correctly after a reload by recording
-            * the last position, and relocating there.
-            * 
-            * (Keeping results in memory until end of sim would be another,
-            * slightly safer, option, but loses real-time output.) */
-    stream_offset & stream;
-    // We skip back to the last write-point, so anything written after the
-    // last checkpoint will be repeated:
-    cts_stream.seekp(stream_offset, std::ios_base::beg);
-
-    if (cts_stream.fail())
-        throw util::CheckpointError("Continuous: resume error (bad pos/file)");
+CtsLayout Continuous::layout() const {
+    CtsLayout layout{.enabled = cts_period != Sim::zero(), .during_init = during_init, .titles = {}};
+    for (const CtsColumn& column : to_report)
+        layout.titles.insert(layout.titles.end(), column.titles.begin(), column.titles.end());
+    return layout;
 }
 
-void Continuous::update() {
+void Continuous::update(std::span<Reporter* const> reporters) const {
     if (cts_period == Sim::zero())
-        return; // output disabled
-    if (!during_init) {
-        if (clock().interv_time() < Sim::zero() || mod_nn(clock().interv_time(), cts_period) != Sim::zero())
-            return;
-    } else {
+        return;
+    CtsRow row;
+    if (during_init) {
         if (mod_nn(clock().now(), cts_period) != Sim::zero())
             return;
-        cts_stream << clock().in_steps(clock().now()) << '\t';
+        row.simulation_step = clock().in_steps(clock().now());
+    } else if (clock().interv_time() < Sim::zero() || mod_nn(clock().interv_time(), cts_period) != Sim::zero()) {
+        return;
     }
-
-    if (during_init && clock().interv_time() < Sim::zero()) {
-        cts_stream << "nan";
-    } else {
-        // NOTE: we could switch this to output dates, but (1) it would be
-        // breaking change and (2) it may be harder to use.
-        cts_stream << clock().in_steps(clock().interv_time());
-    }
-    CtsValues row;
+    if (clock().interv_time() >= Sim::zero())
+        row.intervention_step = clock().in_steps(clock().interv_time());
     for (const CtsColumn& column : to_report)
-        column.append(row);
-    for (const CtsValue& value : row)
-        std::visit([this](auto v) { cts_stream << '\t' << v; }, value);
-
-    // We must flush often to avoid temporarily outputting partial lines
-    // (resulting in incorrect real-time graphs).
-    cts_stream << '\n' << std::flush;
-
-    stream_offset = cts_stream.tellp();
+        column.append(row.values);
+    for (Reporter* reporter : reporters)
+        reporter->ctsout_row(row);
 }
 } // namespace OM::mon

@@ -40,6 +40,7 @@
 #include "components/interventions/InterventionManager.h"
 #include "core/monitoring/cts_columns.h"
 #include "core/monitoring/recorder.h"
+#include "core/monitoring/reporter.h"
 #include "core/monitoring/surveys.h"
 #include "monitoring/Continuous.h"
 #include "core/util/CommandLine.h"
@@ -53,6 +54,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace OM {
 
@@ -76,6 +78,7 @@ public:
     void run_until(SimTime end);
     void step();
     void set_step_hook(std::function<void()> hook) { step_hook = std::move(hook); }
+    void add_reporter(mon::Reporter& reporter) { reporters.push_back(&reporter); }
 
     Population& population() { return *population_model; }
     Transmission::TransmissionModel& transmission() { return *transmission_model; }
@@ -86,10 +89,12 @@ private:
     void start_new(const CheckpointOptions& checkpointing);
     void resume(const std::string& checkpoint_file);
     void finish();
+    void begin_reports(bool resumed);
 
     util::CommandLineOptions command_line;
     ComponentRegistries registries;
     std::function<void()> step_hook;
+    std::vector<mon::Reporter*> reporters;
     mon::Surveys surveys;
     mon::Recorder recorder;
     mon::CtsColumns cts_columns;

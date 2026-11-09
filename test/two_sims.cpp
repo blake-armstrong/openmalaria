@@ -23,6 +23,7 @@
 #include "core/Simulation.h"
 #include "core/util/CommandLine.h"
 #include "io/xml/scenario.h"
+#include "monitoring/file_reporters.h"
 #include "core/util/errors.h"
 
 #include <algorithm>
@@ -65,11 +66,19 @@ LoadedRun load(const std::vector<char*>& args) {
     return {.command_line = std::move(command_line), .scenario = std::move(scenario)};
 }
 
-std::unique_ptr<OM::Simulation> make_simulation(LoadedRun run) {
-    return std::make_unique<OM::Simulation>(run.scenario, std::move(run.command_line));
-}
+struct Run {
+    explicit Run(LoadedRun loaded)
+        : ctsout(loaded.command_line.ctsout_name()), simulation(loaded.scenario, std::move(loaded.command_line)) {
+        simulation.add_reporter(ctsout);
+    }
 
-std::unique_ptr<OM::Simulation> make_simulation(const std::vector<char*>& args) { return make_simulation(load(args)); }
+    OM::mon::CtsoutFileReporter ctsout;
+    OM::Simulation simulation;
+};
+
+std::unique_ptr<Run> make_run(LoadedRun loaded) { return std::make_unique<Run>(std::move(loaded)); }
+
+std::unique_ptr<Run> make_run(const std::vector<char*>& args) { return make_run(load(args)); }
 
 void rethrow_first(const std::vector<std::exception_ptr>& errors) {
     for (const std::exception_ptr& error : errors) {
@@ -78,7 +87,7 @@ void rethrow_first(const std::vector<std::exception_ptr>& errors) {
     }
 }
 
-void run_one(const std::vector<char*>& args) { make_simulation(args)->run(OM::CheckpointOptions{}); }
+void run_one(const std::vector<char*>& args) { make_run(args)->simulation.run(OM::CheckpointOptions{}); }
 
 class Turns {
 public:
@@ -128,9 +137,9 @@ void run_interleaved(const std::vector<std::vector<char*>>& runs) {
         threads.emplace_back([&, index] {
             turns.wait(index);
             try {
-                std::unique_ptr<OM::Simulation> simulation = make_simulation(runs[index]);
-                simulation->set_step_hook([&] { turns.pass(index); });
-                simulation->run(OM::CheckpointOptions{});
+                std::unique_ptr<Run> run = make_run(runs[index]);
+                run->simulation.set_step_hook([&] { turns.pass(index); });
+                run->simulation.run(OM::CheckpointOptions{});
             } catch (...) {
                 errors[index] = std::current_exception();
             }
@@ -156,7 +165,7 @@ void run_parallel(const std::vector<std::vector<char*>>& runs, size_t thread_cou
         threads.emplace_back([&] {
             for (size_t index = next++; index < loaded.size(); index = next++) {
                 try {
-                    make_simulation(std::move(loaded[index]))->run(OM::CheckpointOptions{});
+                    make_run(std::move(loaded[index]))->simulation.run(OM::CheckpointOptions{});
                 } catch (...) {
                     errors[index] = std::current_exception();
                 }
