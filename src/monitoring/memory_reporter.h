@@ -38,6 +38,9 @@ struct SurveyMeasure {
     std::string name;
     int out_id = -1;
     bool is_double = false;
+    uint8_t dims = 0;
+
+    bool operator==(const SurveyMeasure&) const = default;
 };
 
 struct SurveyTable {

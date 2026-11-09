@@ -100,8 +100,10 @@ void MemoryReporter::end(const SurveyResults& results) {
         if (store.output.out_id < 0)
             continue;
         measure_index[&store] = static_cast<uint32_t>(table.measures.size());
-        table.measures.push_back(
-            {.name = store.output.name, .out_id = store.output.out_id, .is_double = store.output.is_double});
+        table.measures.push_back({.name = store.output.name,
+                                  .out_id = store.output.out_id,
+                                  .is_double = store.output.is_double,
+                                  .dims = store.output.dims});
     }
     for_each_survey_value(surveys, *results.recorder, [&](const SurveyValue& value) {
         table.measure.push_back(measure_index.at(value.store));
