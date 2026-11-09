@@ -376,12 +376,6 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
             genotype_eir_l[0] += eir;
         }
     } else if (simulation_mode == ForcedEir) {
-        // double eir = initialisationEIR[sim::moduloYearSteps(sim::ts0())] * host.relativeAvailabilityHetAge(ageYears);
-
-        // cout << "global: " << eir << " " <<  endl;
-        // mon::recordStat(mon::measure("innoculationsPerAgeGroup"), human, eir);
-        // EIR.assign(1, eir);
-
         genotype_eir_i.assign(1, 0.0);
         genotype_eir_l.assign(1, 0.0);
 
