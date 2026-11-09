@@ -52,7 +52,7 @@ struct CommonWithinHostParams {
 
     CommonWithinHostParams() = default;
     CommonWithinHostParams(const std::optional<config::HumanWeight>& weight, const CommonInfectionModel& infection,
-                           const mon::MonitoringState& monitoring, const Clock& clock,
+                           const mon::Recorder& monitoring, const Clock& clock,
                            const util::CommandLineOptions& command_line);
 };
 

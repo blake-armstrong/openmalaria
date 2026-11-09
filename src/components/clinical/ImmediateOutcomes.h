@@ -44,7 +44,7 @@ namespace OM::Clinical {
  */
 class ImmediateOutcomes : public CM5DayCommon {
 public:
-    ImmediateOutcomes(const ClinicalParams& params, double tsf, mon::MonitoringState& monitoring)
+    ImmediateOutcomes(const ClinicalParams& params, double tsf, mon::Recorder& monitoring)
         : CM5DayCommon(params, tsf, monitoring) {}
 
 protected:

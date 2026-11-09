@@ -32,7 +32,7 @@
 #include "components/within_host/WithinHostModel.h"
 #include "components/interventions/InterventionManager.h"
 #include "components/clinical/NeonatalMortality.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
@@ -164,7 +164,7 @@ void check_health_system_changes(const ClinicalModelRegistry& registry, const Cl
 }
 
 std::unique_ptr<ClinicalModel> ClinicalParams::create(double treatment_seeking_factor,
-                                                      mon::MonitoringState& monitoring) const {
+                                                      mon::Recorder& monitoring) const {
     if (kind == Kind::EventScheduler) {
         return std::make_unique<ClinicalEventScheduler>(*this, treatment_seeking_factor, monitoring);
     } else if (kind == Kind::ImmediateOutcomes) {
@@ -181,7 +181,7 @@ double ClinicalModel::get_community_cfr(double case_fatality_ratio) const {
 
 // -----  non-static construction, destruction and checkpointing  -----
 
-ClinicalModel::ClinicalModel(const ClinicalParams& params, mon::MonitoringState& monitoring)
+ClinicalModel::ClinicalModel(const ClinicalParams& params, mon::Recorder& monitoring)
     : latest_report(monitoring, params.health_system_memory, params.health_system_memory_fix),
       clinical_params(&params) {}
 
@@ -200,14 +200,14 @@ void ClinicalModel::update(Human& human, double age_years, bool new_born,
 
     //indirect death: if this human's about to die, don't worry about further episodes:
     if (doomed <= DoomedExpired) { //clinical bout 6 intervals before
-        mon::record_event(human.monitoring(), mon::measure("nIndDeaths"), human.monitoring_key());
+        mon::record_event(human.recorder(), mon::measure("nIndDeaths"), human.monitoring_key());
         doomed = DoomedIndirect;
         return;
     }
     if (new_born /* i.e. first update since birth */) {
         // Chance of neonatal mortality:
         if (neonatal_mortality.event_neonatal_mortality(human.clinical_rng)) {
-            mon::record_event(human.monitoring(), mon::measure("nIndDeaths"), human.monitoring_key());
+            mon::record_event(human.recorder(), mon::measure("nIndDeaths"), human.monitoring_key());
             doomed = DoomedNeonatal;
             return;
         }

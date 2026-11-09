@@ -26,7 +26,8 @@
 #include "core/Global.h"
 #include "core/config/decision_tree.h"
 #include "core/config/health_system.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
+#include "core/monitoring/surveys.h"
 #include <limits>
 #include <string>
 #include <vector>
@@ -155,7 +156,7 @@ public:
      * conditions of deployment. **/
     HumanIntervention(const std::vector<std::string>& component_ids,
                       const std::vector<config::DeploymentCondition>& condition_list,
-                      const InterventionManager& manager, mon::MonitoringState& monitoring);
+                      const InterventionManager& manager, mon::Surveys& surveys, mon::Recorder& recorder);
     /** Create from a list of XML elements: list of intervention components
      * with unconditional deployment (for triggered deployments). **/
     HumanIntervention(const std::vector<config::dt::Deploy>& component_list, const InterventionManager& manager);

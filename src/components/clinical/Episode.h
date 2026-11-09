@@ -26,7 +26,7 @@
 #include "core/Global.h"
 #include "components/clinical/pathogenesis/State.h"
 #include "components/infection/Infection.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include <ostream>
 
 namespace OM {
@@ -81,7 +81,7 @@ public:
         RunCmTree = 0x10000, ///< Flag to indicate that CM tree should be run now or after a delay
     };
 
-    Episode(mon::MonitoringState& monitoring, SimTime health_system_memory, bool health_system_memory_fix)
+    Episode(mon::Recorder& monitoring, SimTime health_system_memory, bool health_system_memory_fix)
         : time(Sim::never()), monitoring(&monitoring), health_system_memory_fix(health_system_memory_fix),
           health_system_memory(health_system_memory) {}
 
@@ -125,7 +125,7 @@ private:
      * (both in and out of hospital). */
     void report();
 
-    mon::MonitoringState* monitoring;
+    mon::Recorder* monitoring;
     bool health_system_memory_fix = false;
     SimTime health_system_memory = Sim::never();
 };

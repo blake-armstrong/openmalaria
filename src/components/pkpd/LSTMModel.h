@@ -29,7 +29,7 @@
 namespace OM {
 namespace mon {
 struct HostKey;
-struct MonitoringState;
+struct Recorder;
 }
 namespace Host {
 class Human;
@@ -130,7 +130,7 @@ public:
     void decay_drugs(double body_mass);
 
     /** Make summaries of drug concentration data. */
-    void summarize(mon::MonitoringState& monitoring, mon::HostKey host) const;
+    void summarize(mon::Recorder& monitoring, mon::HostKey host) const;
 
 private:
     /** Medicate drugs to an individual, which act on infections the following

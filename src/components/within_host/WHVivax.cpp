@@ -26,7 +26,7 @@
 #include "components/within_host/Treatments.h"
 #include "components/infection/Infection.h"
 #include "components/host/Human.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
@@ -300,21 +300,21 @@ double WHVivax::prob_transmission_to_mosquito(std::vector<double>& prob_trans_ge
 bool WHVivax::summarize(Host::Human& human) const {
     if (infections.size() == 0)
         return false; // no infections: not patent, nothing to report
-    mon::record_stat(human.monitoring(), mon::measure("nInfect"), human.monitoring_key());
+    mon::record_stat(human.recorder(), mon::measure("nInfect"), human.monitoring_key());
     bool patent_host = false;
     // (patent) infections are reported by genotype, even though we don't have
     // genotype in this model
-    mon::record_stat(human.monitoring(), mon::measure("totalInfs"), human.monitoring_key(),
+    mon::record_stat(human.recorder(), mon::measure("totalInfs"), human.monitoring_key(),
                      static_cast<int>(infections.size()));
     const SimTime latest_ts0 = params->clock->latest_ts0();
     for (const auto& infection : infections) {
         if (infection.is_patent(latest_ts0)) {
-            mon::record_stat(human.monitoring(), mon::measure("totalPatentInf"), human.monitoring_key());
+            mon::record_stat(human.recorder(), mon::measure("totalPatentInf"), human.monitoring_key());
             patent_host = true;
         }
     }
     if (patent_host)
-        mon::record_stat(human.monitoring(), mon::measure("nPatent"), human.monitoring_key());
+        mon::record_stat(human.recorder(), mon::measure("nPatent"), human.monitoring_key());
     return patent_host;
 }
 
@@ -429,7 +429,7 @@ bool WHVivax::diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) con
 }
 
 Pathogenesis::StatePair WHVivax::determine_morbidity(Host::Human& human, double age_years, bool) {
-    mon::record_stat(human.monitoring(), mon::measure("expectedSevere"), human.monitoring_key(), p_severe);
+    mon::record_stat(human.recorder(), mon::measure("expectedSevere"), human.monitoring_key(), p_severe);
     Pathogenesis::StatePair result; // no indirect mortality in the vivax model
     result.state = morbidity;
     return result;
@@ -455,7 +455,7 @@ void WHVivax::optional_pq_treatment(Host::Human& human) {
                 infection.treatment_ls();
             }
         }
-        mon::record_event(human.monitoring(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
+        mon::record_event(human.recorder(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
     }
 }
 bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_blood) {
@@ -481,7 +481,7 @@ bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_
                 }
             }
         }
-        mon::record_event(human.monitoring(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
+        mon::record_event(human.recorder(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
     }
 
     // there probably will be blood-stage treatment

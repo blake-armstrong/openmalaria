@@ -24,122 +24,22 @@
 #define H_OM_MON_MONITORING
 
 #include "core/Global.h"
-#include "core/monitoring/OutMeasures.h"
-#include <cassert>
-#include <cstdint>
-#include <iosfwd>
-#include <limits>
-#include <map>
-#include <optional>
-#include <string>
-#include <variant>
-#include <vector>
+#include "core/monitoring/recorder.h"
+#include "core/monitoring/surveys.h"
 
-namespace OM {
-namespace util {
+namespace OM::util {
 class CommandLineOptions;
 }
-namespace mon {
 
-inline constexpr size_t NotUsed = std::numeric_limits<size_t>::max();
+namespace OM::mon {
 
-enum class DeployMethod : std::uint8_t { Timed, Cts, Treat };
-
-struct HostKey {
-    size_t age_group = 0;
-    uint32_t cohort_set = 0;
-};
-
-namespace internal {
-
-struct Condition {
-    bool value;
-    Measure measure;
-    double min, max;
-};
-
-struct SurveyDate {
-    SimTime date = Sim::never();
-    size_t num = NotUsed;
-
-    bool is_reported() const { return num != NotUsed; }
-};
-
-struct MeasureStore {
-    OutMeasure output;
-    size_t n_ages = 1, n_cohorts = 1, n_species = 1, n_genotypes = 1, n_drugs = 1;
-    std::variant<std::vector<int>, std::vector<double>> reports;
-
-    size_t size() const { return n_ages * n_cohorts * n_species * n_genotypes * n_drugs; }
-    size_t index(size_t a, size_t c, size_t sp, size_t g, size_t d) const;
-};
-
-} // namespace internal
-
-struct MonitoringState {
-    bool is_init = false;
-    size_t survey_index = 0;
-    size_t surv_num_event = NotUsed;
-    size_t n_surveys = 0;
-    size_t n_cohorts = 1;
-    int report_imr = -1;
-    std::vector<internal::Condition> conditions;
-    std::vector<internal::SurveyDate> survey_dates;
-    std::vector<SimTime> age_group_upper_bound;
-    std::vector<uint32_t> cohort_sub_pop_numbers;
-    std::map<size_t, uint32_t> cohort_sub_pop_ids;
-    std::vector<internal::MeasureStore> stores;
-    std::vector<std::vector<size_t>> stores_by_measure;
-};
-
-namespace internal {
-void init_stores(MonitoringState& state, const std::vector<OutMeasure>& enabled_measures, size_t n_species,
-                 size_t n_genotypes, size_t n_drugs);
-} // namespace internal
-
-// ----- info API -----
-
-inline size_t event_survey_number(const MonitoringState& state) { return state.surv_num_event; }
-inline size_t stat_survey_number(const MonitoringState& state) {
-    return state.is_init && state.survey_index < state.survey_dates.size() ? state.survey_dates[state.survey_index].num
-                                                                           : NotUsed;
-}
-inline bool is_reported(const MonitoringState& state) { return !state.is_init || stat_survey_number(state) != NotUsed; }
-inline SimTime next_survey_date(const MonitoringState& state) {
-    return state.is_init && state.survey_index < state.survey_dates.size() ? state.survey_dates[state.survey_index].date
-                                                                           : Sim::future();
-}
-size_t setup_condition(MonitoringState& state, const std::string& measure_name, double min_value, double max_value,
-                       bool initial_state);
-bool check_condition(const MonitoringState& state, size_t condition_key);
-uint32_t update_cohort_set(const MonitoringState& state, uint32_t old, size_t sub_pop, bool is_member);
-
-// ----- management API -----
-
-void update_age_group(const MonitoringState& state, size_t& index, SimTime age);
-void init_main_sim(MonitoringState& state);
-void conclude_survey(MonitoringState& state);
-void write_survey_data(const MonitoringState& state, const util::CommandLineOptions& command_line,
+SimTime next_survey_date(const Surveys& surveys, const Recorder& recorder);
+void init_main_sim(const Surveys& surveys, Recorder& recorder);
+void update_survey_numbers(const Surveys& surveys, Recorder& recorder);
+void conclude_survey(const Surveys& surveys, Recorder& recorder);
+void write_survey_data(const Surveys& surveys, const Recorder& recorder, const util::CommandLineOptions& command_line,
                        double all_cause_imr);
 
-template <typename Stream> void checkpoint(MonitoringState& state, Stream& stream);
-extern template void checkpoint<std::ostream>(MonitoringState& state, std::ostream& stream);
-extern template void checkpoint<std::istream>(MonitoringState& state, std::istream& stream);
-
-// ----- direct recording API -----
-
-void record_stat(MonitoringState& state, Measure measure, double val, size_t species = 0, size_t genotype = 0);
-void record_stat(MonitoringState& state, Measure measure, HostKey host, double val = 1.0, size_t species = 0,
-                 size_t genotype = 0, size_t drug = 0);
-void record_event(MonitoringState& state, Measure measure, size_t survey, HostKey host);
-void record_event(MonitoringState& state, Measure measure, HostKey host, double val = 1.0,
-                  std::optional<int> output_number = {});
-inline bool is_used(const MonitoringState& state, Measure measure) {
-    assert(measure < MeasureCount);
-    return !state.stores_by_measure[measure].empty();
-}
-
-} // namespace mon
-} // namespace OM
+} // namespace OM::mon
 
 #endif

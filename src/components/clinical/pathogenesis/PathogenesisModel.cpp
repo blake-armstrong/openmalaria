@@ -22,7 +22,7 @@
 
 #include "components/clinical/pathogenesis/Submodels.h"
 #include "components/host/Human.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/random.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
@@ -137,8 +137,8 @@ Pathogenesis::StatePair PathogenesisModel::determine_state(Host::Human& human, d
 
         // Expectation of a severe bout:
         const double ex_severe = pr_severe_episode + (1.0 - pr_severe_episode) * p_coinfection;
-        mon::record_stat(human.monitoring(), mon::measure("expectedSevere"), human.monitoring_key(), ex_severe);
-        mon::record_stat(human.monitoring(), mon::measure("expectedSevereWithoutComorbidities"), human.monitoring_key(),
+        mon::record_stat(human.recorder(), mon::measure("expectedSevere"), human.monitoring_key(), ex_severe);
+        mon::record_stat(human.recorder(), mon::measure("expectedSevereWithoutComorbidities"), human.monitoring_key(),
                          pr_severe_episode);
 
         if (human.host_rng.bernoulli(pr_severe_episode))
@@ -155,7 +155,7 @@ Pathogenesis::StatePair PathogenesisModel::determine_state(Host::Human& human, d
         // of malaria conditional on not having an acute attack of malaria
         const double indirect_risk = params().indir_risk_co_factor * comorb_factor;
         if (!is_doomed) {
-            mon::record_stat(human.monitoring(), mon::measure("expectedIndirectDeaths"), human.monitoring_key(),
+            mon::record_stat(human.recorder(), mon::measure("expectedIndirectDeaths"), human.monitoring_key(),
                              indirect_risk);
         }
         //NOTE: we could only evaluate indirectMortality if not already doomed,
@@ -170,7 +170,7 @@ Pathogenesis::StatePair PathogenesisModel::determine_state(Host::Human& human, d
     return result;
 }
 
-void PathogenesisModel::summarize(mon::MonitoringState&, mon::HostKey) {}
+void PathogenesisModel::summarize(mon::Recorder&, mon::HostKey) {}
 
 void PathogenesisModel::checkpoint(istream& stream) { comorbidity_factor & stream; }
 void PathogenesisModel::checkpoint(ostream& stream) { comorbidity_factor & stream; }

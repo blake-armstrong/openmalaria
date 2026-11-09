@@ -32,7 +32,8 @@
 #include "core/util/vectors.h"
 #include "components/host/Population.h"
 #include "components/interventions/InterventionManager.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
+#include "core/monitoring/surveys.h"
 
 namespace OM::Host {
 using namespace OM::util;
@@ -108,7 +109,7 @@ HumanHet het_sample(util::LocalRng& rng, const util::ModelOptionFlags& options) 
 Human::Human(SimTime date_of_birth, const HumanParams& params, util::MasterRng& rng)
     : inf_incidence(params.infection_incidence->create()), host_rng(rng), clinical_rng(rng), intervention_rng(rng),
       monitoring_rng(rng), dob(date_of_birth), intervention_manager(params.interventions),
-      monitoring_state(params.monitoring), sim_clock(params.clock) {
+      survey_config(params.surveys), recorder_state(params.recorder), sim_clock(params.clock) {
     // Initial humans are created at time 0 and may have date_of_birth in past. Otherwise date_of_birth must be now.
     assert(date_of_birth == clock().now_or_ts1() || (clock().now() == Sim::zero() && date_of_birth < clock().now()));
 
@@ -116,14 +117,14 @@ Human::Human(SimTime date_of_birth, const HumanParams& params, util::MasterRng& 
     within_host_model = params.within_host->create(host_rng, het.comorbidity_factor);
     const double ii_factor = inf_incidence->get_availability_factor(host_rng, 1.0);
     per_host_transmission.initialise(*params.per_host, host_rng, het.availability_factor * ii_factor);
-    clinical_model = params.clinical->create(het.treatment_seeking_factor, *params.monitoring);
+    clinical_model = params.clinical->create(het.treatment_seeking_factor, *params.recorder);
 }
 
 void Human::add_to_cohort(ComponentId id, SimTime duration) {
     if (duration <= Sim::zero())
         return; // nothing to do
     sub_pop_exp[id] = clock().now_or_ts1() + duration;
-    cohort_set = mon::update_cohort_set(monitoring(), cohort_set, id.id, true);
+    cohort_set = mon::update_cohort_set(surveys(), cohort_set, id.id, true);
 }
 
 void Human::remove_from_cohort(interventions::ComponentId id) { sub_pop_exp.erase(id); }
@@ -132,10 +133,10 @@ void Human::record_deploy(mon::Measure timed_measure, mon::Measure cts_measure, 
     const mon::Measure measure = method == mon::DeployMethod::Timed ? timed_measure
                                  : method == mon::DeployMethod::Cts ? cts_measure
                                                                     : mon::measure("nTreatDeployments");
-    mon::record_event(monitoring(), measure, monitoring_key());
+    mon::record_event(recorder(), measure, monitoring_key());
 }
 
-void Human::record_event(mon::Measure measure) { mon::record_event(monitoring(), measure, monitoring_key()); }
+void Human::record_event(mon::Measure measure) { mon::record_event(recorder(), measure, monitoring_key()); }
 
 bool Human::diagnostic_result(const WithinHost::Diagnostic& diagnostic) {
     return within_host_model->diagnostic_result(intervention_rng, diagnostic);
@@ -182,9 +183,9 @@ void Human::remove_first_event(interventions::sub_pop_remove::RemoveAtCode code)
                 clinical_model->flush_reports(); // reset HS memory
 
                 // report removal due to first infection/bout/treatment
-                mon::record_event(monitoring(), mon::measure("nSubPopRemovalFirstEvent"), monitoring_key());
+                mon::record_event(recorder(), mon::measure("nSubPopRemovalFirstEvent"), monitoring_key());
             }
-            cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first.id, false);
+            cohort_set = mon::update_cohort_set(surveys(), cohort_set, exp_it->first.id, false);
             // remove (affects reporting, restrictToSubPop and cumulative deployment):
             sub_pop_exp.erase(exp_it);
         }
@@ -197,8 +198,8 @@ void Human::update_cohort_set() {
         if (!(exp_it->second >= clock().ts0())) { // membership expired
             // don't flush reports
             // report removal due to expiry
-            mon::record_event(monitoring(), mon::measure("nSubPopRemovalTooOld"), monitoring_key());
-            cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first.id, false);
+            mon::record_event(recorder(), mon::measure("nSubPopRemovalTooOld"), monitoring_key());
+            cohort_set = mon::update_cohort_set(surveys(), cohort_set, exp_it->first.id, false);
             // erase element, but continue iteration
             exp_it = sub_pop_exp.erase(exp_it);
         } else {
@@ -249,13 +250,13 @@ void summarize(Human& human, bool survey_only_new_ep) {
         return;
     }
 
-    mon::record_stat(human.monitoring(), mon::measure("nHost"), human.monitoring_key());
-    mon::record_stat(human.monitoring(), mon::measure("sumAge"), human.monitoring_key(),
+    mon::record_stat(human.recorder(), mon::measure("nHost"), human.monitoring_key());
+    mon::record_stat(human.recorder(), mon::measure("sumAge"), human.monitoring_key(),
                      Sim::in_years(human.age(human.clock().now())));
     const bool patent = human.within_host_model->summarize(human);
     human.inf_incidence->summarize(human);
 
-    if (patent && mon::is_reported(human.monitoring())) {
+    if (patent && mon::is_reported(human.recorder())) {
         // this should happen after all other reporting!
         human.remove_first_event(interventions::sub_pop_remove::OnFirstInfection);
     }
@@ -271,7 +272,7 @@ void update(Human& human, Transmission::TransmissionModel& transmission, const N
     }
 
     // monitoringAgeGroup is the group for the start of the time step.
-    mon::update_age_group(human.monitoring(), human.monitoring_age_group, age0);
+    mon::update_age_group(human.surveys(), human.monitoring_age_group, age0);
 
     human.update_cohort_set();
 

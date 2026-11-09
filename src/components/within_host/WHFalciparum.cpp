@@ -32,7 +32,7 @@
 #include "components/within_host/Treatments.h"
 #include "components/within_host/Genotypes.h"
 #include "components/host/Human.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/random.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
@@ -48,7 +48,7 @@ using namespace OM::util;
 
 FalciparumParams::FalciparumParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                                    const GenotypeRegistry& genotypes, const DiagnosticRegistry& diagnostics,
-                                   const mon::MonitoringState& monitoring, const Clock& clock)
+                                   const mon::Recorder& monitoring, const Clock& clock)
     : sigma_i(sqrt(parameters[Parameter::SigmaISq])), imm_penalty_22(1 - exp(parameters[Parameter::ImmunityPenalty])),
       imm_effector_remain(exp(-parameters[Parameter::ImmuneEffectorDecay])),
       asex_imm_remain(exp(-parameters[Parameter::AsexualImmunityDecay])),
@@ -192,7 +192,7 @@ bool WHFalciparum::treat_simple(Host::Human& human, SimTime time_liver, SimTime 
             clear_infections(Treatments::LIVER);
         else
             treat_expiry_liver = std::max(treat_expiry_liver, clock().now_or_ts1() + time_liver);
-        mon::record_event(human.monitoring(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
+        mon::record_event(human.recorder(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
     }
     if (time_blood != Sim::zero()) {
         if (time_blood < Sim::zero())

@@ -54,7 +54,7 @@ namespace interventions {
 class InterventionManager;
 }
 namespace mon {
-struct MonitoringState;
+struct Recorder;
 }
 namespace Clinical { // NOLINT(readability-identifier-naming)
 
@@ -177,7 +177,7 @@ struct ClinicalParams {
                            const interventions::InterventionManager& interventions, const Clock& clock,
                            const util::CommandLineOptions& command_line);
 
-    std::unique_ptr<ClinicalModel> create(double treatment_seeking_factor, mon::MonitoringState& monitoring) const;
+    std::unique_ptr<ClinicalModel> create(double treatment_seeking_factor, mon::Recorder& monitoring) const;
 
     const Clock& clock() const { return *sim_clock; }
 

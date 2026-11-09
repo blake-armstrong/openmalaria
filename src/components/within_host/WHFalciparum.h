@@ -35,7 +35,7 @@
 class InfectionImmunitySuite;
 
 namespace OM::mon {
-struct MonitoringState;
+struct Recorder;
 }
 
 namespace OM::WithinHost {
@@ -91,7 +91,7 @@ struct FalciparumParams {
     FalciparumParams() = default;
     FalciparumParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                      const GenotypeRegistry& genotypes, const DiagnosticRegistry& diagnostics,
-                     const mon::MonitoringState& monitoring, const Clock& clock);
+                     const mon::Recorder& monitoring, const Clock& clock);
 };
 
 /**

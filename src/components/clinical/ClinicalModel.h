@@ -98,7 +98,7 @@ public:
 
 protected:
     /// Constructor.
-    ClinicalModel(const ClinicalParams& params, mon::MonitoringState& monitoring);
+    ClinicalModel(const ClinicalParams& params, mon::Recorder& monitoring);
 
     const ClinicalParams& params() const { return *clinical_params; }
 

@@ -57,7 +57,8 @@ bool component_cmp(const HumanInterventionComponent* a, const HumanInterventionC
 }
 HumanIntervention::HumanIntervention(const std::vector<std::string>& component_ids,
                                      const std::vector<config::DeploymentCondition>& condition_list,
-                                     const InterventionManager& manager, mon::MonitoringState& monitoring) {
+                                     const InterventionManager& manager, mon::Surveys& surveys,
+                                     mon::Recorder& recorder) {
     components.reserve(component_ids.size());
     for (const std::string& component_id : component_ids) {
         const ComponentId id = manager.get_component_id(component_id);
@@ -80,7 +81,7 @@ HumanIntervention::HumanIntervention(const std::vector<std::string>& component_i
     for (const auto& it : condition_list) {
         const double min = it.min_value.value_or(-std::numeric_limits<double>::infinity());
         const double max = it.max_value.value_or(std::numeric_limits<double>::infinity());
-        conditions.push_back(mon::setup_condition(monitoring, it.measure, min, max, it.initial_state));
+        conditions.push_back(mon::add_condition(surveys, recorder, it.measure, min, max, it.initial_state));
     }
 }
 HumanIntervention::HumanIntervention(const std::vector<config::dt::Deploy>& component_list,
@@ -118,7 +119,7 @@ HumanIntervention::HumanIntervention(const std::vector<std::string>& component_i
 void HumanIntervention::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const {
     for (size_t cond : conditions) {
         // Abort deployment if any condition is false.
-        if (!mon::check_condition(host.monitoring(), cond))
+        if (!mon::check_condition(host.recorder(), cond))
             return;
     }
 
@@ -200,7 +201,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                                const WithinHost::GenotypeRegistry& genotypes, WithinHost::WithinHostModel& within_host,
                                Clinical::ClinicalParams& clinical, Clinical::DecisionTreeLibrary& decision_trees,
                                const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line,
-                               const Clock& clock, mon::MonitoringState& monitoring) {
+                               const Clock& clock, mon::Surveys& surveys, mon::Recorder& recorder) {
     sim_clock = &clock;
     next_timed = 0;
     verbose = command_line.option(util::CommandLine::Verbose);
@@ -284,7 +285,7 @@ void InterventionManager::init(const config::Interventions& interventions,
     for (const config::HumanDeployment& deployment : interventions.human.deployments) {
         // 2.a intervention components
         auto intervention =
-            std::make_shared<HumanIntervention>(deployment.components, deployment.conditions, *this, monitoring);
+            std::make_shared<HumanIntervention>(deployment.components, deployment.conditions, *this, surveys, recorder);
 
         // 2.b intervention deployments
         for (const config::ContinuousList& cts_list : deployment.continuous) {

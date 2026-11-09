@@ -25,7 +25,7 @@
 #include "components/pkpd/LSTMModel.h"
 #include "components/pkpd/LSTMMedicate.h"
 #include "components/pkpd/PkPdParams.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/checkpoint_containers.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
@@ -155,7 +155,7 @@ void LSTMModel::decay_drugs(double body_mass) {
     }
 }
 
-void LSTMModel::summarize(mon::MonitoringState& monitoring, mon::HostKey host) const {
+void LSTMModel::summarize(mon::Recorder& monitoring, mon::HostKey host) const {
     const std::vector<size_t>& drugs_in_use(params->drugs.drugs_in_use());
     for (size_t index : drugs_in_use) {
         for (auto& drug : drugs) {

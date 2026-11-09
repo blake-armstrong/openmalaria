@@ -875,7 +875,7 @@ double AnophelesModel::get_last_vec_stat(VecStat vs) const {
     }
 }
 
-void AnophelesModel::summarize(mon::MonitoringState& monitoring, size_t species) const {
+void AnophelesModel::summarize(mon::Recorder& monitoring, size_t species) const {
     // Last time step ended at sim::now(). Values are stored per day, and for
     // the last time step values at sim::now() and four previos were set.
     // One plus last, plus (0 mod N_v_length) to avoid negatives:

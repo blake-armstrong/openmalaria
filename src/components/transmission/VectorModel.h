@@ -79,7 +79,7 @@ public:
 
     void uninfect_vectors() override;
 
-    void summarize(mon::MonitoringState& monitoring) override;
+    void summarize(mon::Recorder& monitoring) override;
 
 protected:
     void checkpoint(std::istream& stream) override;

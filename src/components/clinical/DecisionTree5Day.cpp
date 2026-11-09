@@ -97,10 +97,10 @@ void DecisionTree5Day::uncomplicated_event(Human& human, Episode::State pg_state
 
         if (output.treated) { // if any treatment or intervention deployed
             t_last_treatment = params().clock().ts0();
-            mon::record_event(human.monitoring(), TreatmentMeasures[regimen], human.monitoring_key());
+            mon::record_event(human.recorder(), TreatmentMeasures[regimen], human.monitoring_key());
         }
         if (output.screened) {
-            mon::record_event(human.monitoring(), mon::measure("nTreatDiagnostics"), human.monitoring_key());
+            mon::record_event(human.recorder(), mon::measure("nTreatDiagnostics"), human.monitoring_key());
         }
 
         human.within_host_model->optional_pq_treatment(human);

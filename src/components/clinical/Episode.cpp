@@ -43,7 +43,7 @@ void Episode::update(const Host::Human& human, Episode::State new_state) {
         report();
 
         time = human.clock().ts0();
-        survey_period = mon::event_survey_number(*monitoring);
+        survey_period = monitoring->event_survey;
         host = human.monitoring_key();
         state = new_state;
     } else {

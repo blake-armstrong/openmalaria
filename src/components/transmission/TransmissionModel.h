@@ -35,7 +35,7 @@
 #include "components/within_host/WHInterface.h"
 #include "components/within_host/Genotypes.h"
 #include "monitoring/Continuous.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/CommandLine.h"
 #include "core/util/vectors.h"
 #include "core/util/ModelOptions.h"
@@ -146,7 +146,7 @@ public:
     /** Set some summary items.
      *
      * Overriding functions should call this base version too. */
-    virtual void summarize(mon::MonitoringState& monitoring) {
+    virtual void summarize(mon::Recorder& monitoring) {
         mon::record_stat(monitoring, mon::measure("nTransmit"),
                          lagged_kappa[clock().modulo_steps(clock().now(), static_cast<int>(lagged_kappa.size()))]);
         mon::record_stat(monitoring, mon::measure("annAvgK"), annual_average_kappa);

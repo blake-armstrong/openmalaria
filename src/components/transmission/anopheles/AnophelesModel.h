@@ -38,7 +38,7 @@
 
 namespace OM {
 namespace mon {
-struct MonitoringState;
+struct Recorder;
 }
 
 namespace Transmission::Anopheles {
@@ -374,7 +374,7 @@ public:
     virtual double get_res_requirements() const { return std::numeric_limits<double>::quiet_NaN(); }
 
     /// Write some per-species summary information.
-    void summarize(mon::MonitoringState& monitoring, size_t species) const;
+    void summarize(mon::Recorder& monitoring, size_t species) const;
     //@}
 
     virtual void checkpoint(std::istream& stream) { (*this) & stream; }

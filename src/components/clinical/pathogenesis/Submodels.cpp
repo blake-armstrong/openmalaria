@@ -22,7 +22,7 @@
 
 #include "components/clinical/pathogenesis/Submodels.h"
 #include "core/Parameters.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 
 #include <cmath>
 using namespace std;
@@ -77,7 +77,7 @@ double PyrogenPathogenesis::get_p_episode(double time_step_max_density, double t
     return time_step_max_density / (time_step_max_density + pyrogen_thres);
 }
 
-void PyrogenPathogenesis::summarize(mon::MonitoringState& monitoring, mon::HostKey host) {
+void PyrogenPathogenesis::summarize(mon::Recorder& monitoring, mon::HostKey host) {
     mon::record_stat(monitoring, mon::measure("sumPyrogenThresh"), host, pyrogen_thres);
     mon::record_stat(monitoring, mon::measure("sumLogPyrogenThres"), host, log(pyrogen_thres + 1.0));
 }

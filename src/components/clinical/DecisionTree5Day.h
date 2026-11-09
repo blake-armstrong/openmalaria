@@ -43,7 +43,7 @@ namespace OM::Clinical {
  */
 class DecisionTree5Day : public CM5DayCommon {
 public:
-    DecisionTree5Day(const ClinicalParams& params, double tsf, mon::MonitoringState& monitoring)
+    DecisionTree5Day(const ClinicalParams& params, double tsf, mon::Recorder& monitoring)
         : CM5DayCommon(params, tsf, monitoring) {}
 
 protected:

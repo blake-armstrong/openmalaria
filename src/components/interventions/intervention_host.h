@@ -52,7 +52,7 @@ class InterventionHost {
 public:
     virtual SimTime age(SimTime time) const = 0;
     virtual const Clock& clock() const = 0;
-    virtual const mon::MonitoringState& monitoring() const = 0;
+    virtual const mon::Recorder& recorder() const = 0;
     virtual util::LocalRng& rng() = 0;
 
     virtual bool is_in_sub_pop(ComponentId id) const = 0;

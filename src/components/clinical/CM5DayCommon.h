@@ -27,7 +27,7 @@
 #include "components/clinical/ClinicalModel.h"
 #include "components/host/Human.h"
 #include "components/within_host/WHInterface.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 
 #include <array>
 
@@ -43,7 +43,7 @@ public:
      * 
      * @param tSF Treatment-seeking factor. Normally 1 but allows simple heterogeneity.
      */
-    CM5DayCommon(const ClinicalParams& params, double tsf, mon::MonitoringState& monitoring);
+    CM5DayCommon(const ClinicalParams& params, double tsf, mon::Recorder& monitoring);
 
     bool is_existing_case() override {
         // If treated in the recent past:

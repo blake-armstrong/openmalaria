@@ -46,6 +46,8 @@ set (OM_CORE_CPP
   core/util/UnitParse.cpp
   core/util/DecayFunction.cpp
   core/util/logging.cpp
+  core/monitoring/recorder.cpp
+  core/monitoring/surveys.cpp
 )
 
 set (OM_COMPONENTS_CPP

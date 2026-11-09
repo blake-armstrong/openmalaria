@@ -45,7 +45,7 @@
 #include "components/within_host/Genotypes.h"
 #include "components/within_host/Diagnostic.h"
 #include "components/interventions/InterventionManager.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "monitoring/init.h"
 
 #include "core/config/monitoring.h"
@@ -193,7 +193,8 @@ inline config::pkpd::Drug drug(const char* abbrev, PK3C pk, PD pd) {
 namespace unittest_options {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables,bugprone-throwing-static-initialization)
 util::CommandLineOptions command_line;
-mon::MonitoringState monitoring;
+mon::Surveys surveys;
+mon::Recorder recorder;
 util::ModelOptionFlags model_options;
 WithinHost::WithinHostModel within_host_model;
 Clinical::ClinicalParams clinical;
@@ -217,7 +218,7 @@ public:
         Clock& clock = UnittestUtil::clock();
         clock.init(monitoring, daysPerStep, config::Demography{.maximum_age_years = 90.0});
         clock.set_end_date(
-            mon::read_survey_dates(unittest_options::monitoring, monitoring, clock, unittest_options::command_line));
+            mon::read_survey_dates(unittest_options::surveys, monitoring, clock, unittest_options::command_line));
 
         // we could just use zero, but we may spot more errors by using some weird number
         clock.t0 = clock.from_years_n(83.2591);
@@ -411,7 +412,8 @@ public:
                               .within_host = &unittest_options::within_host_model,
                               .clinical = &unittest_options::clinical,
                               .interventions = &unittest_options::intervention_manager,
-                              .monitoring = &unittest_options::monitoring,
+                              .surveys = &unittest_options::surveys,
+                              .recorder = &unittest_options::recorder,
                               .clock = &clock()},
             master_rngs.population);
     }

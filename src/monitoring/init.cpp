@@ -37,30 +37,28 @@
 
 namespace OM::mon {
 
-using internal::SurveyDate;
-
 namespace {
 
 constexpr uint32_t MaxCohortNumber = uint32_t{1} << 21;
 
-void init_age_groups(MonitoringState& state, const config::MonitoringAgeGroups& age_groups, const Clock& clock) {
+void init_age_groups(Surveys& surveys, const config::MonitoringAgeGroups& age_groups, const Clock& clock) {
     const std::vector<double>& upper_bounds = age_groups.upper_bounds;
     if (!(age_groups.lower_bound <= 0.0)) {
         throw util::XmlScenarioError("Expected survey age-group lowerbound of 0");
     }
 
-    state.age_group_upper_bound.resize(upper_bounds.size() + 1);
+    surveys.age_group_upper_bound.resize(upper_bounds.size() + 1);
     for (size_t i = 0; i < upper_bounds.size(); ++i) {
-        state.age_group_upper_bound[i] = clock.from_years_d(upper_bounds[i]);
+        surveys.age_group_upper_bound[i] = clock.from_years_d(upper_bounds[i]);
     }
-    state.age_group_upper_bound[upper_bounds.size()] = Sim::future();
+    surveys.age_group_upper_bound[upper_bounds.size()] = Sim::future();
 }
 
 } // namespace
 
-void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_options, size_t n_species,
+void init_reporting(Surveys& surveys, Recorder& recorder, const config::SurveyOptions& survey_options, size_t n_species,
                     size_t n_drugs, size_t n_genotypes, bool diagnostic_allows_false_positives) {
-    state.report_imr = -1;
+    surveys.report_imr = -1;
     std::vector<OutMeasure> reported_measures;
     reported_measures.reserve(survey_options.options.size());
 
@@ -108,25 +106,31 @@ void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_
                                          " used more than once");
         }
         if (om.measure == AllCauseImr) {
-            state.report_imr = om.out_id;
+            surveys.report_imr = om.out_id;
             continue;
         }
         reported_measures.push_back(om);
     }
     std::ranges::sort(reported_measures,
                       [](const OutMeasure& lhs, const OutMeasure& rhs) { return lhs.out_id < rhs.out_id; });
-    internal::init_stores(state, reported_measures, n_species, n_genotypes, n_drugs);
+    init_stores(recorder, reported_measures,
+                StoreDims{.n_surveys = surveys.n_surveys,
+                          .n_ages = surveys.age_group_upper_bound.size(),
+                          .n_cohorts = surveys.n_cohorts,
+                          .n_species = n_species,
+                          .n_genotypes = n_genotypes,
+                          .n_drugs = n_drugs});
 }
 
-SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& monitoring, const Clock& clock,
+SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const Clock& clock,
                           const util::CommandLineOptions& command_line) {
-    std::map<SimTime, bool> surveys;
+    std::map<SimTime, bool> reported_by_date;
 
-    auto add_survey = [&surveys](SimTime date, bool reporting) {
+    auto add_survey = [&reported_by_date](SimTime date, bool reporting) {
         if (reporting)
-            surveys[date] = true;
+            reported_by_date[date] = true;
         else
-            surveys.insert(std::make_pair(date, false));
+            reported_by_date.insert(std::make_pair(date, false));
     };
 
     for (const config::SurveyTime& surv : monitoring.surveys.times) {
@@ -160,24 +164,24 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
         }
     }
 
-    state.survey_dates.clear();
-    state.survey_dates.reserve(surveys.size());
-    state.n_surveys = 0;
-    for (const auto& [date, reporting] : surveys) {
-        const size_t num = reporting ? state.n_surveys++ : NotUsed;
-        state.survey_dates.push_back({.date = date, .num = num});
+    surveys.survey_dates.clear();
+    surveys.survey_dates.reserve(reported_by_date.size());
+    surveys.n_surveys = 0;
+    for (const auto& [date, reporting] : reported_by_date) {
+        const size_t num = reporting ? surveys.n_surveys++ : NotUsed;
+        surveys.survey_dates.push_back({.date = date, .num = num});
     }
-    if (state.survey_dates.empty()) {
+    if (surveys.survey_dates.empty()) {
         throw util::XmlScenarioError("Scenario defines no surveys; at least one is required.");
     }
-    if (!state.survey_dates.back().is_reported()) {
+    if (!surveys.survey_dates.back().is_reported()) {
         logging::warn("Warning: the last survey is unreported. Having surveys beyond the last reported survey is "
                       "pointless.");
     }
 
     if (command_line.option(util::CommandLine::PrintSurveyTimes)) {
         logging::info("Survey\tsteps\tdate");
-        for (const SurveyDate& survey_date : state.survey_dates) {
+        for (const SurveyDate& survey_date : surveys.survey_dates) {
             if (!survey_date.is_reported())
                 continue;
             logging::info("{}\t{}\t{}", survey_date.num + 1, clock.in_steps(survey_date.date - clock.start_date()),
@@ -185,25 +189,25 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
         }
     }
 
-    state.n_cohorts = 1;
+    surveys.n_cohorts = 1;
     if (monitoring.cohorts.has_value()) {
-        state.n_cohorts = static_cast<uint32_t>(1) << monitoring.cohorts->size();
+        surveys.n_cohorts = static_cast<uint32_t>(1) << monitoring.cohorts->size();
     }
-    init_age_groups(state, monitoring.age_groups, clock);
-    return state.survey_dates.back().date;
+    init_age_groups(surveys, monitoring.age_groups, clock);
+    return surveys.survey_dates.back().date;
 }
 
-void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
+void init_cohorts(Surveys& surveys, const config::Monitoring& monitoring,
                   const std::function<size_t(const std::string&)>& component_index) {
-    state.cohort_sub_pop_numbers.clear();
-    state.cohort_sub_pop_ids.clear();
+    surveys.cohort_sub_pop_numbers.clear();
+    surveys.cohort_sub_pop_ids.clear();
     if (!monitoring.cohorts.has_value())
         return;
 
     uint32_t next_id = 0;
     for (const config::CohortSubPop& sub_pop : *monitoring.cohorts) {
         const bool inserted =
-            state.cohort_sub_pop_ids.insert(std::make_pair(component_index(sub_pop.id), next_id)).second;
+            surveys.cohort_sub_pop_ids.insert(std::make_pair(component_index(sub_pop.id), next_id)).second;
         if (!inserted) {
             throw util::XmlScenarioError(std::string("cohort specification uses sub-population \"")
                                              .append(sub_pop.id)
@@ -217,7 +221,7 @@ void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
                                              .append("\" a number which is not a power of 2 between 1 and ")
                                              .append(std::to_string(MaxCohortNumber)));
         }
-        state.cohort_sub_pop_numbers.push_back(number);
+        surveys.cohort_sub_pop_numbers.push_back(number);
         next_id += 1;
     }
 }

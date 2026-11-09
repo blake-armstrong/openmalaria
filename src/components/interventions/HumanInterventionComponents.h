@@ -31,7 +31,7 @@
 #include "components/within_host/Diagnostic.h"
 #include "core/config/interventions.h"
 #include "components/pkpd/PkPdParams.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 #include "core/util/random.h"
 
 #include <algorithm>

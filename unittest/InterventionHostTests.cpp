@@ -29,7 +29,7 @@
 #include "core/config/monitoring.h"
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
-#include "monitoring/Monitoring.h"
+#include "core/monitoring/recorder.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -70,7 +70,7 @@ public:
 
     SimTime age(SimTime time) const override { return time - Sim::zero(); }
     const Clock& clock() const override { return *sim_clock; }
-    const mon::MonitoringState& monitoring() const override { return monitoring_state; }
+    const mon::Recorder& recorder() const override { return recorder_state; }
     util::LocalRng& rng() override { return random; }
 
     bool is_in_sub_pop(ComponentId id) const override { return false; }
@@ -101,7 +101,7 @@ public:
 private:
     const Clock* sim_clock;
     HostLog* host_log;
-    mon::MonitoringState monitoring_state;
+    mon::Recorder recorder_state;
     util::LocalRng random{1, 0};
     interventions::PerHumanVaccine vaccine;
     std::map<ComponentId, double> copula_samples;

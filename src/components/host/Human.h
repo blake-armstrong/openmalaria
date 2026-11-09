@@ -47,6 +47,9 @@ namespace util {
 class ModelOptionFlags;
 }
 
+namespace mon {
+struct Surveys;
+}
 namespace Host {
 class NeonatalMortality;
 
@@ -57,7 +60,8 @@ struct HumanParams {
     const WithinHost::WithinHostModel* within_host = nullptr;
     const Clinical::ClinicalParams* clinical = nullptr;
     const interventions::InterventionManager* interventions = nullptr;
-    mon::MonitoringState* monitoring = nullptr;
+    const mon::Surveys* surveys = nullptr;
+    mon::Recorder* recorder = nullptr;
     const Clock* clock = nullptr;
 };
 
@@ -79,7 +83,8 @@ public:
 
     mon::HostKey monitoring_key() const { return {.age_group = monitoring_age_group, .cohort_set = cohort_set}; }
 
-    mon::MonitoringState& monitoring() const override { return *monitoring_state; }
+    mon::Recorder& recorder() const override { return *recorder_state; }
+    const mon::Surveys& surveys() const { return *survey_config; }
 
     const Clock& clock() const override { return *sim_clock; }
 
@@ -158,7 +163,8 @@ public:
 private:
     SimTime dob = Sim::never(); // date of birth; humans are always born at the end of a time step
     const interventions::InterventionManager* intervention_manager;
-    mon::MonitoringState* monitoring_state;
+    const mon::Surveys* survey_config;
+    mon::Recorder* recorder_state;
     const Clock* sim_clock;
 
     /** Cache, updated when human is added to or removed from a sub-population */
