@@ -24,7 +24,7 @@
 #define H_OM_MON_MONITORING
 
 #include "core/Global.h"
-#include "monitoring/OutMeasures.h"
+#include "core/monitoring/OutMeasures.h"
 #include <cassert>
 #include <cstdint>
 #include <iosfwd>
