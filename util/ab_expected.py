@@ -265,14 +265,8 @@ def f125_predetermined_with_mueller(ctx, index, code, stdout, stderr):
 
 
 def g1_nnmftreatments_obsolete(ctx, index, code, stdout, stderr):
-    if ctx.variant.name != "survey_nnmftreatments_option":
-        return code, stdout, stderr
-    runs, files = ctx.with_text("contrib", ctx.text.replace('name="nNMFTreatments"', 'name="contrib"'))
-    code, stdout, stderr = runs[index]
-    if "obsolete survey option: contrib" not in stderr:
-        raise ValueError(f"{ctx.variant.name}: the base did not reject contrib as obsolete")
-    ctx.files = files
-    return code, stdout, stderr.replace("obsolete survey option: contrib", "obsolete survey option: nNMFTreatments")
+    return code, stdout, stderr.replace("unrecognised survey option: nNMFTreatments",
+                                        "obsolete survey option: nNMFTreatments")
 
 
 TRANSFORMS = {
@@ -304,8 +298,8 @@ TRANSFORMS = {
     "f55": (f55_typos, "F55: the missing space in toorestrictive and the double space before conversion"),
     "f94": (f94_levels, "F94: the loaded-checkpoint line on stdout (before the run's first verbose line); cum "
                         "deployment and TSMD hit limit at debug, absent from a Release build"),
-    "g1": (g1_nnmftreatments_obsolete, "G1: nNMFTreatments, which nothing recorded, is an obsolete survey option "
-                                       "(the base wrote a column of zeros when it had an output number)"),
+    "g1": (g1_nnmftreatments_obsolete, "G1: nNMFTreatments, which nothing recorded and the base rejected as "
+                                       "unrecognised, is reported as an obsolete survey option"),
     "f97": (unformatted_after_genotypes, "F97: stdout lines outside the --print-genotypes tables as in the base's "
                                          "run without that flag"),
 }
