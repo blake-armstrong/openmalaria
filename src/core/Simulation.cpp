@@ -232,7 +232,7 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
 
 void Simulation::begin_reports(bool resumed) {
     continuous.init(continuous_config, cts_columns, clock, command_line);
-    const mon::ReportLayout layout{.surveys = surveys, .ctsout = continuous.layout()};
+    const mon::ReportLayout layout{.surveys = &surveys, .ctsout = continuous.layout()};
     for (mon::Reporter* reporter : reporters)
         reporter->begin(layout, resumed);
 }
@@ -307,7 +307,7 @@ void Simulation::finish() {
         human.clinical_model->flush_reports();
 
     const mon::SurveyResults results{
-        .surveys = surveys, .recorder = recorder, .all_cause_imr = infant_mortality.all_cause()};
+        .surveys = &surveys, .recorder = &recorder, .all_cause_imr = infant_mortality.all_cause()};
     for (mon::Reporter* reporter : reporters)
         reporter->end(results);
 }

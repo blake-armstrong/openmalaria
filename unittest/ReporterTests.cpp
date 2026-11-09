@@ -92,7 +92,7 @@ struct SurveyFixture {
         mon::record_stat(recorder, mon::measure("nHost"), mon::HostKey{}, 5.0);
     }
 
-    mon::SurveyResults results() const { return {.surveys = surveys, .recorder = recorder, .all_cause_imr = 0.25}; }
+    mon::SurveyResults results() const { return {.surveys = &surveys, .recorder = &recorder, .all_cause_imr = 0.25}; }
 
     mon::Surveys surveys;
     mon::Recorder recorder;
@@ -104,7 +104,7 @@ TEST_CASE("the ctsout file reporter writes the header and rows as the stream did
     const TempDir dir;
     const mon::Surveys surveys;
     mon::CtsoutFileReporter reporter(dir.file("ctsout.txt"));
-    reporter.begin({.surveys = surveys, .ctsout = ctsout_layout(false)}, false);
+    reporter.begin({.surveys = &surveys, .ctsout = ctsout_layout(false)}, false);
     reporter.ctsout_row({.simulation_step = {}, .intervention_step = 3, .values = {std::int64_t{1234567}, 0.1234567}});
     CHECK(contents(dir.file("ctsout.txt")) == "##\t##\ntimestep\thosts\tN_v(gambiae)\n3\t1234567\t0.123457\n");
 }
@@ -113,7 +113,7 @@ TEST_CASE("the ctsout file reporter writes the simulation time and nan during in
     const TempDir dir;
     const mon::Surveys surveys;
     mon::CtsoutFileReporter reporter(dir.file("ctsout.txt"));
-    reporter.begin({.surveys = surveys, .ctsout = ctsout_layout(true)}, false);
+    reporter.begin({.surveys = &surveys, .ctsout = ctsout_layout(true)}, false);
     reporter.ctsout_row({.simulation_step = 5, .intervention_step = {}, .values = {std::int64_t{7}, std::nan("")}});
     reporter.ctsout_row({.simulation_step = 6, .intervention_step = 0, .values = {std::int64_t{8}, 1.5}});
     CHECK(contents(dir.file("ctsout.txt")) ==
@@ -123,7 +123,7 @@ TEST_CASE("the ctsout file reporter writes the simulation time and nan during in
 TEST_CASE("the ctsout file reporter resumes at the checkpointed offset", "[monitoring][reporter][checkpoint]") {
     const TempDir dir;
     const mon::Surveys surveys;
-    const mon::ReportLayout layout{.surveys = surveys, .ctsout = ctsout_layout(false)};
+    const mon::ReportLayout layout{.surveys = &surveys, .ctsout = ctsout_layout(false)};
     std::stringstream checkpoint;
     {
         mon::CtsoutFileReporter reporter(dir.file("ctsout.txt"));
@@ -143,7 +143,7 @@ TEST_CASE("the ctsout file reporter writes nothing when ctsout is disabled", "[m
     const TempDir dir;
     const mon::Surveys surveys;
     mon::CtsoutFileReporter reporter(dir.file("ctsout.txt"));
-    reporter.begin({.surveys = surveys, .ctsout = {}}, false);
+    reporter.begin({.surveys = &surveys, .ctsout = {}}, false);
     std::stringstream checkpoint;
     reporter.checkpoint(static_cast<std::ostream&>(checkpoint));
     CHECK_FALSE(std::filesystem::exists(dir.file("ctsout.txt")));
@@ -154,7 +154,7 @@ TEST_CASE("the ctsout file reporter cannot resume without its file", "[monitorin
     const TempDir dir;
     const mon::Surveys surveys;
     mon::CtsoutFileReporter reporter(dir.file("ctsout.txt"));
-    CHECK_THROWS_AS(reporter.begin({.surveys = surveys, .ctsout = ctsout_layout(false)}, true), util::CheckpointError);
+    CHECK_THROWS_AS(reporter.begin({.surveys = &surveys, .ctsout = ctsout_layout(false)}, true), util::CheckpointError);
 }
 
 TEST_CASE("the survey file reporter writes text, gzip and binary", "[monitoring][reporter]") {

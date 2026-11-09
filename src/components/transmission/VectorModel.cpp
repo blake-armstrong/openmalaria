@@ -90,6 +90,7 @@ VectorModel::~VectorModel() = default;
 
 std::vector<std::string> VectorModel::species_titles(const std::string& title) const {
     std::vector<std::string> titles;
+    titles.reserve(species.size());
     for (size_t i = 0; i < species.size(); ++i)
         titles.push_back(title + "(" + reverse_lookup(species_index, i) + ")");
     return titles;

@@ -41,7 +41,7 @@ struct CtsLayout {
 };
 
 struct ReportLayout {
-    const Surveys& surveys;
+    const Surveys* surveys = nullptr;
     CtsLayout ctsout;
 };
 
@@ -52,9 +52,9 @@ struct CtsRow {
 };
 
 struct SurveyResults {
-    const Surveys& surveys;
-    const Recorder& recorder;
-    double all_cause_imr;
+    const Surveys* surveys = nullptr;
+    const Recorder* recorder = nullptr;
+    double all_cause_imr = 0.0;
 };
 
 class Reporter {

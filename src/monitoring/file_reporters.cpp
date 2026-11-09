@@ -48,6 +48,7 @@ uint32_t cohort_set_output_id(const Surveys& surveys, uint32_t cohort_set) {
 }
 
 template <typename T> void write_binary_value(std::ostream& stream, const T& value) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     stream.write(reinterpret_cast<const char*>(&value), sizeof(value));
 }
 
@@ -240,7 +241,7 @@ void CtsoutFileReporter::checkpoint(std::istream& stream) {
 void SurveyFileReporter::end(const SurveyResults& results) {
     const auto write = format == SurveyFormat::Binary ? write_binary : write_text;
     const auto writer = [&](std::ostream& stream) {
-        write(results.surveys, results.recorder, stream, results.all_cause_imr);
+        write(*results.surveys, *results.recorder, stream, results.all_cause_imr);
     };
     const std::ios::openmode mode = std::ios::out | std::ios::binary;
     if (compressed)

@@ -226,6 +226,7 @@ void register_continuous_population_callbacks(mon::CtsColumns& columns, Populati
         columns.add_column(name, [&population, append](mon::CtsValues& row) { append(population, row); });
     };
     std::vector<std::string> demography_titles;
+    demography_titles.reserve(CtsDemogAgeGroups.size());
     for (const double ubound : CtsDemogAgeGroups)
         demography_titles.push_back(std::format("host % ≤ {:g}", ubound));
 
