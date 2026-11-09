@@ -38,6 +38,7 @@
 #include "components/host/PopulationAgeStructure.h"
 #include "components/transmission/transmission.h"
 #include "components/interventions/InterventionManager.h"
+#include "core/monitoring/cts_columns.h"
 #include "core/monitoring/recorder.h"
 #include "core/monitoring/surveys.h"
 #include "monitoring/Continuous.h"
@@ -91,6 +92,7 @@ private:
     std::function<void()> step_hook;
     mon::Surveys surveys;
     mon::Recorder recorder;
+    mon::CtsColumns cts_columns;
     mon::Continuous continuous;
     Clock clock;
     util::MasterRngs master_rngs;

@@ -34,7 +34,7 @@ namespace OM::Transmission {
 namespace {
 
 std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setup, PerHostParams& per_host_params,
-                                                   util::MasterRng& /*transmission_rng*/, mon::Continuous& continuous) {
+                                                   util::MasterRng& /*transmission_rng*/, mon::CtsColumns& continuous) {
     const util::ModelOptionFlags& options = *setup.options;
     if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
         throw util::XmlScenarioError(
@@ -45,7 +45,7 @@ std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setu
 }
 
 std::unique_ptr<TransmissionModel> make_vector(const TransmissionSetup& setup, PerHostParams& per_host_params,
-                                               util::MasterRng& transmission_rng, mon::Continuous& continuous) {
+                                               util::MasterRng& transmission_rng, mon::CtsColumns& continuous) {
     return create_vector_model(*setup.entomology, setup.population_size, per_host_params, transmission_rng,
                                *setup.genotypes, *setup.options, *setup.clock, *setup.command_line, continuous);
 }
@@ -68,7 +68,7 @@ std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionM
                                                              const TransmissionSetup& setup,
                                                              PerHostParams& per_host_params,
                                                              util::MasterRng& transmission_rng,
-                                                             mon::Continuous& continuous) {
+                                                             mon::CtsColumns& continuous) {
     const config::Entomology& entomology = *setup.entomology;
     std::unique_ptr<TransmissionModel> model =
         registry.create(model_name(entomology), setup, per_host_params, transmission_rng, continuous);

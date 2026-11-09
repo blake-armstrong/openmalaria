@@ -111,8 +111,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // Init models used by humans
     per_host_params = Transmission::PerHostParams(scenario.availability_to_mosquitoes, clock, command_line);
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
-    continuous.register_callback("new infections", "\tnew infections",
-                                 [this](std::ostream& stream) { new_infections.report(stream); });
+    cts_columns.register_callback("new infections", "\tnew infections",
+                                  [this](std::ostream& stream) { new_infections.report(stream); });
     const config::Clinical& clinical_config = scenario.clinical;
     const WithinHost::WithinHostModelNames within_host_names = WithinHost::model_names(model_options);
     within_host_model = std::move(
@@ -177,9 +177,10 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                         .options = &model_options,
                                         .clock = &clock,
                                         .command_line = &command_line},
-        per_host_params, master_rngs.transmission, continuous);
+        per_host_params, master_rngs.transmission, cts_columns);
 
-    register_continuous_population_callbacks(continuous, diagnostics);
+    register_continuous_population_callbacks(cts_columns, *population_model, diagnostics);
+    transmission_model->register_population_columns(cts_columns, population_model->humans);
 
     // Depends on transmission model (for species indexes):
     // MDA1D may depend on health system (too complex to verify)
@@ -231,7 +232,7 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
 }
 
 void Simulation::resume(const std::string& checkpoint_file) {
-    continuous.init(continuous_config, true, clock, command_line);
+    continuous.init(continuous_config, cts_columns, true, clock, command_line);
     read_checkpoint(checkpoint_file, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections,
                     infant_mortality, continuous, recorder, end_time, est_end_time, *population_model,
                     *transmission_model, intervention_manager);
@@ -242,7 +243,7 @@ void Simulation::resume(const std::string& checkpoint_file) {
 }
 
 void Simulation::start_new(const CheckpointOptions& checkpointing) {
-    continuous.init(continuous_config, false, clock, command_line);
+    continuous.init(continuous_config, cts_columns, false, clock, command_line);
     population_model->create_initial_humans();
     transmission_model->init2(population_model->humans);
 
@@ -330,7 +331,7 @@ void Simulation::step() {
 
     // Monitoring. clock.now() gives time of end of last step,
     // and is when reporting happens in our time-series.
-    continuous.update(population);
+    continuous.update();
     if (clock.interv_date() == mon::next_survey_date(surveys, recorder)) {
         for (Host::Human& human : population.humans)
             Host::summarize(human, only_new_episode);

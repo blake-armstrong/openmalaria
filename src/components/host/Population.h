@@ -31,7 +31,7 @@
 
 namespace OM {
 namespace mon {
-class Continuous;
+struct CtsColumns;
 }
 namespace WithinHost {
 class DiagnosticRegistry;
@@ -83,7 +83,7 @@ private:
     int recent_births = 0;
 };
 
-void register_continuous_population_callbacks(mon::Continuous& continuous,
+void register_continuous_population_callbacks(mon::CtsColumns& columns, Population& population,
                                               const WithinHost::DiagnosticRegistry& diagnostics);
 
 /// Delegate to print the number of hosts

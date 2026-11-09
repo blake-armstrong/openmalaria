@@ -23,7 +23,7 @@
 #include "components/transmission/PerHost.h"
 #include "core/config/entomology.h"
 #include "core/util/random.h"
-#include "monitoring/Continuous.h"
+#include "core/monitoring/cts_columns.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -74,7 +74,7 @@ TEST_CASE("an unknown transmission model name lists the registered models", "[re
     const ComponentRegistries registries = default_registries();
     Transmission::PerHostParams per_host_params;
     util::MasterRng transmission_rng(0, 1);
-    mon::Continuous continuous;
+    mon::CtsColumns continuous;
     CHECK_THROWS_WITH(registries.transmission.create("nope", Transmission::TransmissionSetup{}, per_host_params,
                                                      transmission_rng, continuous),
                       ContainsSubstring(R"(unknown transmission model "nope"; registered: non_vector, vector)"));

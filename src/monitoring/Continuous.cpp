@@ -34,8 +34,8 @@ using util::XmlScenarioError;
 
 /* Initialise: enable outputs registered and requested in XML.
          * Search for Continuous::registerCallback to see outputs available. */
-void Continuous::init(const std::optional<config::Continuous>& options, bool is_checkpoint, const Clock& clock,
-                      const util::CommandLineOptions& command_line) {
+void Continuous::init(const std::optional<config::Continuous>& options, const CtsColumns& columns, bool is_checkpoint,
+                      const Clock& clock, const util::CommandLineOptions& command_line) {
     sim_clock = &clock;
     if (!options.has_value()) {
         cts_period = Sim::zero();
@@ -54,8 +54,8 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
         during_init = *options->during_init;
 
     for (const config::ContinuousOption& option : options->options) {
-        auto registered_output = registered.find(option.name);
-        if (registered_output == registered.end()) {
+        auto registered_output = columns.by_name.find(option.name);
+        if (registered_output == columns.by_name.end()) {
             throw XmlScenarioError("monitoring.continuous: no output " + option.name);
         }
         if (option.value)
@@ -76,7 +76,7 @@ void Continuous::init(const std::optional<config::Continuous>& options, bool is_
         cts_stream << "simulation time\t";
     cts_stream << "timestep"; // TODO: change to days or remove or leave?
     for (const auto& report : to_report)
-        cts_stream << std::get<0>(report);
+        cts_stream << report.titles;
     cts_stream << '\n' << std::flush;
     stream_offset = cts_stream.tellp();
 }
@@ -105,29 +105,7 @@ void Continuous::checkpoint(std::istream& stream) {
         throw util::CheckpointError("Continuous: resume error (bad pos/file)");
 }
 
-void Continuous::register_callback(const std::string& opt_name, const std::string& titles,
-                                   const std::function<void(std::ostream&)>& f) {
-    assert(registered.count(opt_name) == 0); // name clash/registered twice?
-    const std::function<void(const Population&, std::ostream&)> wrapped = [f](const Population&,
-                                                                              std::ostream& ostream) { f(ostream); };
-    registered[opt_name] = {titles, wrapped};
-}
-
-void Continuous::register_callback(const std::string& opt_name, const std::string& titles,
-                                   const std::function<void(const std::vector<Host::Human>&, std::ostream&)>& f) {
-    assert(registered.count(opt_name) == 0); // name clash/registered twice?
-    const std::function<void(const Population&, std::ostream&)> wrapped =
-        [f](const Population& p, std::ostream& ostream) { f(p.humans, ostream); };
-    registered[opt_name] = {titles, wrapped};
-}
-
-void Continuous::register_callback(const std::string& opt_name, const std::string& titles,
-                                   const std::function<void(Population&, std::ostream&)>& f) {
-    assert(registered.count(opt_name) == 0); // name clash/registered twice?
-    registered[opt_name] = {titles, f};
-}
-
-void Continuous::update(Population& population) {
+void Continuous::update() {
     if (cts_period == Sim::zero())
         return; // output disabled
     if (!during_init) {
@@ -147,7 +125,7 @@ void Continuous::update(Population& population) {
         cts_stream << clock().in_steps(clock().interv_time());
     }
     for (const auto& report : to_report)
-        std::get<1>(report)(population, cts_stream);
+        report.write(cts_stream);
 
     // We must flush often to avoid temporarily outputting partial lines
     // (resulting in incorrect real-time graphs).

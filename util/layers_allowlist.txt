@@ -5,9 +5,6 @@ apps/cli/main.cpp -> core/util/CommandLine.h
 apps/cli/main.cpp -> core/util/errors.h
 apps/cli/main.cpp -> core/util/logging.h
 apps/cli/main.cpp -> io/xml/scenario.h
-src/components/host/Population.cpp -> monitoring/Continuous.h
-src/components/transmission/TransmissionModel.h -> monitoring/Continuous.h
-src/components/transmission/VectorModel.cpp -> monitoring/Continuous.h
 src/core/Simulation.cpp -> io/checkpoint/checkpoint.h
 src/core/Simulation.cpp -> monitoring/Continuous.h
 src/core/Simulation.cpp -> monitoring/Monitoring.h
@@ -27,5 +24,3 @@ src/core/Simulation.h -> components/within_host/Genotypes.h
 src/core/Simulation.h -> components/within_host/WithinHostModel.h
 src/core/Simulation.h -> monitoring/Continuous.h
 src/io/checkpoint/checkpoint.cpp -> monitoring/Continuous.h
-src/monitoring/Continuous.h -> components/host/Human.h
-src/monitoring/Continuous.h -> components/host/Population.h

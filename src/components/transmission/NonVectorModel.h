@@ -36,7 +36,7 @@ class NonVectorModel : public TransmissionModel {
 public:
     NonVectorModel(std::vector<double> init_eir, int intervention_mode, const config::NonVector& non_vector_data,
                    size_t n_genotypes, SimTime adult_age, bool vaccine_genotype, const Clock& clock,
-                   mon::Continuous& continuous)
+                   mon::CtsColumns& continuous)
         : TransmissionModel(std::move(init_eir), intervention_mode, n_genotypes, adult_age, vaccine_genotype, clock,
                             continuous),
           n_spore(Sim::from_days(non_vector_data.eip_duration)) {

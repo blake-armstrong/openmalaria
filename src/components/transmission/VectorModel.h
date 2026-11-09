@@ -48,13 +48,14 @@ public:
                 std::vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators_list,
                 std::map<std::string, size_t> species_index_list, int population_size,
                 util::MasterRng& transmission_rng, size_t n_genotypes, SimTime adult_age, bool vaccine_genotype,
-                const Clock& clock, mon::Continuous& continuous);
+                const Clock& clock, mon::CtsColumns& continuous);
 
     ~VectorModel() override;
 
     /** Extra initialisation when not loading from a checkpoint, requiring
      * information from the human population structure. */
     void init2(const std::vector<Host::Human>& population) override;
+    void register_population_columns(mon::CtsColumns& columns, const std::vector<Host::Human>& population) override;
 
     virtual void init_vector_interv(const config::VectorIntervention& intervention, size_t instance, const Clock& clock,
                                     const util::CommandLineOptions& command_line);

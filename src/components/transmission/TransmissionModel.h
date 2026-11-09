@@ -34,7 +34,7 @@
 #include "components/host/Population.h"
 #include "components/within_host/WHInterface.h"
 #include "components/within_host/Genotypes.h"
-#include "monitoring/Continuous.h"
+#include "core/monitoring/cts_columns.h"
 #include "core/monitoring/recorder.h"
 #include "core/util/CommandLine.h"
 #include "core/util/vectors.h"
@@ -114,7 +114,7 @@ protected:
     /// @param entoData input configuration for model
     /// @param n_genotypes number of genotypes transmission model is using
     TransmissionModel(std::vector<double> initialisation_eir, int intervention_mode, size_t n_genotypes,
-                      SimTime adult_age, bool vaccine_genotype, const Clock& clock, mon::Continuous& continuous)
+                      SimTime adult_age, bool vaccine_genotype, const Clock& clock, mon::CtsColumns& continuous)
         : sim_clock(&clock), n_genotypes(n_genotypes), initialisation_eir(std::move(initialisation_eir)),
           intervention_mode(intervention_mode), lagged_kappa(clock.steps_per_year(), 0.0),
           annual_average_kappa(std::numeric_limits<double>::signaling_NaN()), adult_age(adult_age),
@@ -138,6 +138,8 @@ public:
     /** Extra initialisation when not loading from a checkpoint, requiring
      * information from the human population structure. */
     virtual void init2(const std::vector<Host::Human>& population) = 0;
+
+    virtual void register_population_columns(mon::CtsColumns&, const std::vector<Host::Human>&) {}
 
     /// Checkpointing
     template <class S> void operator&(S& stream) { checkpoint(stream); }

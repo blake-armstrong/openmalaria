@@ -56,7 +56,7 @@ inline SimulationMode read_mode(const std::string& str) {
 
 inline std::unique_ptr<NonVectorModel> create_non_vector_model(const config::Entomology& ento_data, size_t n_genotypes,
                                                                SimTime adult_age, bool vaccine_genotype,
-                                                               const Clock& clock, mon::Continuous& continuous) {
+                                                               const Clock& clock, mon::CtsColumns& continuous) {
     const auto& non_vector_data = std::get<config::NonVector>(ento_data.data);
 
     const int intervention_mode = read_mode(ento_data.mode);
@@ -294,7 +294,7 @@ inline std::unique_ptr<VectorModel>
 create_vector_model(const config::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
                     util::MasterRng& transmission_rng, const WithinHost::GenotypeRegistry& genotypes,
                     const util::ModelOptionFlags& options, const Clock& clock,
-                    const util::CommandLineOptions& command_line, mon::Continuous& continuous) {
+                    const util::CommandLineOptions& command_line, mon::CtsColumns& continuous) {
     std::vector<config::AnophelesParams> anopheles_list = std::get<config::Vector>(ento_data.data).anopheles;
 
     const int intervention_mode = read_mode(ento_data.mode);
@@ -360,7 +360,7 @@ struct TransmissionSetup {
     const util::CommandLineOptions* command_line = nullptr;
 };
 
-using TransmissionModelRegistry = Registry<TransmissionModel, PerHostParams&, util::MasterRng&, mon::Continuous&>;
+using TransmissionModelRegistry = Registry<TransmissionModel, PerHostParams&, util::MasterRng&, mon::CtsColumns&>;
 
 std::string_view model_name(const config::Entomology& entomology);
 
@@ -370,7 +370,7 @@ std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionM
                                                              const TransmissionSetup& setup,
                                                              PerHostParams& per_host_params,
                                                              util::MasterRng& transmission_rng,
-                                                             mon::Continuous& continuous);
+                                                             mon::CtsColumns& continuous);
 } // namespace OM::Transmission
 
 #endif

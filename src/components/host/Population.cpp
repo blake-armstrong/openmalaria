@@ -21,7 +21,7 @@
  */
 
 #include "components/host/Population.h"
-#include "monitoring/Continuous.h"
+#include "core/monitoring/cts_columns.h"
 
 #include "components/host/Human.h"
 #include "components/clinical/NeonatalMortality.h"
@@ -129,26 +129,30 @@ void Population::checkpoint(std::ostream& stream) {
         human.checkpoint(stream);
 }
 
-void register_continuous_population_callbacks(mon::Continuous& continuous,
+void register_continuous_population_callbacks(mon::CtsColumns& columns, Population& population,
                                               const WithinHost::DiagnosticRegistry& diagnostics) {
+    const auto add = [&columns, &population](const std::string& name, std::string titles,
+                                             void (*write)(Population&, std::ostream&)) {
+        columns.register_callback(name, std::move(titles),
+                                  [&population, write](std::ostream& stream) { write(population, stream); });
+    };
     std::string cts_demog_title;
     for (const double ubound : CtsDemogAgeGroups)
         cts_demog_title += std::format("\thost % ≤ {:g}", ubound);
 
-    continuous.register_callback("hosts", "\thosts", &cts_hosts);
-    continuous.register_callback("host demography", cts_demog_title, &cts_host_demography);
-    continuous.register_callback("recent births", "\trecent births", &cts_recent_births);
-    continuous.register_callback("patent hosts", "\tpatent hosts",
-                                 [&diagnostics](Population& population, std::ostream& stream) {
-                                     cts_patent_hosts(population, diagnostics, stream);
-                                 });
-    continuous.register_callback("immunity h", "\timmunity h", &cts_immunity_h);
-    continuous.register_callback("immunity Y", "\timmunity Y", &cts_immunity_y);
-    continuous.register_callback("median immunity Y", "\tmedian immunity Y", &cts_median_immunity_y);
-    continuous.register_callback("human age availability", "\thuman age availability", &cts_mean_age_avail_effect);
-    continuous.register_callback("ITN coverage", "\tITN coverage", &cts_itn_coverage);
-    continuous.register_callback("IRS coverage", "\tIRS coverage", &cts_irs_coverage);
-    continuous.register_callback("GVI coverage", "\tGVI coverage", &cts_gvi_coverage);
+    add("hosts", "\thosts", &cts_hosts);
+    add("host demography", cts_demog_title, &cts_host_demography);
+    add("recent births", "\trecent births", &cts_recent_births);
+    columns.register_callback("patent hosts", "\tpatent hosts", [&population, &diagnostics](std::ostream& stream) {
+        cts_patent_hosts(population, diagnostics, stream);
+    });
+    add("immunity h", "\timmunity h", &cts_immunity_h);
+    add("immunity Y", "\timmunity Y", &cts_immunity_y);
+    add("median immunity Y", "\tmedian immunity Y", &cts_median_immunity_y);
+    add("human age availability", "\thuman age availability", &cts_mean_age_avail_effect);
+    add("ITN coverage", "\tITN coverage", &cts_itn_coverage);
+    add("IRS coverage", "\tIRS coverage", &cts_irs_coverage);
+    add("GVI coverage", "\tGVI coverage", &cts_gvi_coverage);
 }
 
 void cts_hosts(Population& population, std::ostream& stream) {

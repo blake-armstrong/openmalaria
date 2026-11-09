@@ -23,7 +23,7 @@
 #include "components/transmission/VectorModel.h"
 #include "components/host/Population.h"
 #include "components/within_host/WHInterface.h"
-#include "monitoring/Continuous.h"
+#include "core/monitoring/cts_columns.h"
 #include "core/util/vectors.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/SpeciesIndexChecker.h"
@@ -164,7 +164,7 @@ VectorModel::VectorModel(std::vector<double> init_eir, int intervention_mode,
                          std::vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators_list,
                          std::map<std::string, size_t> species_index_list, int population_size,
                          util::MasterRng& transmission_rng, size_t n_genotypes, SimTime adult_age,
-                         bool vaccine_genotype, const Clock& clock, mon::Continuous& continuous)
+                         bool vaccine_genotype, const Clock& clock, mon::CtsColumns& continuous)
     : TransmissionModel(std::move(init_eir), intervention_mode, n_genotypes, adult_age, vaccine_genotype, clock,
                         continuous),
       rng(transmission_rng), quinquennial_kappa(5 * clock.steps_per_year(), 0.0), species(std::move(species_list)),
@@ -177,7 +177,7 @@ VectorModel::VectorModel(std::vector<double> init_eir, int intervention_mode,
 
     // -----  Continuous reporting  -----
     std::ostringstream cts_nv0, cts_pa, cts_p_amu, cts_p_a1, cts_p_ah, cts_pdf, cts_pdif, cts_nv, cts_ov, cts_sv,
-        cts_alpha, cts_pb, cts_pcd, cts_irs_effects, cts_ra, cts_rr;
+        cts_irs_effects, cts_ra, cts_rr;
 
     const size_t num_species = species.size();
 
@@ -196,9 +196,6 @@ VectorModel::VectorModel(std::vector<double> init_eir, int intervention_mode,
         cts_nv << "\tN_v(" << name << ")";
         cts_ov << "\tO_v(" << name << ")";
         cts_sv << "\tS_v(" << name << ")";
-        cts_alpha << "\talpha_i(" << name << ")";
-        cts_pb << "\tP_B(" << name << ")";
-        cts_pcd << "\tP_C*P_D(" << name << ")";
         cts_irs_effects << "\tIRS rel attr (" << name << ")"
                         << "\tIRS preprand surv factor (" << name << ")"
                         << "\tIRS postprand surv factor (" << name << ")";
@@ -217,17 +214,6 @@ VectorModel::VectorModel(std::vector<double> init_eir, int intervention_mode,
     continuous.register_callback("O_v", cts_ov.str(), [this](std::ostream& stream) { cts_cb_o_v(stream); });
     continuous.register_callback("S_v", cts_sv.str(), [this](std::ostream& stream) { cts_cb_s_v(stream); });
 
-    // availability to mosquitoes relative to other humans, excluding age factor
-    continuous.register_callback(
-        "alpha", cts_alpha.str(),
-        [this](const std::vector<Host::Human>& population, std::ostream& stream) { cts_cb_alpha(population, stream); });
-    continuous.register_callback(
-        "P_B", cts_pb.str(),
-        [this](const std::vector<Host::Human>& population, std::ostream& stream) { cts_cb_p_b(population, stream); });
-    continuous.register_callback(
-        "P_C*P_D", cts_pcd.str(),
-        [this](const std::vector<Host::Human>& population, std::ostream& stream) { cts_cb_p_cd(population, stream); });
-
     continuous.register_callback("resource availability", cts_ra.str(),
                                  [this](std::ostream& stream) { cts_cb_res_availability(stream); });
     continuous.register_callback("resource requirements", cts_rr.str(),
@@ -235,6 +221,22 @@ VectorModel::VectorModel(std::vector<double> init_eir, int intervention_mode,
 }
 
 VectorModel::~VectorModel() = default;
+
+void VectorModel::register_population_columns(mon::CtsColumns& columns, const std::vector<Host::Human>& population) {
+    std::ostringstream cts_alpha, cts_pb, cts_pcd;
+    for (size_t i = 0; i < species.size(); ++i) {
+        const std::string& name = reverse_lookup(species_index, i);
+        cts_alpha << "\talpha_i(" << name << ")";
+        cts_pb << "\tP_B(" << name << ")";
+        cts_pcd << "\tP_C*P_D(" << name << ")";
+    }
+    columns.register_callback("alpha", cts_alpha.str(),
+                              [this, &population](std::ostream& stream) { cts_cb_alpha(population, stream); });
+    columns.register_callback("P_B", cts_pb.str(),
+                              [this, &population](std::ostream& stream) { cts_cb_p_b(population, stream); });
+    columns.register_callback("P_C*P_D", cts_pcd.str(),
+                              [this, &population](std::ostream& stream) { cts_cb_p_cd(population, stream); });
+}
 
 void VectorModel::init2(const std::vector<Host::Human>& population) {
     const SimTime now = clock().now();
