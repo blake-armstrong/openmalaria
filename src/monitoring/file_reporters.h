@@ -25,11 +25,27 @@
 
 #include "core/monitoring/reporter.h"
 
+#include <cstdint>
 #include <fstream>
 #include <string>
 #include <utility>
 
 namespace OM::mon { // NOLINT(readability-identifier-naming)
+
+enum class SurveyFormat : std::uint8_t { Text, Binary };
+
+class SurveyFileReporter : public Reporter {
+public:
+    SurveyFileReporter(std::string path, SurveyFormat format, bool compressed)
+        : path(std::move(path)), format(format), compressed(compressed) {}
+
+    void end(const SurveyResults& results) override;
+
+private:
+    std::string path;
+    SurveyFormat format;
+    bool compressed;
+};
 
 class CtsoutFileReporter : public Reporter {
 public:

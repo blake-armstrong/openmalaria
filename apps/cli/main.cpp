@@ -51,6 +51,12 @@ std::string without_final_newline(std::string text) {
     return text;
 }
 
+mon::SurveyFileReporter survey_reporter(const util::CommandLineOptions& command_line) {
+    const bool binary = command_line.output_format() == util::CommandLine::OutputFormat::Bin;
+    return {command_line.output_name(), binary ? mon::SurveyFormat::Binary : mon::SurveyFormat::Text,
+            command_line.option(util::CommandLine::CompressOutput)};
+}
+
 CheckpointOptions checkpoint_options(const util::CommandLineOptions& command_line) {
     CheckpointOptions options;
     const std::string& name = command_line.checkpoint_name();
@@ -74,8 +80,10 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         util::CommandLineOptions command_line = util::CommandLine::parse({argv, static_cast<size_t>(argc)});
         scenario_file = command_line.scenario_path();
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
+        mon::SurveyFileReporter surveys = survey_reporter(command_line);
         mon::CtsoutFileReporter ctsout(command_line.ctsout_name());
         Simulation simulation(io::xml::load_scenario(scenario_file), std::move(command_line));
+        simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
         simulation.run(checkpointing);
     } catch (const OM::util::CmdException& e) {

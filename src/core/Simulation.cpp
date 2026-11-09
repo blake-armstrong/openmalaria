@@ -307,7 +307,10 @@ void Simulation::finish() {
     for (Host::Human& human : population_model->humans)
         human.clinical_model->flush_reports();
 
-    mon::write_survey_data(surveys, recorder, command_line, infant_mortality.all_cause());
+    const mon::SurveyResults results{
+        .surveys = surveys, .recorder = recorder, .all_cause_imr = infant_mortality.all_cause()};
+    for (mon::Reporter* reporter : reporters)
+        reporter->end(results);
 }
 
 void Simulation::run_phase(const std::string& phase, SimTime end) {

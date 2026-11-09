@@ -27,18 +27,12 @@
 #include "core/monitoring/recorder.h"
 #include "core/monitoring/surveys.h"
 
-namespace OM::util {
-class CommandLineOptions;
-}
-
 namespace OM::mon {
 
 SimTime next_survey_date(const Surveys& surveys, const Recorder& recorder);
 void init_main_sim(const Surveys& surveys, Recorder& recorder);
 void update_survey_numbers(const Surveys& surveys, Recorder& recorder);
 void conclude_survey(const Surveys& surveys, Recorder& recorder);
-void write_survey_data(const Surveys& surveys, const Recorder& recorder, const util::CommandLineOptions& command_line,
-                       double all_cause_imr);
 
 } // namespace OM::mon
 

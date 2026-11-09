@@ -66,12 +66,21 @@ LoadedRun load(const std::vector<char*>& args) {
     return {.command_line = std::move(command_line), .scenario = std::move(scenario)};
 }
 
+OM::mon::SurveyFileReporter survey_reporter(const OM::util::CommandLineOptions& command_line) {
+    const bool binary = command_line.output_format() == OM::util::CommandLine::OutputFormat::Bin;
+    return {command_line.output_name(), binary ? OM::mon::SurveyFormat::Binary : OM::mon::SurveyFormat::Text,
+            command_line.option(OM::util::CommandLine::CompressOutput)};
+}
+
 struct Run {
     explicit Run(LoadedRun loaded)
-        : ctsout(loaded.command_line.ctsout_name()), simulation(loaded.scenario, std::move(loaded.command_line)) {
+        : surveys(survey_reporter(loaded.command_line)), ctsout(loaded.command_line.ctsout_name()),
+          simulation(loaded.scenario, std::move(loaded.command_line)) {
+        simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
     }
 
+    OM::mon::SurveyFileReporter surveys;
     OM::mon::CtsoutFileReporter ctsout;
     OM::Simulation simulation;
 };
