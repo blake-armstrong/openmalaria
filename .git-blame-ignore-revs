@@ -108,3 +108,5 @@ fa76d53c3870f1a2eded8a00857acaea01dea0bf
 87c2055249c43ef2225d07cb90f5c5cf19fdcef0
 # R2: qualify std names after removing the header using-declarations (F132)
 c0b945884766b8563a7ac428e47b04631a51cfa3
+# G1: record calls through mon::HostKey
+87e82931007b6b11f9d8f73f266f419d5af2bf70
