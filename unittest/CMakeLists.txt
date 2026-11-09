@@ -127,6 +127,7 @@ add_executable (unittest-catch2
   ModelSetupTests.cpp
   RandomVariatesTests.cpp
   RecorderTests.cpp
+  ReporterTests.cpp
   RegistryTests.cpp
   SpeciesIndexCheckerTests.cpp
   TransmissionRegistryTests.cpp
