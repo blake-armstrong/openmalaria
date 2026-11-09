@@ -339,6 +339,17 @@ void record_stat(Measure measure, const Host::Human& human, double val, size_t s
                  genotype, drug, val);
 }
 
+void record_stat(MonitoringState& state, Measure measure, HostKey host, double val, size_t species, size_t genotype,
+                 size_t drug) {
+    record_value(state, measure, stat_survey_number(state), host.age_group, host.cohort_set, species, genotype, drug,
+                 val);
+}
+
+void record_event(MonitoringState& state, Measure measure, HostKey host, double val, std::optional<int> output_number) {
+    record_value(state, measure, event_survey_number(state), host.age_group, host.cohort_set, 0, 0, 0, val,
+                 output_number.value_or(0));
+}
+
 void record_event(MonitoringState& state, Measure measure, size_t survey, size_t age, uint32_t cohort) {
     record_value(state, measure, survey, age, cohort, 0, 0, 0, 1.0);
 }

@@ -79,6 +79,8 @@ public:
 
     inline uint32_t get_cohort_set() const;
 
+    mon::HostKey monitoring_key() const { return {.age_group = monitoring_age_group, .cohort_set = cohort_set}; }
+
     mon::MonitoringState& monitoring() const override { return *monitoring_state; }
 
     const Clock& clock() const override { return *sim_clock; }
