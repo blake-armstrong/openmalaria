@@ -160,10 +160,10 @@ template <typename Stream> void checkpoint(Recorder& recorder, Stream& stream) {
             },
             store.reports);
     }
-    for (size_t i = 0; i < recorder.condition_values.size(); ++i) {
-        bool value = recorder.condition_values[i];
+    for (auto&& condition_value : recorder.condition_values) {
+        bool value = condition_value;
         value & stream;
-        recorder.condition_values[i] = value;
+        condition_value = value;
     }
 }
 template void checkpoint<std::ostream>(Recorder& recorder, std::ostream& stream);

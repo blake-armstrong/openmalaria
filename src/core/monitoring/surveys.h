@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace OM::mon {
+namespace OM::mon { // NOLINT(readability-identifier-naming)
 
 struct SurveyDate {
     SimTime date = Sim::never();

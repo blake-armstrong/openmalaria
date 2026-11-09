@@ -34,7 +34,7 @@
 #include <variant>
 #include <vector>
 
-namespace OM::mon {
+namespace OM::mon { // NOLINT(readability-identifier-naming)
 
 inline constexpr size_t NotUsed = std::numeric_limits<size_t>::max();
 

@@ -109,7 +109,6 @@ public:
     SimTime time = Sim::never();
     /// Survey during which the event occured
     size_t survey_period{mon::NotUsed};
-    mon::HostKey host;
     /// Descriptor of state, containing reporting info. Not all information will
     /// be reported (e.g. indirect deaths are reported independantly).
     Episode::State state{None};
@@ -125,6 +124,7 @@ private:
      * (both in and out of hospital). */
     void report();
 
+    mon::HostKey host;
     mon::Recorder* monitoring;
     bool health_system_memory_fix = false;
     SimTime health_system_memory = Sim::never();

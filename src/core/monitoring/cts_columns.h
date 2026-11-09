@@ -30,7 +30,7 @@
 #include <string>
 #include <utility>
 
-namespace OM::mon {
+namespace OM::mon { // NOLINT(readability-identifier-naming)
 
 struct CtsColumn {
     std::string titles;
