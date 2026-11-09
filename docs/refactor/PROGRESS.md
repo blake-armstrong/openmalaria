@@ -88,7 +88,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | R2 | done | f239beee, b1bc45b6, 2bd12b5f, b65a1feb, 99cd7a90, 7618057f, 87c20552, cc19c604, 49f6980d, 6e93c6a8, d8312c04, c0b94588, 6492dc60, (this amendment) |
 | R3 | done | e350af5b, ba997c14, 830241d1, cd1b4bf7, fa8d117f, d1793c84, 25d0b104, e2fd6923, e1441e3b, c472cb2e, ca0919e4, (this log entry) |
 | G1 | done | c1078cdb, a9249052, f667e21c, acf04d9b, 87e82931, 381b4908, 5e323dbe, 625f255c, 204a60e7, 4db58e30, dbc14b34, e8383314, 0dce9508, 49518e1a, bef80be5, 4f6113c8, (this log entry) |
-| G2 | todo | |
+| G2 | done | 655b27b0, 5e1840f9, a64433cb, 142de0cd, 4169eb86, 77e020b3, 6292476d, 22bafe8c, (this log entry) |
 | G3 | todo | |
 | H1 | split | H1a–H1e |
 | H1a | todo | |
@@ -3352,3 +3352,30 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
 - `util/chunk.py next` prints the section and a `Gates:` line (the chunk's batch, whether to move the base worktree, which tier); the `next-chunk` and `close-chunk` skills follow it.
 - Unchanged: the gates themselves, G-exact byte-exact, the commit pattern, planted bugs, the findings log.
 
+### G2: Reporters (done, 2026-11-09)
+- Base: dd2d8cd5, the base of batch 1 (G2, G3). The base worktree `../om-bench-base` was moved to dd2d8cd5 and rebuilt.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,026 lines at the base, 36,014 after (−12: two new files and the reporter header, less the stream callbacks, VectorModel's three dead callbacks and its per-species boilerplate, and two of the three coverage functions).
+- Read of the PLAN row: the `vector<Human>&` overload was already gone in G1 (dbc14b34). "Monitoring reads no `CommandLineOptions`" was read as the output options: `Continuous::init` and `init.cpp` still pass the options to `unit_parse` (deprecation warnings) and read `--print-survey-times`, which H1d removes with every other use in `src/`. `Simulation::run` still opens the checkpoint file with an `ifstream` to see whether to resume (checkpointing: H1d, H3).
+- Commits:
+  - 655b27b0: item 2. `mon::CtsValue` (`std::variant<std::int64_t, double>`, so an integer of 1e6 or more does not print as `1e+06`) and `CtsColumns::add_column(name, [titles,] append)`, with one title per value and no leading tab. All 31 columns append their values: `Population.cpp`'s functions became file-local and the three coverage columns share one function; `VectorModel` registers its per-species columns through two small helpers, and its three never-registered callbacks (net and IRS insecticide content, IRS effects; their scenario options are commented out in `test/`) are deleted; `TransmissionModel`'s four; `NewInfections::report` became `take_count`. `Continuous` formats the values as the stream did.
+  - 5e1840f9: items 1 and 3 (ctsout). `mon::Reporter` in `src/core/monitoring/reporter.h`, with `ReportLayout` (surveys, `CtsLayout`: enabled, during init, titles), `CtsRow` (simulation step during init, intervention step or none for `nan`, values) and `SurveyResults` (surveys, recorder, all-cause IMR). It is in core, not `src/monitoring/` as the row said, because `Simulation` and `checkpoint.cpp` need it. `Continuous` keeps the period, during-init flag and selected columns, decides when a row is due and gives it to every reporter. It evaluates the columns even when no reporter is attached, since `patent hosts` draws from `monitoring_rng` and `recent births` and `new infections` reset counters. `CtsoutFileReporter` in `src/monitoring/file_reporters.{h,cpp}` writes the header in `begin`, reopens the file on resume (same error text), and keeps the offset in its checkpoint hook. `Simulation::add_reporter` keeps non-owning pointers; `begin_reports` runs where `continuous.init` did (before `read_checkpoint` on resume); `write_checkpoint` and `read_checkpoint` take the reporters and call their hooks where the offset was written, so checkpoint bytes are unchanged. `main.cpp` and `test/two_sims.cpp` (a `Run` holding the reporters with the `Simulation`) attach the reporter.
+  - a64433cb: item 3 (surveys). `write_rows`, `write_binary` and the rest move from `Monitoring.cpp` into `SurveyFileReporter` (path, `SurveyFormat`, compressed), which opens the file only in `end`, so a failed run still writes no `output.txt`. `write_survey_data` and `Monitoring.{h,cpp}`'s `CommandLine` include go. `main.cpp` and `two_sims.cpp` map `--output`, `--output-format` and `-z` onto it (a three-line `survey_reporter` in each, until H1e gives both the public API).
+  - 142de0cd: `Continuous` moved to `src/core/monitoring/continuous.{h,cpp}` (git mv, includes). Layer allowlist 24 edges (F120).
+  - 4169eb86: `unittest/ReporterTests.cpp` (Catch2): ctsout header and rows with and without during-init (integers stay integers, `nan`), resume at the checkpointed offset with a row written after the checkpoint, nothing written and nothing checkpointed when ctsout is off, resume without the file throws, survey output as text, gzip (checked by its magic bytes) and binary, and the columns evaluated by `Continuous::update` with no reporter.
+  - 77e020b3: G-style: `reserve` before the title loops; `ReportLayout` and `SurveyResults` hold pointers, not references (`cppcoreguidelines-avoid-const-or-ref-data-members`); `NOLINTNEXTLINE` on the moved binary writer's `reinterpret_cast` (binary I/O, as STYLE.md allows for checkpoints).
+  - 6292476d: F136, the A/B base cache's crash on a missing schema.
+  - 22bafe8c: FINDINGS, PLAN as built.
+- Gates (fast tier, `util/gates.sh --style dd2d8cd5 --ab monitoring cli loading --cli`, at 6292476d; Release ctest after each code commit):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug`.
+  - A/B (`monitoring`, `cli`, `loading`): 0 of 78 differ. G-cli: 0 of 34 differ, including the checkpoint files, so no transform is needed. The first run at 77e020b3 did not finish (F136).
+  - G-style: clean.
+  - Planted bugs (`util/plant.py`): the ctsout resume skips the seek: caught by `unittest-catch2` only (F137); the columns skipped when no reporter is attached: not caught before 4169eb86's no-reporter test, then caught by `unittest-catch2`; ctsout integers formatted as doubles: caught by `unittest-catch2`; `-z` ignored: caught by A/B `monitoring/output_compressed` and `cli/compress_output` (the unit test then gained the gzip magic check, since `igzstream` reads a plain file transparently).
+- Findings: F137 (ctest cannot see the ctsout resume). Closed: F136. F120: G2 note (24 edges left).
+- Surprises:
+  - The A/B cache from 36a353e1 had not yet run the `cli` group; its first run here crashed (F136).
+  - The checkpoint-stop scenarios resume `ctsout.txt` exactly at its end, so the offset handling is visible only to the unit test (F137).
+- Follow-ups:
+  - G3: `MemoryReporter` implements `Reporter`; the survey rows it needs are `file_reporters.cpp`'s `write_measure` walk, which can move to a shared function then. Its file-vs-memory tests can also run without any file reporter attached.
+  - H1d: the remaining `CommandLineOptions` in monitoring (`unit_parse`, `--print-survey-times`), `AgeGroupInterpolation.cpp`'s CSV `ofstream`, and `Simulation::run`'s checkpoint probe.
+  - H1e: `main.cpp` and `two_sims.cpp` build the file reporters from the options in two copies of `survey_reporter`.
+- Next: G3 (last chunk of batch 1: full tier against dd2d8cd5).
