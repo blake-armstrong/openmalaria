@@ -124,6 +124,7 @@ add_executable (unittest-catch2
   InterventionHostTests.cpp
   InterventionRegistryTests.cpp
   LoggingTests.cpp
+  MemoryReporterTests.cpp
   ModelSetupTests.cpp
   RandomVariatesTests.cpp
   RecorderTests.cpp
@@ -155,6 +156,12 @@ if (MSVC)
     COMPILE_FLAGS "${OM_COMPILE_FLAGS}"
   )
 endif (MSVC)
+
+add_dependencies (unittest-catch2 inlined_xsd)
+target_compile_definitions (unittest-catch2 PRIVATE
+  OM_TEST_DIR="${CMAKE_SOURCE_DIR}/test/"
+  OM_SCHEMA_DIR="${CMAKE_BINARY_DIR}/schema"
+)
 
 add_test (NAME unittest-catch2 COMMAND unittest-catch2 --warn NoAssertions)
 

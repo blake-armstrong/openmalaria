@@ -30,45 +30,19 @@
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "monitoring/file_reporters.h"
+#include "temp_dir.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <gzstream/gzstream.h>
 
 #include <cmath>
 #include <filesystem>
-#include <format>
-#include <fstream>
-#include <iterator>
-#include <random>
 #include <sstream>
 #include <string>
 
 using namespace OM;
 
 namespace {
-
-class TempDir {
-public:
-    TempDir()
-        : path(std::filesystem::temp_directory_path() / std::format("om-reporter-tests-{}", std::random_device{}())) {
-        std::filesystem::create_directory(path);
-    }
-    TempDir(const TempDir&) = delete;
-    TempDir& operator=(const TempDir&) = delete;
-    TempDir(TempDir&&) = delete;
-    TempDir& operator=(TempDir&&) = delete;
-    ~TempDir() { std::filesystem::remove_all(path); }
-
-    std::string file(const std::string& name) const { return (path / name).string(); }
-
-private:
-    std::filesystem::path path;
-};
-
-std::string contents(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-}
 
 std::string gunzipped(const std::string& path) {
     igzstream in(path.c_str());
