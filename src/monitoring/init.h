@@ -27,19 +27,14 @@
 #include "core/config/monitoring.h"
 
 #include <cstddef>
+#include <functional>
+#include <string>
 
 namespace OM {
 class Clock;
 }
 namespace OM::util {
 class CommandLineOptions;
-}
-namespace OM::interventions {
-class InterventionManager;
-}
-namespace OM::WithinHost { // NOLINT(readability-identifier-naming)
-class DiagnosticRegistry;
-class GenotypeRegistry;
 }
 
 namespace OM::mon {
@@ -49,10 +44,9 @@ struct MonitoringState;
 SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& monitoring, const Clock& clock,
                           const util::CommandLineOptions& command_line);
 void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_options, size_t n_species,
-                    size_t n_drugs, const WithinHost::DiagnosticRegistry& diagnostics,
-                    const WithinHost::GenotypeRegistry& genotypes);
+                    size_t n_drugs, size_t n_genotypes, bool diagnostic_allows_false_positives);
 void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
-                  const interventions::InterventionManager& interventions);
+                  const std::function<size_t(const std::string&)>& component_index);
 
 } // namespace OM::mon
 

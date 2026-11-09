@@ -105,8 +105,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // 5) elements depending on only elements initialised in (4).
     const config::WithinHost& within_host_config = scenario.within_host;
     mon::init_reporting(monitoring, monitoring_config.survey_options, species_count(entomology),
-                        drug_count(within_host_config), diagnostics,
-                        genotypes); // Reporting init depends on diagnostics and monitoring
+                        drug_count(within_host_config), genotypes.count(),
+                        diagnostics.monitoring_diagnostic().allows_false_positives());
 
     // Init models used by humans
     per_host_params = Transmission::PerHostParams(scenario.availability_to_mosquitoes, clock, command_line);
@@ -189,7 +189,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
                                command_line); // Depends on interventions, PK/PD (from humanPop)
     Clinical::check_health_system_changes(registries.clinical, clinical_setup, within_host_model, intervention_manager);
-    mon::init_cohorts(monitoring, monitoring_config, intervention_manager); // Depends on interventions
+    mon::init_cohorts(monitoring, monitoring_config,
+                      [this](const std::string& name) { return intervention_manager.get_component_id(name).id; });
 
     clock.reset_time();
 
@@ -296,7 +297,7 @@ void Simulation::finish() {
     for (Host::Human& human : population_model->humans)
         human.clinical_model->flush_reports();
 
-    mon::write_survey_data(monitoring, command_line, infant_mortality);
+    mon::write_survey_data(monitoring, command_line, infant_mortality.all_cause());
 }
 
 void Simulation::run_phase(const std::string& phase, SimTime end) {

@@ -22,9 +22,6 @@
 
 #include "monitoring/init.h"
 
-#include "components/within_host/Diagnostic.h"
-#include "components/within_host/Genotypes.h"
-#include "components/interventions/InterventionManager.h"
 #include "monitoring/Monitoring.h"
 #include "core/util/CommandLine.h"
 #include "core/util/UnitParse.h"
@@ -62,8 +59,7 @@ void init_age_groups(MonitoringState& state, const config::MonitoringAgeGroups& 
 } // namespace
 
 void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_options, size_t n_species,
-                    size_t n_drugs, const WithinHost::DiagnosticRegistry& diagnostics,
-                    const WithinHost::GenotypeRegistry& genotypes) {
+                    size_t n_drugs, size_t n_genotypes, bool diagnostic_allows_false_positives) {
     state.report_imr = -1;
     std::vector<OutMeasure> reported_measures;
     reported_measures.reserve(survey_options.options.size());
@@ -81,7 +77,7 @@ void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_
             throw util::XmlScenarioError("unrecognised survey option: " + option.name);
         }
         if ((om.measure == measure("sumlogDens") || om.measure == measure("logDensByGenotype")) &&
-            diagnostics.monitoring_diagnostic().allows_false_positives()) {
+            diagnostic_allows_false_positives) {
             throw util::XmlScenarioError("measure " + option.name +
                                          " may not be used when the monitoring diagnostic can give false positives "
                                          "(specificity < 1 or a deterministic limit ≤ 0)");
@@ -119,7 +115,7 @@ void init_reporting(MonitoringState& state, const config::SurveyOptions& survey_
     }
     std::ranges::sort(reported_measures,
                       [](const OutMeasure& lhs, const OutMeasure& rhs) { return lhs.out_id < rhs.out_id; });
-    internal::init_stores(state, reported_measures, n_species, genotypes.count(), n_drugs);
+    internal::init_stores(state, reported_measures, n_species, n_genotypes, n_drugs);
 }
 
 SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& monitoring, const Clock& clock,
@@ -198,7 +194,7 @@ SimTime read_survey_dates(MonitoringState& state, const config::Monitoring& moni
 }
 
 void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
-                  const interventions::InterventionManager& interventions) {
+                  const std::function<size_t(const std::string&)>& component_index) {
     state.cohort_sub_pop_numbers.clear();
     state.cohort_sub_pop_ids.clear();
     if (!monitoring.cohorts.has_value())
@@ -206,8 +202,8 @@ void init_cohorts(MonitoringState& state, const config::Monitoring& monitoring,
 
     uint32_t next_id = 0;
     for (const config::CohortSubPop& sub_pop : *monitoring.cohorts) {
-        const interventions::ComponentId comp_id = interventions.get_component_id(sub_pop.id);
-        const bool inserted = state.cohort_sub_pop_ids.insert(std::make_pair(comp_id, next_id)).second;
+        const bool inserted =
+            state.cohort_sub_pop_ids.insert(std::make_pair(component_index(sub_pop.id), next_id)).second;
         if (!inserted) {
             throw util::XmlScenarioError(std::string("cohort specification uses sub-population \"")
                                              .append(sub_pop.id)

@@ -46,8 +46,4 @@ src/io/checkpoint/checkpoint.cpp -> monitoring/Continuous.h
 src/io/checkpoint/checkpoint.cpp -> monitoring/Monitoring.h
 src/monitoring/Continuous.h -> components/host/Human.h
 src/monitoring/Continuous.h -> components/host/Population.h
-src/monitoring/Monitoring.cpp -> components/clinical/ClinicalModel.h
 src/monitoring/Monitoring.cpp -> components/host/Human.h
-src/monitoring/init.cpp -> components/interventions/InterventionManager.h
-src/monitoring/init.cpp -> components/within_host/Diagnostic.h
-src/monitoring/init.cpp -> components/within_host/Genotypes.h

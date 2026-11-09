@@ -35,14 +35,8 @@
 #include <vector>
 
 namespace OM {
-namespace Clinical { // NOLINT(readability-identifier-naming)
-class InfantMortality;
-}
 namespace Host {
 class Human;
-}
-namespace interventions {
-struct ComponentId;
 }
 namespace util {
 class CommandLineOptions;
@@ -90,7 +84,7 @@ struct MonitoringState {
     std::vector<internal::SurveyDate> survey_dates;
     std::vector<SimTime> age_group_upper_bound;
     std::vector<uint32_t> cohort_sub_pop_numbers;
-    std::map<interventions::ComponentId, uint32_t> cohort_sub_pop_ids;
+    std::map<size_t, uint32_t> cohort_sub_pop_ids;
     std::vector<internal::MeasureStore> stores;
     std::vector<std::vector<size_t>> stores_by_measure;
 };
@@ -115,8 +109,7 @@ inline SimTime next_survey_date(const MonitoringState& state) {
 size_t setup_condition(MonitoringState& state, const std::string& measure_name, double min_value, double max_value,
                        bool initial_state);
 bool check_condition(const MonitoringState& state, size_t condition_key);
-uint32_t update_cohort_set(const MonitoringState& state, uint32_t old, interventions::ComponentId sub_pop,
-                           bool is_member);
+uint32_t update_cohort_set(const MonitoringState& state, uint32_t old, size_t sub_pop, bool is_member);
 
 // ----- management API -----
 
@@ -124,7 +117,7 @@ void update_age_group(const MonitoringState& state, size_t& index, SimTime age);
 void init_main_sim(MonitoringState& state);
 void conclude_survey(MonitoringState& state);
 void write_survey_data(const MonitoringState& state, const util::CommandLineOptions& command_line,
-                       const Clinical::InfantMortality& infant_mortality);
+                       double all_cause_imr);
 
 template <typename Stream> void checkpoint(MonitoringState& state, Stream& stream);
 extern template void checkpoint<std::ostream>(MonitoringState& state, std::ostream& stream);

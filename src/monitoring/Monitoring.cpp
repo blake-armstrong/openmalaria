@@ -21,7 +21,6 @@
  */
 
 #include "monitoring/Monitoring.h"
-#include "components/clinical/ClinicalModel.h"
 #include "components/host/Human.h"
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
@@ -194,8 +193,8 @@ void write_measure(const MonitoringState& state, std::ostream& stream, Writer wr
 enum class ValueType : std::uint8_t { All, Integer, Double };
 
 template <class Writer>
-void write_rows(const MonitoringState& state, std::ostream& stream, const Clinical::InfantMortality& infant_mortality,
-                Writer write_row, ValueType type = ValueType::All) {
+void write_rows(const MonitoringState& state, std::ostream& stream, double all_cause_imr, Writer write_row,
+                ValueType type = ValueType::All) {
     for (size_t survey = 0; survey < state.n_surveys; ++survey) {
         for (const internal::MeasureStore& store : state.stores) {
             if (store.output.out_id < 0 || (type == ValueType::Integer && store.output.is_double) ||
@@ -205,7 +204,7 @@ void write_rows(const MonitoringState& state, std::ostream& stream, const Clinic
         }
     }
     if (state.report_imr >= 0 && type != ValueType::Integer) {
-        write_row(stream, 1, 1, state.report_imr, infant_mortality.all_cause(), true);
+        write_row(stream, 1, 1, state.report_imr, all_cause_imr, true);
     }
 }
 
@@ -220,8 +219,7 @@ uint64_t count_rows(const MonitoringState& state, bool is_double) {
     return count;
 }
 
-void write_binary(const MonitoringState& state, std::ostream& stream,
-                  const Clinical::InfantMortality& infant_mortality) {
+void write_binary(const MonitoringState& state, std::ostream& stream, double all_cause_imr) {
     static_assert(std::endian::native == std::endian::little, "output.bin uses little-endian values");
     static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559, "output.bin needs IEEE-754 doubles");
     static_assert(std::numeric_limits<int>::digits <= std::numeric_limits<int32_t>::digits,
@@ -238,7 +236,7 @@ void write_binary(const MonitoringState& state, std::ostream& stream,
     auto write_id_column = [&](auto select) {
         for (const ValueType type : {ValueType::Integer, ValueType::Double}) {
             write_rows(
-                state, stream, infant_mortality,
+                state, stream, all_cause_imr,
                 [&](std::ostream& output, int survey, int column, int measure, double, bool) {
                     write_binary_value<int32_t>(output, select(survey, column, measure));
                 },
@@ -249,20 +247,20 @@ void write_binary(const MonitoringState& state, std::ostream& stream,
     write_id_column([](int, int column, int) { return column; });
     write_id_column([](int, int, int measure) { return measure; });
     write_rows(
-        state, stream, infant_mortality,
+        state, stream, all_cause_imr,
         [](std::ostream& output, int, int, int, double value, bool) {
             assert(std::trunc(value) == value);
             write_binary_value<int32_t>(output, static_cast<int32_t>(value));
         },
         ValueType::Integer);
     write_rows(
-        state, stream, infant_mortality,
+        state, stream, all_cause_imr,
         [](std::ostream& output, int, int, int, double value, bool) { write_binary_value<double>(output, value); },
         ValueType::Double);
 }
 
-void write_text(const MonitoringState& state, std::ostream& stream, const Clinical::InfantMortality& infant_mortality) {
-    write_rows(state, stream, infant_mortality, write_text_row);
+void write_text(const MonitoringState& state, std::ostream& stream, double all_cause_imr) {
+    write_rows(state, stream, all_cause_imr, write_text_row);
 }
 
 template <class Stream, class Writer>
@@ -398,11 +396,11 @@ void conclude_survey(MonitoringState& state) {
 }
 
 void write_survey_data(const MonitoringState& state, const util::CommandLineOptions& command_line,
-                       const Clinical::InfantMortality& infant_mortality) {
+                       double all_cause_imr) {
     const std::string& filename = command_line.output_name();
     const bool binary = command_line.output_format() == util::CommandLine::OutputFormat::Bin;
     const auto write = binary ? write_binary : write_text;
-    const auto writer = [&](std::ostream& stream) { write(state, stream, infant_mortality); };
+    const auto writer = [&](std::ostream& stream) { write(state, stream, all_cause_imr); };
     const std::ios::openmode mode = std::ios::out | std::ios::binary;
 
     if (command_line.option(util::CommandLine::CompressOutput)) {
@@ -418,8 +416,7 @@ void update_age_group(const MonitoringState& state, size_t& index, SimTime age) 
     }
 }
 
-uint32_t update_cohort_set(const MonitoringState& state, uint32_t old, interventions::ComponentId sub_pop,
-                           bool is_member) {
+uint32_t update_cohort_set(const MonitoringState& state, uint32_t old, size_t sub_pop, bool is_member) {
     auto it = state.cohort_sub_pop_ids.find(sub_pop);
     if (it == state.cohort_sub_pop_ids.end())
         return old;

@@ -123,7 +123,7 @@ void Human::add_to_cohort(ComponentId id, SimTime duration) {
     if (duration <= Sim::zero())
         return; // nothing to do
     sub_pop_exp[id] = clock().now_or_ts1() + duration;
-    cohort_set = mon::update_cohort_set(monitoring(), cohort_set, id, true);
+    cohort_set = mon::update_cohort_set(monitoring(), cohort_set, id.id, true);
 }
 
 void Human::remove_from_cohort(interventions::ComponentId id) { sub_pop_exp.erase(id); }
@@ -181,7 +181,7 @@ void Human::remove_first_event(interventions::sub_pop_remove::RemoveAtCode code)
                 // report removal due to first infection/bout/treatment
                 mon::record_event(mon::measure("nSubPopRemovalFirstEvent"), *this);
             }
-            cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first, false);
+            cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first.id, false);
             // remove (affects reporting, restrictToSubPop and cumulative deployment):
             sub_pop_exp.erase(exp_it);
         }
@@ -195,7 +195,7 @@ void Human::update_cohort_set() {
             // don't flush reports
             // report removal due to expiry
             mon::record_event(mon::measure("nSubPopRemovalTooOld"), *this);
-            cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first, false);
+            cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first.id, false);
             // erase element, but continue iteration
             exp_it = sub_pop_exp.erase(exp_it);
         } else {
