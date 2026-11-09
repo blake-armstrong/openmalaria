@@ -137,8 +137,9 @@ Pathogenesis::StatePair PathogenesisModel::determine_state(Host::Human& human, d
 
         // Expectation of a severe bout:
         const double ex_severe = pr_severe_episode + (1.0 - pr_severe_episode) * p_coinfection;
-        mon::record_stat(mon::measure("expectedSevere"), human, ex_severe);
-        mon::record_stat(mon::measure("expectedSevereWithoutComorbidities"), human, pr_severe_episode);
+        mon::record_stat(human.monitoring(), mon::measure("expectedSevere"), human.monitoring_key(), ex_severe);
+        mon::record_stat(human.monitoring(), mon::measure("expectedSevereWithoutComorbidities"), human.monitoring_key(),
+                         pr_severe_episode);
 
         if (human.host_rng.bernoulli(pr_severe_episode))
             result.state = StateSevere;
@@ -154,7 +155,8 @@ Pathogenesis::StatePair PathogenesisModel::determine_state(Host::Human& human, d
         // of malaria conditional on not having an acute attack of malaria
         const double indirect_risk = params().indir_risk_co_factor * comorb_factor;
         if (!is_doomed) {
-            mon::record_stat(mon::measure("expectedIndirectDeaths"), human, indirect_risk);
+            mon::record_stat(human.monitoring(), mon::measure("expectedIndirectDeaths"), human.monitoring_key(),
+                             indirect_risk);
         }
         //NOTE: we could only evaluate indirectMortality if not already doomed,
         // except that (a) it affects random numbers, and (b) it affects

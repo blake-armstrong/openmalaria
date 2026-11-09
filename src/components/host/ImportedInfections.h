@@ -115,8 +115,9 @@ public:
             for (Human& human : population) {
                 if (human.host_rng.bernoulli(rate_now)) {
                     human.within_host_model->import_infection(human.host_rng);
-                    mon::record_event(mon::measure("nNewInfections"), human);
-                    mon::record_event(mon::measure("nNewInfections_Imported"), human);
+                    mon::record_event(human.monitoring(), mon::measure("nNewInfections"), human.monitoring_key());
+                    mon::record_event(human.monitoring(), mon::measure("nNewInfections_Imported"),
+                                      human.monitoring_key());
                 }
             }
         }

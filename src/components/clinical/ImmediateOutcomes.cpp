@@ -202,14 +202,14 @@ void ImmediateOutcomes::uncomplicated_event(Human& human, Episode::State pg_stat
         // UC2: official care only
 
         if (io.use_diagnostic_uc) {
-            mon::record_event(mon::measure("nTreatDiagnostics"), human);
+            mon::record_event(human.monitoring(), mon::measure("nTreatDiagnostics"), human.monitoring_key());
             auto diag = params().diagnostics->monitoring_diagnostic();
             if (!human.within_host_model->diagnostic_result(human.clinical_rng, diag))
                 return; // negative outcome: no treatment
         }
 
         t_last_treatment = params().clock().ts0();
-        mon::record_event(TreatmentMeasures[regimen], human);
+        mon::record_event(human.monitoring(), TreatmentMeasures[regimen], human.monitoring_key());
 
         const double p = (x < params().five_day.access_uc_self_treat[regimen] * treatment_seeking_factor)
                              ? io.cure_rate_uc_self_treat[regimen]

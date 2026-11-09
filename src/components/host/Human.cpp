@@ -132,7 +132,7 @@ void Human::record_deploy(mon::Measure timed_measure, mon::Measure cts_measure, 
     mon::record_deploy(timed_measure, cts_measure, *this, method);
 }
 
-void Human::record_event(mon::Measure measure) { mon::record_event(measure, *this); }
+void Human::record_event(mon::Measure measure) { mon::record_event(monitoring(), measure, monitoring_key()); }
 
 bool Human::diagnostic_result(const WithinHost::Diagnostic& diagnostic) {
     return within_host_model->diagnostic_result(intervention_rng, diagnostic);
@@ -179,7 +179,7 @@ void Human::remove_first_event(interventions::sub_pop_remove::RemoveAtCode code)
                 clinical_model->flush_reports(); // reset HS memory
 
                 // report removal due to first infection/bout/treatment
-                mon::record_event(mon::measure("nSubPopRemovalFirstEvent"), *this);
+                mon::record_event(monitoring(), mon::measure("nSubPopRemovalFirstEvent"), monitoring_key());
             }
             cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first.id, false);
             // remove (affects reporting, restrictToSubPop and cumulative deployment):
@@ -194,7 +194,7 @@ void Human::update_cohort_set() {
         if (!(exp_it->second >= clock().ts0())) { // membership expired
             // don't flush reports
             // report removal due to expiry
-            mon::record_event(mon::measure("nSubPopRemovalTooOld"), *this);
+            mon::record_event(monitoring(), mon::measure("nSubPopRemovalTooOld"), monitoring_key());
             cohort_set = mon::update_cohort_set(monitoring(), cohort_set, exp_it->first.id, false);
             // erase element, but continue iteration
             exp_it = sub_pop_exp.erase(exp_it);
@@ -246,8 +246,9 @@ void summarize(Human& human, bool survey_only_new_ep) {
         return;
     }
 
-    mon::record_stat(mon::measure("nHost"), human);
-    mon::record_stat(mon::measure("sumAge"), human, Sim::in_years(human.age(human.clock().now())));
+    mon::record_stat(human.monitoring(), mon::measure("nHost"), human.monitoring_key());
+    mon::record_stat(human.monitoring(), mon::measure("sumAge"), human.monitoring_key(),
+                     Sim::in_years(human.age(human.clock().now())));
     const bool patent = human.within_host_model->summarize(human);
     human.inf_incidence->summarize(human);
 

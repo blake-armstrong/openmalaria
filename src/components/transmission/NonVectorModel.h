@@ -197,8 +197,10 @@ public:
 #endif
         genotype_eir_l[0] *= human.per_host_transmission.relative_availability_het_age(age_years);
 
-        mon::record_stat(mon::measure("innoculationsPerAgeGroup"), human, genotype_eir_l[0]);
-        mon::record_stat(mon::measure("innoculationsPerVector"), human, genotype_eir_l[0]);
+        mon::record_stat(human.monitoring(), mon::measure("innoculationsPerAgeGroup"), human.monitoring_key(),
+                         genotype_eir_l[0]);
+        mon::record_stat(human.monitoring(), mon::measure("innoculationsPerVector"), human.monitoring_key(),
+                         genotype_eir_l[0]);
     }
 
 private:

@@ -426,7 +426,8 @@ protected:
 
     CMDTOut exec(CMHostData host_data) const override {
         for (const int out_id : out_ids) {
-            mon::record_event(mon::measure("nCMDTReport"), host_data.human, 1, out_id);
+            mon::record_event(host_data.human.monitoring(), mon::measure("nCMDTReport"),
+                              host_data.human.monitoring_key(), 1, out_id);
         }
         return CMDTOut(false);
     }

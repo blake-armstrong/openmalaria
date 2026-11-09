@@ -367,8 +367,9 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
              * See comment in AnophelesModel::advancePeriod for method. */
             const double eir = species[i]->get_intervention_eir() * host.relative_availability_age(age_years) *
                                host.ento_availability_het_vec_itv(i);
-            mon::record_stat(mon::measure("innoculationsPerAgeGroup"), human, eir);
-            mon::record_stat(mon::measure("innoculationsPerVector"), human, eir, i);
+            mon::record_stat(human.monitoring(), mon::measure("innoculationsPerAgeGroup"), human.monitoring_key(), eir);
+            mon::record_stat(human.monitoring(), mon::measure("innoculationsPerVector"), human.monitoring_key(), eir,
+                             i);
             // cout << host.availBite(i) << endl;
             // cout << "species: " << eir << " " << host.entoAvailabilityHetVecItv(i) << " " << host.entoAvailabilityHetVecItv(i) * (1000*0.00112608) << endl;
             genotype_eir_l[0] += eir;
@@ -390,8 +391,9 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
              * See comment in AnophelesModel::advancePeriod for method. */
             const double eir = species[i]->get_init_partial_eir() * host.relative_availability_age(age_years) *
                                host.ento_availability_het_vec_itv(i);
-            mon::record_stat(mon::measure("innoculationsPerAgeGroup"), human, eir);
-            mon::record_stat(mon::measure("innoculationsPerVector"), human, eir, i);
+            mon::record_stat(human.monitoring(), mon::measure("innoculationsPerAgeGroup"), human.monitoring_key(), eir);
+            mon::record_stat(human.monitoring(), mon::measure("innoculationsPerVector"), human.monitoring_key(), eir,
+                             i);
             // cout << host.availBite(i) << endl;
             // cout << "species: " << eir << " " << host.entoAvailabilityHetVecItv(i) << " " << host.entoAvailabilityHetVecItv(i) * (1000*0.00112608) << endl;
             genotype_eir_l[0] += eir;
@@ -417,8 +419,10 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
             for (size_t g = 0; g < genotype_eir_i.size(); ++g) {
                 const double eir_i = partial_eir_i[g] * ento_factor;
                 const double eir_l = partial_eir_l[g] * ento_factor;
-                mon::record_stat(mon::measure("innoculationsPerAgeGroup"), human, eir_i + eir_l, 0, g);
-                mon::record_stat(mon::measure("innoculationsPerVector"), human, eir_i + eir_l, i, g);
+                mon::record_stat(human.monitoring(), mon::measure("innoculationsPerAgeGroup"), human.monitoring_key(),
+                                 eir_i + eir_l, 0, g);
+                mon::record_stat(human.monitoring(), mon::measure("innoculationsPerVector"), human.monitoring_key(),
+                                 eir_i + eir_l, i, g);
                 genotype_eir_i[g] += eir_i;
                 genotype_eir_l[g] += eir_l;
             }

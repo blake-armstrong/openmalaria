@@ -149,7 +149,8 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
         } else {
             if (pg_state & Episode::Complicated) {
                 const double p_sequelae = params().p_sequelae_inpatient.eval(age_years);
-                mon::record_stat(mon::measure("expectedSequelae"), human, p_sequelae);
+                mon::record_stat(human.monitoring(), mon::measure("expectedSequelae"), human.monitoring_key(),
+                                 p_sequelae);
                 if (human.clinical_rng.uniform_01() < p_sequelae) {
                     pg_state = Episode::State(pg_state | Episode::Sequelae);
                 } else {
@@ -227,17 +228,17 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
         if (aux_out.treated) { // I.E. some treatment was given
             time_last_treatment = params().clock().ts0();
             if (pg_state & Episode::Complicated) {
-                mon::record_event(mon::measure("nTreatments3"), human);
+                mon::record_event(human.monitoring(), mon::measure("nTreatments3"), human.monitoring_key());
             } else {
                 if (pg_state & Episode::SecondCase) {
-                    mon::record_event(mon::measure("nTreatments2"), human);
+                    mon::record_event(human.monitoring(), mon::measure("nTreatments2"), human.monitoring_key());
                 } else {
-                    mon::record_event(mon::measure("nTreatments1"), human);
+                    mon::record_event(human.monitoring(), mon::measure("nTreatments1"), human.monitoring_key());
                 }
             }
         }
         if (aux_out.screened) {
-            mon::record_event(mon::measure("nTreatDiagnostics"), human);
+            mon::record_event(human.monitoring(), mon::measure("nTreatDiagnostics"), human.monitoring_key());
         }
 
         if (true /*FIXME auxOut.hospitalisation != CMAuxOutput::NONE*/) { // in hospital
@@ -255,9 +256,10 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
             // community fatality rate when not in hospital or delayed hospital entry
             if (!in_hospital)
                 p_death = get_community_cfr(p_death);
-            mon::record_stat(mon::measure("expectedDirectDeaths"), human, p_death);
+            mon::record_stat(human.monitoring(), mon::measure("expectedDirectDeaths"), human.monitoring_key(), p_death);
             if (in_hospital)
-                mon::record_stat(mon::measure("expectedHospitalDeaths"), human, p_death);
+                mon::record_stat(human.monitoring(), mon::measure("expectedHospitalDeaths"), human.monitoring_key(),
+                                 p_death);
             if (human.clinical_rng.uniform_01() < p_death) {
                 pg_state = Episode::State(pg_state | Episode::DirectDeath | Episode::EventFirstDay);
                 // Human is killed at end of time at risk
@@ -339,9 +341,11 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
                 // community fatality rate when not in hospital
                 if (!(pg_state & Episode::EventInHospital))
                     p_death = get_community_cfr(p_death);
-                mon::record_stat(mon::measure("expectedDirectDeaths"), human, p_death);
+                mon::record_stat(human.monitoring(), mon::measure("expectedDirectDeaths"), human.monitoring_key(),
+                                 p_death);
                 if (pg_state & Episode::EventInHospital)
-                    mon::record_stat(mon::measure("expectedHospitalDeaths"), human, p_death);
+                    mon::record_stat(human.monitoring(), mon::measure("expectedHospitalDeaths"), human.monitoring_key(),
+                                     p_death);
                 if (human.clinical_rng.uniform_01() < p_death) {
                     pg_state = Episode::State(pg_state | Episode::DirectDeath);
                     // Human is killed at end of time at risk

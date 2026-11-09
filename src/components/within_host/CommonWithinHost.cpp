@@ -273,34 +273,42 @@ bool CommonWithinHost::summarize(Host::Human& human) const {
 
     // If the number of infections is 0 and parasite density is positive we default to Indigenous
     if (infections.size() > 0) {
-        mon::record_stat(mon::measure("nInfect"), human);
+        mon::record_stat(human.monitoring(), mon::measure("nInfect"), human.monitoring_key());
         if (infection_type == InfectionOrigin::Indigenous)
-            mon::record_stat(mon::measure("nInfect_Indigenous"), human);
+            mon::record_stat(human.monitoring(), mon::measure("nInfect_Indigenous"), human.monitoring_key());
         else if (infection_type == InfectionOrigin::Introduced)
-            mon::record_stat(mon::measure("nInfect_Introduced"), human);
+            mon::record_stat(human.monitoring(), mon::measure("nInfect_Introduced"), human.monitoring_key());
         else
-            mon::record_stat(mon::measure("nInfect_Imported"), human);
+            mon::record_stat(human.monitoring(), mon::measure("nInfect_Imported"), human.monitoring_key());
 
         if (common_params->report_infected_or_patent_infected) {
             for (const auto& infection : infections) {
                 const uint32_t genotype = infection->genotype();
-                mon::record_stat(mon::measure("totalInfs"), human, 1, 0, genotype, 0);
+                mon::record_stat(human.monitoring(), mon::measure("totalInfs"), human.monitoring_key(), 1, 0, genotype,
+                                 0);
                 if (infection->origin() == InfectionOrigin::Indigenous)
-                    mon::record_stat(mon::measure("totalInfs_Indigenous"), human, 1, 0, genotype, 0);
+                    mon::record_stat(human.monitoring(), mon::measure("totalInfs_Indigenous"), human.monitoring_key(),
+                                     1, 0, genotype, 0);
                 else if (infection->origin() == InfectionOrigin::Introduced)
-                    mon::record_stat(mon::measure("totalInfs_Introduced"), human, 1, 0, genotype, 0);
+                    mon::record_stat(human.monitoring(), mon::measure("totalInfs_Introduced"), human.monitoring_key(),
+                                     1, 0, genotype, 0);
                 else
-                    mon::record_stat(mon::measure("totalInfs_Imported"), human, 1, 0, genotype, 0);
+                    mon::record_stat(human.monitoring(), mon::measure("totalInfs_Imported"), human.monitoring_key(), 1,
+                                     0, genotype, 0);
 
                 if (diagnostics().monitoring_diagnostic().is_positive(human.monitoring_rng, infection->get_density(),
                                                                       std::numeric_limits<double>::quiet_NaN())) {
-                    mon::record_stat(mon::measure("totalPatentInf"), human, 1, 0, genotype, 0);
+                    mon::record_stat(human.monitoring(), mon::measure("totalPatentInf"), human.monitoring_key(), 1, 0,
+                                     genotype, 0);
                     if (infection->origin() == InfectionOrigin::Indigenous)
-                        mon::record_stat(mon::measure("totalPatentInf_Indigenous"), human, 1, 0, genotype, 0);
+                        mon::record_stat(human.monitoring(), mon::measure("totalPatentInf_Indigenous"),
+                                         human.monitoring_key(), 1, 0, genotype, 0);
                     else if (infection->origin() == InfectionOrigin::Introduced)
-                        mon::record_stat(mon::measure("totalPatentInf_Introduced"), human, 1, 0, genotype, 0);
+                        mon::record_stat(human.monitoring(), mon::measure("totalPatentInf_Introduced"),
+                                         human.monitoring_key(), 1, 0, genotype, 0);
                     else
-                        mon::record_stat(mon::measure("totalPatentInf_Imported"), human, 1, 0, genotype, 0);
+                        mon::record_stat(human.monitoring(), mon::measure("totalPatentInf_Imported"),
+                                         human.monitoring_key(), 1, 0, genotype, 0);
                 }
             }
         }
@@ -325,11 +333,14 @@ bool CommonWithinHost::summarize(Host::Human& human) const {
                     ++inf;
                 } while (inf != sorted_infs.end() && (*inf)->genotype() == genotype);
                 // we had at least one infection of this genotype
-                mon::record_stat(mon::measure("nInfectByGenotype"), human, 1, 0, genotype, 0);
+                mon::record_stat(human.monitoring(), mon::measure("nInfectByGenotype"), human.monitoring_key(), 1, 0,
+                                 genotype, 0);
                 if (diagnostics().monitoring_diagnostic().is_positive(human.monitoring_rng, dens,
                                                                       std::numeric_limits<double>::quiet_NaN())) {
-                    mon::record_stat(mon::measure("nPatentByGenotype"), human, 1, 0, genotype, 0);
-                    mon::record_stat(mon::measure("logDensByGenotype"), human, log(dens), 0, genotype, 0);
+                    mon::record_stat(human.monitoring(), mon::measure("nPatentByGenotype"), human.monitoring_key(), 1,
+                                     0, genotype, 0);
+                    mon::record_stat(human.monitoring(), mon::measure("logDensByGenotype"), human.monitoring_key(),
+                                     log(dens), 0, genotype, 0);
                 }
             }
         }
@@ -340,18 +351,19 @@ bool CommonWithinHost::summarize(Host::Human& human) const {
     // totalDensity > 0. Here we report the last calculated density.
     if (diagnostics().monitoring_diagnostic().is_positive(human.monitoring_rng, total_density,
                                                           std::numeric_limits<double>::quiet_NaN())) {
-        mon::record_stat(mon::measure("nPatent"), human);
+        mon::record_stat(human.monitoring(), mon::measure("nPatent"), human.monitoring_key());
         if (infection_type == InfectionOrigin::Imported)
-            mon::record_stat(mon::measure("nPatent_Imported"), human);
+            mon::record_stat(human.monitoring(), mon::measure("nPatent_Imported"), human.monitoring_key());
         else if (infection_type == InfectionOrigin::Introduced)
-            mon::record_stat(mon::measure("nPatent_Introduced"), human);
+            mon::record_stat(human.monitoring(), mon::measure("nPatent_Introduced"), human.monitoring_key());
         else if (infection_type == InfectionOrigin::Indigenous)
-            mon::record_stat(mon::measure("nPatent_Indigenous"), human);
+            mon::record_stat(human.monitoring(), mon::measure("nPatent_Indigenous"), human.monitoring_key());
 
         if (total_density == 0.0)
-            mon::record_stat(mon::measure("sumlogDens"), human, 0.0);
+            mon::record_stat(human.monitoring(), mon::measure("sumlogDens"), human.monitoring_key(), 0.0);
         else
-            mon::record_stat(mon::measure("sumlogDens"), human, log(total_density));
+            mon::record_stat(human.monitoring(), mon::measure("sumlogDens"), human.monitoring_key(),
+                             log(total_density));
         return true; // patent
     }
     return false; // not patent

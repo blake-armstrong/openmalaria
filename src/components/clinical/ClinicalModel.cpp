@@ -200,14 +200,14 @@ void ClinicalModel::update(Human& human, double age_years, bool new_born,
 
     //indirect death: if this human's about to die, don't worry about further episodes:
     if (doomed <= DoomedExpired) { //clinical bout 6 intervals before
-        mon::record_event(mon::measure("nIndDeaths"), human);
+        mon::record_event(human.monitoring(), mon::measure("nIndDeaths"), human.monitoring_key());
         doomed = DoomedIndirect;
         return;
     }
     if (new_born /* i.e. first update since birth */) {
         // Chance of neonatal mortality:
         if (neonatal_mortality.event_neonatal_mortality(human.clinical_rng)) {
-            mon::record_event(mon::measure("nIndDeaths"), human);
+            mon::record_event(human.monitoring(), mon::measure("nIndDeaths"), human.monitoring_key());
             doomed = DoomedNeonatal;
             return;
         }

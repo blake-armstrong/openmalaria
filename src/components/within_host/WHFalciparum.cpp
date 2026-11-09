@@ -192,7 +192,7 @@ bool WHFalciparum::treat_simple(Host::Human& human, SimTime time_liver, SimTime 
             clear_infections(Treatments::LIVER);
         else
             treat_expiry_liver = std::max(treat_expiry_liver, clock().now_or_ts1() + time_liver);
-        mon::record_event(mon::measure("nLiverStageTreatments"), human);
+        mon::record_event(human.monitoring(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
     }
     if (time_blood != Sim::zero()) {
         if (time_blood < Sim::zero())
