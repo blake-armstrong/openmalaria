@@ -87,7 +87,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | R1 | done | 1e340287, 543881bc, (this log entry) |
 | R2 | done | f239beee, b1bc45b6, 2bd12b5f, b65a1feb, 99cd7a90, 7618057f, 87c20552, cc19c604, 49f6980d, 6e93c6a8, d8312c04, c0b94588, 6492dc60, (this amendment) |
 | R3 | done | e350af5b, ba997c14, 830241d1, cd1b4bf7, fa8d117f, d1793c84, 25d0b104, e2fd6923, e1441e3b, c472cb2e, ca0919e4, (this log entry) |
-| G1 | todo | |
+| G1 | done | c1078cdb, a9249052, f667e21c, acf04d9b, 87e82931, 381b4908, 5e323dbe, 625f255c, 204a60e7, 4db58e30, dbc14b34, e8383314, 0dce9508, 49518e1a, bef80be5, 4f6113c8, (this log entry) |
 | G2 | todo | |
 | G3 | todo | |
 | H1 | split | H1a–H1e |
@@ -3304,3 +3304,42 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - F134 for E or J's config validation.
   - Check F121's glibc capture in the first Linux CI run.
 - Next: G1.
+
+### G1: recording in core, without `Human` (done, 2026-11-09)
+- Base: c75e0ae6. The base worktree `../om-bench-base` was moved to c75e0ae6 and rebuilt.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 35,850 lines at the base, 36,026 after (+176: five new files with their licence headers, and the two-struct split, less the `Human` overloads, the `Continuous` callback overloads and `record_deploy`).
+- Asked the user while planning (2026-11-09): how to remove `nNMFTreatments` given that, as Claude then believed, the base accepted it with an output number. Chosen: list it as obsolete (recommended). The premise was wrong: `find_out_measure` skips measures with output number −1, so the base already rejected it as an unrecognised survey option; the change is the message only (e8383314 corrects a9249052's commit message and transform).
+- Read of the PLAN row's end state: `src/core/Simulation.{h,cpp}` still include components and name `Host::Human`; they move to `src/simulation/` in H1c1 (F120's R1 note), so the end-state greps are met everywhere else.
+- Commits:
+  - c1078cdb: `OutMeasures.h` moved to `src/core/monitoring/` (git mv, include fixed).
+  - a9249052: `nNMFTreatments` removed from the measure table and listed as obsolete. A/B `monitoring/survey_nnmftreatments_option` (with an output number); transform `g1`.
+  - f667e21c: item 4. `init_reporting` takes the genotype count and whether the monitoring diagnostic allows false positives; `init_cohorts` a component-index lookup (`std::function<size_t(const std::string&)>`), so cohort sub-populations are keyed by `ComponentId::id`, a `size_t` core can hold; `write_survey_data` the all-cause IMR as a value (computed eagerly at the end; `all_cause()` is pure). Four monitoring → components edges go.
+  - acf04d9b: `mon::HostKey` (age group, cohort set), `Human::monitoring_key()`, and record overloads taking it, beside the old ones.
+  - 87e82931: the 94 `mon::record_stat/record_event(m, human, …)` calls rewritten by a script to `(human.monitoring(), m, human.monitoring_key(), …)` and clang-formatted; 381b4908 lists it in `.git-blame-ignore-revs`. `Submodels.cpp` and `LSTMModel.cpp` were left out: they see `Human` only as a forward declaration.
+  - 5e323dbe: so the pathogenesis and PK/PD `summarize` take the monitoring state and a `HostKey`, not a `Human` (pkpd would otherwise have needed `Human.h`); `PathogenesisModel::summarize`'s empty body moved out of line, as `HostKey` is incomplete in the header.
+  - 625f255c: the `const Human&` overloads and `mon::record_deploy` go; `Human::record_deploy` picks the measure (the `InterventionHost::record_deploy`/`record_event` virtuals stay: `FakeHost` in `InterventionHostTests` logs through them). `Episode` keeps a `HostKey` (same checkpoint order). `record_value` takes `std::optional<int>`; since a decision-tree `report`'s `outputNumber` defaults to 0 in the schema and 0 meant every store, `io/xml/decision_tree.cpp` maps 0 to none and `config::dt::Report::output_number` is optional (F135). A/B `decision-trees/report_default_output_number`. `get_cohort_set` goes.
+  - 204a60e7: F135.
+  - 4db58e30: items 1 and 3. `MonitoringState` split into `mon::Surveys` (dates, `n_surveys`, `n_cohorts`, age-group bounds, cohort numbers and bits, the IMR output number, condition definitions) and `mon::Recorder` (stores, survey index, cached stat and event survey numbers, `n_surveys` for later condition stores, condition values), both in `src/core/monitoring/` (`recorder.{h,cpp}`, `surveys.{h,cpp}`). `Surveys` is a core type, not monitoring's, because `Human` reads the age-group bounds and cohort bits (`update_age_group`, `update_cohort_set`) and `InterventionManager` adds condition definitions (`add_condition`, was `setup_condition`). `src/monitoring/` keeps `read_survey_dates`, `init_reporting`, `init_cohorts`, `init_main_sim`, `conclude_survey`, `next_survey_date`, `update_survey_numbers` and the writers. `Human::monitoring()` → `recorder()`, `HumanParams` and `WithinHostSetup` carry `surveys`/`recorder`. The recorder's checkpoint layout is the old one (is_init, survey index, event survey, stores); `Simulation::resume` recomputes the stat survey number with `update_survey_numbers`. 17 edges go.
+  - dbc14b34: the ctsout registry in core (`cts_columns.h`, `mon::CtsColumns`), which components register with and `Continuous::init` reads; needed for the end state (`Population.cpp`, `TransmissionModel.h` and `VectorModel.cpp` included `Continuous.h`). The population's columns capture the `Population` (`*population_model`, created before registration and never replaced); VectorModel's `alpha`, `P_B` and `P_C*P_D`, the only users of the `vector<Human>&` overload, capture the humans through the new `TransmissionModel::register_population_columns`, which `Simulation` calls. The `Population&` and `vector<Human>&` overloads go; `Continuous::update()` takes no population and `Continuous.h` includes no component (item 6). The last five edges go: 26 remain (`main.cpp` 7, `Simulation.{h,cpp}` 18, `checkpoint.cpp → monitoring/Continuous.h`).
+  - e8383314: the `g1` transform is a message rewrite (see the question above).
+  - 0dce9508: F80. Condition values follow the stores in the recorder's checkpoint, one bool each, no count. `unittest/RecorderTests.cpp` (Catch2) round-trips them.
+  - 49518e1a: the commented-out forced-EIR block with the stale `mon::recordStat` line deleted.
+  - bef80be5: G-style: `Episode::host` private, the naming NOLINT on the new headers' namespace lines (as in `core/config/`), a range loop over the condition values.
+  - 4f6113c8: FINDINGS, PLAN as built, README (A/B: 507 variants, `g1`, F135's variant).
+- Gates (`util/gates.sh --all c75e0ae6` at 49518e1a; Release ctest at each commit; `--cli` after 4db58e30 and `--cli --ab` after dbc14b34):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug` (also at bef80be5).
+  - A/B: 2 of 473 differ, both expected. `monitoring/survey_nnmftreatments_option`: the message only, matched by `util/ab_expected.py … g1 monitoring` (0 of 41 differ from the expected change). `monitoring/conditions_checkpoint`: F80's checkpoint bytes; listed here rather than given a transform, because the recorder's section sits behind variable-size sections. Checked by hand (`ab_scenarios.run` on both builds): the candidate's decompressed `checkpoint0.gz` is the base's with one byte, 0x01 (the condition's `initialState="true"`), inserted at offset 36408 (137,436 → 137,437 bytes); `output.txt` after the resume and the runs are identical.
+  - G-cli: 0 of 34 differ (checkpoint bytes unchanged for scenarios without conditions). G-stat: 53 passed, 14 disabled. ThreadSanitizer: 3/3, no race reports.
+  - G-perf: median ratio 1.0017 (+0.17%), spreads 33.28%/31.80%, load 12.59 at start (high, but far from the 3% limit).
+  - G-style: three warnings at 49518e1a, fixed in bef80be5; rerun clean, with ctest 71/71 in both builds.
+  - Planted bugs (`util/plant.py`): the condition value not written to the checkpoint: caught by `unittest-catch2` (RecorderTests) alone; `HostKey`'s fields swapped in `Human::monitoring_key`: caught by 63 of 71 ctest tests.
+- Findings: F135 (a decision-tree report's schema-default `outputNumber` 0 means every `nCMDTReport` store, undocumented, and the attribute's schema text is a copy of a delay's). Closed: F80. F120: G1 note (26 edges left).
+- Surprises:
+  - The `out_id == 0` "any store" convention was not dead: it carried the schema default of `<report>`'s `outputNumber`.
+  - VectorModel used the `vector<Human>&` callback overload (three columns), which the plan expected to be a duplicate; the population had to reach the transmission model through a hook.
+  - `nNMFTreatments` was never accepted by the base (see above).
+- Follow-ups:
+  - G2: `CtsColumns` is where the callbacks become values; `Continuous` still opens the file and reads `CommandLineOptions`.
+  - H1c1: `Surveys` belongs to the `Model`; `Simulation`'s 18 edges go when it moves.
+  - The schema text of `om:DTReport/@outputNumber` (F135) whenever the schema is next edited.
+- Next: G2.
