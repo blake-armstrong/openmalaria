@@ -21,7 +21,6 @@
  */
 
 #include "monitoring/Monitoring.h"
-#include "components/host/Human.h"
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 
@@ -307,16 +306,17 @@ bool check_condition(const MonitoringState& state, size_t condition_key) {
     return state.conditions[condition_key].value;
 }
 
-static void record_value(MonitoringState& state, Measure measure, size_t survey, size_t age, uint32_t cohort,
-                         size_t species, size_t genotype, size_t drug, double val, int out_id = 0) {
+static void record_value(MonitoringState& state, Measure measure, size_t survey, HostKey host, size_t species,
+                         size_t genotype, size_t drug, double val, std::optional<int> output_number = {}) {
     if (survey == NotUsed)
         return;
     assert(measure < state.stores_by_measure.size());
     for (const size_t idx : state.stores_by_measure[measure]) {
         internal::MeasureStore& store = state.stores[idx];
-        if (out_id != 0 && store.output.out_id != out_id)
+        if (output_number.has_value() && store.output.out_id != *output_number)
             continue;
-        const size_t index = survey * store.size() + store.index(age, cohort, species, genotype, drug);
+        const size_t index =
+            survey * store.size() + store.index(host.age_group, host.cohort_set, species, genotype, drug);
         std::visit(
             [index, val](auto& reports) {
                 using Value = typename std::decay_t<decltype(reports)>::value_type;
@@ -330,43 +330,20 @@ static void record_value(MonitoringState& state, Measure measure, size_t survey,
 }
 
 void record_stat(MonitoringState& state, Measure measure, double val, size_t species, size_t genotype) {
-    record_value(state, measure, stat_survey_number(state), 0, 0, species, genotype, 0, val);
-}
-
-void record_stat(Measure measure, const Host::Human& human, double val, size_t species, size_t genotype, size_t drug) {
-    MonitoringState& state = human.monitoring();
-    record_value(state, measure, stat_survey_number(state), human.monitoring_age_group, human.get_cohort_set(), species,
-                 genotype, drug, val);
+    record_value(state, measure, stat_survey_number(state), HostKey{}, species, genotype, 0, val);
 }
 
 void record_stat(MonitoringState& state, Measure measure, HostKey host, double val, size_t species, size_t genotype,
                  size_t drug) {
-    record_value(state, measure, stat_survey_number(state), host.age_group, host.cohort_set, species, genotype, drug,
-                 val);
+    record_value(state, measure, stat_survey_number(state), host, species, genotype, drug, val);
+}
+
+void record_event(MonitoringState& state, Measure measure, size_t survey, HostKey host) {
+    record_value(state, measure, survey, host, 0, 0, 0, 1.0);
 }
 
 void record_event(MonitoringState& state, Measure measure, HostKey host, double val, std::optional<int> output_number) {
-    record_value(state, measure, event_survey_number(state), host.age_group, host.cohort_set, 0, 0, 0, val,
-                 output_number.value_or(0));
-}
-
-void record_event(MonitoringState& state, Measure measure, size_t survey, size_t age, uint32_t cohort) {
-    record_value(state, measure, survey, age, cohort, 0, 0, 0, 1.0);
-}
-
-void record_event(Measure measure, const Host::Human& human, double val, int out_id) {
-    MonitoringState& state = human.monitoring();
-    record_value(state, measure, event_survey_number(state), human.monitoring_age_group, human.get_cohort_set(), 0, 0,
-                 0, val, out_id);
-}
-
-void record_deploy(Measure timed_measure, Measure cts_measure, const Host::Human& human, DeployMethod method,
-                   double val) {
-    assert(method == DeployMethod::Timed || method == DeployMethod::Cts || method == DeployMethod::Treat);
-    const Measure selected = method == DeployMethod::Timed ? timed_measure
-                             : method == DeployMethod::Cts ? cts_measure
-                                                           : ::OM::mon::measure("nTreatDeployments");
-    record_event(selected, human, val);
+    record_value(state, measure, event_survey_number(state), host, 0, 0, 0, val, output_number);
 }
 
 template <typename Stream> void checkpoint(MonitoringState& state, Stream& stream) {

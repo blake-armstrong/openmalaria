@@ -36,9 +36,6 @@
 #include <vector>
 
 namespace OM {
-namespace Host {
-class Human;
-}
 namespace util {
 class CommandLineOptions;
 }
@@ -132,16 +129,11 @@ extern template void checkpoint<std::istream>(MonitoringState& state, std::istre
 // ----- direct recording API -----
 
 void record_stat(MonitoringState& state, Measure measure, double val, size_t species = 0, size_t genotype = 0);
-void record_stat(Measure measure, const Host::Human& human, double val = 1.0, size_t species = 0, size_t genotype = 0,
-                 size_t drug = 0);
 void record_stat(MonitoringState& state, Measure measure, HostKey host, double val = 1.0, size_t species = 0,
                  size_t genotype = 0, size_t drug = 0);
-void record_event(MonitoringState& state, Measure measure, size_t survey, size_t age, uint32_t cohort);
+void record_event(MonitoringState& state, Measure measure, size_t survey, HostKey host);
 void record_event(MonitoringState& state, Measure measure, HostKey host, double val = 1.0,
                   std::optional<int> output_number = {});
-void record_event(Measure measure, const Host::Human& human, double val = 1.0, int out_id = 0);
-void record_deploy(Measure timed_measure, Measure cts_measure, const Host::Human& human, DeployMethod method,
-                   double val = 1.0);
 inline bool is_used(const MonitoringState& state, Measure measure) {
     assert(measure < MeasureCount);
     return !state.stores_by_measure[measure].empty();

@@ -425,7 +425,7 @@ protected:
     }
 
     CMDTOut exec(CMHostData host_data) const override {
-        for (const int out_id : out_ids) {
+        for (const std::optional<int> out_id : out_ids) {
             mon::record_event(host_data.human.monitoring(), mon::measure("nCMDTReport"),
                               host_data.human.monitoring_key(), 1, out_id);
         }
@@ -433,7 +433,7 @@ protected:
     }
 
 private:
-    vector<int> out_ids;
+    vector<std::optional<int>> out_ids;
 };
 
 /** Report treament without affecting parasites. **/

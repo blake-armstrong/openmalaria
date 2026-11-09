@@ -46,4 +46,3 @@ src/io/checkpoint/checkpoint.cpp -> monitoring/Continuous.h
 src/io/checkpoint/checkpoint.cpp -> monitoring/Monitoring.h
 src/monitoring/Continuous.h -> components/host/Human.h
 src/monitoring/Continuous.h -> components/host/Population.h
-src/monitoring/Monitoring.cpp -> components/host/Human.h

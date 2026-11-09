@@ -92,7 +92,11 @@ config::dt::Cohort to_config(const scnXml::DTCohort& node) {
             .negative = xml::to_config(node.getNegative())};
 }
 
-config::dt::Report to_config(const scnXml::DTReport& node) { return {.output_number = node.getOutputNumber()}; }
+config::dt::Report to_config(const scnXml::DTReport& node) {
+    if (node.getOutputNumber() == 0)
+        return {};
+    return {.output_number = node.getOutputNumber()};
+}
 
 config::dt::Deploy to_config(const scnXml::DTDeploy& node) { return {.component = node.getComponent()}; }
 

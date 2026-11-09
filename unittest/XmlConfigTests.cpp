@@ -141,8 +141,7 @@ TEST_CASE("XML decision tree actions translate to config actions", "[config][xml
     scnXml::DTReport numbered;
     numbered.setOutputNumber(7);
     reports.getReport().push_back(numbered);
-    CHECK(to_config(reports) ==
-          DecisionTree{.node = std::vector<dt::Report>{{.output_number = 0}, {.output_number = 7}}});
+    CHECK(to_config(reports) == DecisionTree{.node = std::vector<dt::Report>{{}, {.output_number = 7}}});
 
     scnXml::DecisionTree pkpd;
     pkpd.getTreatPKPD().push_back(scnXml::DTTreatPKPD("sched1", "dosage1"));
@@ -272,7 +271,7 @@ TEST_CASE("an XML multiple node keeps each kind of child in its own list, in ord
         .cohort = {{.component = "c", .positive = no_treatment(), .negative = no_treatment()}},
         .treat_pkpd = {{.schedule = "s", .dosage = "d", .delay_h = 0.0}},
         .treat_simple = {{.duration_liver = "0t", .duration_blood = "1t"}},
-        .report = {{.output_number = 0}},
+        .report = {dt::Report{}},
         .deploy = {{.component = "mda"}}};
     CHECK(to_config(tree) == DecisionTree{.node = expected});
 }

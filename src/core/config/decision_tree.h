@@ -25,6 +25,7 @@
 
 #include "core/config/box.h"
 
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -106,7 +107,7 @@ struct TreatFailure {
 };
 
 struct Report {
-    int output_number = 0;
+    std::optional<int> output_number;
     bool operator==(const Report&) const = default;
 };
 

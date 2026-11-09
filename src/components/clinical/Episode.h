@@ -109,10 +109,7 @@ public:
     SimTime time = Sim::never();
     /// Survey during which the event occured
     size_t survey_period{mon::NotUsed};
-    /// Age group of the individual when the episode's first bout occurred
-    size_t age_group{0};
-    /// Cohort membership
-    uint32_t cohort_set{0};
+    mon::HostKey host;
     /// Descriptor of state, containing reporting info. Not all information will
     /// be reported (e.g. indirect deaths are reported independantly).
     Episode::State state{None};

@@ -44,8 +44,7 @@ void Episode::update(const Host::Human& human, Episode::State new_state) {
 
         time = human.clock().ts0();
         survey_period = mon::event_survey_number(*monitoring);
-        age_group = human.monitoring_age_group;
-        cohort_set = human.get_cohort_set();
+        host = human.monitoring_key();
         state = new_state;
     } else {
         state = Episode::State(state | new_state);
@@ -60,58 +59,53 @@ void Episode::report() {
     if (state & Episode::Malaria) {
         // Malarial fevers: report bout
         if (state & Episode::Complicated) {
-            mon::record_event(*monitoring, mon::measure("nSevere"), survey_period, age_group, cohort_set);
+            mon::record_event(*monitoring, mon::measure("nSevere"), survey_period, host);
             if (state & Episode::Severe) {
-                mon::record_event(*monitoring, mon::measure("nSevereWithoutComorbidities"), survey_period, age_group,
-                                  cohort_set);
+                mon::record_event(*monitoring, mon::measure("nSevereWithoutComorbidities"), survey_period, host);
             }
         } else { // UC or UC2
-            mon::record_event(*monitoring, mon::measure("nUncomp"), survey_period, age_group, cohort_set);
+            mon::record_event(*monitoring, mon::measure("nUncomp"), survey_period, host);
             if (infection_type == WithinHost::InfectionOrigin::Indigenous)
-                mon::record_event(*monitoring, mon::measure("nUncomp_Indigenous"), survey_period, age_group,
-                                  cohort_set);
+                mon::record_event(*monitoring, mon::measure("nUncomp_Indigenous"), survey_period, host);
             else if (infection_type == WithinHost::InfectionOrigin::Introduced)
-                mon::record_event(*monitoring, mon::measure("nUncomp_Introduced"), survey_period, age_group,
-                                  cohort_set);
+                mon::record_event(*monitoring, mon::measure("nUncomp_Introduced"), survey_period, host);
             else
-                mon::record_event(*monitoring, mon::measure("nUncomp_Imported"), survey_period, age_group, cohort_set);
+                mon::record_event(*monitoring, mon::measure("nUncomp_Imported"), survey_period, host);
         }
 
         // Report outcomes of malarial fevers
         if (state & Episode::EventInHospital) {
             if (state & Episode::DirectDeath) {
-                mon::record_event(*monitoring, mon::measure("nDirDeaths"), survey_period, age_group, cohort_set);
-                mon::record_event(*monitoring, mon::measure("nHospitalDeaths"), survey_period, age_group, cohort_set);
+                mon::record_event(*monitoring, mon::measure("nDirDeaths"), survey_period, host);
+                mon::record_event(*monitoring, mon::measure("nHospitalDeaths"), survey_period, host);
                 if (state & Episode::EventFirstDay) {
-                    mon::record_event(*monitoring, mon::measure("Clinical_FirstDayDeaths"), survey_period, age_group,
-                                      cohort_set);
+                    mon::record_event(*monitoring, mon::measure("Clinical_FirstDayDeaths"), survey_period, host);
                     mon::record_event(*monitoring, mon::measure("Clinical_HospitalFirstDayDeaths"), survey_period,
-                                      age_group, cohort_set);
+                                      host);
                 }
             } else if (state & Episode::Sequelae) {
-                mon::record_event(*monitoring, mon::measure("nSeq"), survey_period, age_group, cohort_set);
-                mon::record_event(*monitoring, mon::measure("nHospitalSeqs"), survey_period, age_group, cohort_set);
+                mon::record_event(*monitoring, mon::measure("nSeq"), survey_period, host);
+                mon::record_event(*monitoring, mon::measure("nHospitalSeqs"), survey_period, host);
             } else if (state & Episode::Recovery) {
-                mon::record_event(*monitoring, mon::measure("nHospitalRecovs"), survey_period, age_group, cohort_set);
+                mon::record_event(*monitoring, mon::measure("nHospitalRecovs"), survey_period, host);
             }
         } else {
             if (state & Episode::DirectDeath) {
-                mon::record_event(*monitoring, mon::measure("nDirDeaths"), survey_period, age_group, cohort_set);
+                mon::record_event(*monitoring, mon::measure("nDirDeaths"), survey_period, host);
                 if (state & Episode::EventFirstDay) {
-                    mon::record_event(*monitoring, mon::measure("Clinical_FirstDayDeaths"), survey_period, age_group,
-                                      cohort_set);
+                    mon::record_event(*monitoring, mon::measure("Clinical_FirstDayDeaths"), survey_period, host);
                 }
             } else if (state & Episode::Sequelae) {
-                mon::record_event(*monitoring, mon::measure("nSeq"), survey_period, age_group, cohort_set);
+                mon::record_event(*monitoring, mon::measure("nSeq"), survey_period, host);
             }
             // Don't care about out-of-hospital recoveries
         }
     } else if (state & Episode::Sick) {
         // Report non-malarial fever and outcomes
-        mon::record_event(*monitoring, mon::measure("nNMFever"), survey_period, age_group, cohort_set);
+        mon::record_event(*monitoring, mon::measure("nNMFever"), survey_period, host);
 
         if (state & Episode::DirectDeath) {
-            mon::record_event(*monitoring, mon::measure("nNmfDeaths"), survey_period, age_group, cohort_set);
+            mon::record_event(*monitoring, mon::measure("nNmfDeaths"), survey_period, host);
         }
     }
 }
@@ -120,8 +114,8 @@ void Episode::operator&(std::istream& stream) {
     time & stream;
     if (time > Sim::zero()) {
         survey_period & stream;
-        age_group & stream;
-        cohort_set & stream;
+        host.age_group & stream;
+        host.cohort_set & stream;
         int s = 0;
         s & stream;
         state = Episode::State(s);
@@ -131,8 +125,8 @@ void Episode::operator&(std::ostream& stream) {
     time & stream;
     if (time >= Sim::zero()) {
         survey_period & stream;
-        age_group & stream;
-        cohort_set & stream;
+        host.age_group & stream;
+        host.cohort_set & stream;
         state & stream;
     }
 }

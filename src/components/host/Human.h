@@ -77,8 +77,6 @@ public:
     /** Return true if human is a member of the sub-population. */
     inline bool is_in_sub_pop(interventions::ComponentId id) const override;
 
-    inline uint32_t get_cohort_set() const;
-
     mon::HostKey monitoring_key() const { return {.age_group = monitoring_age_group, .cohort_set = cohort_set}; }
 
     mon::MonitoringState& monitoring() const override { return *monitoring_state; }
@@ -199,8 +197,6 @@ inline bool Human::is_in_sub_pop(interventions::ComponentId id) const {
     else
         return it->second >= clock().now_or_ts0(); // added: has expired?
 }
-
-inline uint32_t Human::get_cohort_set() const { return cohort_set; }
 
 inline SimTime Human::get_dob() const { return dob; }
 

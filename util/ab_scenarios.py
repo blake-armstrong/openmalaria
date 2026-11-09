@@ -971,6 +971,7 @@ GROUPS = {
                                     '<treatSimple durationLiver="0" durationBlood="1t"/></indigenous></infectionOrigin>')),
         Variant("age", DIELMO, dielmo_extra(age_switch((0, '<report outputNumber="81"/>'),
                                                        (5, '<report outputNumber="82"/>')), 81, 82)),
+        Variant("report_default_output_number", DIELMO, dielmo_extra("<report/>", 91)),
         Variant("age_first_bound", DIELMO, dielmo_extra(age_switch((1, NO_TREATMENT), (5, NO_TREATMENT)))),
         Variant("age_order", DIELMO, dielmo_extra(age_switch((0, NO_TREATMENT), (5, NO_TREATMENT), (5, NO_TREATMENT)))),
         Variant("cohort", "scenarioCohort.xml", wrap_cohort("cohort")),

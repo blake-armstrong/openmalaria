@@ -129,7 +129,10 @@ void Human::add_to_cohort(ComponentId id, SimTime duration) {
 void Human::remove_from_cohort(interventions::ComponentId id) { sub_pop_exp.erase(id); }
 
 void Human::record_deploy(mon::Measure timed_measure, mon::Measure cts_measure, mon::DeployMethod method) {
-    mon::record_deploy(timed_measure, cts_measure, *this, method);
+    const mon::Measure measure = method == mon::DeployMethod::Timed ? timed_measure
+                                 : method == mon::DeployMethod::Cts ? cts_measure
+                                                                    : mon::measure("nTreatDeployments");
+    mon::record_event(monitoring(), measure, monitoring_key());
 }
 
 void Human::record_event(mon::Measure measure) { mon::record_event(monitoring(), measure, monitoring_key()); }
