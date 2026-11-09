@@ -30,7 +30,6 @@
 #include "core/util/logging.h"
 #include "core/util/random.h"
 
-#include "monitoring/Continuous.h"
 #include "monitoring/Monitoring.h"
 #include "monitoring/init.h"
 

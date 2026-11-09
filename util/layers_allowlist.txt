@@ -7,7 +7,6 @@ apps/cli/main.cpp -> core/util/logging.h
 apps/cli/main.cpp -> io/xml/scenario.h
 apps/cli/main.cpp -> monitoring/file_reporters.h
 src/core/Simulation.cpp -> io/checkpoint/checkpoint.h
-src/core/Simulation.cpp -> monitoring/Continuous.h
 src/core/Simulation.cpp -> monitoring/Monitoring.h
 src/core/Simulation.cpp -> monitoring/init.h
 src/core/Simulation.h -> components/clinical/CMDecisionTree.h
@@ -23,4 +22,3 @@ src/core/Simulation.h -> components/transmission/transmission.h
 src/core/Simulation.h -> components/within_host/Diagnostic.h
 src/core/Simulation.h -> components/within_host/Genotypes.h
 src/core/Simulation.h -> components/within_host/WithinHostModel.h
-src/core/Simulation.h -> monitoring/Continuous.h

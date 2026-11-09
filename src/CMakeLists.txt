@@ -48,6 +48,7 @@ set (OM_CORE_CPP
   core/util/logging.cpp
   core/monitoring/recorder.cpp
   core/monitoring/surveys.cpp
+  core/monitoring/continuous.cpp
 )
 
 set (OM_COMPONENTS_CPP
@@ -110,7 +111,6 @@ set (OM_COMPONENTS_CPP
 
   monitoring/Monitoring.cpp
   monitoring/init.cpp
-  monitoring/Continuous.cpp
   monitoring/file_reporters.cpp
 )
 

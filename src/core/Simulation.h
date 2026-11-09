@@ -42,7 +42,7 @@
 #include "core/monitoring/recorder.h"
 #include "core/monitoring/reporter.h"
 #include "core/monitoring/surveys.h"
-#include "monitoring/Continuous.h"
+#include "core/monitoring/continuous.h"
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/random.h"

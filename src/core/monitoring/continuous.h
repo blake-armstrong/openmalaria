@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#ifndef HMOD_OUTPUT_CONTINUOUS
-#define HMOD_OUTPUT_CONTINUOUS
+#ifndef H_OM_CORE_MONITORING_CONTINUOUS
+#define H_OM_CORE_MONITORING_CONTINUOUS
 
 #include "core/Global.h"
 #include "core/config/monitoring.h"
