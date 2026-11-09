@@ -24,25 +24,34 @@
 #define H_OM_CORE_MONITORING_CTS_COLUMNS
 
 #include <cassert>
+#include <cstdint>
 #include <functional>
-#include <iosfwd>
 #include <map>
 #include <string>
 #include <utility>
+#include <variant>
+#include <vector>
 
 namespace OM::mon { // NOLINT(readability-identifier-naming)
 
+using CtsValue = std::variant<std::int64_t, double>;
+using CtsValues = std::vector<CtsValue>;
+
 struct CtsColumn {
-    std::string titles;
-    std::function<void(std::ostream&)> write;
+    std::vector<std::string> titles;
+    std::function<void(CtsValues&)> append;
 };
 
 struct CtsColumns {
     std::map<std::string, CtsColumn> by_name;
 
-    void register_callback(const std::string& name, std::string titles, std::function<void(std::ostream&)> write) {
+    void add_column(const std::string& name, std::vector<std::string> titles, std::function<void(CtsValues&)> append) {
         assert(!by_name.contains(name));
-        by_name[name] = {.titles = std::move(titles), .write = std::move(write)};
+        by_name[name] = {.titles = std::move(titles), .append = std::move(append)};
+    }
+
+    void add_column(const std::string& name, std::function<void(CtsValues&)> append) {
+        add_column(name, {name}, std::move(append));
     }
 };
 

@@ -26,13 +26,11 @@
 #include "core/Global.h"
 #include "components/host/PopulationAgeStructure.h"
 #include "components/host/Human.h"
+#include "core/monitoring/cts_columns.h"
 
 #include <vector>
 
 namespace OM {
-namespace mon {
-struct CtsColumns;
-}
 namespace WithinHost {
 class DiagnosticRegistry;
 }
@@ -85,26 +83,6 @@ private:
 
 void register_continuous_population_callbacks(mon::CtsColumns& columns, Population& population,
                                               const WithinHost::DiagnosticRegistry& diagnostics);
-
-/// Delegate to print the number of hosts
-void cts_hosts(Population& population, std::ostream& stream);
-/// Delegate to print cumulative numbers of hosts under various age limits
-void cts_host_demography(Population& population, std::ostream& stream);
-/// Delegate to print the number of births since last count
-void cts_recent_births(Population& population, std::ostream& stream);
-/// Delegate to print the number of patent hosts
-void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, std::ostream& stream);
-/// Delegate to print immunity's cumulativeh parameter
-void cts_immunity_h(Population& population, std::ostream& stream);
-/// Delegate to print immunity's cumulativeY parameter (mean across population)
-void cts_immunity_y(Population& population, std::ostream& stream);
-/// Delegate to print immunity's cumulativeY parameter (median across population)
-void cts_median_immunity_y(Population& population, std::ostream& stream);
-/// Delegate to print the mean age-based availability reduction of each human relative to an adult
-void cts_mean_age_avail_effect(Population& population, std::ostream& stream);
-void cts_itn_coverage(Population& population, std::ostream& stream);
-void cts_irs_coverage(Population& population, std::ostream& stream);
-void cts_gvi_coverage(Population& population, std::ostream& stream);
 
 inline size_t Population::get_size() const { return size; }
 

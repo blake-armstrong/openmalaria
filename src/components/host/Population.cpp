@@ -129,38 +129,14 @@ void Population::checkpoint(std::ostream& stream) {
         human.checkpoint(stream);
 }
 
-void register_continuous_population_callbacks(mon::CtsColumns& columns, Population& population,
-                                              const WithinHost::DiagnosticRegistry& diagnostics) {
-    const auto add = [&columns, &population](const std::string& name, std::string titles,
-                                             void (*write)(Population&, std::ostream&)) {
-        columns.register_callback(name, std::move(titles),
-                                  [&population, write](std::ostream& stream) { write(population, stream); });
-    };
-    std::string cts_demog_title;
-    for (const double ubound : CtsDemogAgeGroups)
-        cts_demog_title += std::format("\thost % ≤ {:g}", ubound);
+namespace {
 
-    add("hosts", "\thosts", &cts_hosts);
-    add("host demography", cts_demog_title, &cts_host_demography);
-    add("recent births", "\trecent births", &cts_recent_births);
-    columns.register_callback("patent hosts", "\tpatent hosts", [&population, &diagnostics](std::ostream& stream) {
-        cts_patent_hosts(population, diagnostics, stream);
-    });
-    add("immunity h", "\timmunity h", &cts_immunity_h);
-    add("immunity Y", "\timmunity Y", &cts_immunity_y);
-    add("median immunity Y", "\tmedian immunity Y", &cts_median_immunity_y);
-    add("human age availability", "\thuman age availability", &cts_mean_age_avail_effect);
-    add("ITN coverage", "\tITN coverage", &cts_itn_coverage);
-    add("IRS coverage", "\tIRS coverage", &cts_irs_coverage);
-    add("GVI coverage", "\tGVI coverage", &cts_gvi_coverage);
-}
-
-void cts_hosts(Population& population, std::ostream& stream) {
+void cts_hosts(Population& population, mon::CtsValues& row) {
     // this option is intended for debugging human initialization; normally this should equal size.
-    stream << '\t' << population.get_size();
+    row.emplace_back(static_cast<std::int64_t>(population.get_size()));
 }
 
-void cts_host_demography(Population& population, std::ostream& stream) {
+void cts_host_demography(Population& population, mon::CtsValues& row) {
     auto iter = population.humans.crbegin();
     int cum_count = 0;
     for (const double ubound : CtsDemogAgeGroups) {
@@ -168,44 +144,44 @@ void cts_host_demography(Population& population, std::ostream& stream) {
             ++cum_count;
             ++iter;
         }
-        stream << '\t' << cum_count;
+        row.emplace_back(cum_count);
     }
 }
 
-void cts_recent_births(Population& population, std::ostream& stream) {
-    stream << '\t' << population.get_recent_births();
+void cts_recent_births(Population& population, mon::CtsValues& row) {
+    row.emplace_back(population.get_recent_births());
     population.reset_recent_births();
 }
 
-void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, std::ostream& stream) {
+void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegistry& diagnostics, mon::CtsValues& row) {
     int patent = 0;
     for (Host::Human& human : population.humans) {
         auto diag = diagnostics.monitoring_diagnostic();
         if (human.within_host_model->diagnostic_result(human.monitoring_rng, diag))
             ++patent;
     }
-    stream << '\t' << patent;
+    row.emplace_back(patent);
 }
 
-void cts_immunity_h(Population& population, std::ostream& stream) {
+void cts_immunity_h(Population& population, mon::CtsValues& row) {
     double x = 0.0;
     for (const Host::Human& human : population.humans) {
         x += human.within_host_model->get_cumulative_h();
     }
     x /= static_cast<double>(population.get_size());
-    stream << '\t' << x;
+    row.emplace_back(x);
 }
 
-void cts_immunity_y(Population& population, std::ostream& stream) {
+void cts_immunity_y(Population& population, mon::CtsValues& row) {
     double x = 0.0;
     for (const Host::Human& human : population.humans) {
         x += human.within_host_model->get_cumulative_y();
     }
     x /= static_cast<double>(population.get_size());
-    stream << '\t' << x;
+    row.emplace_back(x);
 }
 
-void cts_median_immunity_y(Population& population, std::ostream& stream) {
+void cts_median_immunity_y(Population& population, mon::CtsValues& row) {
     std::vector<double> list;
     list.reserve(population.get_size());
     for (const Host::Human& human : population.humans) {
@@ -219,10 +195,10 @@ void cts_median_immunity_y(Population& population, std::ostream& stream) {
     } else {
         x = list[population.get_size() / 2];
     }
-    stream << '\t' << x;
+    row.emplace_back(x);
 }
 
-void cts_mean_age_avail_effect(Population& population, std::ostream& stream) {
+void cts_mean_age_avail_effect(Population& population, mon::CtsValues& row) {
     int n_humans = 0;
     double avail = 0.0;
     for (const Host::Human& human : population.humans) {
@@ -232,37 +208,44 @@ void cts_mean_age_avail_effect(Population& population, std::ostream& stream) {
                 Sim::in_years(human.age(population.clock().now())));
         }
     }
-    stream << '\t' << avail / n_humans;
+    row.emplace_back(avail / n_humans);
 }
 
-void cts_itn_coverage(Population& population, std::ostream& stream) {
+double coverage(const Population& population, interventions::component_types::Type type) {
     int n_active = 0;
-    for (const Host::Human& human : population.humans) {
-        n_active += human.per_host_transmission.has_active_interv(interventions::component_types::ITN,
-                                                                  population.interventions());
-    }
-    const double coverage = static_cast<double>(n_active) / static_cast<double>(population.get_size());
-    stream << '\t' << coverage;
+    for (const Host::Human& human : population.humans)
+        n_active += human.per_host_transmission.has_active_interv(type, population.interventions());
+    return static_cast<double>(n_active) / static_cast<double>(population.get_size());
 }
 
-void cts_irs_coverage(Population& population, std::ostream& stream) {
-    int n_active = 0;
-    for (const Host::Human& human : population.humans) {
-        n_active += human.per_host_transmission.has_active_interv(interventions::component_types::IRS,
-                                                                  population.interventions());
-    }
-    const double coverage = static_cast<double>(n_active) / static_cast<double>(population.get_size());
-    stream << '\t' << coverage;
-}
+} // namespace
 
-void cts_gvi_coverage(Population& population, std::ostream& stream) {
-    int n_active = 0;
-    for (const Host::Human& human : population.humans) {
-        n_active += human.per_host_transmission.has_active_interv(interventions::component_types::GVI,
-                                                                  population.interventions());
+void register_continuous_population_callbacks(mon::CtsColumns& columns, Population& population,
+                                              const WithinHost::DiagnosticRegistry& diagnostics) {
+    const auto add = [&columns, &population](const std::string& name, void (*append)(Population&, mon::CtsValues&)) {
+        columns.add_column(name, [&population, append](mon::CtsValues& row) { append(population, row); });
+    };
+    std::vector<std::string> demography_titles;
+    for (const double ubound : CtsDemogAgeGroups)
+        demography_titles.push_back(std::format("host % ≤ {:g}", ubound));
+
+    add("hosts", &cts_hosts);
+    columns.add_column("host demography", std::move(demography_titles),
+                       [&population](mon::CtsValues& row) { cts_host_demography(population, row); });
+    add("recent births", &cts_recent_births);
+    columns.add_column("patent hosts", [&population, &diagnostics](mon::CtsValues& row) {
+        cts_patent_hosts(population, diagnostics, row);
+    });
+    add("immunity h", &cts_immunity_h);
+    add("immunity Y", &cts_immunity_y);
+    add("median immunity Y", &cts_median_immunity_y);
+    add("human age availability", &cts_mean_age_avail_effect);
+    for (const auto& [name, type] : {std::pair{"ITN coverage", interventions::component_types::ITN},
+                                     std::pair{"IRS coverage", interventions::component_types::IRS},
+                                     std::pair{"GVI coverage", interventions::component_types::GVI}}) {
+        columns.add_column(name,
+                           [&population, type](mon::CtsValues& row) { row.emplace_back(coverage(population, type)); });
     }
-    const double coverage = static_cast<double>(n_active) / static_cast<double>(population.get_size());
-    stream << '\t' << coverage;
 }
 
 }

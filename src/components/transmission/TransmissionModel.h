@@ -121,14 +121,11 @@ protected:
           opt_vaccine_genotype(vaccine_genotype) {
         // Set VACCINE_GENOTYPE option
 
-        continuous.register_callback("input EIR", "\tinput EIR",
-                                     [this](std::ostream& stream) { cts_cb_input_eir(stream); });
-        continuous.register_callback("simulated EIR", "\tsimulated EIR",
-                                     [this](std::ostream& stream) { cts_cb_simulated_eir(stream); });
-        continuous.register_callback("human infectiousness", "\thuman infectiousness",
-                                     [this](std::ostream& stream) { cts_cb_kappa(stream); });
-        continuous.register_callback("num transmitting humans", "\tnum transmitting humans",
-                                     [this](std::ostream& stream) { cts_cb_num_transmitting_humans(stream); });
+        continuous.add_column("input EIR", [this](mon::CtsValues& row) { row.emplace_back(cts_input_eir()); });
+        continuous.add_column("simulated EIR", [this](mon::CtsValues& row) { row.emplace_back(ts_adult_eir); });
+        continuous.add_column("human infectiousness", [this](mon::CtsValues& row) { row.emplace_back(cts_kappa()); });
+        continuous.add_column("num transmitting humans",
+                              [this](mon::CtsValues& row) { row.emplace_back(num_transmitting_humans); });
     }
 
 public:
@@ -371,17 +368,15 @@ protected:
 
 private:
     // The times here should be for the last updated index of arrays:
-    void cts_cb_input_eir(std::ostream& stream) {
+    double cts_input_eir() const {
         const int prev_step = (clock().now() - clock().one_ts()) / clock().one_ts();
         // Note: prevStep may be negative, hence util::mod not mod_nn:
-        stream << '\t' << initialisation_eir[util::mod(prev_step, static_cast<int>(clock().steps_per_year()))];
+        return initialisation_eir[util::mod(prev_step, static_cast<int>(clock().steps_per_year()))];
     }
-    void cts_cb_simulated_eir(std::ostream& stream) { stream << '\t' << ts_adult_eir; }
-    void cts_cb_kappa(std::ostream& stream) {
+    double cts_kappa() const {
         // The latest time-step's kappa:
-        stream << '\t' << lagged_kappa[clock().modulo_steps(clock().now(), static_cast<int>(lagged_kappa.size()))];
+        return lagged_kappa[clock().modulo_steps(clock().now(), static_cast<int>(lagged_kappa.size()))];
     }
-    void cts_cb_num_transmitting_humans(std::ostream& stream) { stream << '\t' << num_transmitting_humans; }
 
 protected:
     size_t num_genotypes() const { return n_genotypes; }

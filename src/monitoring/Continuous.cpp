@@ -75,8 +75,10 @@ void Continuous::init(const std::optional<config::Continuous>& options, const Ct
     if (during_init)
         cts_stream << "simulation time\t";
     cts_stream << "timestep"; // TODO: change to days or remove or leave?
-    for (const auto& report : to_report)
-        cts_stream << report.titles;
+    for (const CtsColumn& column : to_report) {
+        for (const std::string& title : column.titles)
+            cts_stream << '\t' << title;
+    }
     cts_stream << '\n' << std::flush;
     stream_offset = cts_stream.tellp();
 }
@@ -124,8 +126,11 @@ void Continuous::update() {
         // breaking change and (2) it may be harder to use.
         cts_stream << clock().in_steps(clock().interv_time());
     }
-    for (const auto& report : to_report)
-        report.write(cts_stream);
+    CtsValues row;
+    for (const CtsColumn& column : to_report)
+        column.append(row);
+    for (const CtsValue& value : row)
+        std::visit([this](auto v) { cts_stream << '\t' << v; }, value);
 
     // We must flush often to avoid temporarily outputting partial lines
     // (resulting in incorrect real-time graphs).

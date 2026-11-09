@@ -87,24 +87,7 @@ protected:
     void checkpoint(std::ostream& stream) override;
 
 private:
-    void cts_cb_n_v0(std::ostream& stream);
-    void cts_cb_p_a(std::ostream& stream);
-    void cts_cb_p_amu(std::ostream& stream);
-    void cts_cb_p_a1(std::ostream& stream);
-    void cts_cb_p_ah(std::ostream& stream);
-    void cts_cb_p_df(std::ostream& stream);
-    void cts_cb_p_dif(std::ostream& stream);
-    void cts_cb_n_v(std::ostream& stream);
-    void cts_cb_o_v(std::ostream& stream);
-    void cts_cb_s_v(std::ostream& stream);
-    void cts_cb_alpha(const std::vector<Host::Human>& population, std::ostream& stream);
-    void cts_cb_p_b(const std::vector<Host::Human>& population, std::ostream& stream);
-    void cts_cb_p_cd(const std::vector<Host::Human>& population, std::ostream& stream);
-    void cts_net_insecticide_content(const std::vector<Host::Human>& population, std::ostream& stream);
-    void cts_irs_insecticide_content(const std::vector<Host::Human>& population, std::ostream& stream);
-    void cts_irs_effects(const std::vector<Host::Human>& population, std::ostream& stream);
-    void cts_cb_res_availability(std::ostream& stream);
-    void cts_cb_res_requirements(std::ostream& stream);
+    std::vector<std::string> species_titles(const std::string& title) const;
 
     std::vector<double> mean_annual_kappa() const;
 

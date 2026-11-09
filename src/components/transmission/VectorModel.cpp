@@ -39,118 +39,6 @@ using namespace OM::util;
 using Anopheles::AnophelesModel;
 using Anopheles::SimpleMPDAnophelesModel;
 
-void VectorModel::cts_cb_n_v0(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_n_v0();
-}
-void VectorModel::cts_cb_p_a(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::PA);
-}
-void VectorModel::cts_cb_p_amu(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::PAmu);
-}
-void VectorModel::cts_cb_p_a1(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::PA1);
-}
-void VectorModel::cts_cb_p_ah(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::PAh);
-}
-void VectorModel::cts_cb_p_df(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::PDF);
-}
-void VectorModel::cts_cb_p_dif(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::PDIF);
-}
-void VectorModel::cts_cb_n_v(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::NV);
-}
-void VectorModel::cts_cb_o_v(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::OV);
-}
-void VectorModel::cts_cb_s_v(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_last_vec_stat(Anopheles::SV);
-}
-void VectorModel::cts_cb_alpha(const std::vector<Host::Human>& population, std::ostream& stream) {
-    const SimTime now = clock().now();
-    for (size_t i = 0; i < species_index.size(); ++i) {
-        double total = 0.0;
-        for (const Host::Human& human : population) {
-            total += human.per_host_transmission.ento_availability_full(i, Sim::in_years(human.age(now)));
-        }
-        stream << '\t' << total / static_cast<double>(population.size());
-    }
-}
-void VectorModel::cts_cb_p_b(const std::vector<Host::Human>& population, std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i) {
-        double total = 0.0;
-        for (const Host::Human& human : population) {
-            total += human.per_host_transmission.prob_mosq_biting(i);
-        }
-        stream << '\t' << total / static_cast<double>(population.size());
-    }
-}
-void VectorModel::cts_cb_p_cd(const std::vector<Host::Human>& population, std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i) {
-        double total = 0.0;
-        for (const Host::Human& human : population) {
-            total += human.per_host_transmission.prob_mosq_resting(i);
-        }
-        stream << '\t' << total / static_cast<double>(population.size());
-    }
-}
-void VectorModel::cts_net_insecticide_content(const std::vector<Host::Human>& population, std::ostream& stream) {
-    //     double meanVar = 0.0;
-    //     int n = 0;
-    //     for(const Host::Human &human : population) {
-    //         if( human.perHostTransmission.getITN().timeOfDeployment() >= sim::zero() ){
-    //             ++n;
-    //             meanVar += human.perHostTransmission.getITN().getInsecticideContent(_ITNParams);
-    //         }
-    //     }
-    //     stream << '\t' << meanVar/n;
-}
-void VectorModel::cts_irs_insecticide_content(const std::vector<Host::Human>& population, std::ostream& stream) {
-    // TODO(monitoring): work out how this applies when multiple IRS effects are allowed
-    //     double totalInsecticide = 0.0;
-    //     for(const Host::Human &human : population) {
-    //         totalInsecticide += human.perHostTransmission.getIRS().getInsecticideContent(_IRSParams);
-    //     }
-    //     stream << '\t' << totalInsecticide / population.size();
-}
-void VectorModel::cts_irs_effects(const std::vector<Host::Human>& population, std::ostream& stream) {
-    // TODO(monitoring): work out how this applies when multiple IRS effects are allowed
-    //     for( size_t i = 0; i < speciesIndex.size(); ++i ){
-    //         const interventions::IRSAnophelesParams& params = species[i]->getHumanBaseParams().irs;
-    //         double totalRA = 0.0, totalPrePSF = 0.0, totalPostPSF = 0.0;
-    //         for(const Host::Human &human : population) {
-    //             totalRA += human.perHostTransmission.getIRS().relativeAttractiveness(params);
-    //             totalPrePSF += human.perHostTransmission.getIRS().preprandialSurvivalFactor(params);
-    //             totalPostPSF += human.perHostTransmission.getIRS().postprandialSurvivalFactor(params);
-    //         }
-    //         stream << '\t' << totalRA / population.size()
-    //             << '\t' << totalPrePSF / population.size()
-    //             << '\t' << totalPostPSF / population.size();
-    //     }
-}
-
-void VectorModel::cts_cb_res_availability(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_res_availability();
-}
-void VectorModel::cts_cb_res_requirements(std::ostream& stream) {
-    for (size_t i = 0; i < species_index.size(); ++i)
-        stream << '\t' << species[i]->get_res_requirements();
-}
-
 const std::string& reverse_lookup(const std::map<std::string, size_t>& m, size_t i) {
     for (const auto& it : m) {
         if (it.second == i)
@@ -175,67 +63,57 @@ VectorModel::VectorModel(std::vector<double> init_eir, int intervention_mode,
     // Calculate total annual EIR
     annual_eir = vectors::sum(initialisation_eir);
 
-    // -----  Continuous reporting  -----
-    std::ostringstream cts_nv0, cts_pa, cts_p_amu, cts_p_a1, cts_p_ah, cts_pdf, cts_pdif, cts_nv, cts_ov, cts_sv,
-        cts_irs_effects, cts_ra, cts_rr;
-
-    const size_t num_species = species.size();
-
-    // Output in order of species so that (1) we can just iterate through this
-    // list when outputting and (2) output is in order specified in XML.
-    for (size_t i = 0; i < num_species; ++i) {
-        // Unfortunately, we need to reverse-lookup the name.
-        const std::string& name = reverse_lookup(species_index, i);
-        cts_nv0 << "\tN_v0(" << name << ")";
-        cts_pa << "\tP_A(" << name << ")";
-        cts_p_amu << "\tP_Amu(" << name << ")";
-        cts_p_a1 << "\tP_A1(" << name << ")";
-        cts_p_ah << "\tP_Ah(" << name << ")";
-        cts_pdf << "\tP_df(" << name << ")";
-        cts_pdif << "\tP_dif(" << name << ")";
-        cts_nv << "\tN_v(" << name << ")";
-        cts_ov << "\tO_v(" << name << ")";
-        cts_sv << "\tS_v(" << name << ")";
-        cts_irs_effects << "\tIRS rel attr (" << name << ")"
-                        << "\tIRS preprand surv factor (" << name << ")"
-                        << "\tIRS postprand surv factor (" << name << ")";
-        cts_ra << "\tres avail(" << name << ")";
-        cts_rr << "\tres req(" << name << ")";
-    }
-
-    continuous.register_callback("N_v0", cts_nv0.str(), [this](std::ostream& stream) { cts_cb_n_v0(stream); });
-    continuous.register_callback("P_A", cts_pa.str(), [this](std::ostream& stream) { cts_cb_p_a(stream); });
-    continuous.register_callback("P_Amu", cts_p_amu.str(), [this](std::ostream& stream) { cts_cb_p_amu(stream); });
-    continuous.register_callback("P_A1", cts_p_a1.str(), [this](std::ostream& stream) { cts_cb_p_a1(stream); });
-    continuous.register_callback("P_Ah", cts_p_ah.str(), [this](std::ostream& stream) { cts_cb_p_ah(stream); });
-    continuous.register_callback("P_df", cts_pdf.str(), [this](std::ostream& stream) { cts_cb_p_df(stream); });
-    continuous.register_callback("P_dif", cts_pdif.str(), [this](std::ostream& stream) { cts_cb_p_dif(stream); });
-    continuous.register_callback("N_v", cts_nv.str(), [this](std::ostream& stream) { cts_cb_n_v(stream); });
-    continuous.register_callback("O_v", cts_ov.str(), [this](std::ostream& stream) { cts_cb_o_v(stream); });
-    continuous.register_callback("S_v", cts_sv.str(), [this](std::ostream& stream) { cts_cb_s_v(stream); });
-
-    continuous.register_callback("resource availability", cts_ra.str(),
-                                 [this](std::ostream& stream) { cts_cb_res_availability(stream); });
-    continuous.register_callback("resource requirements", cts_rr.str(),
-                                 [this](std::ostream& stream) { cts_cb_res_requirements(stream); });
+    const auto add_species_column = [this, &continuous](const std::string& name, const std::string& title,
+                                                        double (*value)(const AnophelesModel&)) {
+        continuous.add_column(name, species_titles(title), [this, value](mon::CtsValues& row) {
+            for (size_t i = 0; i < species_index.size(); ++i)
+                row.emplace_back(value(*species[i]));
+        });
+    };
+    add_species_column("N_v0", "N_v0", [](const AnophelesModel& s) { return s.get_last_n_v0(); });
+    add_species_column("P_A", "P_A", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::PA); });
+    add_species_column("P_Amu", "P_Amu", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::PAmu); });
+    add_species_column("P_A1", "P_A1", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::PA1); });
+    add_species_column("P_Ah", "P_Ah", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::PAh); });
+    add_species_column("P_df", "P_df", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::PDF); });
+    add_species_column("P_dif", "P_dif", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::PDIF); });
+    add_species_column("N_v", "N_v", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::NV); });
+    add_species_column("O_v", "O_v", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::OV); });
+    add_species_column("S_v", "S_v", [](const AnophelesModel& s) { return s.get_last_vec_stat(Anopheles::SV); });
+    add_species_column("resource availability", "res avail",
+                       [](const AnophelesModel& s) { return s.get_res_availability(); });
+    add_species_column("resource requirements", "res req",
+                       [](const AnophelesModel& s) { return s.get_res_requirements(); });
 }
 
 VectorModel::~VectorModel() = default;
 
+std::vector<std::string> VectorModel::species_titles(const std::string& title) const {
+    std::vector<std::string> titles;
+    for (size_t i = 0; i < species.size(); ++i)
+        titles.push_back(title + "(" + reverse_lookup(species_index, i) + ")");
+    return titles;
+}
+
 void VectorModel::register_population_columns(mon::CtsColumns& columns, const std::vector<Host::Human>& population) {
-    std::ostringstream cts_alpha, cts_pb, cts_pcd;
-    for (size_t i = 0; i < species.size(); ++i) {
-        const std::string& name = reverse_lookup(species_index, i);
-        cts_alpha << "\talpha_i(" << name << ")";
-        cts_pb << "\tP_B(" << name << ")";
-        cts_pcd << "\tP_C*P_D(" << name << ")";
-    }
-    columns.register_callback("alpha", cts_alpha.str(),
-                              [this, &population](std::ostream& stream) { cts_cb_alpha(population, stream); });
-    columns.register_callback("P_B", cts_pb.str(),
-                              [this, &population](std::ostream& stream) { cts_cb_p_b(population, stream); });
-    columns.register_callback("P_C*P_D", cts_pcd.str(),
-                              [this, &population](std::ostream& stream) { cts_cb_p_cd(population, stream); });
+    const auto add_mean_column = [this, &columns, &population](const std::string& name, const std::string& title,
+                                                               auto value) {
+        columns.add_column(name, species_titles(title), [this, &population, value](mon::CtsValues& row) {
+            const SimTime now = clock().now();
+            for (size_t i = 0; i < species_index.size(); ++i) {
+                double total = 0.0;
+                for (const Host::Human& human : population)
+                    total += value(human.per_host_transmission, i, Sim::in_years(human.age(now)));
+                row.emplace_back(total / static_cast<double>(population.size()));
+            }
+        });
+    };
+    add_mean_column("alpha", "alpha_i", [](const PerHost& host, size_t i, double age_years) {
+        return host.ento_availability_full(i, age_years);
+    });
+    add_mean_column("P_B", "P_B", [](const PerHost& host, size_t i, double) { return host.prob_mosq_biting(i); });
+    add_mean_column("P_C*P_D", "P_C*P_D",
+                    [](const PerHost& host, size_t i, double) { return host.prob_mosq_resting(i); });
 }
 
 void VectorModel::init2(const std::vector<Host::Human>& population) {

@@ -111,8 +111,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // Init models used by humans
     per_host_params = Transmission::PerHostParams(scenario.availability_to_mosquitoes, clock, command_line);
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
-    cts_columns.register_callback("new infections", "\tnew infections",
-                                  [this](std::ostream& stream) { new_infections.report(stream); });
+    cts_columns.add_column("new infections",
+                           [this](mon::CtsValues& row) { row.emplace_back(new_infections.take_count()); });
     const config::Clinical& clinical_config = scenario.clinical;
     const WithinHost::WithinHostModelNames within_host_names = WithinHost::model_names(model_options);
     within_host_model = std::move(
