@@ -21,6 +21,7 @@
  */
 
 #include "monitoring/file_reporters.h"
+#include "monitoring/survey_values.h"
 #include "core/util/checkpoint.h"
 #include "core/util/errors.h"
 
@@ -35,17 +36,6 @@
 namespace OM::mon {
 
 namespace {
-
-uint32_t cohort_set_output_id(const Surveys& surveys, uint32_t cohort_set) {
-    uint32_t out_num = 0;
-    assert((cohort_set >> surveys.cohort_sub_pop_numbers.size()) == 0);
-    for (uint32_t i = 0; i < surveys.cohort_sub_pop_numbers.size(); ++i) {
-        if (cohort_set & (static_cast<uint32_t>(1) << i)) {
-            out_num += surveys.cohort_sub_pop_numbers[i];
-        }
-    }
-    return out_num;
-}
 
 template <typename T> void write_binary_value(std::ostream& stream, const T& value) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
@@ -63,43 +53,14 @@ void write_text_row(std::ostream& stream, int survey, int column, int measure, d
     stream << '\n';
 }
 
-size_t output_age_groups(const internal::MeasureStore& store) { return store.n_ages == 1 ? 1 : store.n_ages - 1; }
-
-template <class Writer>
-void write_measure(const Surveys& surveys, std::ostream& stream, Writer write_row, size_t survey,
-                   const internal::MeasureStore& store) {
-    const OutMeasure& om = store.output;
-    const size_t survey_start = survey * store.size();
-    const size_t report_count = std::visit([](const auto& reports) { return reports.size(); }, store.reports);
-    assert(report_count >= survey_start + store.size());
-    const bool by_species = om.dims & Dim::Species;
-    const bool by_drug = om.dims & Dim::Drug;
-    const int age_group_add = om.dims & Dim::Age ? 1 : 0;
-
-    if (by_species)
-        assert(store.n_ages == 1 && store.n_cohorts == 1 && store.n_drugs == 1);
-    if (by_drug)
-        assert(store.n_species == 1 && store.n_genotypes == 1);
-    for (size_t cohort_set = 0; cohort_set < store.n_cohorts; ++cohort_set) {
-        for (size_t age_group = 0; age_group < output_age_groups(store); ++age_group) {
-            for (size_t species = 0; species < store.n_species; ++species) {
-                for (size_t genotype = 0; genotype < store.n_genotypes; ++genotype) {
-                    for (size_t drug = 0; drug < store.n_drugs; ++drug) {
-                        const int col2 = static_cast<int>(
-                            by_species ? species + 1 + 1000000 * genotype
-                                       : age_group + age_group_add +
-                                             static_cast<size_t>(1000 * cohort_set_output_id(surveys, cohort_set)) +
-                                             1000000 * (by_drug ? drug + 1 : genotype));
-                        const size_t index = survey_start + store.index(age_group, cohort_set, species, genotype, drug);
-                        const double value =
-                            std::visit([index](const auto& reports) { return static_cast<double>(reports[index]); },
-                                       store.reports);
-                        write_row(stream, static_cast<int>(survey + 1), col2, om.out_id, value, om.is_double);
-                    }
-                }
-            }
-        }
-    }
+int output_column(const SurveyValue& value) {
+    const uint8_t dims = value.store->output.dims;
+    if (dims & Dim::Species)
+        return static_cast<int>(value.species + 1 + 1000000 * value.genotype);
+    const size_t age_group_add = dims & Dim::Age ? 1 : 0;
+    const size_t last_digits = dims & Dim::Drug ? value.drug + 1 : value.genotype;
+    return static_cast<int>(value.age_group + age_group_add + 1000 * static_cast<size_t>(value.cohort) +
+                            1000000 * last_digits);
 }
 
 enum class ValueType : std::uint8_t { All, Integer, Double };
@@ -107,14 +68,13 @@ enum class ValueType : std::uint8_t { All, Integer, Double };
 template <class Writer>
 void write_rows(const Surveys& surveys, const Recorder& recorder, std::ostream& stream, double all_cause_imr,
                 Writer write_row, ValueType type = ValueType::All) {
-    for (size_t survey = 0; survey < surveys.n_surveys; ++survey) {
-        for (const internal::MeasureStore& store : recorder.stores) {
-            if (store.output.out_id < 0 || (type == ValueType::Integer && store.output.is_double) ||
-                (type == ValueType::Double && !store.output.is_double))
-                continue;
-            write_measure(surveys, stream, write_row, survey, store);
-        }
-    }
+    for_each_survey_value(surveys, recorder, [&](const SurveyValue& value) {
+        const OutMeasure& om = value.store->output;
+        if ((type == ValueType::Integer && om.is_double) || (type == ValueType::Double && !om.is_double))
+            return;
+        write_row(stream, static_cast<int>(value.survey + 1), output_column(value), om.out_id, value.value,
+                  om.is_double);
+    });
     if (surveys.report_imr >= 0 && type != ValueType::Integer) {
         write_row(stream, 1, 1, surveys.report_imr, all_cause_imr, true);
     }
