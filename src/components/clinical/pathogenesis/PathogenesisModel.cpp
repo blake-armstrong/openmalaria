@@ -170,6 +170,8 @@ Pathogenesis::StatePair PathogenesisModel::determine_state(Host::Human& human, d
     return result;
 }
 
+void PathogenesisModel::summarize(mon::MonitoringState&, mon::HostKey) {}
+
 void PathogenesisModel::checkpoint(istream& stream) { comorbidity_factor & stream; }
 void PathogenesisModel::checkpoint(ostream& stream) { comorbidity_factor & stream; }
 

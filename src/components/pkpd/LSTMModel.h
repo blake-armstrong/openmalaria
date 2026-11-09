@@ -27,6 +27,10 @@
 #include "core/config/pharmacology.h"
 
 namespace OM {
+namespace mon {
+struct HostKey;
+struct MonitoringState;
+}
 namespace Host {
 class Human;
 }
@@ -126,7 +130,7 @@ public:
     void decay_drugs(double body_mass);
 
     /** Make summaries of drug concentration data. */
-    void summarize(const Host::Human& human) const;
+    void summarize(mon::MonitoringState& monitoring, mon::HostKey host) const;
 
 private:
     /** Medicate drugs to an individual, which act on infections the following

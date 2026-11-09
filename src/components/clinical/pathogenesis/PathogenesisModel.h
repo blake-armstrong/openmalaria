@@ -43,6 +43,10 @@ struct Clinical;
 namespace Host {
 class Human;
 }
+namespace mon {
+struct HostKey;
+struct MonitoringState;
+}
 
 namespace WithinHost::Pathogenesis {
 
@@ -133,7 +137,7 @@ public:
      *
      * Only PyrogenPathogenesis implements this; other models don't have anything
      * to add to the summary. */
-    virtual void summarize(const Host::Human& human) {}
+    virtual void summarize(mon::MonitoringState& monitoring, mon::HostKey host);
 
     /// Checkpointing
     template <class S> void operator&(S& stream) { checkpoint(stream); }

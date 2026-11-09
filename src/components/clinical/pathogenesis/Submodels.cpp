@@ -77,9 +77,9 @@ double PyrogenPathogenesis::get_p_episode(double time_step_max_density, double t
     return time_step_max_density / (time_step_max_density + pyrogen_thres);
 }
 
-void PyrogenPathogenesis::summarize(const Host::Human& human) {
-    mon::record_stat(mon::measure("sumPyrogenThresh"), human, pyrogen_thres);
-    mon::record_stat(mon::measure("sumLogPyrogenThres"), human, log(pyrogen_thres + 1.0));
+void PyrogenPathogenesis::summarize(mon::MonitoringState& monitoring, mon::HostKey host) {
+    mon::record_stat(monitoring, mon::measure("sumPyrogenThresh"), host, pyrogen_thres);
+    mon::record_stat(monitoring, mon::measure("sumLogPyrogenThres"), host, log(pyrogen_thres + 1.0));
 }
 
 void PyrogenPathogenesis::update_pyrogen_thres(double total_density) {

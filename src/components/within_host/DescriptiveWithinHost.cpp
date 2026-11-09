@@ -221,7 +221,7 @@ InfectionOrigin DescriptiveWithinHostModel::infection_origin() const { return ge
 // -----  Summarize  -----
 
 bool DescriptiveWithinHostModel::summarize(Host::Human& human) const {
-    pathogenesis_model->summarize(human);
+    pathogenesis_model->summarize(human.monitoring(), human.monitoring_key());
 
     const InfectionOrigin infection_type = get_infection_origin(infections);
 

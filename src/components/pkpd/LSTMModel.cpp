@@ -155,14 +155,14 @@ void LSTMModel::decay_drugs(double body_mass) {
     }
 }
 
-void LSTMModel::summarize(const Host::Human& human) const {
+void LSTMModel::summarize(mon::MonitoringState& monitoring, mon::HostKey host) const {
     const std::vector<size_t>& drugs_in_use(params->drugs.drugs_in_use());
     for (size_t index : drugs_in_use) {
         for (auto& drug : drugs) {
             const double conc = drug->get_concentration(index);
             if (conc > 0.0) {
-                mon::record_stat(mon::measure("nHostDrugConcNonZero"), human, 1, 0, 0, index);
-                mon::record_stat(mon::measure("sumLogDrugConcNonZero"), human, log(conc), 0, 0, index);
+                mon::record_stat(monitoring, mon::measure("nHostDrugConcNonZero"), host, 1, 0, 0, index);
+                mon::record_stat(monitoring, mon::measure("sumLogDrugConcNonZero"), host, log(conc), 0, 0, index);
             }
         }
     }

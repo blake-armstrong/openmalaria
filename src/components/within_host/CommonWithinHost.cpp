@@ -266,8 +266,8 @@ InfectionOrigin CommonWithinHost::infection_origin() const { return get_infectio
 // -----  Summarize  -----
 
 bool CommonWithinHost::summarize(Host::Human& human) const {
-    pathogenesis_model->summarize(human);
-    pkpd_model.summarize(human);
+    pathogenesis_model->summarize(human.monitoring(), human.monitoring_key());
+    pkpd_model.summarize(human.monitoring(), human.monitoring_key());
 
     const InfectionOrigin infection_type = get_infection_origin(infections);
 

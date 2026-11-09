@@ -49,7 +49,7 @@ protected:
 public:
     PyrogenPathogenesis(const PathogenesisParams& params, double comorbidity_factor);
     ~PyrogenPathogenesis() override = default;
-    void summarize(const Host::Human& human) override;
+    void summarize(mon::MonitoringState& monitoring, mon::HostKey host) override;
     double get_p_episode(double time_step_max_density, double total_density) override;
 
 protected:
