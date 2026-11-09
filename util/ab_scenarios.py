@@ -1319,6 +1319,8 @@ GROUPS = {
         Variant("survey_bad_date", MA, lambda s: rep(s, "<surveyTime>365t</surveyTime>", "<surveyTime>abc</surveyTime>")),
         Variant("survey_unknown_option", MA, lambda s: rep(s, NHOST, NHOST + '<option name="nosuch" value="true"/>')),
         Variant("survey_obsolete_option", MA, lambda s: rep(s, NHOST, NHOST + '<option name="contrib" value="true"/>')),
+        Variant("survey_nnmftreatments_option", MA,
+                lambda s: rep(s, NHOST, NHOST + '<option name="nNMFTreatments" value="true" outputNumber="99"/>')),
         Variant("survey_duplicate_output_number", MA,
                 lambda s: rep(s, NHOST, '<option name="nHost" value="true" outputNumber="1"/>')),
         Variant("survey_by_species_unsupported", MA,

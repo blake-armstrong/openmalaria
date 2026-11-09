@@ -316,15 +316,14 @@ inline constexpr auto Defs = std::to_array<OutMeasure>({
         * Expected number of severe bouts of malaria WITHOUT "complications due
         * to coinfection" (the same as the `nSevereWithoutComorbidities` output). */
     {"expectedSevereWithoutComorbidities", 82, true, Dim::Age | Dim::Cohort},
-    // Number of treatments for non-malaria infections. Units: treatments (whole courses)
-    {"nNMFTreatments", -1, false, Dim::Age | Dim::Cohort},
 });
 
 inline bool is_obsolete_measure(std::string_view name) {
     return name == "contrib" || name == "nIPTDoses" || name == "innoculationsPerDayOfYear" ||
            name == "kappaPerDayOfYear" || name == "Clinical_RDTs" || name == "Clinical_DrugUsage" ||
            name == "nMassVA" || name == "Clinical_Microscopy" || name == "Clinical_DrugUsageIV" ||
-           name == "nAddedToCohort" || name == "nRemovedFromCohort" || name == "nAntibioticTreatments";
+           name == "nAddedToCohort" || name == "nRemovedFromCohort" || name == "nAntibioticTreatments" ||
+           name == "nNMFTreatments";
 }
 
 inline constexpr auto MeasureCount = static_cast<Measure>(Defs.size());
