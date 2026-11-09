@@ -1,6 +1,10 @@
 import argparse
+import concurrent.futures
 import gzip
+import hashlib
+import inspect
 import os
+import pickle
 import re
 import shutil
 import subprocess
@@ -1589,6 +1593,69 @@ def run(binary, variant, text, work):
     return results, files
 
 
+def file_digest(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def resources_digest():
+    h = hashlib.sha256()
+    for f in sorted(os.listdir(TEST)):
+        path = os.path.join(TEST, f)
+        if os.path.isfile(path):
+            h.update(f.encode() + b"\0" + file_digest(path).encode())
+    return h.hexdigest()
+
+
+def function_source(fn):
+    if fn is None:
+        return ""
+    try:
+        return inspect.getsource(fn)
+    except (OSError, TypeError):
+        return repr((fn.__code__.co_code, fn.__code__.co_consts))
+
+
+class BaseCache:
+    def __init__(self, directory, binary):
+        self.directory = directory
+        self.binary_digest = file_digest(binary)
+        self.resources = resources_digest()
+        os.makedirs(directory, exist_ok=True)
+
+    def path(self, binary, variant, text):
+        xsd = schema_name(text)
+        built = os.path.join(os.path.dirname(binary), "schema", xsd)
+        key = repr((self.binary_digest, self.resources, file_digest(built if os.path.isfile(built) else
+                                                                    os.path.join(SCHEMA, xsd)),
+                    text, variant.args, variant.omit_resource, variant.runs, variant.pass_scenario,
+                    function_source(variant.before_run)))
+        return os.path.join(self.directory, hashlib.sha256(key.encode()).hexdigest() + ".pickle")
+
+    def run(self, binary, variant, text, work):
+        path = self.path(binary, variant, text)
+        if os.path.isfile(path):
+            with open(path, "rb") as f:
+                return pickle.load(f)
+        result = run(binary, variant, text, work)
+        if not timed_out(result):
+            temporary = f"{path}.{os.getpid()}.{id(result)}"
+            with open(temporary, "wb") as f:
+                pickle.dump(result, f)
+            os.replace(temporary, path)
+        return result
+
+
+def compare(opts, cache, root, g, v):
+    text = v.transform(read(v.scenario))
+    base_binary = os.path.abspath(opts.base)
+    work = os.path.join(root, g, v.name)
+    base = cache.run(base_binary, v, text, os.path.join(work, "base")) if cache else \
+        run(base_binary, v, text, os.path.join(work, "base"))
+    cand = run(os.path.abspath(opts.candidate), v, text, os.path.join(work, "candidate"))
+    return base, cand
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Run crafted scenario variants with a base and a candidate openMalaria and compare their "
@@ -1602,6 +1669,13 @@ def main():
                         help=f"variant groups (default: {', '.join(DEFAULT_GROUPS)}; the cli group is G-cli, run "
                              f"by util/ab_cli.sh)")
     parser.add_argument("--keep", metavar="DIR", help="run in DIR and keep it, instead of a temporary directory")
+    parser.add_argument("-j", "--jobs", type=int, default=int(os.environ.get("OM_JOBS", "4")),
+                        help="variants run at once (default: $OM_JOBS or 4)")
+    parser.add_argument("--base-cache", metavar="DIR",
+                        help="reuse the base binary's results from DIR, keyed by the binary, the test/ resources, "
+                             "the schema and the variant's scenario, arguments and before-run hook (default: "
+                             "ab-cache next to the base binary)")
+    parser.add_argument("--no-cache", action="store_true", help="run the base binary for every variant")
     parser.add_argument("--error-class", action="store_true",
                         help="PLAN.md § Change policy: a variant the base rejects (some run exits non-zero) only "
                              "has to be rejected again, each run's exit code in the same class (success, "
@@ -1614,14 +1688,17 @@ def main():
             parser.error(f"unknown group {g}")
 
     root = opts.keep or tempfile.mkdtemp(prefix="ab_scenarios-")
+    cache = None if opts.no_cache else BaseCache(
+        opts.base_cache or os.path.join(os.path.dirname(os.path.abspath(opts.base)), "ab-cache"),
+        os.path.abspath(opts.base))
     differing = 0
     within_class = 0
+    variants = [(g, v) for g in opts.groups for v in GROUPS[g]]
     try:
-        for g in opts.groups:
-            for v in GROUPS[g]:
-                text = v.transform(read(v.scenario))
-                base = run(os.path.abspath(opts.base), v, text, os.path.join(root, g, v.name, "base"))
-                cand = run(os.path.abspath(opts.candidate), v, text, os.path.join(root, g, v.name, "candidate"))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, opts.jobs)) as pool:
+            futures = [pool.submit(compare, opts, cache, root, g, v) for g, v in variants]
+            for (g, v), future in zip(variants, futures):
+                base, cand = future.result()
                 hung = timed_out(base) or timed_out(cand)
                 same = base == cand and not hung
                 same_class = not same and not hung and opts.error_class and same_rejection(base, cand)
