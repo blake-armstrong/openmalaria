@@ -38,6 +38,8 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <optional>
+#include <span>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -151,8 +153,8 @@ std::string expected_ctsout_text(const mon::CtsoutTable& table) {
     for (size_t row = 0; row < table.size(); ++row) {
         if (during_init)
             out << table.simulation_step[row] << '\t';
-        if (table.intervention_step[row].has_value())
-            out << *table.intervention_step[row];
+        if (const std::optional<int>& step = table.intervention_step[row]; step.has_value())
+            out << *step;
         else
             out << "nan";
         for (const mon::CtsoutSeries& column : table.columns)
@@ -169,7 +171,8 @@ public:
     template <class T> T read() {
         REQUIRE(position + sizeof(T) <= bytes.size());
         T value{};
-        std::memcpy(&value, bytes.data() + position, sizeof(T));
+        const std::span<const char> source = std::span<const char>(bytes).subspan(position, sizeof(T));
+        std::memcpy(&value, source.data(), source.size());
         position += sizeof(T);
         return value;
     }
@@ -217,6 +220,7 @@ void check_binary(const mon::SurveyTable& table, const std::string& path) {
     const std::vector<int32_t> columns = reader.read<int32_t>(keys.size());
     const std::vector<int32_t> measures = reader.read<int32_t>(keys.size());
     std::vector<RowKey> file_keys;
+    file_keys.reserve(keys.size());
     for (size_t i = 0; i < keys.size(); ++i)
         file_keys.emplace_back(surveys[i], columns[i], measures[i]);
     CHECK(file_keys == keys);
