@@ -131,6 +131,7 @@ add_executable (unittest-catch2
   ReporterTests.cpp
   RegistryTests.cpp
   SpeciesIndexCheckerTests.cpp
+  TimeConversionTests.cpp
   TransmissionRegistryTests.cpp
   UtilVectorsTests.cpp
   WithinHostRegistryTests.cpp

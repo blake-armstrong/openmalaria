@@ -25,6 +25,7 @@
 
 #include "core/Global.h"
 #include "core/config/demography.h"
+#include "core/config/time.h"
 #include "core/util/mod.h"
 
 #include <cassert>
@@ -53,6 +54,10 @@ public:
         return from_ts(floor_to_int(static_cast<double>(steps_in_year) * years));
     }
     SimTime round_to_ts_from_days(double days) const { return from_ts(floor_to_int((days / interval) + 0.5)); }
+    SimTime to_steps(config::Duration duration) const;
+    double to_days(config::Duration duration) const;
+    SimTime to_date(config::Date date) const;
+    SimTime to_date(const config::TimePoint& time) const;
     size_t steps_per_year() const { return steps_in_year; }
     double years_per_step() const { return years_in_step; }
 

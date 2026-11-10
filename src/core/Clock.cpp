@@ -25,6 +25,7 @@
 #include "core/util/ModelOptions.h"
 #include "core/util/UnitParse.h"
 #include "core/config/monitoring.h"
+#include "core/util/logging.h"
 
 namespace OM {
 
@@ -48,6 +49,46 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
     }
 
     interv = Sim::never(); // large negative number
+}
+
+SimTime Clock::to_steps(config::Duration duration) const {
+    switch (duration.unit) {
+    case config::DurationUnit::Days:
+        return round_to_ts_from_days(duration.value);
+    case config::DurationUnit::Steps:
+        return from_ts(static_cast<int>(duration.value));
+    case config::DurationUnit::Years:
+        return from_years_n(duration.value);
+    }
+    throw SWITCH_DEFAULT_EXCEPTION;
+}
+
+double Clock::to_days(config::Duration duration) const {
+    switch (duration.unit) {
+    case config::DurationUnit::Days:
+        return duration.value;
+    case config::DurationUnit::Steps:
+        return duration.value * interval;
+    case config::DurationUnit::Years:
+        return duration.value * Sim::one_year();
+    }
+    throw SWITCH_DEFAULT_EXCEPTION;
+}
+
+SimTime Clock::to_date(config::Date date) const {
+    return Sim::origin() + Sim::from_years_i(date.year) + round_to_ts_from_days(date.day_of_year());
+}
+
+SimTime Clock::to_date(const config::TimePoint& time) const {
+    if (const auto* duration = std::get_if<config::Duration>(&time))
+        return start + to_steps(*duration);
+    const SimTime date = to_date(std::get<config::Date>(time));
+    if (date > start + Sim::from_years_i(500)) {
+        logging::warn("Warning: date is a long time after start date. Did you forget to set monitoring/startDate?");
+    } else if (date < start) {
+        throw util::FormatError("date of event is before the start of monitoring");
+    }
+    return date;
 }
 
 void Clock::checkpoint_interv_time(std::istream& stream) { interv & stream; }
