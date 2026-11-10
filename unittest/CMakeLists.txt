@@ -136,6 +136,7 @@ add_executable (unittest-catch2
   UtilVectorsTests.cpp
   WithinHostRegistryTests.cpp
   XmlConfigTests.cpp
+  XmlTimeTests.cpp
 )
 target_link_libraries (unittest-catch2
   Catch2::Catch2WithMain

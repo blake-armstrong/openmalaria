@@ -21,6 +21,7 @@
  */
 
 #include "core/util/logging.h"
+#include "log_capture.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -32,27 +33,8 @@ namespace {
 
 using OM::logging::Level;
 
-struct Captured {
-    std::vector<std::pair<Level, std::string>> messages;
-
-    Captured() {
-        OM::logging::set_console(false);
-        OM::logging::register_log_callback(
-            [this](Level level, const std::string& message) { messages.emplace_back(level, message); });
-    }
-    Captured(const Captured&) = delete;
-    Captured& operator=(const Captured&) = delete;
-    Captured(Captured&&) = delete;
-    Captured& operator=(Captured&&) = delete;
-    ~Captured() {
-        OM::logging::clear_log_callbacks();
-        OM::logging::set_level(OM::logging::CompiledLevel);
-        OM::logging::set_console(true);
-    }
-};
-
 TEST_CASE("callbacks receive the level and the formatted message without a newline", "[util][logging]") {
-    const Captured captured;
+    const CapturedLog captured;
     OM::logging::info("Annual EIR for {}: {}", "gambiae", 12.5);
     OM::logging::warn("Warning: {}", "careful");
     OM::logging::error("plain text");
@@ -62,7 +44,7 @@ TEST_CASE("callbacks receive the level and the formatted message without a newli
 }
 
 TEST_CASE("set_level drops messages below it", "[util][logging]") {
-    const Captured captured;
+    const CapturedLog captured;
     OM::logging::set_level(Level::Warn);
     OM::logging::info("dropped");
     OM::logging::warn("kept");
@@ -71,7 +53,7 @@ TEST_CASE("set_level drops messages below it", "[util][logging]") {
 }
 
 TEST_CASE("debug messages reach the sinks only when compiled in", "[util][logging]") {
-    const Captured captured;
+    const CapturedLog captured;
     OM::logging::set_level(Level::Trace);
     OM::logging::debug("debug {}", 1);
     OM::logging::trace("trace {}", 2);

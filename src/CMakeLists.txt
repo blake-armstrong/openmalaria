@@ -133,6 +133,7 @@ set (OM_IO_XML_CPP
   io/xml/pharmacology.cpp
   io/xml/sampled_value.cpp
   io/xml/scenario.cpp
+  io/xml/time.cpp
   io/xml/vector_intervention.cpp
   io/xml/within_host.cpp
 )
