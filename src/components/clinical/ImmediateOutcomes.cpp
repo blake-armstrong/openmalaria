@@ -82,21 +82,20 @@ WithinHost::TreatmentId get_health_system_treatment_by_name(const config::Treatm
                                                             const std::string& drug,
                                                             WithinHost::WithinHostModel& within_host,
                                                             const interventions::InterventionManager& interventions,
-                                                            const Clock& clock,
-                                                            const util::CommandLineOptions& command_line) {
+                                                            const Clock& clock) {
     const std::optional<config::TreatmentOption>& elt = get_health_system_treatment_optional(treat_acts, drug);
     if (!elt.has_value())
         throw util::XmlScenarioError(
             std::string("healthSystem.treatmentActions: description required for ").append(drug));
-    return within_host.treatments.add(*elt, interventions, clock, command_line);
+    return within_host.treatments.add(*elt, interventions, clock);
 }
 
 // ———  static, init  ———
 
 void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_description,
                                             WithinHost::WithinHostModel& within_host,
-                                            const interventions::InterventionManager& interventions, const Clock& clock,
-                                            const util::CommandLineOptions& command_line) {
+                                            const interventions::InterventionManager& interventions,
+                                            const Clock& clock) {
     const std::string &first_line = hs_description.drug_regimen.first_line,
                       &second_line = hs_description.drug_regimen.second_line,
                       &inpatient = hs_description.drug_regimen.inpatient;
@@ -157,21 +156,21 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
     five_day.cure_rate_severe = get_health_system_acr_by_name(hs_description.initial_acr, inpatient);
 
     immediate_outcomes.treatment_uc[FirstLine] = get_health_system_treatment_by_name(
-        hs_description.treatment_actions, first_line, within_host, interventions, clock, command_line);
+        hs_description.treatment_actions, first_line, within_host, interventions, clock);
 
     if (second_line == first_line)
         immediate_outcomes.treatment_uc[SecondLine] = immediate_outcomes.treatment_uc[FirstLine];
     else
         immediate_outcomes.treatment_uc[SecondLine] = get_health_system_treatment_by_name(
-            hs_description.treatment_actions, second_line, within_host, interventions, clock, command_line);
+            hs_description.treatment_actions, second_line, within_host, interventions, clock);
 
     if (inpatient == first_line)
         five_day.treatment_severe = immediate_outcomes.treatment_uc[FirstLine];
     else if (inpatient == second_line)
         five_day.treatment_severe = immediate_outcomes.treatment_uc[SecondLine];
     else
-        five_day.treatment_severe = get_health_system_treatment_by_name(
-            hs_description.treatment_actions, inpatient, within_host, interventions, clock, command_line);
+        five_day.treatment_severe = get_health_system_treatment_by_name(hs_description.treatment_actions, inpatient,
+                                                                        within_host, interventions, clock);
 
     immediate_outcomes.use_diagnostic_uc = hs_description.use_diagnostic_uc;
 

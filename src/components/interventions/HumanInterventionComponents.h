@@ -85,7 +85,7 @@ private:
 class TreatSimpleComponent : public HumanInterventionComponent {
 public:
     TreatSimpleComponent(ComponentId id, const config::dt::TreatSimple& elt, const util::ModelOptionFlags& options,
-                         const Clock& clock, const util::CommandLineOptions& command_line)
+                         const Clock& clock)
         : HumanInterventionComponent(id) {
         //NOTE: this code is currently identical to that in CMDTTreatSimple
         const SimTime dur_l = clock.to_steps(elt.duration_liver);

@@ -51,7 +51,7 @@ class VaccineComponent : public HumanInterventionComponent {
 public:
     VaccineComponent(ComponentId id, const config::Vaccine& vaccine, vaccines::Types type, bool report_deployments,
                      const util::ModelOptionFlags& options, const WithinHost::GenotypeRegistry& genotypes,
-                     const Clock& clock, const util::CommandLineOptions& command_line);
+                     const Clock& clock);
 
     void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const override;
 

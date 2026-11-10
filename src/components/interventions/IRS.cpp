@@ -25,7 +25,6 @@
 #include "components/interventions/intervention_host.h"
 #include "core/util/errors.h"
 #include "core/util/SpeciesIndexChecker.h"
-#include "core/util/CommandLine.h"
 #include "R_nmath/qnorm.h"
 #include "core/config/interventions.h"
 #include <cmath>
@@ -33,14 +32,13 @@
 namespace OM::interventions {
 
 IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt,
-                           const std::map<std::string, size_t>& species_name_map, const Clock& clock,
-                           const util::CommandLineOptions& command_line)
+                           const std::map<std::string, size_t>& species_name_map, const Clock& clock)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
-    insecticide_decay = DecayFunction::make_object(
-        elt.insecticide_decay, "interventions.human.IRS.description.insecticideDecay", clock, command_line);
+    insecticide_decay = DecayFunction::make_object(elt.insecticide_decay,
+                                                   "interventions.human.IRS.description.insecticideDecay", clock);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
         throw util::XmlScenarioError("IRS.description.usage: must be within range [0,1]");

@@ -141,9 +141,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                                  .clock = &clock};
     clinical = std::move(
         *registries.clinical.create(Clinical::model_name(model_options, initial_health_system), clinical_setup));
-    decision_trees =
-        Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd, clinical.health_system_memory,
-                                      intervention_manager, clock, command_line);
+    decision_trees = Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd,
+                                                   clinical.health_system_memory, intervention_manager, clock);
     infant_mortality = Clinical::InfantMortality(clinical.non_malaria_infant_mortality, clock);
     neonatal_mortality = Host::NeonatalMortality(clinical_config, diagnostics, command_line, clock);
     age_structure = AgeStructure(demography, clock);

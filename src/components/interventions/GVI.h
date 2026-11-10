@@ -47,7 +47,7 @@ public:
      * @param species_name_map Map of species names to indices.
      */
     GVIComponent(ComponentId, const config::Gvi& elt, const std::map<std::string, size_t>& species_name_map,
-                 const Clock& clock, const util::CommandLineOptions& command_line);
+                 const Clock& clock);
 
     void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
 

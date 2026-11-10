@@ -23,7 +23,6 @@
 #include "components/within_host/Treatments.h"
 #include "components/interventions/InterventionManager.h"
 #include "core/util/errors.h"
-#include "core/util/UnitParse.h"
 #include "core/config/health_system.h"
 
 namespace OM::WithinHost {
@@ -31,9 +30,8 @@ namespace OM::WithinHost {
 // ———  TreatmentRegistry  ———
 
 TreatmentId TreatmentRegistry::add(const config::TreatmentOption& desc,
-                                   const interventions::InterventionManager& interventions, const Clock& clock,
-                                   const util::CommandLineOptions& command_line) {
-    Treatments treatment(desc, interventions, clock, command_line);
+                                   const interventions::InterventionManager& interventions, const Clock& clock) {
+    Treatments treatment(desc, interventions, clock);
     TreatmentId id(treatments.size());
     treatments.push_back(std::move(treatment));
     return id;
@@ -51,7 +49,7 @@ Treatments::Stages stage_from_string(const std::string& str) {
     throw util::FormatError(std::string("stage must be liver, blood or both, not ").append(str));
 }
 Treatments::Treatments(const config::TreatmentOption& elt, const interventions::InterventionManager& interventions,
-                       const Clock& clock, const util::CommandLineOptions& command_line)
+                       const Clock& clock)
     : TriggeredDeployments(elt.deploy, interventions, clock), time_liver(Sim::zero()), time_blood(Sim::zero()) {
     for (const auto& it : elt.clear_infections) {
         try {

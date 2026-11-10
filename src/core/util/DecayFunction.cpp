@@ -28,14 +28,12 @@
 #include "core/Clock.h"
 #include "core/Global.h"
 #include "core/util/sampler.h"
-#include "core/util/UnitParse.h"
 #include "core/util/DecayFunction.h"
 #include <numbers>
 
 namespace OM::util {
 
-inline double read_l_to_days(const config::DecayFunction& elt, const Clock& clock,
-                             const CommandLineOptions& command_line) {
+inline double read_l_to_days(const config::DecayFunction& elt, const Clock& clock) {
     if (!elt.l.has_value()) {
         throw XmlScenarioError("decay function: attribute L required");
     }
@@ -67,9 +65,8 @@ public:
 
 class StepDecayFunction : public DecayFunction {
 public:
-    StepDecayFunction(const config::DecayFunction& elt, const Clock& clock, const CommandLineOptions& command_line)
-        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
-          inv_l(1.0 / read_l_to_days(elt, clock, command_line)) {}
+    StepDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)) {}
 
     double compute(double effective_age) const override {
         if (effective_age * inv_l * het_factor < 1.0) {
@@ -92,9 +89,8 @@ private:
 
 class LinearDecayFunction : public DecayFunction {
 public:
-    LinearDecayFunction(const config::DecayFunction& elt, const Clock& clock, const CommandLineOptions& command_line)
-        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
-          inv_l(1.0 / read_l_to_days(elt, clock, command_line)) {}
+    LinearDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)) {}
 
     double compute(double effective_age) const override {
         if (effective_age * inv_l * het_factor < 1.0)
@@ -119,10 +115,9 @@ private:
 
 class ExponentialDecayFunction : public DecayFunction {
 public:
-    ExponentialDecayFunction(const config::DecayFunction& elt, const Clock& clock,
-                             const CommandLineOptions& command_line)
+    ExponentialDecayFunction(const config::DecayFunction& elt, const Clock& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
-          inv_l(std::numbers::ln2 / read_l_to_days(elt, clock, command_line)) {}
+          inv_l(std::numbers::ln2 / read_l_to_days(elt, clock)) {}
 
     double compute(double effective_age) const override { return exp(-effective_age * inv_l * het_factor); }
 
@@ -141,9 +136,9 @@ private:
 
 class WeibullDecayFunction : public DecayFunction {
 public:
-    WeibullDecayFunction(const config::DecayFunction& elt, const Clock& clock, const CommandLineOptions& command_line)
+    WeibullDecayFunction(const config::DecayFunction& elt, const Clock& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
-          const_over_lambda(pow(std::numbers::ln2, 1.0 / elt.k) / read_l_to_days(elt, clock, command_line)), k(elt.k) {}
+          const_over_lambda(pow(std::numbers::ln2, 1.0 / elt.k) / read_l_to_days(elt, clock)), k(elt.k) {}
 
     double compute(double effective_age) const override {
         const double p = -pow(effective_age * const_over_lambda * het_factor, k);
@@ -168,9 +163,9 @@ private:
 
 class HillDecayFunction : public DecayFunction {
 public:
-    HillDecayFunction(const config::DecayFunction& elt, const Clock& clock, const CommandLineOptions& command_line)
-        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
-          inv_l(1.0 / read_l_to_days(elt, clock, command_line)), k(elt.k) {}
+    HillDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)),
+          k(elt.k) {}
 
     double compute(double effective_age) const override {
         return 1.0 / (1.0 + pow(effective_age * inv_l * het_factor, k));
@@ -191,10 +186,9 @@ private:
 
 class SmoothCompactDecayFunction : public DecayFunction {
 public:
-    SmoothCompactDecayFunction(const config::DecayFunction& elt, const Clock& clock,
-                               const CommandLineOptions& command_line)
-        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
-          inv_l(1.0 / read_l_to_days(elt, clock, command_line)), k(elt.k) {}
+    SmoothCompactDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+        : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)),
+          k(elt.k) {}
 
     double compute(double effective_age) const override {
         if (effective_age * inv_l * het_factor < 1.0)
@@ -218,15 +212,15 @@ private:
 
 template <class T> class OperatorDecayFunction : public DecayFunction {
 public:
-    OperatorDecayFunction(const config::DecayFunction& elt, const Clock& clock, const CommandLineOptions& command_line)
+    OperatorDecayFunction(const config::DecayFunction& elt, const Clock& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 2)
             throw XmlScenarioError("Operator decay function expects two decay functions, " +
                                    std::to_string(decay_sequence.size()) + "  were given.");
 
-        f1 = DecayFunction::make_object(decay_sequence[0], "Operator::f1", clock, command_line);
-        f2 = DecayFunction::make_object(decay_sequence[1], "Operator::f2", clock, command_line);
+        f1 = DecayFunction::make_object(decay_sequence[0], "Operator::f1", clock);
+        f2 = DecayFunction::make_object(decay_sequence[1], "Operator::f2", clock);
     }
 
     OperatorDecayFunction(const OperatorDecayFunction& copy, std::unique_ptr<DecayFunction> f1,
@@ -256,7 +250,7 @@ private:
 
 class EmaxFunction : public DecayFunction {
 public:
-    EmaxFunction(const config::DecayFunction& elt, const Clock& clock, const CommandLineOptions& command_line)
+    EmaxFunction(const config::DecayFunction& elt, const Clock& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 1)
@@ -271,7 +265,7 @@ public:
         if (!elt.initial_concentration.has_value())
             throw util::XmlScenarioError("Emax function: the InitialConcentration parameter is not declared");
 
-        f = make_object(decay_sequence[0], "Emax::f", clock, command_line);
+        f = make_object(decay_sequence[0], "Emax::f", clock);
 
         emax = *elt.emax;
         const double raw_ic50 = *elt.ic50;
@@ -348,32 +342,32 @@ void DecayFunction::checkpoint_sample(std::unique_ptr<DecayFunction>& sample, st
 SimTime DecayFunction::round_to_ts_from_days(double days) const { return clock->round_to_ts_from_days(days); }
 
 std::unique_ptr<DecayFunction> DecayFunction::make_object(const config::DecayFunction& elt, const char* elt_name,
-                                                          const Clock& clock, const CommandLineOptions& command_line) {
+                                                          const Clock& clock) {
     const std::string& func = elt.function;
     if (func == "constant")
         return std::make_unique<ConstantDecayFunction>(elt, clock);
     else if (func == "step")
-        return std::make_unique<StepDecayFunction>(elt, clock, command_line);
+        return std::make_unique<StepDecayFunction>(elt, clock);
     else if (func == "linear")
-        return std::make_unique<LinearDecayFunction>(elt, clock, command_line);
+        return std::make_unique<LinearDecayFunction>(elt, clock);
     else if (func == "exponential")
-        return std::make_unique<ExponentialDecayFunction>(elt, clock, command_line);
+        return std::make_unique<ExponentialDecayFunction>(elt, clock);
     else if (func == "weibull")
-        return std::make_unique<WeibullDecayFunction>(elt, clock, command_line);
+        return std::make_unique<WeibullDecayFunction>(elt, clock);
     else if (func == "hill")
-        return std::make_unique<HillDecayFunction>(elt, clock, command_line);
+        return std::make_unique<HillDecayFunction>(elt, clock);
     else if (func == "smooth-compact")
-        return std::make_unique<SmoothCompactDecayFunction>(elt, clock, command_line);
+        return std::make_unique<SmoothCompactDecayFunction>(elt, clock);
     else if (func == "plus")
-        return std::make_unique<OperatorDecayFunction<std::plus<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::plus<>>>(elt, clock);
     else if (func == "minus")
-        return std::make_unique<OperatorDecayFunction<std::minus<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::minus<>>>(elt, clock);
     else if (func == "divides")
-        return std::make_unique<OperatorDecayFunction<std::divides<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::divides<>>>(elt, clock);
     else if (func == "multiplies")
-        return std::make_unique<OperatorDecayFunction<std::multiplies<>>>(elt, clock, command_line);
+        return std::make_unique<OperatorDecayFunction<std::multiplies<>>>(elt, clock);
     else if (func == "emax")
-        return std::make_unique<EmaxFunction>(elt, clock, command_line);
+        return std::make_unique<EmaxFunction>(elt, clock);
     else
         throw XmlScenarioError("decay function " + std::string(elt_name) + " of type " + std::string(func) +
                                " unrecognized");

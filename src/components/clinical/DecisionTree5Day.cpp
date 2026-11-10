@@ -36,8 +36,8 @@ using namespace ::OM::util;
 void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_description,
                                             DecisionTreeLibrary& decision_trees,
                                             WithinHost::WithinHostModel& within_host,
-                                            const interventions::InterventionManager& interventions, const Clock& clock,
-                                            const util::CommandLineOptions& command_line) {
+                                            const interventions::InterventionManager& interventions,
+                                            const Clock& clock) {
     const double access_uc_official1 = hs_description.p_seek_official_care_uncomplicated1;
     const double access_uc_official2 = hs_description.p_seek_official_care_uncomplicated2;
     // Note: this asymmetry is historical, and probably matters little:
@@ -62,8 +62,7 @@ void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_d
     decision_tree_5day.tree_uc_self_treat = &decision_trees.create(hs_description.tree_uc_self_treat, true);
 
     five_day.cure_rate_severe = hs_description.cure_rate_severe;
-    five_day.treatment_severe =
-        within_host.treatments.add(hs_description.treatment_severe, interventions, clock, command_line);
+    five_day.treatment_severe = within_host.treatments.add(hs_description.treatment_severe, interventions, clock);
 
     if (vivax_simple_model) {
         within_host.vivax.set_health_system(

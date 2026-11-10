@@ -213,12 +213,10 @@ private:
 
     void set_immediate_outcomes(const config::ImmediateOutcomes& hs_description,
                                 WithinHost::WithinHostModel& within_host,
-                                const interventions::InterventionManager& interventions, const Clock& clock,
-                                const util::CommandLineOptions& command_line);
+                                const interventions::InterventionManager& interventions, const Clock& clock);
     void set_decision_tree_5day(const config::DecisionTree5Day& hs_description, DecisionTreeLibrary& decision_trees,
                                 WithinHost::WithinHostModel& within_host,
-                                const interventions::InterventionManager& interventions, const Clock& clock,
-                                const util::CommandLineOptions& command_line);
+                                const interventions::InterventionManager& interventions, const Clock& clock);
 };
 
 std::string_view model_name(const util::ModelOptionFlags& options, const config::HealthSystem& initial_health_system);

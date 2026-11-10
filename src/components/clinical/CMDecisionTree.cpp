@@ -27,7 +27,6 @@
 #include "components/pkpd/PkPdParams.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
-#include "core/util/UnitParse.h"
 #include "components/interventions/Interfaces.h"
 #include "components/interventions/InterventionManager.h"
 
@@ -505,8 +504,7 @@ private:
  */
 class CMDTTreatSimple : public CMDecisionTree {
 public:
-    CMDTTreatSimple(const std::vector<config::dt::TreatSimple>& elt, const Clock& clock,
-                    const util::CommandLineOptions& command_line)
+    CMDTTreatSimple(const std::vector<config::dt::TreatSimple>& elt, const Clock& clock)
         : time_liver(Sim::zero()), time_blood(Sim::zero()) {
         for (const auto& treat_elt : elt) {
             //NOTE: this code is currently identical to that in SimpleTreatComponent
@@ -681,7 +679,7 @@ const CMDecisionTree& DecisionTreeLibrary::create(const config::DecisionTree& tr
     if (const auto* n = non_empty<std::vector<config::dt::TreatPkpd>>(node))
         return save(std::unique_ptr<CMDecisionTree>(new CMDTTreatPKPD(pk_pd().courses, *n)));
     if (const auto* n = non_empty<std::vector<config::dt::TreatSimple>>(node))
-        return save(std::unique_ptr<CMDecisionTree>(new CMDTTreatSimple(*n, clock(), command_line())));
+        return save(std::unique_ptr<CMDecisionTree>(new CMDTTreatSimple(*n, clock())));
     if (const auto* n = non_empty<std::vector<config::dt::Deploy>>(node))
         return save(std::unique_ptr<CMDecisionTree>(new CMDTDeploy(*n, *manager)));
     throw XmlScenarioError("unterminated decision tree");
@@ -718,8 +716,8 @@ const CMDecisionTree& CMDTMultiple::create(DecisionTreeLibrary& library, const c
             std::unique_ptr<CMDecisionTree>(new CMDTTreatPKPD(library.pk_pd().courses, node.treat_pkpd))));
     }
     if (!node.treat_simple.empty()) {
-        self->children.push_back(&library.save(std::unique_ptr<CMDecisionTree>(
-            new CMDTTreatSimple(node.treat_simple, library.clock(), library.command_line()))));
+        self->children.push_back(
+            &library.save(std::unique_ptr<CMDecisionTree>(new CMDTTreatSimple(node.treat_simple, library.clock()))));
     }
     if (!node.report.empty()) {
         self->children.push_back(&library.save(std::unique_ptr<CMDecisionTree>(new CMDTReport(node.report))));

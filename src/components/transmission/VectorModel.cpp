@@ -152,15 +152,14 @@ void VectorModel::init2(const std::vector<Host::Human>& population) {
 }
 
 void VectorModel::init_vector_interv(const config::VectorIntervention& intervention, size_t instance,
-                                     const Clock& clock, const util::CommandLineOptions& command_line) {
+                                     const Clock& clock) {
     SpeciesIndexChecker checker(intervention.name, species_index);
     for (const config::VectorSpeciesIntervention& anoph : intervention.anopheles) {
-        species[checker.get_index(anoph.mosquito)]->init_vector_interv(anoph, instance, clock, command_line);
+        species[checker.get_index(anoph.mosquito)]->init_vector_interv(anoph, instance, clock);
     }
     checker.check_none_missed();
 }
-void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock,
-                                   const util::CommandLineOptions& command_line) {
+void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock) {
     std::stringstream name_ss;
     if (trap.name.has_value())
         name_ss << *trap.name;
@@ -169,7 +168,7 @@ void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instan
     const std::string name = name_ss.str();
     SpeciesIndexChecker checker(name, species_index);
     for (const config::VectorTrapSpecies& anoph : trap.description) {
-        species[checker.get_index(anoph.mosquito)]->init_vector_trap(anoph, instance, clock, command_line);
+        species[checker.get_index(anoph.mosquito)]->init_vector_trap(anoph, instance, clock);
     }
     checker.check_none_missed();
 }

@@ -27,7 +27,6 @@
 #include "core/Clock.h"
 #include "core/config/demography.h"
 #include "core/config/monitoring.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/monitoring/recorder.h"
 #include "time_values.h"
@@ -157,8 +156,7 @@ TEST_CASE("treat-simple reports an MDA and passes its durations to the host", "[
     const ComponentRegistries registries = default_registries();
     const Clock clock = five_day_clock();
     const util::ModelOptionFlags options;
-    const util::CommandLineOptions command_line;
-    ComponentSetup setup{.options = &options, .command_line = &command_line, .clock = &clock};
+    ComponentSetup setup{.options = &options, .clock = &clock};
     const std::unique_ptr<HumanInterventionComponent> component = interventions::create_human_component(
         registries.human_components,
         config::dt::TreatSimple{.duration_liver = in_steps(1), .duration_blood = in_steps(-1)}, ComponentId(0), setup);
@@ -178,8 +176,7 @@ TEST_CASE("a vaccine doses the host's vaccine state within the dose limits", "[i
     const Clock clock = five_day_clock();
     const util::ModelOptionFlags options;
     const WithinHost::GenotypeRegistry genotypes;
-    const util::CommandLineOptions command_line;
-    ComponentSetup setup{.genotypes = &genotypes, .options = &options, .command_line = &command_line, .clock = &clock};
+    ComponentSetup setup{.genotypes = &genotypes, .options = &options, .clock = &clock};
     config::Bsv bsv;
     bsv.decay.function = "constant";
     bsv.initial_efficacy = {1.0};

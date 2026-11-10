@@ -43,7 +43,6 @@ set (OM_CORE_CPP
   core/util/AgeGroupInterpolation.cpp
   core/util/sampler.cpp
   core/util/SpeciesIndexChecker.cpp
-  core/util/UnitParse.cpp
   core/util/DecayFunction.cpp
   core/util/logging.cpp
   core/monitoring/recorder.cpp

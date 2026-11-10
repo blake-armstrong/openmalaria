@@ -40,9 +40,8 @@ public:
     SimpleDecayingValue() : deploy_t(Sim::never()) {}
 
     /** Configure from a decay function's configuration. */
-    inline void set(double initial_value, const config::DecayFunction& elt, const char* name, const Clock& clock,
-                    const CommandLineOptions& command_line) {
-        decay = DecayFunction::make_object(elt, name, clock, command_line);
+    inline void set(double initial_value, const config::DecayFunction& elt, const char* name, const Clock& clock) {
+        decay = DecayFunction::make_object(elt, name, clock);
         initial = initial_value;
     }
 

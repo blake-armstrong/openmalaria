@@ -46,8 +46,7 @@ public:
         std::string errMsg = "decay function DecayFunctionSuite of type unknown unrecognized";
         std::string message;
         try {
-            df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                            unittest_options::command_line);
+            df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         } catch (const std::runtime_error& e) {
             message = e.what();
         }
@@ -56,8 +55,7 @@ public:
 
     void testConstant() {
         df_elt.function = "constant";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         // Second test: with an appropriately sampled helper value, we should get the results we want
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
@@ -68,8 +66,7 @@ public:
 
     void testStep() {
         df_elt.function = "step";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(6)), 1.0);
@@ -79,8 +76,7 @@ public:
 
     void testLinear() {
         df_elt.function = "linear";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(6)), 0.4);
@@ -89,8 +85,7 @@ public:
 
     void testExponential() {
         df_elt.function = "exponential";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(6)), 0.65975394736842108);
@@ -99,8 +94,7 @@ public:
 
     void testWeibull() {
         df_elt.function = "weibull";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(6)), 0.73631084210526321);
@@ -109,8 +103,7 @@ public:
 
     void testHill() {
         df_elt.function = "hill";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(6)), 0.6936673684210527);
@@ -119,8 +112,7 @@ public:
 
     void testSmoothCompact() {
         df_elt.function = "smooth-compact";
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 1.0);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(6)), 0.40656965789473687);
@@ -136,8 +128,7 @@ public:
         df_elt.decay.clear();
         df_elt.decay.push_back({.function = "exponential", .l = in_years(10)});
 
-        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                        unittest_options::command_line);
+        df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         std::unique_ptr<DecayFunction> dHet = df->het_sample(m_rng);
         TS_ASSERT_APPROX(dHet->eval(Sim::zero()), 0.5333333333333333);
         TS_ASSERT_APPROX(dHet->eval(Sim::from_years_i(10)), 0.4);
@@ -156,8 +147,7 @@ public:
         std::string errMsg = "Emax function: IC50 must be > 0, got -1.000000";
         std::string message;
         try {
-            df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
-                                            unittest_options::command_line);
+            df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock());
         } catch (const std::runtime_error& e) {
             message = e.what();
         }

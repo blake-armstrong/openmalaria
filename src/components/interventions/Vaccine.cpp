@@ -142,12 +142,10 @@ std::vector<std::vector<double>> per_genotype_efficacy(const std::vector<config:
 
 VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine& vaccine, vaccines::Types type,
                                    bool report_deployments, const util::ModelOptionFlags& options,
-                                   const WithinHost::GenotypeRegistry& genotypes, const Clock& clock,
-                                   const util::CommandLineOptions& command_line)
+                                   const WithinHost::GenotypeRegistry& genotypes, const Clock& clock)
     : HumanInterventionComponent(component), type(type),
-      decay_func(DecayFunction::make_object(vaccine.decay, "decay", clock, command_line)),
-      n_genotypes(genotypes.count()), efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments),
-      sim_clock(&clock) {
+      decay_func(DecayFunction::make_object(vaccine.decay, "decay", clock)), n_genotypes(genotypes.count()),
+      efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments), sim_clock(&clock) {
     if (type == vaccines::BSV && options.option(util::VivaxSimpleModel))
         throw util::UnimplementedException("blood stage vaccines (BSV) cannot be used with vivax model");
 

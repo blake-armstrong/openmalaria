@@ -37,7 +37,6 @@
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
-#include "core/util/UnitParse.h"
 
 #include <memory>
 #include <string_view>
@@ -121,14 +120,14 @@ void ClinicalParams::set_health_system(const config::HealthSystem& health_system
             throw util::XmlScenarioError("Expected ImmediateOutcomes "
                                          "section in healthSystem data (initial or intervention)");
         }
-        set_immediate_outcomes(*section, within_host, interventions, clock, command_line);
+        set_immediate_outcomes(*section, within_host, interventions, clock);
     } else {
         const auto* section = std::get_if<config::DecisionTree5Day>(&health_system.model);
         if (section == nullptr) {
             throw util::XmlScenarioError("Expected DecisionTree5Day "
                                          "section in healthSystem data (initial or intervention)");
         }
-        set_decision_tree_5day(*section, decision_trees, within_host, interventions, clock, command_line);
+        set_decision_tree_5day(*section, decision_trees, within_host, interventions, clock);
     }
 }
 
@@ -147,7 +146,7 @@ void check_health_system_changes(const ClinicalModelRegistry& registry, const Cl
     ClinicalParams scratch =
         std::move(*registry.create(model_name(*setup.options, initial_health_system), quiet_setup));
     DecisionTreeLibrary scratch_trees(*setup.diagnostics, within_host.common.pk_pd, scratch.health_system_memory,
-                                      interventions, clock, quiet);
+                                      interventions, clock);
     WithinHost::WithinHostModel scratch_within_host;
     scratch_within_host.vivax.deprecation_warnings = false;
     scratch.set_health_system(initial_health_system, scratch_trees, scratch_within_host, interventions, clock, quiet);

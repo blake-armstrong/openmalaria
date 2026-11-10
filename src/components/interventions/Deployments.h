@@ -445,8 +445,7 @@ public:
     TimedNonHumanHostsDeployment(SimTime date, size_t instance, const std::string& interv_name,
                                  const std::vector<config::NonHumanHostsSpeciesModification>& list,
                                  const config::DecayFunction& decay_config,
-                                 Transmission::TransmissionModel& transmission, const Clock& clock,
-                                 const util::CommandLineOptions& command_line)
+                                 Transmission::TransmissionModel& transmission, const Clock& clock)
         : TimedDeployment(date, clock), instance(instance), interv_name(interv_name) {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
@@ -472,32 +471,29 @@ public:
                     const double initial = *anoph.availability_reduction;
                     if (initial > 1.0)
                         throw util::XmlScenarioError("availabilityReduction intervention: initial effect must be <= 1");
-                    anoph_model->reduce_nhh_availability[interv_name][instance].set(
-                        initial, decay_config, "availabilityReduction", clock, command_line);
+                    anoph_model->reduce_nhh_availability[interv_name][instance].set(initial, decay_config,
+                                                                                    "availabilityReduction", clock);
                 }
                 if (anoph.preprandial_killing_effect.has_value()) {
                     const double initial = *anoph.preprandial_killing_effect;
                     if (initial < 0 || initial > 1)
                         throw util::XmlScenarioError(
                             "PreprandialKillingEffect intervention: initial effect must be between 0 and 1");
-                    anoph_model->reduce_p_b_i[interv_name][instance].set(initial, decay_config, "reduceP_B_I", clock,
-                                                                         command_line);
+                    anoph_model->reduce_p_b_i[interv_name][instance].set(initial, decay_config, "reduceP_B_I", clock);
                 }
                 if (anoph.postprandial_killing_effect.has_value()) {
                     const double initial = *anoph.postprandial_killing_effect;
                     if (initial < 0 || initial > 1)
                         throw util::XmlScenarioError(
                             "PostprandialKillingEffect intervention: initial effect must be between 0 and 1");
-                    anoph_model->reduce_p_c_i[interv_name][instance].set(initial, decay_config, "reduceP_C_I", clock,
-                                                                         command_line);
+                    anoph_model->reduce_p_c_i[interv_name][instance].set(initial, decay_config, "reduceP_C_I", clock);
                 }
                 if (anoph.resting_killing_effect.has_value()) {
                     const double initial = *anoph.resting_killing_effect;
                     if (initial < 0 || initial > 1)
                         throw util::XmlScenarioError(
                             "RestingKillingEffect intervention: initial effect must be be between 0 and 1");
-                    anoph_model->reduce_p_d_i[interv_name][instance].set(initial, decay_config, "reduceP_D_I", clock,
-                                                                         command_line);
+                    anoph_model->reduce_p_d_i[interv_name][instance].set(initial, decay_config, "reduceP_D_I", clock);
                 }
                 if (anoph.fecundity_reduction.has_value()) {
                     const double initial = *anoph.fecundity_reduction;
@@ -505,7 +501,7 @@ public:
                         throw util::XmlScenarioError(
                             "FecundityReduction intervention: initial effect must be be between 0 and 1");
                     anoph_model->reduce_fecundity[interv_name][instance].set(initial, decay_config, "reduceFecundity",
-                                                                             clock, command_line);
+                                                                             clock);
                 }
             }
             checker.check_none_missed();

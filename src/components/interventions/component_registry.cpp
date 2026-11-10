@@ -76,7 +76,7 @@ std::unique_ptr<HumanInterventionComponent> make_screen(const config::Screen& co
 
 std::unique_ptr<HumanInterventionComponent> make_treat_simple(const config::dt::TreatSimple& config, ComponentId id,
                                                               ComponentSetup& setup) {
-    return std::make_unique<TreatSimpleComponent>(id, config, *setup.options, *setup.clock, *setup.command_line);
+    return std::make_unique<TreatSimpleComponent>(id, config, *setup.options, *setup.clock);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_treat_pkpd(const config::dt::TreatPkpd& config, ComponentId id,
@@ -92,19 +92,19 @@ std::unique_ptr<HumanInterventionComponent> make_decision_tree(const config::Dec
 template <class Vaccine, vaccines::Types Type>
 std::unique_ptr<HumanInterventionComponent> make_vaccine(const Vaccine& config, ComponentId id, ComponentSetup& setup) {
     return std::make_unique<VaccineComponent>(id, config, Type, std::exchange(setup.first_vaccine, false),
-                                              *setup.options, *setup.genotypes, *setup.clock, *setup.command_line);
+                                              *setup.options, *setup.genotypes, *setup.clock);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_itn(const config::Itn& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<ITNComponent>(id, config, *setup.species_index_map, *setup.clock, *setup.command_line);
+    return std::make_unique<ITNComponent>(id, config, *setup.species_index_map, *setup.clock);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_irs(const config::Irs& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<IRSComponent>(id, config, *setup.species_index_map, *setup.clock, *setup.command_line);
+    return std::make_unique<IRSComponent>(id, config, *setup.species_index_map, *setup.clock);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_gvi(const config::Gvi& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<GVIComponent>(id, config, *setup.species_index_map, *setup.clock, *setup.command_line);
+    return std::make_unique<GVIComponent>(id, config, *setup.species_index_map, *setup.clock);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_recruitment_only(const config::RecruitmentOnly& /*config*/,

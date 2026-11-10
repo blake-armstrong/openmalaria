@@ -26,7 +26,6 @@
 #include "core/Global.h"
 #include "core/config/interventions.h"
 #include "core/util/errors.h"
-#include "core/util/UnitParse.h"
 #include "components/host/Human.h"
 #include "components/within_host/WHInterface.h"
 #include "components/infection/Infection.h"
@@ -45,8 +44,7 @@ public:
          * @param imported The description of rates
          * @returns True if any infections are imported
          */
-    void init(const config::ImportedInfections& imported, const Clock& clock,
-              const util::CommandLineOptions& command_line) {
+    void init(const config::ImportedInfections& imported, const Clock& clock) {
         sim_clock = &clock;
         period = clock.to_steps(imported.period);
         if (period < Sim::zero())

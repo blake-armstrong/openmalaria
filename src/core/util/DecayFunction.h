@@ -29,7 +29,6 @@
 #include "core/Global.h"
 #include "core/config/decay_function.h"
 #include "core/util/sampler.h"
-#include "core/util/UnitParse.h"
 
 namespace OM::util {
 
@@ -60,7 +59,7 @@ public:
      * @param eltName Name of the XML element (for reasonable error reporting)
      */
     static std::unique_ptr<DecayFunction> make_object(const config::DecayFunction& elt, const char* elt_name,
-                                                      const Clock& clock, const CommandLineOptions& command_line);
+                                                      const Clock& clock);
 
     /** Sample a DecayFunction value (should be stored per individual).
      * 

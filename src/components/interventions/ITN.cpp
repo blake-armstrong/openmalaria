@@ -27,7 +27,6 @@
 #include "core/util/SpeciesIndexChecker.h"
 #include "components/interventions/intervention_host.h"
 #include "R_nmath/qnorm.h"
-#include "core/util/CommandLine.h"
 #include "core/config/interventions.h"
 #include <cmath>
 
@@ -476,8 +475,7 @@ double factors::RelativeAttractiveness::relative_attractiveness(double hole_inde
 // —————  main, public classes  —————
 
 ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt,
-                           const std::map<std::string, size_t>& species_name_map, const Clock& clock,
-                           const util::CommandLineOptions& command_line)
+                           const std::map<std::string, size_t>& species_name_map, const Clock& clock)
     : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor), sim_clock(&clock) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
@@ -487,10 +485,8 @@ ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt,
     rip_rate = util::create_sampler(elt.rip_rate);
     rip_rate->scale_mean(clock.years_per_step());
 
-    insecticide_decay =
-        DecayFunction::make_object(elt.insecticide_decay, "ITNDescription.insecticideDecay", clock, command_line);
-    attrition_of_nets =
-        DecayFunction::make_object(elt.attrition_of_nets, "ITNDescription.attritionOfNets", clock, command_line);
+    insecticide_decay = DecayFunction::make_object(elt.insecticide_decay, "ITNDescription.insecticideDecay", clock);
+    attrition_of_nets = DecayFunction::make_object(elt.attrition_of_nets, "ITNDescription.attritionOfNets", clock);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
         throw util::XmlScenarioError("ITN.description.usage: must be within range [0,1]");

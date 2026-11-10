@@ -37,7 +37,6 @@
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 #include "core/util/checkpoint_containers.h"
-#include "core/util/UnitParse.h"
 
 #include <cmath>
 #include <gsl/gsl_cdf.h>

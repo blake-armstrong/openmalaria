@@ -57,10 +57,9 @@ public:
     void init2(const std::vector<Host::Human>& population) override;
     void register_population_columns(mon::CtsColumns& columns, const std::vector<Host::Human>& population) override;
 
-    virtual void init_vector_interv(const config::VectorIntervention& intervention, size_t instance, const Clock& clock,
-                                    const util::CommandLineOptions& command_line);
-    virtual void init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock,
-                                  const util::CommandLineOptions& command_line);
+    virtual void init_vector_interv(const config::VectorIntervention& intervention, size_t instance,
+                                    const Clock& clock);
+    virtual void init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock);
 
     void scale_eir(double factor) override;
 

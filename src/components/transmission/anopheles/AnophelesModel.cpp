@@ -357,7 +357,7 @@ bool AnophelesModel::init_iterate() { return true; }
 //@}
 
 void AnophelesModel::init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance,
-                                        const Clock& clock, const util::CommandLineOptions& command_line) {
+                                        const Clock& clock) {
     if (emergence_reduction.size() <= instance)
         emergence_reduction.resize(instance + 1);
 
@@ -365,7 +365,7 @@ void AnophelesModel::init_vector_interv(const config::VectorSpeciesIntervention&
         const config::VectorEffect& elt2 = *elt.emergence_reduction;
         if (elt2.initial > 1.0)
             throw util::XmlScenarioError("emergenceReduction intervention: initial effect must be ≤ 1");
-        emergence_reduction[instance].set(elt2.initial, elt2.decay, "emergenceReduction", clock, command_line);
+        emergence_reduction[instance].set(elt2.initial, elt2.decay, "emergenceReduction", clock);
     }
     if (prob_additional_death_sugar_feeding_intervs.size() <= instance)
         prob_additional_death_sugar_feeding_intervs.resize(instance + 1);
@@ -379,30 +379,26 @@ void AnophelesModel::init_vector_interv(const config::VectorSpeciesIntervention&
         if (elt2.initial < -1.0)
             throw util::XmlScenarioError("probAdditionalDeathSugarFeeding intervention: initial effect must be ≥ -1");
         prob_additional_death_sugar_feeding_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease",
-                                                                  clock, command_line);
+                                                                  clock);
     }
     if (elt.seeking_death_rate_increase.has_value()) {
         const config::VectorEffect& elt2 = *elt.seeking_death_rate_increase;
         if (elt2.initial < -1.0)
             throw util::XmlScenarioError("seekingDeathRateIncrease intervention: initial effect must be ≥ -1");
-        seeking_death_rate_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease", clock,
-                                                 command_line);
+        seeking_death_rate_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease", clock);
     }
     if (elt.prob_death_ovipositing.has_value()) {
         const config::VectorEffect& elt2 = *elt.prob_death_ovipositing;
         if (elt2.initial < 0.0 || elt2.initial > 1.0)
             throw util::XmlScenarioError("probDeathOvipositing intrevention: initial effect must be in range [0,1]");
-        prob_death_ovipositing_intervs[instance].set(elt2.initial, elt2.decay, "probDeathOvipositing", clock,
-                                                     command_line);
+        prob_death_ovipositing_intervs[instance].set(elt2.initial, elt2.decay, "probDeathOvipositing", clock);
     }
 }
-void AnophelesModel::init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock,
-                                      const util::CommandLineOptions& command_line) {
+void AnophelesModel::init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock) {
     assert(trap_params.size() == instance); // if triggered, this is a code error not XML
     TrapParams params;
     params.rel_avail = desc.relative_availability;
-    params.avail_decay =
-        DecayFunction::make_object(desc.decay_of_availability, "decayOfAvailability", clock, command_line);
+    params.avail_decay = DecayFunction::make_object(desc.decay_of_availability, "decayOfAvailability", clock);
     trap_params.push_back(std::move(params));
 }
 

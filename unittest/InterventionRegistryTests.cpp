@@ -22,7 +22,6 @@
 
 #include "components/registries.h"
 #include "core/Clock.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 
@@ -111,8 +110,7 @@ TEST_CASE("the first vaccine built takes the deployment report", "[registry][int
     const util::ModelOptionFlags options;
     const WithinHost::GenotypeRegistry genotypes;
     const Clock clock;
-    const util::CommandLineOptions command_line;
-    ComponentSetup setup{.genotypes = &genotypes, .options = &options, .command_line = &command_line, .clock = &clock};
+    ComponentSetup setup{.genotypes = &genotypes, .options = &options, .clock = &clock};
     config::Bsv bsv;
     bsv.decay.function = "constant";
     bsv.initial_efficacy = {0.5};

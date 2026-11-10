@@ -25,17 +25,15 @@
 #include "components/interventions/intervention_host.h"
 #include "core/util/SpeciesIndexChecker.h"
 #include "core/util/errors.h"
-#include "core/util/CommandLine.h"
 #include "core/config/interventions.h"
 #include <cmath>
 
 namespace OM::interventions {
 
 GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt,
-                           const std::map<std::string, size_t>& species_name_map, const Clock& clock,
-                           const util::CommandLineOptions& command_line)
+                           const std::map<std::string, size_t>& species_name_map, const Clock& clock)
     : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
-    decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock, command_line);
+    decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
         throw util::XmlScenarioError("GVI.description.usage: must be within range [0,1]");

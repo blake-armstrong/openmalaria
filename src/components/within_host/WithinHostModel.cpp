@@ -30,7 +30,6 @@
 #include "core/config/health_system.h"
 #include "core/config/within_host.h"
 #include "core/monitoring/recorder.h"
-#include "core/util/UnitParse.h"
 #include "core/util/errors.h"
 
 #include <cassert>
@@ -42,8 +41,7 @@ namespace OM::WithinHost {
 
 namespace {
 
-SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parameters, const Clock& clock,
-                      const util::CommandLineOptions& command_line) {
+SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parameters, const Clock& clock) {
     constexpr config::Duration WithoutParameters{.value = 15.0, .unit = config::DurationUnit::Days};
     return clock.to_steps(model_parameters ? model_parameters->latent_p : WithoutParameters);
 }
@@ -68,7 +66,7 @@ void set_falciparum_params(WithinHostModel& model, const WithinHostSetup& setup,
     model.falciparum = FalciparumParams(*setup.parameters, *setup.options, *setup.genotypes, *setup.diagnostics,
                                         *setup.recorder, *setup.clock);
     model.pathogenesis = std::move(*pathogenesis.create(setup.pathogenesis, pathogenesis_setup(setup)));
-    model.falciparum.latent_p = read_latent_p(*setup.model_parameters, *setup.clock, *setup.command_line);
+    model.falciparum.latent_p = read_latent_p(*setup.model_parameters, *setup.clock);
 }
 
 std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup, const InfectionModelRegistry& /*infections*/,
@@ -76,9 +74,8 @@ std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup, const 
     assert(setup.genotypes->count() == 1);
     auto model = std::make_unique<WithinHostModel>();
     model->kind = WithinHostModel::Kind::Vivax;
-    model->vivax =
-        VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock, *setup.command_line),
-                    setup.command_line->option(util::CommandLine::DeprecationWarnings), *setup.clock);
+    model->vivax = VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock),
+                               setup.command_line->option(util::CommandLine::DeprecationWarnings), *setup.clock);
     model->pathogenesis = Pathogenesis::nmf_params(pathogenesis_setup(setup));
     return model;
 }

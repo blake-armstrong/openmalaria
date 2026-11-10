@@ -36,7 +36,6 @@
 namespace OM { // NOLINT(readability-identifier-naming)
 namespace util {
 class ModelOptionFlags;
-class CommandLineOptions;
 }
 namespace WithinHost { // NOLINT(readability-identifier-naming)
 class DiagnosticRegistry;
@@ -60,7 +59,6 @@ struct ComponentSetup {
     const pk_pd::PkPdParams* pk_pd = nullptr;
     Clinical::DecisionTreeLibrary* decision_trees = nullptr;
     const util::ModelOptionFlags* options = nullptr;
-    const util::CommandLineOptions* command_line = nullptr;
     const Clock* clock = nullptr;
     const std::map<std::string, std::size_t>* species_index_map = nullptr;
     bool first_vaccine = true;

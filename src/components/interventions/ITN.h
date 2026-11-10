@@ -150,7 +150,7 @@ private:
 class ITNComponent : public Transmission::HumanVectorInterventionComponent {
 public:
     ITNComponent(ComponentId id, const config::Itn& elt, const std::map<std::string, size_t>& species_name_map,
-                 const Clock& clock, const util::CommandLineOptions& command_line);
+                 const Clock& clock);
 
     void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
 

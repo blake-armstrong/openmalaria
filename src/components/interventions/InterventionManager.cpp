@@ -23,7 +23,6 @@
 #include "components/interventions/InterventionManager.h"
 #include "components/host/Population.h"
 #include "core/util/CommandLine.h"
-#include "core/util/UnitParse.h"
 #include "core/util/logging.h"
 #include "components/interventions/HumanInterventionComponents.h"
 #include "components/interventions/Deployments.h"
@@ -241,7 +240,6 @@ void InterventionManager::init(const config::Interventions& interventions,
                                    .pk_pd = &within_host.common.pk_pd,
                                    .decision_trees = &decision_trees,
                                    .options = &options,
-                                   .command_line = &command_line,
                                    .clock = &clock,
                                    .species_index_map = &species_index_map};
 
@@ -382,7 +380,7 @@ void InterventionManager::init(const config::Interventions& interventions,
         }
     }
     if (interventions.imported_infections.has_value()) {
-        imported_infections.init(*interventions.imported_infections, clock, command_line);
+        imported_infections.init(*interventions.imported_infections, clock);
     }
     // Must come after vaccines are initialised:
     if (interventions.insert_r0_case) {
@@ -400,7 +398,7 @@ void InterventionManager::init(const config::Interventions& interventions,
             size_t instance = 0;
             for (const config::VectorPopIntervention& elt : *interventions.vector_pop) {
                 if (elt.timed.has_value()) {
-                    vector_model->init_vector_interv(elt.intervention, instance, clock, command_line);
+                    vector_model->init_vector_interv(elt.intervention, instance, clock);
 
                     for (const config::TimePoint& time : *elt.timed) {
                         const SimTime date = clock.to_date(time);
@@ -435,8 +433,7 @@ void InterventionManager::init(const config::Interventions& interventions,
                     for (const config::TimePoint& time : *elt.timed) {
                         const SimTime date = clock.to_date(time);
                         timed.push_back(std::make_unique<TimedNonHumanHostsDeployment>(
-                            date, instance, elt.non_human_hosts_name, elt.anopheles, elt.decay, transmission, clock,
-                            command_line));
+                            date, instance, elt.non_human_hosts_name, elt.anopheles, elt.decay, transmission, clock));
                     }
                     instance++;
                 }
@@ -449,7 +446,7 @@ void InterventionManager::init(const config::Interventions& interventions,
         if (vector_model) {
             size_t instance = 0;
             for (const config::VectorTrapIntervention& trap : *interventions.vector_trap) {
-                vector_model->init_vector_trap(trap.trap, instance, clock, command_line);
+                vector_model->init_vector_trap(trap.trap, instance, clock);
                 for (const config::VectorTrapDeploy& deploy : trap.timed) {
                     const SimTime date = clock.to_date(deploy.time);
                     const double ratio = deploy.ratio_to_humans;

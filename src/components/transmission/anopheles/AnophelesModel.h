@@ -264,12 +264,10 @@ public:
                        double sigma_dff);
 
     /** Set up the non-host-specific interventions. */
-    void init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance, const Clock& clock,
-                            const util::CommandLineOptions& command_line);
+    void init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance, const Clock& clock);
 
     /** Set up trap parameters. */
-    void init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock,
-                          const util::CommandLineOptions& command_line);
+    void init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock);
 
     /** Work out whether another interation is needed for initialisation and if
      * so, make necessary changes.
