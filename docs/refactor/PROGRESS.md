@@ -91,7 +91,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | G2 | done | 655b27b0, 5e1840f9, a64433cb, 142de0cd, 4169eb86, 77e020b3, 6292476d, 22bafe8c, (this log entry) |
 | G3 | done | 8852e1c0, 87679368, b408c799, 78d28b68, 9fa7d44b, 14069577, acf46cce, (this log entry) |
 | H1 | split | H1a–H1e |
-| H1a | todo | |
+| H1a | done | 49b4f299, 69ec39bd, 788b63d3, ba758b6e, 66484e11, 7bb72087, f2c71328, a3827220, (this log entry) |
 | H1b | todo | |
 | H1c | split | H1c1, H1c2 |
 | H1c1 | todo | |
@@ -3416,3 +3416,43 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H3: the memory reporter's checkpoint is the only reporter state besides the ctsout offset; with the versioned format it can become one block.
   - J1: `CtsoutTable::intervention_step` is a vector of optionals; NumPy needs a mask or NaN.
 - Next: H1a (batch 2: H1a, H1b, H1c1, H1c2; move the base worktree to HEAD at its start).
+
+### H1a: typed config (done, 2026-11-10)
+- Base: 69a6e727, which is also the base of batch 2 (H1a, H1b, H1c1, H1c2). The base worktree was moved there and rebuilt.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,341 lines at the base, 36,410 after (+69: `config/time.h`, `io/xml/time.{h,cpp}`, `load_options.h` and the loader's feature warnings, less `UnitParse.{h,cpp}`, the try/catch blocks around the parse calls and the pass-through parameters).
+- Commits:
+  - 49b4f299: `src/core/config/time.h`: `Duration` (a value and a unit: days, steps or years), `Date` (year, month, day in the 365-day calendar, with `is_valid` and `day_of_year`) and `TimePoint` (a date, or a duration from the start date). `Clock::to_steps` rounds as `read_duration` did, `to_days` does not round (decay `L`), `to_date(Date)` rounds only the day of the year, and `to_date(TimePoint)` keeps the "before the start of monitoring" error and the "long time after start date" warning, which need the start date and are not deprecation warnings. Tests: `unittest/TimeConversionTests.cpp`.
+  - 69ec39bd: `src/io/xml/time.{h,cpp}`: `unit_parse`'s grammar without the clock. `parse_whole_duration` (an integer with `d` or `t`), `parse_duration` (fractions only in years), `parse_fractional_duration` (decay `L`), `parse_date`, `parse_time_point`. Each takes the place it parses, for the error prefix, and `LoadOptions` (`load_options.h`: `deprecation_warnings`). The accepted strings are the same, quirks included (empty or `0` without a unit is zero, no leap years, a bare number where a date could be gives two warnings). Tests: `unittest/XmlTimeTests.cpp`; `unittest/log_capture.h` is the capture helper that was in `LoggingTests.cpp`.
+  - 788b63d3: monitoring. `Monitoring::start_date` is an optional `Date`, survey times are `TimePoint`s with a `Duration` repeat step, `Continuous::period` is a `Duration`. `load_scenario` and `to_config(Scenario)` take `LoadOptions`; `main.cpp` and `test/two_sims.cpp` build them from `--no-deprecation-warnings`. The whitespace trim of a survey time moved to the translator. `Continuous::init` lost its options parameter.
+  - ba758b6e: the rest of the 28 fields: `healthSystemMemory`, `latentp`, `clearInfections` `timesteps`, decision-tree `memory` and `treatSimple` durations, every intervention time, repeat step and lifespan, the imported-infection period and rates, decay `L`. The translators that reach them take `LoadOptions`. The consumers call the clock; the checks after the parse stay where they were. `ClinicalParams`' constructor became a member-initialiser list (G-style on the changed lines). A changeHS deployment no longer parses strings during the run.
+  - 66484e11: `src/core/util/UnitParse.{h,cpp}` deleted. The `CommandLineOptions` parameters that only reached it are gone: decay functions and `SimpleDecayingValue`, GVI, IRS, ITN and vaccine components, vector interventions and traps, `TimedNonHumanHostsDeployment`, imported infections, `Treatments` and `TreatmentRegistry::add`, `CMDTTreatSimple`, `TreatSimpleComponent`, `DecisionTreeLibrary` (and its `command_line()`), `set_immediate_outcomes`, `set_decision_tree_5day`, `read_latent_p`; `ComponentSetup::command_line` too.
+  - 7bb72087: the six XML-feature warnings. `scenario.cpp` emits them after translation, from the whole `config::Scenario`: unused `<parameter>` numbers (`Parameters::is_known_number`), ignored model options (`util::is_ignored_model_option`), `detectionLimit` without `diagnostic` (not under the vivax model), ImmediateOutcomes as the initial health system (not under the event scheduler), no neonatal-mortality diagnostic, and vivax `pUseUncomplicated` for the initial health system and each changeHS. `Parameters`, `DiagnosticRegistry`, `NeonatalMortality` and `VivaxParams` lost the options or flag parameter; `ModelOptionFlags` keeps the options for `--print-model`. The changeHS dry run only silences `--sample-interpolations` now.
+  - f2c71328: `util/ab_expected.py` gains normalising comparisons (`h1a`) and `util/ab_scenarios.py` 12 `units` variants.
+  - a3827220: FINDINGS, PLAN as built, README.
+- End state: `git grep unit_parse -- src` is empty; `DeprecationWarnings` is named only in `CommandLine.{h,cpp}`, `apps/cli/main.cpp` and `test/two_sims.cpp`; no duration or date string is left in `src/core/config/`.
+- Console changes (§ Change policy), all shown by `util/ab_expected.py ... h1a` (0 of 519 variants differ from the expected change, 363 changed):
+  - Every deprecation warning now comes at load, before the simulation is built, in the loader's order. `h1a` compares them as the same lines the same number of times, and the other stderr lines in the same order.
+  - Four variants have a different number of warnings (F139, `H1A_FEWER_OR_MORE`): a decay `L` without a unit is warned about once, not once per object built from it (`interventions/nhh_resting_killing_effect`, `interventions/print_non_human_hosts`, `pathogenesis/pyrogen_nmf_checkpoint`), and a changeHS that is never deployed now has its unit-less durations warned about (`units/change_hs_late_date`).
+  - A variant the base rejects is still rejected with an exit code of the same class (`--error-class`: 199 A/B and 2 G-cli variants). It now prints the warnings for the whole scenario before its error, and a bad unit string or date is reported by the loader, before errors the constructor used to reach first.
+- Gates (fast tier at f2c71328, `util/gates.sh --style 69a6e727 --ab --cli --error-class`):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug`.
+  - A/B: 141 of 485 variants differ (the moved warnings, explained by `h1a` above), 199 within their exit-code class. G-cli: 21 of 34 differ, 2 within class; the same explanation (`h1a` covers the `cli` group).
+  - G-style: clean.
+  - Planted bugs (`util/plant.py`):
+    - `Clock::to_steps` floors days instead of rounding: caught by 14 ctest tests (`unittest-catch2`, 11 scenarios, `two_sims`, `two_sims_parallel`).
+    - The unit-less warning of a whole duration dropped: caught by `unittest-catch2` (`XmlTimeTests`).
+    - The fractional-days rejection dropped: caught by `unittest-catch2`.
+    - For this batch the byte-for-byte A/B cannot tell a wrong warning from the moved ones (most variants differ from the base already); `ab_expected.py h1a` and the Catch2 tests are the check.
+- Findings: F139 (closed here), F140 (`<severe memory>` is in the schema and read by nothing), F141 (typed config values the loader never produces are unchecked in core).
+- Surprises and deviations:
+  - The plan had a mechanical commit threading `LoadOptions` first. It was done with each group of fields instead, so every commit builds without unused parameters.
+  - The clinical and intervention conversions are one commit (ba758b6e), not two: `treatSimple`, decision trees and changeHS health systems are shared by both translators.
+  - The six feature warnings are emitted by one function over the translated config, not inside each translator: three of them need the model options, which only the scenario level has.
+  - `XmlConfigTests.cpp`'s 113 translator calls were updated by a compile-driven script; the expectations are typed values now.
+  - `src/` did not shrink (+69 lines): the parser moved rather than went, and the typed fields add a header. The saving is in the call chains (`command_line` is named 108 times in `src/`, from 277).
+- Follow-ups:
+  - H1b: validate typed values in core (F141); decide `<severe memory>` (F140). The changeHS dry run still copies the options to silence `--sample-interpolations`; building health systems once removes it.
+  - H1d: `CommandLineOptions` is still passed for `--print-*`, verbose, `--sample-interpolations` and `lookup_resource`.
+  - H3: the checkpoint still stores the `DeprecationWarnings` bit, which the model no longer reads.
+  - H1e: whether `config::Duration`, `Date` and `TimePoint` are public (the question to the user at its start).
+- Next: H1b (batch 2 continues; the base worktree stays at 69a6e727).
