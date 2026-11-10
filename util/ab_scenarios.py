@@ -734,6 +734,9 @@ ONE_ALLELE_LAST = '</locus>\n    <locus name="solo"><allele name="only" initialF
 V = "scenarioVivax.xml"
 G = "scenarioGenotypes.xml"
 M = "scenarioMSAT_HRP2.xml"
+SURVEY_1T = '<surveyTime repeatStep="1y" repeatEnd="20.027y">1t</surveyTime>'
+MONITORING_5 = '<monitoring name="Quarterly Surveys">'
+
 GROUPS = {
     "registries": [
         Variant("genotypes_print", G, args=["--print-genotypes"]),
@@ -1445,6 +1448,27 @@ GROUPS = {
                                                    '<decay L="292t" function="exponential"/>')),
         Variant("decay_nodeprec", ITNS, args=["--no-deprecation-warnings"]),
         Variant("decay_checkpoint", ITNS, args=["--checkpoint"], runs=2),
+        Variant("change_hs_checkpoint", "scenario4.xml", args=["--checkpoint"], runs=2),
+        Variant("memory_days", "scenario5.xml", lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="30d"')),
+        Variant("memory_fractional", "scenario5.xml",
+                lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="1.5d"')),
+        Variant("memory_unknown_unit", "scenario5.xml",
+                lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="6s"')),
+        Variant("memory_overflow", "scenario5.xml",
+                lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="99999999999t"')),
+        Variant("latentp_no_unit", "scenario5.xml", lambda s: rep(s, 'latentp="3t"', 'latentp="3"')),
+        Variant("latentp_years", "scenario5.xml", lambda s: rep(s, 'latentp="3t"', 'latentp="1y"')),
+        Variant("survey_repeat_fractional", "scenario5.xml",
+                lambda s: rep(s, SURVEY_1T, SURVEY_1T.replace('repeatStep="1y"', 'repeatStep="1.5d"'))),
+        Variant("survey_repeat_unknown_unit", "scenario5.xml",
+                lambda s: rep(s, SURVEY_1T, SURVEY_1T.replace('repeatStep="1y"', 'repeatStep="1w"'))),
+        Variant("survey_feb_29", "scenario5.xml", lambda s: rep(s, SURVEY_1T, SURVEY_1T.replace(">1t<", ">2000-02-29<"))),
+        Variant("start_date_survey_dates", "scenario5.xml",
+                lambda s: rep(rep(s, MONITORING_5, MONITORING_5[:-1] + ' startDate="2000-01-01">'), SURVEY_1T,
+                              SURVEY_1T.replace(">1t<", ">2000-01-06<").replace("20.027y", "2020-01-10"))),
+        Variant("start_date_survey_before", "scenario5.xml",
+                lambda s: rep(rep(s, MONITORING_5, MONITORING_5[:-1] + ' startDate="2000-01-01">'), SURVEY_1T,
+                              SURVEY_1T.replace(">1t<", ">1999-12-01<"))),
         *(Variant(f"decay_{name}", IRS30, lambda s, d=decay: rep(s, IRS_DECAY, d)) for name, decay in DECAY_VARIANTS),
     ],
     "logging": [

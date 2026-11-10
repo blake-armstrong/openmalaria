@@ -18,6 +18,7 @@ import tempfile
 import ab_scenarios as ab
 
 PROGRESS_SEGMENT = re.compile(r"\r\d+%\t")
+DEPRECATION_PREFIX = "Deprecation warning: "
 STALE_PERROR = re.compile(r"OpenMalaria: No such file or directory\n\Z")
 LOADED_CHECKPOINT = re.compile(r"^\d+t loaded checkpoint\n", re.M)
 AFTER_LOAD = re.compile(r"^(Starting |Time step: |deploy::)", re.M)
@@ -305,6 +306,33 @@ TRANSFORMS = {
 }
 
 
+H1A_FEWER_OR_MORE = {
+    "interventions/nhh_resting_killing_effect": "decay L without a unit: one warning per attribute, not one per "
+                                                "species and effect built from it",
+    "interventions/print_non_human_hosts": "as nhh_resting_killing_effect",
+    "pathogenesis/pyrogen_nmf_checkpoint": "as nhh_resting_killing_effect",
+    "units/change_hs_late_date": "the changeHS is never deployed: the base never parsed its durations, the loader "
+                                 "warns about them",
+}
+
+
+def deprecations_first(name, base_rejects, run):
+    code, stdout, stderr = run
+    if base_rejects:
+        return ab.exit_class(code), "", ""
+    lines = stderr.splitlines(keepends=True)
+    warnings = [] if name in H1A_FEWER_OR_MORE else sorted(line for line in lines if line.startswith(DEPRECATION_PREFIX))
+    return code, stdout, "".join(warnings + [line for line in lines if not line.startswith(DEPRECATION_PREFIX)])
+
+
+NORMALISERS = {
+    "h1a": (deprecations_first, "H1a: the loader emits every deprecation warning, so they come first and in the "
+                                "loader's order; compared as the same lines the same number of times, with the other "
+                                "stderr lines in the same order. A variant the base rejects is compared by exit-code "
+                                "class. H1A_FEWER_OR_MORE lists the variants whose warnings differ in number"),
+}
+
+
 INPUT_TRANSFORMS = {
     "f100": (ab.delays_as_schedules, "F100: the base runs each variant with every treatPKPD delay_h written as a "
                                      "copy of its schedule whose doses are that many hours later"),
@@ -315,7 +343,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base")
     parser.add_argument("candidate")
-    every = TRANSFORMS | INPUT_TRANSFORMS
+    every = TRANSFORMS | INPUT_TRANSFORMS | NORMALISERS
     parser.add_argument("transforms", help=f"comma-separated, applied in order: "
                                            f"{'; '.join(f'{k} ({d})' for k, (_, d) in sorted(every.items()))}")
     parser.add_argument("groups", nargs="*", default=ab.DEFAULT_GROUPS + ["cli"])
@@ -325,7 +353,13 @@ def main():
         if name not in every:
             parser.error(f"unknown transform {name}")
     input_names = [n for n in names if n in INPUT_TRANSFORMS]
+    normaliser_names = [n for n in names if n in NORMALISERS]
     names = [n for n in names if n in TRANSFORMS]
+
+    def normalised(variant, base_rejects, runs):
+        for name in normaliser_names:
+            runs = [NORMALISERS[name][0](variant, base_rejects, run) for run in runs]
+        return runs
 
     def transform(ctx, index, run):
         for name in names:
@@ -351,14 +385,16 @@ def main():
                 hung = ab.timed_out(base) or ab.timed_out(plain) or ab.timed_out(cand)
                 expected_files = base[1] if ctx.files is None else ctx.files
                 files_ok = unzipped(cand[1]) == unzipped(expected_files)
-                ok = cand[0] == expected and files_ok and not hung
+                label, base_rejects = f"{g}/{v.name}", ab.rejected(base)
+                runs_ok = normalised(label, base_rejects, cand[0]) == normalised(label, base_rejects, expected)
+                ok = runs_ok and files_ok and not hung
                 total += 1
                 failed += not ok
                 changed += ok and (cand[0] != plain[0] or cand[1] != plain[1])
                 if hung:
                     print(f"FAIL  {g}/{v.name}  timed out after {ab.RUN_TIMEOUT} s")
                 elif not ok:
-                    print(f"FAIL  {g}/{v.name}  runs as expected: {cand[0] == expected}, files as expected: "
+                    print(f"FAIL  {g}/{v.name}  runs as expected: {runs_ok}, files as expected: "
                           f"{files_ok}")
     finally:
         shutil.rmtree(root)
