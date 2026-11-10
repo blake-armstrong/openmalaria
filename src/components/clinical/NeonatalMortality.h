@@ -34,9 +34,7 @@ class Population;
 namespace config {
 struct Clinical;
 }
-namespace util {
-class CommandLineOptions;
-}
+namespace util {}
 namespace WithinHost {
 class Diagnostic;
 class DiagnosticRegistry;
@@ -49,7 +47,7 @@ class NeonatalMortality {
 public:
     NeonatalMortality() = default;
     NeonatalMortality(const config::Clinical& clinical, const WithinHost::DiagnosticRegistry& diagnostics,
-                      const util::CommandLineOptions& command_line, const Clock& clock);
+                      const Clock& clock);
 
     void checkpoint(std::istream& stream);
     void checkpoint(std::ostream& stream);

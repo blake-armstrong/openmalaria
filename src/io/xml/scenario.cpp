@@ -31,6 +31,8 @@
 #include "io/xml/optional_attribute.h"
 #include "io/xml/within_host.h"
 #include "schema/scenario.h"
+#include "core/Parameters.h"
+#include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 #include "core/util/version.h"
@@ -91,6 +93,66 @@ std::unique_ptr<scnXml::Scenario> parse_scenario(const std::string& path) {
     return scenario;
 }
 
+bool option_enabled(const std::vector<config::ModelOption>& options, std::string_view name) {
+    bool enabled = false;
+    for (const config::ModelOption& option : options) {
+        if (option.name == name)
+            enabled = option.value;
+    }
+    return enabled;
+}
+
+const config::LiverStageDrug* five_day_liver_stage_drug(const config::HealthSystem& health_system) {
+    if (const auto* outcomes = std::get_if<config::ImmediateOutcomes>(&health_system.model))
+        return outcomes->liver_stage_drug ? &*outcomes->liver_stage_drug : nullptr;
+    if (const auto* tree = std::get_if<config::DecisionTree5Day>(&health_system.model))
+        return tree->liver_stage_drug ? &*tree->liver_stage_drug : nullptr;
+    return nullptr;
+}
+
+void warn_if_drug_used_for_uncomplicated(const config::HealthSystem& health_system) {
+    const config::LiverStageDrug* drug = five_day_liver_stage_drug(health_system);
+    if (drug != nullptr && drug->p_use_uncomplicated.value_or(0.0) > 0.0) {
+        logging::warn("Deprecation warning: pUseUncomplicated is deprecated; it is "
+                      "suggested to use the liver stage simple treatment option instead.");
+    }
+}
+
+void warn_of_deprecated_features(const config::Scenario& scenario) {
+    const config::ModelSetup& setup = scenario.model_setup;
+    if (setup.parameters.has_value()) {
+        for (const config::ModelParameter& parameter : setup.parameters->values) {
+            if (!Parameters::is_known_number(parameter.number))
+                logging::warn("Deprecation warning: <parameter> index{} is no longer used", parameter.number);
+        }
+    }
+    for (const config::ModelOption& option : setup.options) {
+        if (util::is_ignored_model_option(option.name))
+            logging::warn("Deprecation warning: model option {} is no longer used", option.name);
+    }
+    const bool vivax = option_enabled(setup.options, "VIVAX_SIMPLE_MODEL");
+    const bool event_scheduler = option_enabled(setup.options, "CLINICAL_EVENT_SCHEDULER");
+    const config::SurveyDiagnostic& survey_diagnostic = scenario.monitoring.surveys.diagnostic;
+    if (!vivax && survey_diagnostic.detection_limit.has_value() && !survey_diagnostic.diagnostic.has_value()) {
+        logging::warn("Deprecation warning: monitoring/surveys: "
+                      "specification of \"diagnostic\" is suggested over \"detectionLimit\"");
+    }
+    if (!event_scheduler && std::holds_alternative<config::ImmediateOutcomes>(scenario.health_system.model)) {
+        logging::warn("Deprecation warning: healthSystem: use of ImmediateOutcomes can be replaced by the more "
+                      "flexible DecisionTree5Day (optional)");
+    }
+    if (!scenario.clinical.neonatal_mortality_diagnostic.has_value()) {
+        logging::warn("Deprecation warning: specification of the diagnostic "
+                      "used by the Neonatal Mortality model is recommended "
+                      "(model/clinical/neonatalMortality)");
+    }
+    if (vivax && !event_scheduler) {
+        warn_if_drug_used_for_uncomplicated(scenario.health_system);
+        for (const config::TimedChangeHealthSystem& change : scenario.interventions.change_hs)
+            warn_if_drug_used_for_uncomplicated(change.health_system);
+    }
+}
+
 void check_model_options_and_params(const scnXml::Model& model) {
     const bool model_name = model.getModelName().present();
     const bool parameters = model.getParameters().present();
@@ -121,6 +183,8 @@ config::Scenario to_config(const scnXml::Scenario& scenario, const LoadOptions& 
         out.parasite_genetics = to_config(scenario.getParasiteGenetics().get());
     if (scenario.getDiagnostics().present())
         out.diagnostics = to_config(scenario.getDiagnostics().get());
+    if (options.deprecation_warnings)
+        warn_of_deprecated_features(out);
     return out;
 }
 

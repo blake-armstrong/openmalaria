@@ -39,7 +39,6 @@ struct Diagnostic;
 struct SurveyDiagnostic;
 }
 namespace util {
-class CommandLineOptions;
 class ModelOptionFlags;
 }
 namespace WithinHost {
@@ -85,8 +84,8 @@ class DiagnosticRegistry {
 public:
     DiagnosticRegistry() = default;
     DiagnosticRegistry(const Parameters& parameters, const util::ModelOptionFlags& options,
-                       const util::CommandLineOptions& command_line, const std::vector<config::Diagnostic>& diagnostics,
-                       const config::SurveyDiagnostic& surveys, std::optional<int> analysis_no);
+                       const std::vector<config::Diagnostic>& diagnostics, const config::SurveyDiagnostic& surveys,
+                       std::optional<int> analysis_no);
     DiagnosticRegistry(const DiagnosticRegistry&) = delete;
     DiagnosticRegistry& operator=(const DiagnosticRegistry&) = delete;
     DiagnosticRegistry(DiagnosticRegistry&&) = default;

@@ -93,11 +93,11 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     clock.set_end_date(mon::read_survey_dates(surveys, monitoring_config, clock, command_line));
 
     // 3) elements depending on only elements initialised in (2).
-    parameters = Parameters(model.preset_parameters, model_setup.parameters, command_line);
+    parameters = Parameters(model.preset_parameters, model_setup.parameters);
     model_options = util::ModelOptionFlags(model.options, command_line, clock.one_ts());
 
     // 4) elements depending on only elements initialised in (3).
-    diagnostics = WithinHost::DiagnosticRegistry(parameters, model_options, command_line, scenario.diagnostics,
+    diagnostics = WithinHost::DiagnosticRegistry(parameters, model_options, scenario.diagnostics,
                                                  monitoring_config.surveys.diagnostic,
                                                  scenario.analysis_no); // Depends on Parameters.
 
@@ -144,7 +144,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     decision_trees = Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd,
                                                    clinical.health_system_memory, intervention_manager, clock);
     infant_mortality = Clinical::InfantMortality(clinical.non_malaria_infant_mortality, clock);
-    neonatal_mortality = Host::NeonatalMortality(clinical_config, diagnostics, command_line, clock);
+    neonatal_mortality = Host::NeonatalMortality(clinical_config, diagnostics, clock);
     age_structure = AgeStructure(demography, clock);
 
     // 3) elements depending on other elements; dependencies on (1) are not mentioned:

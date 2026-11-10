@@ -69,9 +69,8 @@ SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const
 
 // ———  parameters  ———
 
-VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, bool deprecation_warnings,
-                         const Clock& clock)
-    : latent_p(latent_p), deprecation_warnings(deprecation_warnings), clock(&clock) {
+VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const Clock& clock)
+    : latent_p(latent_p), clock(&clock) {
     if (!vivax)
         throw util::XmlScenarioError("no vivax model description in scenario XML");
     prob_blood_stage_infectious_to_mosq = vivax->prob_blood_stage_infectious_to_mosq;
@@ -132,12 +131,6 @@ void VivaxParams::set_health_system(const config::LiverStageDrug* elt) {
         hs.ignore_no_pq = elt->ignore_cannot_receive.value_or(false);
         hs.p_het_no_pq = elt->p_human_cannot_receive;
         hs.p_receive_pq = elt->p_use_uncomplicated.value_or(0.0);
-        if (hs.p_receive_pq > 0.0) {
-            if (deprecation_warnings) {
-                logging::warn("Deprecation warning: pUseUncomplicated is deprecated; it is "
-                              "suggested to use the liver stage simple treatment option instead.");
-            }
-        }
         hs.effectiveness_pq = elt->effectiveness_on_use;
     }
 

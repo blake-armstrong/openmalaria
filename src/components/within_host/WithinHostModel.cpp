@@ -74,8 +74,8 @@ std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup, const 
     assert(setup.genotypes->count() == 1);
     auto model = std::make_unique<WithinHostModel>();
     model->kind = WithinHostModel::Kind::Vivax;
-    model->vivax = VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock),
-                               setup.command_line->option(util::CommandLine::DeprecationWarnings), *setup.clock);
+    model->vivax =
+        VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock), *setup.clock);
     model->pathogenesis = Pathogenesis::nmf_params(pathogenesis_setup(setup));
     return model;
 }

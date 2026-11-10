@@ -29,15 +29,18 @@
 #include <format>
 
 namespace OM::util {
+
+bool is_ignored_model_option(std::string_view name) {
+    return name == "INCLUDES_PK_PD" || name == "PROPHYLACTIC_DRUG_ACTION_MODEL";
+}
+
 // Utility: converts option strings to codes and back
 class OptionCodeMap {
     // Lookup table to translate the strings used in the XML file to the internal enumerated values:
     std::map<std::string, OptionCodes> code_map;
-    std::set<std::string> ignore_options;
-    bool deprecation_warnings;
 
 public:
-    explicit OptionCodeMap(bool deprecation_warnings) : deprecation_warnings(deprecation_warnings) {
+    OptionCodeMap() {
         // 	    codeMap["PENALISATION_EPISODES"] = PENALISATION_EPISODES;
         code_map["NEGATIVE_BINOMIAL_MASS_ACTION"] = NegativeBinomialMassAction;
         // codeMap["ATTENUATION_ASEXUAL_DENSITY"] = ATTENUATION_ASEXUAL_DENSITY;
@@ -49,7 +52,6 @@ public:
         code_map["DUMMY_WITHIN_HOST_MODEL"] = DummyWithinHostModel;
         code_map["PREDETERMINED_EPISODES"] = PredeterminedEpisodes;
         code_map["NON_MALARIA_FEVERS"] = NonMalariaFevers;
-        ignore_options.insert("INCLUDES_PK_PD");
         code_map["CLINICAL_EVENT_SCHEDULER"] = ClinicalEventScheduler;
         code_map["MUELLER_PRESENTATION_MODEL"] = MuellerPresentationModel;
         code_map["TRANS_HET"] = TransHet;
@@ -73,7 +75,6 @@ public:
         code_map["VECTOR_LIFE_CYCLE_MODEL"] = VectorLifeCycleModel;
         code_map["VECTOR_SIMPLE_MPD_MODEL"] = VectorSimpleMpdModel;
         code_map["MOLINEAUX_PAIRWISE_SAMPLE"] = MolineauxPairwiseSample;
-        ignore_options.insert("PROPHYLACTIC_DRUG_ACTION_MODEL");
         code_map["VIVAX_SIMPLE_MODEL"] = VivaxSimpleModel;
         code_map["INDIRECT_MORTALITY_FIX"] = IndirectMortalityFix;
         code_map["VACCINE_GENOTYPE"] = VaccineGenotype;
@@ -86,12 +87,8 @@ public:
         auto code_it = code_map.find(s);
         if (code_it != code_map.end())
             return code_it->second;
-        if (ignore_options.count(s)) {
-            if (deprecation_warnings) {
-                logging::warn("Deprecation warning: model option {} is no longer used", s);
-            }
+        if (is_ignored_model_option(s))
             return Ignore;
-        }
 
         if (s == "PENALISATION_EPISODES" || s == "ATTENUATION_ASEXUAL_DENSITY")
             throw XmlScenarioError(std::format(
@@ -130,7 +127,7 @@ std::bitset<NumOptions> ModelOptionFlags::get_legacy_default_model_options() {
 
 ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides,
                                    const CommandLineOptions& command_line, SimTime one_ts) {
-    OptionCodeMap code_map(command_line.option(CommandLine::DeprecationWarnings));
+    OptionCodeMap code_map;
 
     // Set options to legacy defaults, then override any given in the XML file:
     options = get_legacy_default_model_options();

@@ -30,7 +30,6 @@
 #include <utility>
 #include <vector>
 #include "core/config/model_setup.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 
@@ -147,9 +146,10 @@ public:
     */
     Parameters() = default;
 
+    static bool is_known_number(int number) { return id_code_to_name_map().contains(number); }
+
     Parameters(const std::vector<config::ModelParameter>& preset_parameters,
-               const std::optional<config::ModelParameters>& explicit_parameters,
-               const util::CommandLineOptions& command_line) {
+               const std::optional<config::ModelParameters>& explicit_parameters) {
         for (const std::pair<int, Parameter> pair : id_code_to_name_map()) {
             const Parameter name = pair.second;
             name_to_value_map[name] = std::nullopt;
@@ -164,8 +164,7 @@ public:
         // named model.
         const bool use_explicit_param_values = explicit_parameters.has_value();
         if (use_explicit_param_values) {
-            initialize_params_from_xml(*explicit_parameters,
-                                       command_line.option(util::CommandLine::DeprecationWarnings));
+            initialize_params_from_xml(*explicit_parameters);
         }
     }
 
@@ -197,7 +196,7 @@ private:
     * This method will be used if the user does not use the "base" model or any
     * other pre-set collection of parameter values.
     */
-    void initialize_params_from_xml(const config::ModelParameters& parameters, bool deprecation_warnings) {
+    void initialize_params_from_xml(const config::ModelParameters& parameters) {
         const std::vector<config::ModelParameter>& param_seq = parameters.values;
 
         // It's okay if a user overwrites the value of a parameter that was set before this
@@ -211,13 +210,7 @@ private:
             const int param_id = param.number;
             const double param_value_from_xml = param.value;
 
-            // C++20 offers "contains" which would be more expressive than "count" here.
-            const bool param_id_is_valid = id_code_to_name_map().count(param_id);
-            if (!param_id_is_valid) {
-                if (deprecation_warnings) {
-                    logging::warn("Deprecation warning: <parameter> index{} is no longer used", param_id);
-                }
-
+            if (!is_known_number(param_id)) {
                 // If we throw here, old scenarios containing the deprecated parameter
                 // will need more manual work to migrate to new OpenMalaria versions.
                 // This isn't unacceptable.  But it's simpler here to just skip over the

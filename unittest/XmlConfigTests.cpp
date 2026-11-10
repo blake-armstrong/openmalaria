@@ -56,6 +56,7 @@
 #include "schema/pharmacology.h"
 #include "schema/scenario.h"
 #include "schema/util.h"
+#include "log_capture.h"
 #include "time_values.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -1531,6 +1532,41 @@ TEST_CASE("an XML scenario translates each part with its own translator, and the
 
     scnXml::Scenario scenario(demography, monitoring, interventions, health_system, entomology, model, 50, "test");
     const OM::config::Scenario minimal = to_config(scenario, QuietLoad);
+    {
+        const CapturedLog log;
+        to_config(scenario, QuietLoad);
+        CHECK(log.messages.empty());
+        to_config(scenario, LoudLoad);
+        CHECK(log.texts() ==
+              std::vector<std::string>{"Deprecation warning: time specified via duration \"1t\" where a date could be "
+                                       "used; recommended to use a date (e.g. 2011-12-20)",
+                                       "Deprecation warning: specification of the diagnostic used by the Neonatal "
+                                       "Mortality model is recommended (model/clinical/neonatalMortality)"});
+    }
+    {
+        scnXml::Scenario deprecated(scenario);
+        scnXml::Parameters parameters(5, "3t");
+        parameters.getParameter().push_back(scnXml::Parameter(29, 1.0));
+        parameters.getParameter().push_back(scnXml::Parameter(1, 0.05));
+        deprecated.getModel().setParameters(parameters);
+        scnXml::OptionSet model_options;
+        model_options.getOption().push_back(scnXml::Option("INCLUDES_PK_PD"));
+        model_options.getOption().push_back(scnXml::Option("MAX_DENS_CORRECTION"));
+        deprecated.getModel().setModelOptions(model_options);
+        deprecated.getModel().getClinical().setNeonatalMortality(scnXml::Clinical::NeonatalMortalityType("RDT"));
+        deprecated.getMonitoring().getSurveys().setDetectionLimit(40);
+        const CapturedLog log;
+        to_config(deprecated, QuietLoad);
+        CHECK(log.messages.empty());
+        to_config(deprecated, LoudLoad);
+        CHECK(log.texts() ==
+              std::vector<std::string>{"Deprecation warning: time specified via duration \"1t\" where a date could be "
+                                       "used; recommended to use a date (e.g. 2011-12-20)",
+                                       "Deprecation warning: <parameter> index29 is no longer used",
+                                       "Deprecation warning: model option INCLUDES_PK_PD is no longer used",
+                                       "Deprecation warning: monitoring/surveys: specification of \"diagnostic\" is "
+                                       "suggested over \"detectionLimit\""});
+    }
     CHECK(minimal.model_setup == OM::io::xml::model_setup_config(model, QuietLoad));
     CHECK(minimal.model_setup.iseed == 17);
     CHECK(minimal.demography == to_config(demography));

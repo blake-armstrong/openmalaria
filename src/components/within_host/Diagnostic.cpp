@@ -25,7 +25,6 @@
 #include "core/util/random.h"
 #include "core/util/errors.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/CommandLine.h"
 #include "core/util/logging.h"
 #include "core/config/within_host.h"
 #include <limits>
@@ -117,7 +116,6 @@ bool Diagnostic::allows_false_positives() const {
 // ———  DiagnosticRegistry  ———
 
 DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util::ModelOptionFlags& options,
-                                       const util::CommandLineOptions& command_line,
                                        const std::vector<config::Diagnostic>& diagnostics,
                                        const config::SurveyDiagnostic& surveys, std::optional<int> analysis_no) {
     for (const config::Diagnostic& diagnostic : diagnostics) {
@@ -137,10 +135,6 @@ DiagnosticRegistry::DiagnosticRegistry(const Parameters& parameters, const util:
         if (surveys.diagnostic) {
             throw util::XmlScenarioError("monitoring/surveys: do not "
                                          "specify both detectionLimit and diagnostic");
-        }
-        if (command_line.option(util::CommandLine::DeprecationWarnings)) {
-            logging::warn("Deprecation warning: monitoring/surveys: "
-                          "specification of \"diagnostic\" is suggested over \"detectionLimit\"");
         }
 
         // This controls whether the detection limit is specified relative to

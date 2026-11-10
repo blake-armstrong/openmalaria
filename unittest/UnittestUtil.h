@@ -242,7 +242,7 @@ public:
                                                         {.number = 35, .value = 0.5008},
                                                         {.number = 36, .value = 2.2736},
                                                         {.number = 37, .value = 0.2315}}};
-        return {{}, values, unittest_options::command_line};
+        return {{}, values};
     }
 
     // Parameterise standard diagnostics
@@ -253,7 +253,7 @@ public:
         };
         const Parameters parameters = model_parameters();
         unittest_options::diagnostics = WithinHost::DiagnosticRegistry(
-            parameters, unittest_options::model_options, unittest_options::command_line, diagnostics,
+            parameters, unittest_options::model_options, diagnostics,
             config::SurveyDiagnostic{.detection_limit = std::numeric_limits<double>::quiet_NaN()}, std::nullopt);
     }
 

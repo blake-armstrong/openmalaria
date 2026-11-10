@@ -84,12 +84,10 @@ struct VivaxParams {
     std::string vivax_clin_option = " ";
     std::map<double, int> n_hypnozoites_prob_map;
     VivaxHealthSystemParams health_system;
-    bool deprecation_warnings = true;
     const Clock* clock = nullptr;
 
     VivaxParams() = default;
-    VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, bool deprecation_warnings,
-                const Clock& clock);
+    VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const Clock& clock);
 
     void set_health_system(const config::LiverStageDrug* elt);
 

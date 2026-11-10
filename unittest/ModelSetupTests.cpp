@@ -86,7 +86,7 @@ TEST_CASE("An unknown model name is an error", "[model_setup]") {
 
 TEST_CASE("Parameters take the base model's values", "[model_setup]") {
     const ExpandedModelSetup expanded = expand_named_model(ModelSetup{.name = "base"});
-    const Parameters parameters(expanded.preset_parameters, std::nullopt, util::CommandLineOptions{});
+    const Parameters parameters(expanded.preset_parameters, std::nullopt);
     CHECK(parameters[Parameter::NegLogOneMinusSinf] == 0.050736);
     CHECK(parameters[Parameter::CriticalAgeForComorbidity] == 0.117383);
 }
@@ -95,7 +95,7 @@ TEST_CASE("The scenario's parameters override the base model's", "[model_setup]"
     const ModelSetup setup{.name = "base",
                            .parameters = ModelParameters{.interval = 5, .values = {{.number = 1, .value = 0.5}}}};
     const ExpandedModelSetup expanded = expand_named_model(setup);
-    const Parameters parameters(expanded.preset_parameters, setup.parameters, util::CommandLineOptions{});
+    const Parameters parameters(expanded.preset_parameters, setup.parameters);
     CHECK(parameters[Parameter::NegLogOneMinusSinf] == 0.5);
     CHECK(parameters[Parameter::EStar] == 0.03247);
 }

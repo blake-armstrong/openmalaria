@@ -25,7 +25,6 @@
 #include "components/within_host/WHInterface.h"
 #include "components/within_host/Diagnostic.h"
 #include "core/util/random.h"
-#include "core/util/CommandLine.h"
 #include "core/util/logging.h"
 #include "core/config/health_system.h"
 
@@ -48,20 +47,13 @@ const double Y = PBirthPrim * GEst;
 const double Z = -1.0 / CritPrev2025;
 
 NeonatalMortality::NeonatalMortality(const config::Clinical& clinical,
-                                     const WithinHost::DiagnosticRegistry& diagnostics,
-                                     const util::CommandLineOptions& command_line, const Clock& clock) {
+                                     const WithinHost::DiagnosticRegistry& diagnostics, const Clock& clock) {
     const SimTime five_months = Sim::from_days(5 * 30);
     prev_by_gestational_age.assign(clock.in_steps(five_months), 0.0);
 
     if (clinical.neonatal_mortality_diagnostic.has_value()) {
         neonatal_diagnostic = &diagnostics.get(*clinical.neonatal_mortality_diagnostic);
     } else {
-        //NOTE: this is a compatibility option for older scenarios
-        if (command_line.option(CommandLine::DeprecationWarnings)) {
-            logging::warn("Deprecation warning: specification of the diagnostic "
-                          "used by the Neonatal Mortality model is recommended "
-                          "(model/clinical/neonatalMortality)");
-        }
         neonatal_diagnostic = &diagnostics.monitoring_diagnostic();
     }
 }

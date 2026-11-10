@@ -283,6 +283,8 @@ enum OptionCodes {
     Ignore // special value for use in string to enum lookup
 };
 
+bool is_ignored_model_option(std::string_view name);
+
 /// Encapsulation for "modelVersion" xml attribute
 class ModelOptionFlags {
 public:

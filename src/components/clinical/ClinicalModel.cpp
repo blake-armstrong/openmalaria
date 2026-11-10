@@ -67,10 +67,6 @@ std::unique_ptr<ClinicalParams> make_decision_tree_5day(const ClinicalSetup& set
 std::unique_ptr<ClinicalParams> make_immediate_outcomes(const ClinicalSetup& setup) {
     auto params = std::make_unique<ClinicalParams>(setup);
     params->kind = ClinicalParams::Kind::ImmediateOutcomes;
-    if (setup.command_line->option(util::CommandLine::DeprecationWarnings)) {
-        logging::warn("Deprecation warning: healthSystem: use of ImmediateOutcomes can be replaced by the more "
-                      "flexible DecisionTree5Day (optional)");
-    }
     params->five_day.cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
     return params;
 }
@@ -137,8 +133,7 @@ void check_health_system_changes(const ClinicalModelRegistry& registry, const Cl
     const std::vector<const config::HealthSystem*> changes = interventions.health_system_changes();
     if (changes.empty())
         return;
-    const util::CommandLineOptions quiet = setup.command_line->without(util::CommandLine::DeprecationWarnings)
-                                               .without(util::CommandLine::SampleInterpolations);
+    const util::CommandLineOptions quiet = setup.command_line->without(util::CommandLine::SampleInterpolations);
     ClinicalSetup quiet_setup = setup;
     quiet_setup.command_line = &quiet;
     const Clock& clock = *setup.clock;
@@ -148,7 +143,6 @@ void check_health_system_changes(const ClinicalModelRegistry& registry, const Cl
     DecisionTreeLibrary scratch_trees(*setup.diagnostics, within_host.common.pk_pd, scratch.health_system_memory,
                                       interventions, clock);
     WithinHost::WithinHostModel scratch_within_host;
-    scratch_within_host.vivax.deprecation_warnings = false;
     scratch.set_health_system(initial_health_system, scratch_trees, scratch_within_host, interventions, clock, quiet);
     for (const config::HealthSystem* change : changes)
         scratch.set_health_system(*change, scratch_trees, scratch_within_host, interventions, clock, quiet);
