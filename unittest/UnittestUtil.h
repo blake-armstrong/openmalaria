@@ -214,7 +214,8 @@ public:
     }
 
     static void initTime(int daysPerStep) {
-        const config::Monitoring monitoring{.surveys = {.times = {{.time = "1t"}}}};
+        const config::Monitoring monitoring{
+            .surveys = {.times = {{.time = config::Duration{.value = 1, .unit = config::DurationUnit::Steps}}}}};
         Clock& clock = UnittestUtil::clock();
         clock.init(monitoring, daysPerStep, config::Demography{.maximum_age_years = 90.0});
         clock.set_end_date(

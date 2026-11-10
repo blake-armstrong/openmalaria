@@ -34,15 +34,11 @@
 
 namespace OM {
 class Clock;
-namespace util {
-class CommandLineOptions;
-}
 namespace mon {
 
 class Continuous {
 public:
-    void init(const std::optional<config::Continuous>& options, const CtsColumns& columns, const Clock& clock,
-              const util::CommandLineOptions& command_line);
+    void init(const std::optional<config::Continuous>& options, const CtsColumns& columns, const Clock& clock);
 
     CtsLayout layout() const;
 

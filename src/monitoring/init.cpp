@@ -24,15 +24,12 @@
 
 #include "monitoring/Monitoring.h"
 #include "core/util/CommandLine.h"
-#include "core/util/UnitParse.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 
 #include <algorithm>
 #include <bit>
-#include <cctype>
 #include <map>
-#include <ranges>
 #include <utility>
 
 namespace OM::mon {
@@ -135,23 +132,17 @@ SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring
 
     for (const config::SurveyTime& surv : monitoring.surveys.times) {
         try {
-            std::string s = surv.time;
-            s.erase(s.begin(), std::ranges::find_if(s, [](unsigned char ch) { return !std::isspace(ch); }));
-            s.erase(
-                std::ranges::find_if(std::views::reverse(s), [](unsigned char ch) { return !std::isspace(ch); }).base(),
-                s.end());
-            SimTime cur = unit_parse::read_date(s, unit_parse::STEPS, clock, command_line);
+            SimTime cur = clock.to_date(surv.time);
             const bool reporting = surv.reported;
             if (surv.repeat_step.has_value() != surv.repeat_end.has_value()) {
                 throw util::XmlScenarioError("surveyTime: use of repeatStep or repeatEnd without other");
             }
             if (surv.repeat_step.has_value()) {
-                const SimTime step =
-                    unit_parse::read_duration(*surv.repeat_step, unit_parse::NONE, clock, command_line);
+                const SimTime step = clock.to_steps(*surv.repeat_step);
                 if (step < clock.one_ts()) {
                     throw util::XmlScenarioError("surveyTime: repeatStep must be >= 1");
                 }
-                const SimTime end = unit_parse::read_date(*surv.repeat_end, unit_parse::NONE, clock, command_line);
+                const SimTime end = clock.to_date(*surv.repeat_end);
                 while (cur < end) {
                     add_survey(cur, reporting);
                     cur = cur + step;

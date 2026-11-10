@@ -231,7 +231,7 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
 }
 
 void Simulation::begin_reports(bool resumed) {
-    continuous.init(continuous_config, cts_columns, clock, command_line);
+    continuous.init(continuous_config, cts_columns, clock);
     const mon::ReportLayout layout{.surveys = &surveys, .ctsout = continuous.layout()};
     for (mon::Reporter* reporter : reporters)
         reporter->begin(layout, resumed);

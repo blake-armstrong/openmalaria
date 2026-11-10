@@ -82,7 +82,9 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
         mon::SurveyFileReporter surveys = survey_reporter(command_line);
         mon::CtsoutFileReporter ctsout(command_line.ctsout_name());
-        Simulation simulation(io::xml::load_scenario(scenario_file), std::move(command_line));
+        const io::xml::LoadOptions load_options{.deprecation_warnings =
+                                                    command_line.option(util::CommandLine::DeprecationWarnings)};
+        Simulation simulation(io::xml::load_scenario(scenario_file, load_options), std::move(command_line));
         simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
         simulation.run(checkpointing);

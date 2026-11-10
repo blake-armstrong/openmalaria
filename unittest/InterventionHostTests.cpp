@@ -110,8 +110,7 @@ private:
 
 Clock five_day_clock() {
     Clock clock;
-    clock.init(config::Monitoring{.surveys = {.times = {{.time = "1t"}}}}, 5,
-               config::Demography{.maximum_age_years = 90.0});
+    clock.init(config::Monitoring{}, 5, config::Demography{.maximum_age_years = 90.0});
     return clock;
 }
 

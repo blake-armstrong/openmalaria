@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_SCENARIO
 
 #include "core/config/scenario.h"
+#include "io/xml/load_options.h"
 
 #include <string>
 
@@ -33,9 +34,9 @@ class Scenario;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::Scenario to_config(const scnXml::Scenario& scenario);
+config::Scenario to_config(const scnXml::Scenario& scenario, const LoadOptions& options);
 
-config::Scenario load_scenario(const std::string& path);
+config::Scenario load_scenario(const std::string& path, const LoadOptions& options);
 
 }
 

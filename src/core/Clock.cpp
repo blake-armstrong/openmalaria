@@ -23,7 +23,6 @@
 #include "core/Global.h"
 #include "core/util/errors.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/UnitParse.h"
 #include "core/config/monitoring.h"
 #include "core/util/logging.h"
 
@@ -36,17 +35,8 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
     max_age = from_years_d(demography.maximum_age_years);
 
     start = Sim::origin();
-    if (monitoring_config.start_date.has_value()) {
-        try {
-            // on failure, this throws or returns sim::never()
-            start = unit_parse::parse_date(*monitoring_config.start_date, *this);
-            if (start == Sim::never()) {
-                throw util::FormatError("invalid format (expected YYYY-MM-DD)");
-            }
-        } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(std::string("monitoring/startDate: ").append(e.message()));
-        }
-    }
+    if (monitoring_config.start_date.has_value())
+        start = to_date(*monitoring_config.start_date);
 
     interv = Sim::never(); // large negative number
 }

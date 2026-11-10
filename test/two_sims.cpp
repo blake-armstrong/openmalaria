@@ -62,7 +62,9 @@ struct LoadedRun {
 
 LoadedRun load(const std::vector<char*>& args) {
     OM::util::CommandLineOptions command_line = OM::util::CommandLine::parse(args);
-    OM::config::Scenario scenario = OM::io::xml::load_scenario(command_line.scenario_path());
+    OM::config::Scenario scenario = OM::io::xml::load_scenario(
+        command_line.scenario_path(),
+        {.deprecation_warnings = command_line.option(OM::util::CommandLine::DeprecationWarnings)});
     return {.command_line = std::move(command_line), .scenario = std::move(scenario)};
 }
 

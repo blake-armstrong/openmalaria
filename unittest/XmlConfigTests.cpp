@@ -56,6 +56,7 @@
 #include "schema/pharmacology.h"
 #include "schema/scenario.h"
 #include "schema/util.h"
+#include "time_values.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -958,10 +959,10 @@ TEST_CASE("XML monitoring without its optional parts keeps the defaults and leav
     age_group.getGroup().push_back(scnXml::MonGroupBounds(99.0));
     const scnXml::Monitoring monitoring(scnXml::MonitoringOptions(), surveys, age_group, "test");
     const OM::config::Monitoring expected{
-        .surveys = {.times = {{.time = "1t"}}},
+        .surveys = {.times = {{.time = in_steps(1)}}},
         .age_groups = {.upper_bounds = {99.0}},
     };
-    CHECK(to_config(monitoring) == expected);
+    CHECK(to_config(monitoring, QuietLoad) == expected);
 }
 
 TEST_CASE("XML monitoring keeps every option, survey, age group and sub-population in order", "[config][xml]") {
@@ -1009,8 +1010,8 @@ TEST_CASE("XML monitoring keeps every option, survey, age group and sub-populati
     monitoring.setCohorts(cohorts);
 
     const OM::config::Monitoring expected{
-        .start_date = "1990-07-01",
-        .continuous = OM::config::Continuous{.period = "5d",
+        .start_date = OM::config::Date{.year = 1990, .month = 7, .day = 1},
+        .continuous = OM::config::Continuous{.period = in_days(5),
                                              .during_init = true,
                                              .options = {{.name = "input EIR"}, {.name = "hosts", .value = false}}},
         .survey_options = {.only_new_episode = true,
@@ -1020,15 +1021,17 @@ TEST_CASE("XML monitoring keeps every option, survey, age group and sub-populati
                                         .by_species = true,
                                         .by_genotype = false,
                                         .by_drug_type = true}}},
-        .surveys =
-            {.times = {{.time = " 365t "},
-                       {.time = "2000-01-01", .reported = false, .repeat_step = "1y", .repeat_end = "2005-01-01"}},
-             .diagnostic = {.detection_limit = 40}},
+        .surveys = {.times = {{.time = in_steps(365)},
+                              {.time = OM::config::Date{.year = 2000, .month = 1, .day = 1},
+                               .reported = false,
+                               .repeat_step = in_years(1),
+                               .repeat_end = OM::config::Date{.year = 2005, .month = 1, .day = 1}}},
+                    .diagnostic = {.detection_limit = 40}},
         .age_groups = {.lower_bound = 0.5, .upper_bounds = {5.0, 1.0}},
         .cohorts =
             std::vector<OM::config::CohortSubPop>{{.id = "ITN", .number = 2}, {.id = "cohort", .number = 4294967297LL}},
     };
-    CHECK(to_config(monitoring) == expected);
+    CHECK(to_config(monitoring, QuietLoad) == expected);
 }
 
 TEST_CASE("an XML human component keeps its id and kind, and its subPopRemoval only if given", "[config][xml]") {
@@ -1511,12 +1514,12 @@ TEST_CASE("an XML scenario translates each part with its own translator, and the
     model.setModelName(scnXml::ModelName("base"));
 
     scnXml::Scenario scenario(demography, monitoring, interventions, health_system, entomology, model, 50, "test");
-    const OM::config::Scenario minimal = to_config(scenario);
+    const OM::config::Scenario minimal = to_config(scenario, QuietLoad);
     CHECK(minimal.model_setup == OM::io::xml::model_setup_config(model));
     CHECK(minimal.model_setup.iseed == 17);
     CHECK(minimal.demography == to_config(demography));
     CHECK(minimal.entomology == to_config(entomology));
-    CHECK(minimal.monitoring == to_config(monitoring));
+    CHECK(minimal.monitoring == to_config(monitoring, QuietLoad));
     CHECK(minimal.availability_to_mosquitoes == to_config(xml_age_groups(0.7)));
     CHECK(minimal.clinical == to_config(scnXml::Clinical("5d")));
     CHECK(minimal.within_host == OM::io::xml::within_host_config(scenario));
@@ -1534,7 +1537,7 @@ TEST_CASE("an XML scenario translates each part with its own translator, and the
     scnXml::Diagnostics diagnostics;
     diagnostics.getDiagnostic().push_back(microscopy);
     scenario.setDiagnostics(diagnostics);
-    const OM::config::Scenario full = to_config(scenario);
+    const OM::config::Scenario full = to_config(scenario, QuietLoad);
     CHECK(full.analysis_no == 42);
     CHECK(full.parasite_genetics == to_config(genetics));
     CHECK(full.diagnostics == to_config(diagnostics));

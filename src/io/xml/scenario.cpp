@@ -103,14 +103,14 @@ void check_model_options_and_params(const scnXml::Model& model) {
 
 }
 
-config::Scenario to_config(const scnXml::Scenario& scenario) {
+config::Scenario to_config(const scnXml::Scenario& scenario, const LoadOptions& options) {
     const scnXml::Model& model = scenario.getModel();
     config::Scenario out{
         .model_setup = model_setup_config(model),
         .analysis_no = optional_attribute(scenario.getAnalysisNo()),
         .demography = to_config(scenario.getDemography()),
         .entomology = to_config(scenario.getEntomology()),
-        .monitoring = to_config(scenario.getMonitoring()),
+        .monitoring = to_config(scenario.getMonitoring(), options),
         .availability_to_mosquitoes = to_config(model.getHuman().getAvailabilityToMosquitoes()),
         .clinical = to_config(model.getClinical()),
         .within_host = within_host_config(scenario),
@@ -124,10 +124,10 @@ config::Scenario to_config(const scnXml::Scenario& scenario) {
     return out;
 }
 
-config::Scenario load_scenario(const std::string& path) {
+config::Scenario load_scenario(const std::string& path, const LoadOptions& options) {
     const std::unique_ptr<scnXml::Scenario> scenario = parse_scenario(path);
     check_model_options_and_params(scenario->getModel());
-    return to_config(*scenario);
+    return to_config(*scenario, options);
 }
 
 }

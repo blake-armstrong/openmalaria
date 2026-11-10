@@ -22,9 +22,14 @@
 
 #include "io/xml/monitoring.h"
 #include "io/xml/optional_attribute.h"
+#include "io/xml/time.h"
 #include "io/xml/within_host.h"
 #include "schema/monitoring.h"
 
+#include <algorithm>
+#include <cctype>
+#include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 
@@ -32,8 +37,9 @@ namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 namespace {
 
-config::Continuous to_config(const scnXml::Continuous& continuous) {
-    config::Continuous out{.period = continuous.getPeriod(),
+config::Continuous to_config(const scnXml::Continuous& continuous, const LoadOptions& options) {
+    config::Continuous out{.period = parse_whole_duration("monitoring/continuous/period", continuous.getPeriod(),
+                                                          DefaultUnit::Steps, options),
                            .during_init = optional_attribute(continuous.getDuringInit())};
     out.options.reserve(continuous.getOption().size());
     for (const scnXml::Option& option : continuous.getOption())
@@ -57,15 +63,28 @@ config::SurveyOptions to_config(const scnXml::MonitoringOptions& options) {
     return out;
 }
 
-config::Surveys to_config(const scnXml::Surveys& surveys) {
+std::string trimmed(std::string_view text) {
+    const auto is_space = [](unsigned char ch) { return std::isspace(ch) != 0; };
+    const auto first = std::ranges::find_if_not(text, is_space);
+    const auto last = std::ranges::find_if_not(std::views::reverse(text), is_space).base();
+    return first < last ? std::string(first, last) : std::string();
+}
+
+config::SurveyTime to_config(const scnXml::SurveyTime& time, const LoadOptions& options) {
+    config::SurveyTime out{.time = parse_time_point("surveyTime", trimmed(time), DefaultUnit::Steps, options),
+                           .reported = time.getReported()};
+    if (time.getRepeatStep().present())
+        out.repeat_step = parse_duration("surveyTime", time.getRepeatStep().get(), DefaultUnit::None, options);
+    if (time.getRepeatEnd().present())
+        out.repeat_end = parse_time_point("surveyTime", time.getRepeatEnd().get(), DefaultUnit::None, options);
+    return out;
+}
+
+config::Surveys to_config(const scnXml::Surveys& surveys, const LoadOptions& options) {
     config::Surveys out{.diagnostic = survey_diagnostic(surveys)};
     out.times.reserve(surveys.getSurveyTime().size());
-    for (const scnXml::SurveyTime& time : surveys.getSurveyTime()) {
-        out.times.push_back({.time = std::string(std::string_view(time)),
-                             .reported = time.getReported(),
-                             .repeat_step = optional_attribute(time.getRepeatStep()),
-                             .repeat_end = optional_attribute(time.getRepeatEnd())});
-    }
+    for (const scnXml::SurveyTime& time : surveys.getSurveyTime())
+        out.times.push_back(to_config(time, options));
     return out;
 }
 
@@ -87,13 +106,14 @@ std::vector<config::CohortSubPop> to_config(const scnXml::Cohorts& cohorts) {
 
 }
 
-config::Monitoring to_config(const scnXml::Monitoring& monitoring) {
-    config::Monitoring out{.start_date = optional_attribute(monitoring.getStartDate()),
-                           .survey_options = to_config(monitoring.getSurveyOptions()),
-                           .surveys = to_config(monitoring.getSurveys()),
+config::Monitoring to_config(const scnXml::Monitoring& monitoring, const LoadOptions& options) {
+    config::Monitoring out{.survey_options = to_config(monitoring.getSurveyOptions()),
+                           .surveys = to_config(monitoring.getSurveys(), options),
                            .age_groups = to_config(monitoring.getAgeGroup())};
+    if (monitoring.getStartDate().present())
+        out.start_date = parse_date("monitoring/startDate", monitoring.getStartDate().get());
     if (monitoring.getContinuous().present())
-        out.continuous = to_config(monitoring.getContinuous().get());
+        out.continuous = to_config(monitoring.getContinuous().get(), options);
     if (monitoring.getCohorts().present())
         out.cohorts = to_config(monitoring.getCohorts().get());
     return out;

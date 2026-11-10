@@ -27,7 +27,6 @@
 #include "core/monitoring/recorder.h"
 #include "core/monitoring/reporter.h"
 #include "core/monitoring/surveys.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "monitoring/file_reporters.h"
 #include "temp_dir.h"
@@ -152,16 +151,17 @@ TEST_CASE("the survey file reporter writes text, gzip and binary", "[monitoring]
 
 TEST_CASE("ctsout columns are evaluated when a row is due, with or without reporters", "[monitoring][reporter]") {
     Clock clock;
-    clock.init(config::Monitoring{.surveys = {.times = {{.time = "1t"}}}}, 5,
-               config::Demography{.maximum_age_years = 90.0});
+    clock.init(config::Monitoring{}, 5, config::Demography{.maximum_age_years = 90.0});
     clock.reset_time();
     clock.start_intervention_period();
     std::int64_t calls = 0;
     mon::CtsColumns columns;
     columns.add_column("calls", [&calls](mon::CtsValues& row) { row.emplace_back(++calls); });
     mon::Continuous continuous;
-    continuous.init(config::Continuous{.period = "1t", .during_init = {}, .options = {{.name = "calls"}}}, columns,
-                    clock, util::CommandLineOptions{});
+    continuous.init(config::Continuous{.period = {.value = 1, .unit = config::DurationUnit::Steps},
+                                       .during_init = {},
+                                       .options = {{.name = "calls"}}},
+                    columns, clock);
 
     continuous.update({});
     CHECK(calls == 1);

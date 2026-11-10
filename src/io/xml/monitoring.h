@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_MONITORING
 
 #include "core/config/monitoring.h"
+#include "io/xml/load_options.h"
 
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class Monitoring;
@@ -31,7 +32,7 @@ class Monitoring;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::Monitoring to_config(const scnXml::Monitoring& monitoring);
+config::Monitoring to_config(const scnXml::Monitoring& monitoring, const LoadOptions& options);
 
 }
 

@@ -23,6 +23,7 @@
 #ifndef HMOD_CONFIG_MONITORING
 #define HMOD_CONFIG_MONITORING
 
+#include "core/config/time.h"
 #include "core/config/within_host.h"
 
 #include <optional>
@@ -38,7 +39,7 @@ struct ContinuousOption {
 };
 
 struct Continuous {
-    std::string period;
+    Duration period;
     std::optional<bool> during_init;
     std::vector<ContinuousOption> options;
     bool operator==(const Continuous&) const = default;
@@ -63,10 +64,10 @@ struct SurveyOptions {
 };
 
 struct SurveyTime {
-    std::string time;
+    TimePoint time;
     bool reported = true;
-    std::optional<std::string> repeat_step;
-    std::optional<std::string> repeat_end;
+    std::optional<Duration> repeat_step;
+    std::optional<TimePoint> repeat_end;
     bool operator==(const SurveyTime&) const = default;
 };
 
@@ -89,7 +90,7 @@ struct CohortSubPop {
 };
 
 struct Monitoring {
-    std::optional<std::string> start_date;
+    std::optional<Date> start_date;
     std::optional<Continuous> continuous;
     SurveyOptions survey_options;
     Surveys surveys;
