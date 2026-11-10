@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_DECISION_TREE
 
 #include "core/config/decision_tree.h"
+#include "io/xml/load_options.h"
 
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class DecisionTree;
@@ -33,9 +34,9 @@ class DTTreatSimple;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::DecisionTree to_config(const scnXml::DecisionTree& tree);
+config::DecisionTree to_config(const scnXml::DecisionTree& tree, const LoadOptions& options);
 config::dt::TreatPkpd to_config(const scnXml::DTTreatPKPD& node);
-config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node);
+config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node, const LoadOptions& options);
 
 }
 

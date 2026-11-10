@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_DECAY_FUNCTION
 
 #include "core/config/decay_function.h"
+#include "io/xml/load_options.h"
 
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class DecayFunction;
@@ -31,7 +32,7 @@ class DecayFunction;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::DecayFunction to_config(const scnXml::DecayFunction& decay);
+config::DecayFunction to_config(const scnXml::DecayFunction& decay, const LoadOptions& options);
 
 }
 

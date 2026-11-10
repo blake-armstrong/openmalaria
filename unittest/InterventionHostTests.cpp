@@ -30,6 +30,7 @@
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/monitoring/recorder.h"
+#include "time_values.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -159,8 +160,8 @@ TEST_CASE("treat-simple reports an MDA and passes its durations to the host", "[
     const util::CommandLineOptions command_line;
     ComponentSetup setup{.options = &options, .command_line = &command_line, .clock = &clock};
     const std::unique_ptr<HumanInterventionComponent> component = interventions::create_human_component(
-        registries.human_components, config::dt::TreatSimple{.duration_liver = "1t", .duration_blood = "-1t"},
-        ComponentId(0), setup);
+        registries.human_components,
+        config::dt::TreatSimple{.duration_liver = in_steps(1), .duration_blood = in_steps(-1)}, ComponentId(0), setup);
     HostLog log;
     FakeHost host(clock, log);
 

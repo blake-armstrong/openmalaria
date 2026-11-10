@@ -39,7 +39,7 @@ inline double read_l_to_days(const config::DecayFunction& elt, const Clock& cloc
     if (!elt.l.has_value()) {
         throw XmlScenarioError("decay function: attribute L required");
     }
-    return unit_parse::duration_to_days(*elt.l, unit_parse::YEARS, clock, command_line);
+    return clock.to_days(*elt.l);
 }
 
 class ConstantDecayFunction : public DecayFunction {

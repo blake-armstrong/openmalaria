@@ -23,6 +23,8 @@
 #ifndef HMOD_CONFIG_DECAY_FUNCTION
 #define HMOD_CONFIG_DECAY_FUNCTION
 
+#include "core/config/time.h"
+
 #include <optional>
 #include <string>
 #include <vector>
@@ -31,7 +33,7 @@ namespace OM::config { // NOLINT(readability-identifier-naming)
 
 struct DecayFunction {
     std::string function;
-    std::optional<std::string> l;
+    std::optional<Duration> l;
     double k = 1.0;
     double cv = 0.0;
     bool increasing = false;

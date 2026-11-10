@@ -48,22 +48,13 @@ public:
     void init(const config::ImportedInfections& imported, const Clock& clock,
               const util::CommandLineOptions& command_line) {
         sim_clock = &clock;
-        try {
-            //NOTE: if changing XSD, this should not have a default unit:
-            period = unit_parse::read_duration(imported.period, unit_parse::STEPS, clock, command_line);
-            if (period < Sim::zero()) {
-                throw util::FormatError("cannot be negative");
-            }
-        } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(
-                std::string("interventions/importedInfections/timed/period: ").append(e.message()));
-        }
+        period = clock.to_steps(imported.period);
+        if (period < Sim::zero())
+            throw util::XmlScenarioError("interventions/importedInfections/timed/period: cannot be negative");
         rate.reserve(imported.rates.size());
         try {
             for (const config::ImportedInfectionRate& rate_elt : imported.rates) {
-                const SimTime date = unit_parse::read_date(
-                    rate_elt.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                    command_line);
+                const SimTime date = clock.to_date(rate_elt.time);
                 // convert to per-time-step, per-person
                 const double rate_val = rate_elt.value * clock.years_per_step() * (1.0 / 1000.0);
                 rate.emplace_back(date - clock.start_date(), rate_val);

@@ -55,8 +55,7 @@ Treatments::Treatments(const config::TreatmentOption& elt, const interventions::
     : TriggeredDeployments(elt.deploy, interventions, clock), time_liver(Sim::zero()), time_blood(Sim::zero()) {
     for (const auto& it : elt.clear_infections) {
         try {
-            //NOTE: if changing XSD, this should not be called "timesteps" or have a default unit
-            const SimTime len = unit_parse::read_short_duration(it.timesteps, unit_parse::STEPS, clock, command_line);
+            const SimTime len = clock.to_steps(it.timesteps);
             if (len < -clock.one_ts() || len == Sim::zero()) {
                 throw util::FormatError("timesteps must be ≥ 1 or have special value -1");
             }

@@ -23,14 +23,14 @@
 #include "io/xml/decay_function.h"
 
 #include "io/xml/optional_attribute.h"
+#include "io/xml/time.h"
 #include "schema/util.h"
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::DecayFunction to_config(const scnXml::DecayFunction& decay) {
+config::DecayFunction to_config(const scnXml::DecayFunction& decay, const LoadOptions& options) {
     config::DecayFunction out{
         .function = decay.getFunction(),
-        .l = optional_attribute(decay.getL()),
         .k = decay.getK(),
         .cv = decay.getCV(),
         .increasing = decay.getIncreasing(),
@@ -40,9 +40,11 @@ config::DecayFunction to_config(const scnXml::DecayFunction& decay) {
         .slope = optional_attribute(decay.getSlope()),
         .ic50 = optional_attribute(decay.getIC50()),
     };
+    if (decay.getL().present())
+        out.l = parse_fractional_duration("decay function: L", decay.getL().get(), DefaultUnit::Years, options);
     out.decay.reserve(decay.getDecay().size());
     for (const scnXml::DecayFunction& child : decay.getDecay())
-        out.decay.push_back(to_config(child));
+        out.decay.push_back(to_config(child, options));
     return out;
 }
 

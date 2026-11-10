@@ -48,21 +48,13 @@ namespace OM::Clinical {
 
 // -----  simulation-wide parameters  -----
 
-ClinicalParams::ClinicalParams(const ClinicalSetup& setup) : diagnostics(setup.diagnostics), sim_clock(setup.clock) {
-    const util::ModelOptionFlags& options = *setup.options;
-    try {
-        indirect_mort_bugfix = options.option(util::IndirectMortalityFix);
-        //NOTE: if changing XSD, this should not have a default unit:
-        health_system_memory = unit_parse::read_short_duration(setup.clinical->health_system_memory, unit_parse::STEPS,
-                                                               *setup.clock, *setup.command_line);
-        odds_ratio_threshold = exp((*setup.parameters)[Parameter::LogOddsRatioCfCommunity]);
-        non_malaria_infant_mortality = (*setup.parameters)[Parameter::NonMalariaInfantMortality];
-    } catch (const util::FormatError& e) {
-        throw util::XmlScenarioError(std::string("model/clinical/healthSystemMemory: ").append(e.message()));
-    }
-    health_system_memory_fix = options.option(util::HealthSystemMemoryFix);
-    vivax_simple_model = options.option(util::VivaxSimpleModel);
-}
+ClinicalParams::ClinicalParams(const ClinicalSetup& setup)
+    : indirect_mort_bugfix(setup.options->option(util::IndirectMortalityFix)),
+      health_system_memory_fix(setup.options->option(util::HealthSystemMemoryFix)),
+      vivax_simple_model(setup.options->option(util::VivaxSimpleModel)), diagnostics(setup.diagnostics),
+      health_system_memory(setup.clock->to_steps(setup.clinical->health_system_memory)),
+      odds_ratio_threshold(exp((*setup.parameters)[Parameter::LogOddsRatioCfCommunity])),
+      non_malaria_infant_mortality((*setup.parameters)[Parameter::NonMalariaInfantMortality]), sim_clock(setup.clock) {}
 
 namespace {
 

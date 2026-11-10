@@ -44,17 +44,8 @@ namespace {
 
 SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parameters, const Clock& clock,
                       const util::CommandLineOptions& command_line) {
-    // Default value to use if no <parameters> element is present in XML.
-    SimTime latent_p = unit_parse::read_short_duration("15d", unit_parse::DAYS, clock, command_line);
-    try {
-        if (model_parameters) {
-            latent_p =
-                unit_parse::read_short_duration(model_parameters->latent_p, unit_parse::NONE, clock, command_line);
-        }
-    } catch (const util::FormatError& e) {
-        throw util::XmlScenarioError(std::string("model/parameters/latentP: ").append(e.message()));
-    }
-    return latent_p;
+    constexpr config::Duration WithoutParameters{.value = 15.0, .unit = config::DurationUnit::Days};
+    return clock.to_steps(model_parameters ? model_parameters->latent_p : WithoutParameters);
 }
 
 bool any_patent_infected_measure_used(const mon::Recorder& monitoring) {

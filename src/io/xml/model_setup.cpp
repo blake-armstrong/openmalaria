@@ -21,12 +21,16 @@
  */
 
 #include "io/xml/model_setup.h"
+
+#include "io/xml/time.h"
 #include "schema/scenario.h"
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::ModelParameters to_config(const scnXml::Parameters& parameters) {
-    config::ModelParameters out{.interval = parameters.getInterval(), .latent_p = parameters.getLatentp()};
+config::ModelParameters to_config(const scnXml::Parameters& parameters, const LoadOptions& options) {
+    config::ModelParameters out{.interval = parameters.getInterval(),
+                                .latent_p = parse_whole_duration("model/parameters/latentP", parameters.getLatentp(),
+                                                                 DefaultUnit::None, options)};
     for (const scnXml::Parameter& parameter : parameters.getParameter())
         out.values.push_back({.number = parameter.getNumber(), .value = parameter.getValue()});
     return out;
@@ -39,12 +43,12 @@ std::vector<config::ModelOption> to_config(const scnXml::OptionSet& options) {
     return out;
 }
 
-config::ModelSetup model_setup_config(const scnXml::Model& model) {
+config::ModelSetup model_setup_config(const scnXml::Model& model, const LoadOptions& options) {
     config::ModelSetup out{.iseed = model.getComputationParameters().getIseed()};
     if (model.getModelName().present())
         out.name = model.getModelName().get().getName();
     if (model.getParameters().present())
-        out.parameters = to_config(model.getParameters().get());
+        out.parameters = to_config(model.getParameters().get(), options);
     if (model.getModelOptions().present())
         out.options = to_config(model.getModelOptions().get());
     return out;

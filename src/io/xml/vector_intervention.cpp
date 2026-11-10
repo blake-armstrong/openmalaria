@@ -30,40 +30,42 @@ namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 namespace {
 
-std::optional<config::VectorEffect> effect_config(const auto& element) {
+std::optional<config::VectorEffect> effect_config(const auto& element, const LoadOptions& options) {
     if (!element.present())
         return std::nullopt;
-    return config::VectorEffect{.initial = element.get().getInitial(), .decay = to_config(element.get().getDecay())};
+    return config::VectorEffect{.initial = element.get().getInitial(),
+                                .decay = to_config(element.get().getDecay(), options)};
 }
 
 }
 
-config::VectorSpeciesIntervention to_config(const scnXml::VectorSpeciesIntervention& species) {
+config::VectorSpeciesIntervention to_config(const scnXml::VectorSpeciesIntervention& species,
+                                            const LoadOptions& options) {
     return {
         .mosquito = species.getMosquito(),
-        .seeking_death_rate_increase = effect_config(species.getSeekingDeathRateIncrease()),
-        .prob_death_ovipositing = effect_config(species.getProbDeathOvipositing()),
-        .emergence_reduction = effect_config(species.getEmergenceReduction()),
-        .prob_additional_death_sugar_feeding = effect_config(species.getProbAdditionalDeathSugarFeeding()),
+        .seeking_death_rate_increase = effect_config(species.getSeekingDeathRateIncrease(), options),
+        .prob_death_ovipositing = effect_config(species.getProbDeathOvipositing(), options),
+        .emergence_reduction = effect_config(species.getEmergenceReduction(), options),
+        .prob_additional_death_sugar_feeding = effect_config(species.getProbAdditionalDeathSugarFeeding(), options),
     };
 }
 
-config::VectorIntervention to_config(const scnXml::VectorIntervention& intervention) {
+config::VectorIntervention to_config(const scnXml::VectorIntervention& intervention, const LoadOptions& options) {
     config::VectorIntervention out{.name = intervention.getName()};
     out.anopheles.reserve(intervention.getDescription().getAnopheles().size());
     for (const scnXml::VectorSpeciesIntervention& species : intervention.getDescription().getAnopheles())
-        out.anopheles.push_back(to_config(species));
+        out.anopheles.push_back(to_config(species, options));
     return out;
 }
 
-config::VectorTrap to_config(const scnXml::VectorTrap& trap) {
+config::VectorTrap to_config(const scnXml::VectorTrap& trap, const LoadOptions& options) {
     config::VectorTrap out{.name = optional_attribute(trap.getName())};
     out.description.reserve(trap.getDescription().size());
     for (const scnXml::Description1& species : trap.getDescription())
         out.description.push_back({
             .mosquito = species.getMosquito(),
             .relative_availability = species.getRelativeAvailability().getValue(),
-            .decay_of_availability = to_config(species.getDecayOfAvailability()),
+            .decay_of_availability = to_config(species.getDecayOfAvailability(), options),
         });
     return out;
 }

@@ -23,6 +23,7 @@
 #ifndef HMOD_CONFIG_MODEL_SETUP
 #define HMOD_CONFIG_MODEL_SETUP
 
+#include "core/config/time.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -37,7 +38,7 @@ struct ModelParameter {
 
 struct ModelParameters {
     int interval = 0;
-    std::string latent_p;
+    Duration latent_p;
     std::vector<ModelParameter> values;
     bool operator==(const ModelParameters&) const = default;
 };

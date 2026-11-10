@@ -208,8 +208,7 @@ void InterventionManager::init(const config::Interventions& interventions,
 
     for (const config::TimedChangeHealthSystem& change : interventions.change_hs) {
         try {
-            const SimTime date = unit_parse::read_date(
-                change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+            const SimTime date = clock.to_date(change.time);
             timed.push_back(std::make_unique<TimedChangeHSDeployment>(
                 date, change.health_system, clinical, decision_trees, within_host, *this, clock, command_line));
         } catch (const util::FormatError& e) {
@@ -219,8 +218,7 @@ void InterventionManager::init(const config::Interventions& interventions,
     }
     for (const config::TimedChangeEir& change : interventions.change_eir) {
         try {
-            const SimTime date = unit_parse::read_date(
-                change.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+            const SimTime date = clock.to_date(change.time);
             timed.push_back(std::make_unique<TimedChangeEIRDeployment>(date, change.eir, clock));
         } catch (const util::FormatError& e) {
             throw util::XmlScenarioError(
@@ -299,15 +297,11 @@ void InterventionManager::init(const config::Interventions& interventions,
                 try {
                     SimTime begin = clock.start_date();
                     if (cts.begin.has_value()) {
-                        begin = unit_parse::read_date(*cts.begin,
-                                                      unit_parse::STEPS /*STEPS is only for backwards compatibility*/,
-                                                      clock, command_line);
+                        begin = clock.to_date(*cts.begin);
                     }
                     SimTime end = Sim::future();
                     if (cts.end.has_value()) {
-                        end = unit_parse::read_date(*cts.end,
-                                                    unit_parse::STEPS /*STEPS is only for backwards compatibility*/,
-                                                    clock, command_line);
+                        end = clock.to_date(*cts.end);
                     }
                     continuous.emplace_back(begin, end, cts, intervention, sub_pop, complement, per_host_params, clock);
                 } catch (const util::FormatError& e) {
@@ -326,21 +320,17 @@ void InterventionManager::init(const config::Interventions& interventions,
             try {
                 std::multimap<SimTime, const config::MassDeployment*> deploy_times;
                 for (const config::MassDeployment& mass : mass_list.deploy) {
-                    SimTime date = unit_parse::read_date(
-                        mass.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                        command_line);
+                    SimTime date = clock.to_date(mass.time);
 
                     if (mass.repeat_step.has_value() != mass.repeat_end.has_value()) {
                         throw util::XmlScenarioError("deploy: use of repeatStep or repeatEnd without other");
                     }
                     if (mass.repeat_step.has_value()) {
-                        const SimTime step =
-                            unit_parse::read_duration(*mass.repeat_step, unit_parse::NONE, clock, command_line);
+                        const SimTime step = clock.to_steps(*mass.repeat_step);
                         if (step < clock.one_ts()) {
                             throw util::XmlScenarioError("deploy: repeatStep must be >= 1");
                         }
-                        const SimTime end =
-                            unit_parse::read_date(*mass.repeat_end, unit_parse::NONE, clock, command_line);
+                        const SimTime end = clock.to_date(*mass.repeat_end);
                         while (date < end) {
                             deploy_times.insert(std::make_pair(date, &mass));
                             date = date + step;
@@ -400,9 +390,8 @@ void InterventionManager::init(const config::Interventions& interventions,
                                      "maintenance. If you need it, either use an old OpenMalaria "
                                      "version (pre 32) or request it be reenabled.");
     }
-    for (const std::string& time : interventions.uninfect_vectors) {
-        const SimTime date = unit_parse::read_date(
-            time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+    for (const config::TimePoint& time : interventions.uninfect_vectors) {
+        const SimTime date = clock.to_date(time);
         timed.push_back(std::make_unique<TimedUninfectVectorsDeployment>(date, clock));
     }
     if (interventions.vector_pop.has_value()) {
@@ -413,9 +402,8 @@ void InterventionManager::init(const config::Interventions& interventions,
                 if (elt.timed.has_value()) {
                     vector_model->init_vector_interv(elt.intervention, instance, clock, command_line);
 
-                    for (const std::string& time : *elt.timed) {
-                        const SimTime date = unit_parse::read_date(
-                            time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+                    for (const config::TimePoint& time : *elt.timed) {
+                        const SimTime date = clock.to_date(time);
                         timed.push_back(std::make_unique<TimedVectorDeployment>(date, instance, clock));
                     }
                     instance++;
@@ -429,11 +417,8 @@ void InterventionManager::init(const config::Interventions& interventions,
         if (vector_model) {
             for (const config::NonHumanHosts& elt : *interventions.add_non_human_hosts) {
                 for (const config::NonHumanHostsDeploy& deploy : elt.timed) {
-                    const SimTime date = unit_parse::read_date(
-                        deploy.time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock,
-                        command_line);
-                    const SimTime lifespan =
-                        unit_parse::read_duration(deploy.lifespan, unit_parse::NONE, clock, command_line);
+                    const SimTime date = clock.to_date(deploy.time);
+                    const SimTime lifespan = clock.to_steps(deploy.lifespan);
                     timed.push_back(std::make_unique<TimedAddNonHumanHostsDeployment>(
                         date, elt.name, lifespan, elt.anopheles, transmission, per_host_params, clock));
                 }
@@ -447,9 +432,8 @@ void InterventionManager::init(const config::Interventions& interventions,
             size_t instance = 0;
             for (const config::NonHumanHostsModification& elt : *interventions.non_human_hosts_modifications) {
                 if (elt.timed.has_value()) {
-                    for (const std::string& time : *elt.timed) {
-                        const SimTime date = unit_parse::read_date(
-                            time, unit_parse::STEPS /*STEPS is only for backwards compatibility*/, clock, command_line);
+                    for (const config::TimePoint& time : *elt.timed) {
+                        const SimTime date = clock.to_date(time);
                         timed.push_back(std::make_unique<TimedNonHumanHostsDeployment>(
                             date, instance, elt.non_human_hosts_name, elt.anopheles, elt.decay, transmission, clock,
                             command_line));
@@ -467,10 +451,9 @@ void InterventionManager::init(const config::Interventions& interventions,
             for (const config::VectorTrapIntervention& trap : *interventions.vector_trap) {
                 vector_model->init_vector_trap(trap.trap, instance, clock, command_line);
                 for (const config::VectorTrapDeploy& deploy : trap.timed) {
-                    const SimTime date = unit_parse::read_date(deploy.time, unit_parse::STEPS, clock, command_line);
+                    const SimTime date = clock.to_date(deploy.time);
                     const double ratio = deploy.ratio_to_humans;
-                    const SimTime lifespan =
-                        unit_parse::read_duration(deploy.lifespan, unit_parse::NONE, clock, command_line);
+                    const SimTime lifespan = clock.to_steps(deploy.lifespan);
                     timed.push_back(std::make_unique<TimedTrapDeployment>(date, instance, ratio, lifespan, clock));
                 }
                 instance += 1;

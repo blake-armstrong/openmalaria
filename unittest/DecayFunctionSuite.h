@@ -28,12 +28,13 @@
 #include "ExtraAsserts.h"
 #include "core/config/decay_function.h"
 #include "core/util/DecayFunction.h"
+#include "time_values.h"
 
 using ::OM::util::DecayFunction;
 
 class DecayFunctionSuite : public CxxTest::TestSuite {
 public:
-    DecayFunctionSuite() : m_rng(0, 0), df_elt{.l = "10y", .k = 1.6} {}
+    DecayFunctionSuite() : m_rng(0, 0), df_elt{.l = in_years(10), .k = 1.6} {}
 
     void setUp() {
         m_rng.seed(0, 721347520444481703);
@@ -133,7 +134,7 @@ public:
         df_elt.slope = 1.0;
         df_elt.initial_concentration = 2.0;
         df_elt.decay.clear();
-        df_elt.decay.push_back({.function = "exponential", .l = "10y"});
+        df_elt.decay.push_back({.function = "exponential", .l = in_years(10)});
 
         df = DecayFunction::make_object(df_elt, "DecayFunctionSuite", UnittestUtil::clock(),
                                         unittest_options::command_line);

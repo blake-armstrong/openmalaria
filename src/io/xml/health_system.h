@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_HEALTH_SYSTEM
 
 #include "core/config/health_system.h"
+#include "io/xml/load_options.h"
 
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class Clinical;
@@ -34,9 +35,9 @@ class TreatmentOption;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::HealthSystem to_config(const scnXml::HealthSystem& health_system);
-config::Clinical to_config(const scnXml::Clinical& clinical);
-config::TreatmentOption to_config(const scnXml::TreatmentOption& option);
+config::HealthSystem to_config(const scnXml::HealthSystem& health_system, const LoadOptions& options);
+config::Clinical to_config(const scnXml::Clinical& clinical, const LoadOptions& options);
+config::TreatmentOption to_config(const scnXml::TreatmentOption& option, const LoadOptions& options);
 config::LiverStageDrug to_config(const scnXml::LiverStageDrug& drug);
 
 }

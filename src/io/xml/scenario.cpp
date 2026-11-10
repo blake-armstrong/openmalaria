@@ -106,16 +106,16 @@ void check_model_options_and_params(const scnXml::Model& model) {
 config::Scenario to_config(const scnXml::Scenario& scenario, const LoadOptions& options) {
     const scnXml::Model& model = scenario.getModel();
     config::Scenario out{
-        .model_setup = model_setup_config(model),
+        .model_setup = model_setup_config(model, options),
         .analysis_no = optional_attribute(scenario.getAnalysisNo()),
         .demography = to_config(scenario.getDemography()),
         .entomology = to_config(scenario.getEntomology()),
         .monitoring = to_config(scenario.getMonitoring(), options),
         .availability_to_mosquitoes = to_config(model.getHuman().getAvailabilityToMosquitoes()),
-        .clinical = to_config(model.getClinical()),
+        .clinical = to_config(model.getClinical(), options),
         .within_host = within_host_config(scenario),
-        .health_system = to_config(scenario.getHealthSystem()),
-        .interventions = to_config(scenario.getInterventions()),
+        .health_system = to_config(scenario.getHealthSystem(), options),
+        .interventions = to_config(scenario.getInterventions(), options),
     };
     if (scenario.getParasiteGenetics().present())
         out.parasite_genetics = to_config(scenario.getParasiteGenetics().get());

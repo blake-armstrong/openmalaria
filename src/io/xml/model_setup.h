@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_MODEL_SETUP
 
 #include "core/config/model_setup.h"
+#include "io/xml/load_options.h"
 
 #include <vector>
 
@@ -35,9 +36,9 @@ class Parameters;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::ModelParameters to_config(const scnXml::Parameters& parameters);
+config::ModelParameters to_config(const scnXml::Parameters& parameters, const LoadOptions& options);
 std::vector<config::ModelOption> to_config(const scnXml::OptionSet& options);
-config::ModelSetup model_setup_config(const scnXml::Model& model);
+config::ModelSetup model_setup_config(const scnXml::Model& model, const LoadOptions& options);
 
 }
 

@@ -130,81 +130,83 @@ scnXml::Seasonality xml_daily(const std::vector<double>& values) {
 }
 
 TEST_CASE("an empty XML decision tree translates to the empty alternative", "[config][xml]") {
-    CHECK(to_config(scnXml::DecisionTree()) == DecisionTree{});
+    CHECK(to_config(scnXml::DecisionTree(), QuietLoad) == DecisionTree{});
 }
 
 TEST_CASE("XML decision tree actions translate to config actions", "[config][xml]") {
-    CHECK(to_config(xml_no_treatment()) == no_treatment());
-    CHECK(to_config(xml_treat_failure()) == treat_failure());
+    CHECK(to_config(xml_no_treatment(), QuietLoad) == no_treatment());
+    CHECK(to_config(xml_treat_failure(), QuietLoad) == treat_failure());
 
     scnXml::DecisionTree reports;
     reports.getReport().push_back(scnXml::DTReport());
     scnXml::DTReport numbered;
     numbered.setOutputNumber(7);
     reports.getReport().push_back(numbered);
-    CHECK(to_config(reports) == DecisionTree{.node = std::vector<dt::Report>{{}, {.output_number = 7}}});
+    CHECK(to_config(reports, QuietLoad) == DecisionTree{.node = std::vector<dt::Report>{{}, {.output_number = 7}}});
 
     scnXml::DecisionTree pkpd;
     pkpd.getTreatPKPD().push_back(scnXml::DTTreatPKPD("sched1", "dosage1"));
     scnXml::DTTreatPKPD delayed("sched2", "dosage2");
     delayed.setDelay_h(12.5);
     pkpd.getTreatPKPD().push_back(delayed);
-    CHECK(to_config(pkpd) == DecisionTree{.node = std::vector<dt::TreatPkpd>{
-                                              {.schedule = "sched1", .dosage = "dosage1", .delay_h = 0.0},
-                                              {.schedule = "sched2", .dosage = "dosage2", .delay_h = 12.5}}});
+    CHECK(
+        to_config(pkpd, QuietLoad) ==
+        DecisionTree{.node = std::vector<dt::TreatPkpd>{{.schedule = "sched1", .dosage = "dosage1", .delay_h = 0.0},
+                                                        {.schedule = "sched2", .dosage = "dosage2", .delay_h = 12.5}}});
 
     scnXml::DecisionTree simple;
     simple.getTreatSimple().push_back(scnXml::DTTreatSimple("15d", "-1t"));
-    CHECK(to_config(simple) ==
-          DecisionTree{.node = std::vector<dt::TreatSimple>{{.duration_liver = "15d", .duration_blood = "-1t"}}});
+    CHECK(to_config(simple, QuietLoad) ==
+          DecisionTree{
+              .node = std::vector<dt::TreatSimple>{{.duration_liver = in_days(15), .duration_blood = in_steps(-1)}}});
 
     scnXml::DecisionTree deploy;
     deploy.getDeploy().push_back(scnXml::DTDeploy("mda"));
     deploy.getDeploy().push_back(scnXml::DTDeploy("vaccine"));
-    CHECK(to_config(deploy) ==
+    CHECK(to_config(deploy, QuietLoad) ==
           DecisionTree{.node = std::vector<dt::Deploy>{{.component = "mda"}, {.component = "vaccine"}}});
 }
 
 TEST_CASE("XML decision tree branches translate with their children in place", "[config][xml]") {
     scnXml::DecisionTree case_type;
     case_type.setCaseType(scnXml::DTCaseType(xml_no_treatment(), xml_treat_failure()));
-    CHECK(to_config(case_type) ==
+    CHECK(to_config(case_type, QuietLoad) ==
           DecisionTree{.node = dt::CaseType{.first_line = no_treatment(), .second_line = treat_failure()}});
 
     scnXml::DecisionTree origin;
     origin.setInfectionOrigin(scnXml::DTInfectionOrigin(xml_no_treatment(), xml_treat_failure(), xml_no_treatment()));
-    CHECK(to_config(origin) == DecisionTree{.node = dt::InfectionOrigin{.imported = no_treatment(),
-                                                                        .introduced = treat_failure(),
-                                                                        .indigenous = no_treatment()}});
+    CHECK(to_config(origin, QuietLoad) == DecisionTree{.node = dt::InfectionOrigin{.imported = no_treatment(),
+                                                                                   .introduced = treat_failure(),
+                                                                                   .indigenous = no_treatment()}});
 
     scnXml::DecisionTree diagnostic;
     diagnostic.setDiagnostic(scnXml::DTDiagnostic(xml_no_treatment(), xml_treat_failure(), "RDT"));
-    CHECK(to_config(diagnostic) ==
+    CHECK(to_config(diagnostic, QuietLoad) ==
           DecisionTree{
               .node = dt::Diagnostic{.diagnostic = "RDT", .positive = no_treatment(), .negative = treat_failure()}});
 
     scnXml::DecisionTree uncomplicated_default;
     uncomplicated_default.setUncomplicated(scnXml::DTUncomplicated(xml_no_treatment(), xml_treat_failure()));
-    CHECK(to_config(uncomplicated_default) ==
-          DecisionTree{.node =
-                           dt::Uncomplicated{.memory = "1", .positive = no_treatment(), .negative = treat_failure()}});
+    CHECK(to_config(uncomplicated_default, QuietLoad) ==
+          DecisionTree{.node = dt::Uncomplicated{
+                           .memory = in_steps(1), .positive = no_treatment(), .negative = treat_failure()}});
 
     scnXml::DTUncomplicated with_memory(xml_no_treatment(), xml_treat_failure());
     with_memory.setMemory("3t");
     scnXml::DecisionTree uncomplicated;
     uncomplicated.setUncomplicated(with_memory);
-    CHECK(to_config(uncomplicated) ==
-          DecisionTree{.node =
-                           dt::Uncomplicated{.memory = "3t", .positive = no_treatment(), .negative = treat_failure()}});
+    CHECK(to_config(uncomplicated, QuietLoad) == DecisionTree{.node = dt::Uncomplicated{.memory = in_steps(3),
+                                                                                        .positive = no_treatment(),
+                                                                                        .negative = treat_failure()}});
 
     scnXml::DecisionTree severe;
     severe.setSevere(scnXml::DTSevere(xml_treat_failure(), xml_no_treatment()));
-    CHECK(to_config(severe) ==
+    CHECK(to_config(severe, QuietLoad) ==
           DecisionTree{.node = dt::Severe{.positive = treat_failure(), .negative = no_treatment()}});
 
     scnXml::DecisionTree cohort;
     cohort.setCohort(scnXml::DTCohort(xml_no_treatment(), xml_treat_failure(), "cohort1"));
-    CHECK(to_config(cohort) ==
+    CHECK(to_config(cohort, QuietLoad) ==
           DecisionTree{
               .node = dt::Cohort{.component = "cohort1", .positive = no_treatment(), .negative = treat_failure()}});
 
@@ -217,8 +219,9 @@ TEST_CASE("XML decision tree branches translate with their children in place", "
     random_node.getOutcome().push_back(second);
     scnXml::DecisionTree random;
     random.setRandom(random_node);
-    CHECK(to_config(random) == DecisionTree{.node = dt::Random{.outcomes = {{.p = 0.25, .tree = no_treatment()},
-                                                                            {.p = 0.75, .tree = treat_failure()}}}});
+    CHECK(to_config(random, QuietLoad) ==
+          DecisionTree{.node = dt::Random{
+                           .outcomes = {{.p = 0.25, .tree = no_treatment()}, {.p = 0.75, .tree = treat_failure()}}}});
 
     scnXml::Age young(0.0);
     young.setTreatFailure(scnXml::DTTreatFailure());
@@ -229,8 +232,9 @@ TEST_CASE("XML decision tree branches translate with their children in place", "
     age_node.getAge().push_back(old);
     scnXml::DecisionTree age;
     age.setAge(age_node);
-    CHECK(to_config(age) == DecisionTree{.node = dt::Age{.groups = {{.lower_bound = 0.0, .tree = treat_failure()},
-                                                                    {.lower_bound = 5.0, .tree = no_treatment()}}}});
+    CHECK(to_config(age, QuietLoad) ==
+          DecisionTree{.node = dt::Age{.groups = {{.lower_bound = 0.0, .tree = treat_failure()},
+                                                  {.lower_bound = 5.0, .tree = no_treatment()}}}});
 }
 
 TEST_CASE("an XML multiple node keeps each kind of child in its own list, in order", "[config][xml]") {
@@ -265,16 +269,16 @@ TEST_CASE("an XML multiple node keeps each kind of child in its own list, in ord
         .infection_origin = {{.imported = no_treatment(), .introduced = no_treatment(), .indigenous = no_treatment()}},
         .diagnostic = {{.diagnostic = "first", .positive = no_treatment(), .negative = no_treatment()},
                        {.diagnostic = "second", .positive = no_treatment(), .negative = no_treatment()}},
-        .uncomplicated = {{.memory = "1", .positive = no_treatment(), .negative = no_treatment()}},
+        .uncomplicated = {{.memory = in_steps(1), .positive = no_treatment(), .negative = no_treatment()}},
         .severe = {{.positive = no_treatment(), .negative = no_treatment()}},
         .random = {{.outcomes = {{.p = 1.0, .tree = no_treatment()}}}},
         .age = {{.groups = {{.lower_bound = 0.0, .tree = no_treatment()}}}},
         .cohort = {{.component = "c", .positive = no_treatment(), .negative = no_treatment()}},
         .treat_pkpd = {{.schedule = "s", .dosage = "d", .delay_h = 0.0}},
-        .treat_simple = {{.duration_liver = "0t", .duration_blood = "1t"}},
+        .treat_simple = {{.duration_liver = in_steps(0), .duration_blood = in_steps(1)}},
         .report = {dt::Report{}},
         .deploy = {{.component = "mda"}}};
-    CHECK(to_config(tree) == DecisionTree{.node = expected});
+    CHECK(to_config(tree, QuietLoad) == DecisionTree{.node = expected});
 }
 
 TEST_CASE("a copied config decision tree is deep and equal", "[config]") {
@@ -317,7 +321,7 @@ scnXml::TreatmentOption xml_treatment(const std::string& stage) {
 }
 
 OM::config::TreatmentOption treatment(const std::string& stage) {
-    return {.clear_infections = {{.timesteps = "1t", .stage = stage}}};
+    return {.clear_infections = {{.timesteps = in_steps(1), .stage = stage}}};
 }
 
 }
@@ -335,11 +339,11 @@ TEST_CASE("an XML treatment option translates its triggered deployments and clea
     limited.setP(0.25);
     option.getDeploy().push_back(limited);
 
-    CHECK(to_config(option) ==
+    CHECK(to_config(option, QuietLoad) ==
           OM::config::TreatmentOption{
               .deploy = {{.components = {"a", "b"}, .min_age = 0.0, .max_age = std::nullopt, .p = 1.0},
                          {.components = {"c"}, .min_age = 1.5, .max_age = 10.0, .p = 0.25}},
-              .clear_infections = {{.timesteps = "1t", .stage = "blood"}}});
+              .clear_infections = {{.timesteps = in_steps(1), .stage = "blood"}}});
 }
 
 TEST_CASE("an XML liver-stage drug keeps its optional values optional", "[config][xml]") {
@@ -380,8 +384,9 @@ TEST_CASE("an XML ImmediateOutcomes health system translates field by field", "[
         .p_seek_official_care_severe = 0.48,
         .liver_stage_drug = std::nullopt,
         .use_diagnostic_uc = false};
-    CHECK(to_config(hs) == OM::config::HealthSystem{
-                               .model = expected, .cfr = age_groups(0.1), .p_sequelae_inpatient = age_groups(0.02)});
+    CHECK(to_config(hs, QuietLoad) == OM::config::HealthSystem{.model = expected,
+                                                               .cfr = age_groups(0.1),
+                                                               .p_sequelae_inpatient = age_groups(0.02)});
 }
 
 TEST_CASE("an XML DecisionTree5Day health system translates its trees and severe treatment", "[config][xml]") {
@@ -402,8 +407,9 @@ TEST_CASE("an XML DecisionTree5Day health system translates its trees and severe
         .tree_uc_self_treat = treat_failure(),
         .cure_rate_severe = 0.99,
         .treatment_severe = treatment("liver")};
-    CHECK(to_config(hs) == OM::config::HealthSystem{
-                               .model = expected, .cfr = age_groups(0.1), .p_sequelae_inpatient = age_groups(0.02)});
+    CHECK(to_config(hs, QuietLoad) == OM::config::HealthSystem{.model = expected,
+                                                               .cfr = age_groups(0.1),
+                                                               .p_sequelae_inpatient = age_groups(0.02)});
 }
 
 TEST_CASE("an XML EventScheduler health system translates its outcomes and non-malaria fevers", "[config][xml]") {
@@ -421,8 +427,9 @@ TEST_CASE("an XML EventScheduler health system translates its outcomes and non-m
                                                               .complicated_case_duration = 5,
                                                               .complicated_risk_duration = 6,
                                                               .daily_pr_imm_ucts = {0.25, 0.75}}};
-    CHECK(to_config(hs) == OM::config::HealthSystem{
-                               .model = expected, .cfr = age_groups(0.1), .p_sequelae_inpatient = age_groups(0.02)});
+    CHECK(to_config(hs, QuietLoad) == OM::config::HealthSystem{.model = expected,
+                                                               .cfr = age_groups(0.1),
+                                                               .p_sequelae_inpatient = age_groups(0.02)});
 
     hs.getEventScheduler().get().setNonMalariaFevers(
         scnXml::HSESNMF(0.6, 0.2, 1.5, 3.0, 0.9, xml_age_groups(0.01), 0.95));
@@ -433,27 +440,28 @@ TEST_CASE("an XML EventScheduler health system translates its outcomes and non-m
                                                                 .effect_informal = 0.9,
                                                                 .cfr = age_groups(0.01),
                                                                 .treatment_efficacy = 0.95};
-    CHECK(std::get<OM::config::EventScheduler>(to_config(hs).model) == expected);
+    CHECK(std::get<OM::config::EventScheduler>(to_config(hs, QuietLoad).model) == expected);
 }
 
 TEST_CASE("XML model/clinical translates with its optional parts", "[config][xml]") {
     scnXml::Clinical clinical("5d");
-    CHECK(to_config(clinical) == OM::config::Clinical{.health_system_memory = "5d"});
+    CHECK(to_config(clinical, QuietLoad) == OM::config::Clinical{.health_system_memory = in_days(5)});
 
     clinical.setNeonatalMortality(scnXml::Clinical::NeonatalMortalityType("RDT"));
     scnXml::Clinical::NonMalariaFeversType nmf(xml_age_groups(0.5));
     nmf.setPrNeedTreatmentMF(xml_age_groups(0.25));
     clinical.setNonMalariaFevers(nmf);
-    CHECK(to_config(clinical) == OM::config::Clinical{.health_system_memory = "5d",
-                                                      .neonatal_mortality_diagnostic = "RDT",
-                                                      .non_malaria_fevers = OM::config::ClinicalNmf{
-                                                          .incidence = age_groups(0.5),
-                                                          .pr_need_treatment_nmf = std::nullopt,
-                                                          .pr_need_treatment_mf = age_groups(0.25)}});
+    CHECK(to_config(clinical, QuietLoad) == OM::config::Clinical{.health_system_memory = in_days(5),
+                                                                 .neonatal_mortality_diagnostic = "RDT",
+                                                                 .non_malaria_fevers = OM::config::ClinicalNmf{
+                                                                     .incidence = age_groups(0.5),
+                                                                     .pr_need_treatment_nmf = std::nullopt,
+                                                                     .pr_need_treatment_mf = age_groups(0.25)}});
 }
 
 TEST_CASE("an XML decay function translates with the schema defaults", "[config][xml]") {
-    CHECK(to_config(scnXml::DecayFunction("exponential")) == OM::config::DecayFunction{.function = "exponential"});
+    CHECK(to_config(scnXml::DecayFunction("exponential"), QuietLoad) ==
+          OM::config::DecayFunction{.function = "exponential"});
 
     scnXml::DecayFunction weibull("weibull");
     weibull.setL("2.5y");
@@ -461,9 +469,12 @@ TEST_CASE("an XML decay function translates with the schema defaults", "[config]
     weibull.setCV(0.3);
     weibull.setIncreasing(true);
     weibull.setInitialEfficacy(0.9);
-    CHECK(to_config(weibull) ==
-          OM::config::DecayFunction{
-              .function = "weibull", .l = "2.5y", .k = 0.7, .cv = 0.3, .increasing = true, .initial_efficacy = 0.9});
+    CHECK(to_config(weibull, QuietLoad) == OM::config::DecayFunction{.function = "weibull",
+                                                                     .l = in_years(2.5),
+                                                                     .k = 0.7,
+                                                                     .cv = 0.3,
+                                                                     .increasing = true,
+                                                                     .initial_efficacy = 0.9});
 }
 
 TEST_CASE("an XML decay function translates its Emax parameters and nested functions in order", "[config][xml]") {
@@ -485,9 +496,9 @@ TEST_CASE("an XML decay function translates its Emax parameters and nested funct
         .emax = 0.8,
         .slope = 2.0,
         .ic50 = 1.5,
-        .decay = {{.function = "plus", .decay = {{.function = "linear", .l = "10"}, {.function = "constant"}}}},
+        .decay = {{.function = "plus", .decay = {{.function = "linear", .l = in_years(10)}, {.function = "constant"}}}},
     };
-    CHECK(to_config(emax) == expected);
+    CHECK(to_config(emax, QuietLoad) == expected);
 }
 
 TEST_CASE("XML sampled values translate with their optional attributes", "[config][xml]") {
@@ -632,7 +643,7 @@ TEST_CASE("an XML vector-population intervention keeps only the effects given", 
     description.getAnopheles().push_back(gambiae);
     description.getAnopheles().push_back(funestus);
 
-    CHECK(to_config(scnXml::VectorIntervention(description, "larviciding")) ==
+    CHECK(to_config(scnXml::VectorIntervention(description, "larviciding"), QuietLoad) ==
           OM::config::VectorIntervention{
               .name = "larviciding",
               .anopheles = {{.mosquito = "gambiae",
@@ -659,12 +670,12 @@ TEST_CASE("an XML vector trap keeps its species in order and its name only if gi
             {{.mosquito = "gambiae", .relative_availability = 1.0, .decay_of_availability = {.function = "constant"}},
              {.mosquito = "funestus", .relative_availability = 0.5, .decay_of_availability = {.function = "linear"}}},
     };
-    CHECK(to_config(trap) == expected);
+    CHECK(to_config(trap, QuietLoad) == expected);
 
     trap.setName("baited traps");
     OM::config::VectorTrap named = expected;
     named.name = "baited traps";
-    CHECK(to_config(trap) == named);
+    CHECK(to_config(trap, QuietLoad) == named);
 }
 
 namespace {
@@ -913,7 +924,7 @@ TEST_CASE("an XML model translates its seed, and its name, parameters and option
     scnXml::Clinical clinical("5d");
     scnXml::Human human{scnXml::AgeGroupValues()};
     scnXml::Model model(clinical, human, scnXml::ComputationParameters(1));
-    CHECK(OM::io::xml::model_setup_config(model) == OM::config::ModelSetup{.iseed = 1});
+    CHECK(OM::io::xml::model_setup_config(model, QuietLoad) == OM::config::ModelSetup{.iseed = 1});
 
     model.setModelName(scnXml::ModelName("base"));
     scnXml::Parameters parameters(5, "3t");
@@ -931,12 +942,12 @@ TEST_CASE("an XML model translates its seed, and its name, parameters and option
         .name = "base",
         .parameters =
             OM::config::ModelParameters{.interval = 5,
-                                        .latent_p = "3t",
+                                        .latent_p = in_steps(3),
                                         .values = {{.number = 31, .value = 2.5}, {.number = 1, .value = 0.05}}},
         .options = {{.name = "MAX_DENS_CORRECTION", .value = true}, {.name = "INNATE_MAX_DENS", .value = false}},
         .iseed = 1,
     };
-    CHECK(OM::io::xml::model_setup_config(model) == expected);
+    CHECK(OM::io::xml::model_setup_config(model, QuietLoad) == expected);
 }
 
 TEST_CASE("XML demography keeps the population size, maximum age and age groups in order", "[config][xml]") {
@@ -1037,20 +1048,22 @@ TEST_CASE("XML monitoring keeps every option, survey, age group and sub-populati
 TEST_CASE("an XML human component keeps its id and kind, and its subPopRemoval only if given", "[config][xml]") {
     scnXml::HumanInterventionComponent recruitment("cohort");
     recruitment.setRecruitmentOnly(scnXml::RecruitmentOnly());
-    CHECK(to_config(recruitment) == OM::config::HumanComponent{.id = "cohort", .kind = OM::config::RecruitmentOnly{}});
+    CHECK(to_config(recruitment, QuietLoad) ==
+          OM::config::HumanComponent{.id = "cohort", .kind = OM::config::RecruitmentOnly{}});
 
     scnXml::SubPopRemoval removal;
     removal.setOnFirstInfection(true);
     removal.setAfterYears(0.5);
     recruitment.setSubPopRemoval(removal);
-    CHECK(to_config(recruitment).sub_pop_removal ==
+    CHECK(to_config(recruitment, QuietLoad).sub_pop_removal ==
           OM::config::SubPopRemoval{.on_first_infection = true, .after_years = 0.5});
 
     scnXml::HumanInterventionComponent clear("clear");
     clear.setClearImmunity(scnXml::ClearImmunity());
-    CHECK(std::holds_alternative<OM::config::ClearImmunity>(to_config(clear).kind));
+    CHECK(std::holds_alternative<OM::config::ClearImmunity>(to_config(clear, QuietLoad).kind));
 
-    CHECK(std::holds_alternative<std::monostate>(to_config(scnXml::HumanInterventionComponent("empty")).kind));
+    CHECK(
+        std::holds_alternative<std::monostate>(to_config(scnXml::HumanInterventionComponent("empty"), QuietLoad).kind));
 }
 
 TEST_CASE("XML screen, treatment and decision-tree components keep their content", "[config][xml]") {
@@ -1060,24 +1073,26 @@ TEST_CASE("XML screen, treatment and decision-tree components keep their content
     screen.getNegative().push_back(scnXml::Component("IRS"));
     scnXml::HumanInterventionComponent screening("screen");
     screening.setScreen(screen);
-    CHECK(to_config(screening).kind == OM::config::HumanComponent::Kind{OM::config::Screen{
-                                           .diagnostic = "RDT", .positive = {"MDA", "ITN"}, .negative = {"IRS"}}});
+    CHECK(to_config(screening, QuietLoad).kind ==
+          OM::config::HumanComponent::Kind{
+              OM::config::Screen{.diagnostic = "RDT", .positive = {"MDA", "ITN"}, .negative = {"IRS"}}});
 
     scnXml::HumanInterventionComponent simple("simple");
     simple.setTreatSimple(scnXml::DTTreatSimple("0", "-1t"));
-    CHECK(to_config(simple).kind ==
-          OM::config::HumanComponent::Kind{dt::TreatSimple{.duration_liver = "0", .duration_blood = "-1t"}});
+    CHECK(to_config(simple, QuietLoad).kind ==
+          OM::config::HumanComponent::Kind{
+              dt::TreatSimple{.duration_liver = OM::config::Duration{}, .duration_blood = in_steps(-1)}});
 
     scnXml::DTTreatPKPD pkpd_elt("sched", "dose");
     pkpd_elt.setDelay_h(12.0);
     scnXml::HumanInterventionComponent pkpd("pkpd");
     pkpd.setTreatPKPD(pkpd_elt);
-    CHECK(to_config(pkpd).kind ==
+    CHECK(to_config(pkpd, QuietLoad).kind ==
           OM::config::HumanComponent::Kind{dt::TreatPkpd{.schedule = "sched", .dosage = "dose", .delay_h = 12.0}});
 
     scnXml::HumanInterventionComponent tree("tree");
     tree.setDecisionTree(xml_treat_failure());
-    CHECK(to_config(tree).kind == OM::config::HumanComponent::Kind{treat_failure()});
+    CHECK(to_config(tree, QuietLoad).kind == OM::config::HumanComponent::Kind{treat_failure()});
 }
 
 TEST_CASE("XML PEV, BSV and TBV components keep their kind, efficacies and phenotypes in order", "[config][xml]") {
@@ -1103,7 +1118,7 @@ TEST_CASE("XML PEV, BSV and TBV components keep their kind, efficacies and pheno
                         .initial_efficacy = {0.1}},
                        {.initial_efficacy = {0.9, 0.8}}},
     };
-    CHECK(to_config(description) == expected);
+    CHECK(to_config(description, QuietLoad) == expected);
 
     scnXml::HumanInterventionComponent pev("pev");
     pev.setPEV(description);
@@ -1111,9 +1126,9 @@ TEST_CASE("XML PEV, BSV and TBV components keep their kind, efficacies and pheno
     bsv.setBSV(description);
     scnXml::HumanInterventionComponent tbv("tbv");
     tbv.setTBV(description);
-    CHECK(to_config(pev).kind == OM::config::HumanComponent::Kind{OM::config::Pev{expected}});
-    CHECK(to_config(bsv).kind == OM::config::HumanComponent::Kind{OM::config::Bsv{expected}});
-    CHECK(to_config(tbv).kind == OM::config::HumanComponent::Kind{OM::config::Tbv{expected}});
+    CHECK(to_config(pev, QuietLoad).kind == OM::config::HumanComponent::Kind{OM::config::Pev{expected}});
+    CHECK(to_config(bsv, QuietLoad).kind == OM::config::HumanComponent::Kind{OM::config::Bsv{expected}});
+    CHECK(to_config(tbv, QuietLoad).kind == OM::config::HumanComponent::Kind{OM::config::Tbv{expected}});
 }
 
 namespace {
@@ -1183,7 +1198,7 @@ TEST_CASE("an XML ITN keeps each anopheles' deterrency, killing and fecundity ch
                               .postprandial_killing_effect = itn_logit(-3.8),
                               .fecundity_reduction = itn_killing(0.05)}},
     };
-    CHECK(to_config(itn) == expected);
+    CHECK(to_config(itn, QuietLoad) == expected);
 
     itn.setUsage(scnXml::DoubleValue(0.8));
     itn.getAnophelesParams()[1].getTwoStageDeterrency()->setEntering(scnXml::IRSDeterrency(0.15, 0.27));
@@ -1199,11 +1214,11 @@ TEST_CASE("an XML ITN keeps each anopheles' deterrency, killing and fecundity ch
         .entering = OM::config::IrsDeterrency{.insecticide_factor = 0.15, .insecticide_scaling_factor = 0.27},
         .attacking = itn_logit(-0.75)};
     changed.anopheles_params[1].fecundity_reduction = itn_logit(-2.0);
-    CHECK(to_config(itn) == changed);
+    CHECK(to_config(itn, QuietLoad) == changed);
 
     itn.getAnophelesParams()[1].getFecundityReductionLogit().reset();
     changed.anopheles_params[1].fecundity_reduction.reset();
-    CHECK(to_config(itn) == changed);
+    CHECK(to_config(itn, QuietLoad) == changed);
 }
 
 TEST_CASE("an XML IRS keeps its factors, propActive and fecundity reduction only if given", "[config][xml]") {
@@ -1233,10 +1248,10 @@ TEST_CASE("an XML IRS keeps its factors, propActive and fecundity reduction only
     funestus_config.prop_active = 0.0;
     funestus_config.fecundity_reduction = OM::config::IrsKillingEffect{
         .base_factor = 0.03, .insecticide_factor = 0.3, .insecticide_scaling_factor = 0.004};
-    CHECK(to_config(irs) == OM::config::Irs{.usage = 0.5,
-                                            .initial_insecticide = to_config(scnXml::SampledValueN(118.0)),
-                                            .insecticide_decay = {.function = "exponential"},
-                                            .anopheles_params = {gambiae_config, funestus_config}});
+    CHECK(to_config(irs, QuietLoad) == OM::config::Irs{.usage = 0.5,
+                                                       .initial_insecticide = to_config(scnXml::SampledValueN(118.0)),
+                                                       .insecticide_decay = {.function = "exponential"},
+                                                       .anopheles_params = {gambiae_config, funestus_config}});
 }
 
 TEST_CASE("an XML GVI keeps only the effects given and the propActive default", "[config][xml]") {
@@ -1250,7 +1265,7 @@ TEST_CASE("an XML GVI keeps only the effects given and the propActive default", 
     funestus.setFecundityReduction(scnXml::DoubleValue(0.3));
     gvi.getAnophelesParams().push_back(gambiae);
     gvi.getAnophelesParams().push_back(funestus);
-    CHECK(to_config(gvi) ==
+    CHECK(to_config(gvi, QuietLoad) ==
           OM::config::Gvi{
               .decay = {.function = "step"},
               .anopheles_params = {{.mosquito = "gambiae", .deterrency = 0.77, .postprandial_killing_effect = 0.05},
@@ -1260,7 +1275,7 @@ TEST_CASE("an XML GVI keeps only the effects given and the propActive default", 
                                     .fecundity_reduction = 0.3}}});
 
     gvi.setUsage(scnXml::DoubleValue(0.5));
-    CHECK(to_config(gvi).usage == 0.5);
+    CHECK(to_config(gvi, QuietLoad).usage == 0.5);
 }
 
 TEST_CASE("an XML human deployment keeps its components, conditions and deployment lists in order", "[config][xml]") {
@@ -1312,8 +1327,8 @@ TEST_CASE("an XML human deployment keeps its components, conditions and deployme
     expected_newborns.vacc_min_prev_doses = 1;
     expected_newborns.vacc_max_cum_doses = 3;
     expected_newborns.target_age_yrs = 0.0833;
-    expected_newborns.begin = "5t";
-    expected_newborns.end = "2001-01-01";
+    expected_newborns.begin = in_steps(5);
+    expected_newborns.end = OM::config::Date{.year = 2001, .month = 1, .day = 1};
     OM::config::ContinuousDeployment expected_ones;
     expected_ones.coverage = 0.5;
     expected_ones.target_age_yrs = 1.0;
@@ -1324,14 +1339,14 @@ TEST_CASE("an XML human deployment keeps its components, conditions and deployme
     expected_repeated.max_availability = 90;
     expected_repeated.coverage_corr = 0.3;
     expected_repeated.coverage_var = 0.02;
-    expected_repeated.time = "1y";
+    expected_repeated.time = in_years(1);
     expected_repeated.min_age = 0.5;
     expected_repeated.max_age = 5.0;
-    expected_repeated.repeat_step = "73t";
-    expected_repeated.repeat_end = "10y";
+    expected_repeated.repeat_step = in_steps(73);
+    expected_repeated.repeat_end = in_years(10);
     OM::config::MassDeployment expected_once;
     expected_once.coverage = 0.2;
-    expected_once.time = "40t";
+    expected_once.time = in_steps(40);
 
     const OM::config::HumanInterventions expected{
         .components = {{.id = "cohort"}},
@@ -1344,19 +1359,20 @@ TEST_CASE("an XML human deployment keeps its components, conditions and deployme
             .timed = {{.cumulative_coverage_component = "ITN", .deploy = {expected_repeated, expected_once}}, {}},
         }},
     };
-    CHECK(to_config(human) == expected);
+    CHECK(to_config(human, QuietLoad) == expected);
 }
 
 TEST_CASE("XML imported infections keep the period default and their rates in order", "[config][xml]") {
     scnXml::ImportedInfections::TimedType timed;
     timed.getRate().push_back(scnXml::Rate(5.0, "0t"));
     timed.getRate().push_back(scnXml::Rate(0.5, "1y"));
-    OM::config::ImportedInfections expected{.rates = {{.time = "0t", .value = 5.0}, {.time = "1y", .value = 0.5}}};
-    CHECK(to_config(scnXml::ImportedInfections(timed)) == expected);
+    OM::config::ImportedInfections expected{
+        .rates = {{.time = in_steps(0), .value = 5.0}, {.time = in_years(1), .value = 0.5}}};
+    CHECK(to_config(scnXml::ImportedInfections(timed), QuietLoad) == expected);
 
     timed.setPeriod("2y");
-    expected.period = "2y";
-    CHECK(to_config(scnXml::ImportedInfections(timed)) == expected);
+    expected.period = in_years(2);
+    CHECK(to_config(scnXml::ImportedInfections(timed), QuietLoad) == expected);
 }
 
 TEST_CASE("XML non-human hosts keep their species and their deploys in order", "[config][xml]") {
@@ -1383,15 +1399,15 @@ TEST_CASE("XML non-human hosts keep their species and their deploys in order", "
                        .mosq_prob_resting = 0.2,
                        .host_fecundity_factor = 0.1}},
     };
-    CHECK(to_config(hosts) == expected);
+    CHECK(to_config(hosts, QuietLoad) == expected);
 
     hosts.setTimed(scnXml::Timed1());
-    CHECK(to_config(hosts) == expected);
+    CHECK(to_config(hosts, QuietLoad) == expected);
 
     hosts.getTimed().get().getDeploy().push_back(scnXml::Deploy2("10t", "1y"));
     hosts.getTimed().get().getDeploy().push_back(scnXml::Deploy2("20t", "2y"));
-    expected.timed = {{.time = "10t", .lifespan = "1y"}, {.time = "20t", .lifespan = "2y"}};
-    CHECK(to_config(hosts) == expected);
+    expected.timed = {{.time = in_steps(10), .lifespan = in_years(1)}, {.time = in_steps(20), .lifespan = in_years(2)}};
+    CHECK(to_config(hosts, QuietLoad) == expected);
 }
 
 TEST_CASE("an XML non-human-hosts modification keeps only the effects given and its deploys only if timed",
@@ -1417,36 +1433,36 @@ TEST_CASE("an XML non-human-hosts modification keeps only the effects given and 
                        .fecundity_reduction = 0.5},
                       {.mosquito = "funestus", .preprandial_killing_effect = 0.2, .resting_killing_effect = 0.4}},
     };
-    CHECK(to_config(modification) == expected);
+    CHECK(to_config(modification, QuietLoad) == expected);
 
     scnXml::TimedBaseList timed;
     timed.getDeploy().push_back(scnXml::TimedBase("10t"));
     timed.getDeploy().push_back(scnXml::TimedBase("5t"));
     modification.setTimed(timed);
-    expected.timed = std::vector<std::string>{"10t", "5t"};
-    CHECK(to_config(modification) == expected);
+    expected.timed = std::vector<OM::config::TimePoint>{in_steps(10), in_steps(5)};
+    CHECK(to_config(modification, QuietLoad) == expected);
 }
 
 TEST_CASE("an XML vector trap intervention keeps its deploys in order", "[config][xml]") {
     scnXml::VectorTrap trap;
     trap.getDescription().push_back(
         scnXml::Description1(scnXml::DoubleValue(1.0), scnXml::DecayFunction("constant"), "gambiae"));
-    OM::config::VectorTrapIntervention expected{.trap = to_config(trap)};
-    CHECK(OM::io::xml::vector_trap_intervention(trap) == expected);
+    OM::config::VectorTrapIntervention expected{.trap = to_config(trap, QuietLoad)};
+    CHECK(OM::io::xml::vector_trap_intervention(trap, QuietLoad) == expected);
 
     scnXml::VectorTrap::TimedType timed;
     timed.getDeploy().push_back(scnXml::Deploy1("10t", 0.5, "1y"));
     timed.getDeploy().push_back(scnXml::Deploy1("5t", 2.0, "90d"));
     trap.setTimed(timed);
-    expected.timed = {{.time = "10t", .ratio_to_humans = 0.5, .lifespan = "1y"},
-                      {.time = "5t", .ratio_to_humans = 2.0, .lifespan = "90d"}};
-    CHECK(OM::io::xml::vector_trap_intervention(trap) == expected);
+    expected.timed = {{.time = in_steps(10), .ratio_to_humans = 0.5, .lifespan = in_years(1)},
+                      {.time = in_steps(5), .ratio_to_humans = 2.0, .lifespan = in_days(90)}};
+    CHECK(OM::io::xml::vector_trap_intervention(trap, QuietLoad) == expected);
 }
 
 TEST_CASE("XML interventions keep each list in order, and the vector lists and imported infections only if given",
           "[config][xml]") {
     scnXml::Interventions interventions("test");
-    CHECK(to_config(interventions) == OM::config::Interventions{});
+    CHECK(to_config(interventions, QuietLoad) == OM::config::Interventions{});
 
     scnXml::ChangeEIR change_eir;
     change_eir.getTimedDeployment().push_back(scnXml::TimedDeployment1(10, "20t"));
@@ -1469,16 +1485,16 @@ TEST_CASE("XML interventions keep each list in order, and the vector lists and i
     interventions.setVectorPop(vector_pop);
     interventions.setNonHumanHostsModifications(scnXml::NonHumanHostsModifications());
 
-    const OM::config::Interventions translated = to_config(interventions);
+    const OM::config::Interventions translated = to_config(interventions, QuietLoad);
     CHECK(translated.change_eir ==
-          std::vector<OM::config::TimedChangeEir>{{.time = "20t", .eir = {.eip_duration = 10}},
-                                                  {.time = "10t", .eir = {.eip_duration = 8}}});
-    CHECK(translated.uninfect_vectors == std::vector<std::string>{"7t", "3t"});
+          std::vector<OM::config::TimedChangeEir>{{.time = in_steps(20), .eir = {.eip_duration = 10}},
+                                                  {.time = in_steps(10), .eir = {.eip_duration = 8}}});
+    CHECK(translated.uninfect_vectors == std::vector<OM::config::TimePoint>{in_steps(7), in_steps(3)});
     CHECK(translated.insert_r0_case);
     CHECK(translated.vector_pop ==
           std::vector<OM::config::VectorPopIntervention>{
               {.intervention = {.name = "untimed"}},
-              {.intervention = {.name = "larviciding"}, .timed = std::vector<std::string>{"4t"}}});
+              {.intervention = {.name = "larviciding"}, .timed = std::vector<OM::config::TimePoint>{in_steps(4)}}});
     CHECK(translated.non_human_hosts_modifications == std::vector<OM::config::NonHumanHostsModification>{});
     CHECK_FALSE(translated.add_non_human_hosts.has_value());
     CHECK_FALSE(translated.vector_trap.has_value());
@@ -1515,16 +1531,16 @@ TEST_CASE("an XML scenario translates each part with its own translator, and the
 
     scnXml::Scenario scenario(demography, monitoring, interventions, health_system, entomology, model, 50, "test");
     const OM::config::Scenario minimal = to_config(scenario, QuietLoad);
-    CHECK(minimal.model_setup == OM::io::xml::model_setup_config(model));
+    CHECK(minimal.model_setup == OM::io::xml::model_setup_config(model, QuietLoad));
     CHECK(minimal.model_setup.iseed == 17);
     CHECK(minimal.demography == to_config(demography));
     CHECK(minimal.entomology == to_config(entomology));
     CHECK(minimal.monitoring == to_config(monitoring, QuietLoad));
     CHECK(minimal.availability_to_mosquitoes == to_config(xml_age_groups(0.7)));
-    CHECK(minimal.clinical == to_config(scnXml::Clinical("5d")));
+    CHECK(minimal.clinical == to_config(scnXml::Clinical("5d"), QuietLoad));
     CHECK(minimal.within_host == OM::io::xml::within_host_config(scenario));
-    CHECK(minimal.health_system == to_config(health_system));
-    CHECK(minimal.interventions == to_config(interventions));
+    CHECK(minimal.health_system == to_config(health_system, QuietLoad));
+    CHECK(minimal.interventions == to_config(interventions, QuietLoad));
     CHECK_FALSE(minimal.analysis_no.has_value());
     CHECK_FALSE(minimal.parasite_genetics.has_value());
     CHECK(minimal.diagnostics.empty());

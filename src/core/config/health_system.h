@@ -23,6 +23,7 @@
 #ifndef HMOD_CONFIG_HEALTH_SYSTEM
 #define HMOD_CONFIG_HEALTH_SYSTEM
 
+#include "core/config/time.h"
 #include "core/config/age_group_values.h"
 #include "core/config/decision_tree.h"
 
@@ -42,7 +43,7 @@ struct TriggeredDeploy {
 };
 
 struct ClearInfections {
-    std::string timesteps;
+    Duration timesteps;
     std::string stage;
     bool operator==(const ClearInfections&) const = default;
 };
@@ -160,7 +161,7 @@ struct ClinicalNmf {
 };
 
 struct Clinical {
-    std::string health_system_memory;
+    Duration health_system_memory;
     std::optional<std::string> neonatal_mortality_diagnostic;
     std::optional<ClinicalNmf> non_malaria_fevers;
     bool operator==(const Clinical&) const = default;

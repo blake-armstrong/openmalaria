@@ -510,21 +510,13 @@ public:
         : time_liver(Sim::zero()), time_blood(Sim::zero()) {
         for (const auto& treat_elt : elt) {
             //NOTE: this code is currently identical to that in SimpleTreatComponent
-            try {
-                SimTime dur_l = unit_parse::read_short_duration(treat_elt.duration_liver, unit_parse::NONE, clock,
-                                                                command_line),
-                        dur_b = unit_parse::read_short_duration(treat_elt.duration_blood, unit_parse::NONE, clock,
-                                                                command_line);
-                const SimTime neg1 = -clock.one_ts();
-                if (dur_l < neg1 || dur_b < neg1) {
-                    throw util::XmlScenarioError(
-                        "treatSimple: cannot have durationBlood or durationLiver less than -1");
-                }
-                time_liver.push_back(dur_l);
-                time_blood.push_back(dur_b);
-            } catch (const util::FormatError& e) {
-                throw util::XmlScenarioError(std::string("treatSimple: ").append(e.message()));
-            }
+            const SimTime dur_l = clock.to_steps(treat_elt.duration_liver);
+            const SimTime dur_b = clock.to_steps(treat_elt.duration_blood);
+            const SimTime neg1 = -clock.one_ts();
+            if (dur_l < neg1 || dur_b < neg1)
+                throw util::XmlScenarioError("treatSimple: cannot have durationBlood or durationLiver less than -1");
+            time_liver.push_back(dur_l);
+            time_blood.push_back(dur_b);
         }
     }
 
@@ -763,9 +755,9 @@ const CMDecisionTree& CMDTDiagnostic::create(DecisionTreeLibrary& library, const
 
 const CMDecisionTree& CMDTUncomplicated::create(DecisionTreeLibrary& library, const config::dt::Uncomplicated& node,
                                                 bool is_uc) {
-    return library.save(std::unique_ptr<CMDecisionTree>(new CMDTUncomplicated(
-        unit_parse::read_short_duration(node.memory, unit_parse::STEPS, library.clock(), library.command_line()),
-        library.health_system_memory(), library.create(*node.positive, is_uc), library.create(*node.negative, is_uc))));
+    return library.save(std::unique_ptr<CMDecisionTree>(
+        new CMDTUncomplicated(library.clock().to_steps(node.memory), library.health_system_memory(),
+                              library.create(*node.positive, is_uc), library.create(*node.negative, is_uc))));
 }
 
 const CMDecisionTree& CMDTSevere::create(DecisionTreeLibrary& library, const config::dt::Severe& node, bool is_uc) {

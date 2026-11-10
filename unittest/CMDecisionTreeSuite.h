@@ -30,6 +30,7 @@
 #include "core/util/random.h"
 #include "UnittestUtil.h"
 #include "WHMock.h"
+#include "time_values.h"
 #include <limits>
 
 using namespace OM::Clinical;
@@ -162,11 +163,11 @@ public:
         TS_ASSERT_EQUALS(whm->lastTimeBlood, Sim::never());
 
         // 0 time steps liver, 1 blood (using 1 day TS)
-        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, treat_simple("0t", "1t")), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, treat_simple(in_steps(0), in_steps(1))), 1);
         TS_ASSERT_EQUALS(whm->lastTimeLiver, 0);
         TS_ASSERT_EQUALS(whm->lastTimeBlood, 1 * 5);
 
-        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, treat_simple("15d", "-1t")), 1);
+        TS_ASSERT_EQUALS(prop_treatments_n_reps(1, treat_simple(in_days(15), in_steps(-1))), 1);
         TS_ASSERT_EQUALS(whm->lastTimeLiver, 3 * 5);
         TS_ASSERT_EQUALS(whm->lastTimeBlood, -1 * 5);
     }
@@ -213,18 +214,20 @@ public:
 
     void test_library_keeps_uncomplicated_nodes_with_different_memory() {
         Clinical::DecisionTreeLibrary library = make_library();
-        TS_ASSERT_EQUALS(&library.create(uncomplicated("1t"), true), &library.create(uncomplicated("1t"), true));
-        TS_ASSERT_DIFFERS(&library.create(uncomplicated("0t"), true), &library.create(uncomplicated("1t"), true));
+        TS_ASSERT_EQUALS(&library.create(uncomplicated(in_steps(1)), true),
+                         &library.create(uncomplicated(in_steps(1)), true));
+        TS_ASSERT_DIFFERS(&library.create(uncomplicated(in_steps(0)), true),
+                          &library.create(uncomplicated(in_steps(1)), true));
     }
 
     void test_library_keeps_treat_simple_nodes_with_different_durations() {
         Clinical::DecisionTreeLibrary library = make_library();
-        TS_ASSERT_EQUALS(&library.create(treat_simple("0t", "1t"), true),
-                         &library.create(treat_simple("0t", "1t"), true));
-        TS_ASSERT_DIFFERS(&library.create(treat_simple("1t", "1t"), true),
-                          &library.create(treat_simple("0t", "1t"), true));
-        TS_ASSERT_DIFFERS(&library.create(treat_simple("0t", "5t"), true),
-                          &library.create(treat_simple("0t", "1t"), true));
+        TS_ASSERT_EQUALS(&library.create(treat_simple(in_steps(0), in_steps(1)), true),
+                         &library.create(treat_simple(in_steps(0), in_steps(1)), true));
+        TS_ASSERT_DIFFERS(&library.create(treat_simple(in_steps(1), in_steps(1)), true),
+                          &library.create(treat_simple(in_steps(0), in_steps(1)), true));
+        TS_ASSERT_DIFFERS(&library.create(treat_simple(in_steps(0), in_steps(5)), true),
+                          &library.create(treat_simple(in_steps(0), in_steps(1)), true));
     }
 
     void test_case_type_under_severe_only_in_uncomplicated_trees() {
@@ -245,7 +248,7 @@ public:
             .node = dt::Multiple{
                 .diagnostic = {{.diagnostic = "microscopy", .positive = no_action(), .negative = no_action()}}}};
         const DecisionTree treatment{
-            .node = dt::Multiple{.treat_simple = {{.duration_liver = "0t", .duration_blood = "1t"}}}};
+            .node = dt::Multiple{.treat_simple = {{.duration_liver = in_steps(0), .duration_blood = in_steps(1)}}}};
 
         whm->totalDensity = 0.0;
         Clinical::DecisionTreeLibrary library = make_library();
@@ -283,11 +286,11 @@ private:
         return {.node = dt::CaseType{.first_line = no_action(), .second_line = no_action()}};
     }
 
-    static DecisionTree uncomplicated(const std::string& memory) {
+    static DecisionTree uncomplicated(config::Duration memory) {
         return {.node = dt::Uncomplicated{.memory = memory, .positive = no_action(), .negative = no_action()}};
     }
 
-    static DecisionTree treat_simple(const std::string& liver, const std::string& blood) {
+    static DecisionTree treat_simple(config::Duration liver, config::Duration blood) {
         return {.node = std::vector<dt::TreatSimple>{{.duration_liver = liver, .duration_blood = blood}}};
     }
 

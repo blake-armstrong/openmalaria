@@ -24,6 +24,7 @@
 #define HMOD_IO_XML_VECTOR_INTERVENTION
 
 #include "core/config/vector_intervention.h"
+#include "io/xml/load_options.h"
 
 namespace scnXml { // NOLINT(readability-identifier-naming)
 class VectorIntervention;
@@ -33,9 +34,10 @@ class VectorTrap;
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
-config::VectorIntervention to_config(const scnXml::VectorIntervention& intervention);
-config::VectorSpeciesIntervention to_config(const scnXml::VectorSpeciesIntervention& species);
-config::VectorTrap to_config(const scnXml::VectorTrap& trap);
+config::VectorIntervention to_config(const scnXml::VectorIntervention& intervention, const LoadOptions& options);
+config::VectorSpeciesIntervention to_config(const scnXml::VectorSpeciesIntervention& species,
+                                            const LoadOptions& options);
+config::VectorTrap to_config(const scnXml::VectorTrap& trap, const LoadOptions& options);
 
 }
 

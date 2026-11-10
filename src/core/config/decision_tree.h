@@ -25,6 +25,8 @@
 
 #include "core/config/box.h"
 
+#include "core/config/time.h"
+
 #include <optional>
 #include <string>
 #include <variant>
@@ -57,7 +59,7 @@ struct Diagnostic {
 };
 
 struct Uncomplicated {
-    std::string memory = "1";
+    Duration memory{.value = 1.0, .unit = DurationUnit::Steps};
     Box<DecisionTree> positive;
     Box<DecisionTree> negative;
     bool operator==(const Uncomplicated&) const = default;
@@ -119,8 +121,8 @@ struct TreatPkpd {
 };
 
 struct TreatSimple {
-    std::string duration_liver;
-    std::string duration_blood;
+    Duration duration_liver;
+    Duration duration_blood;
     bool operator==(const TreatSimple&) const = default;
 };
 

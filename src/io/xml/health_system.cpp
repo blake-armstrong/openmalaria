@@ -21,6 +21,7 @@
  */
 
 #include "io/xml/health_system.h"
+#include "io/xml/time.h"
 
 #include "io/xml/age_group_values.h"
 #include "io/xml/decision_tree.h"
@@ -46,19 +47,20 @@ config::TreatmentDetails to_config(const scnXml::TreatmentDetails& details) {
             .self_treatment = details.getSelfTreatment().getValue()};
 }
 
-template <class Optional> std::optional<config::TreatmentOption> optional_treatment(const Optional& elt) {
+template <class Optional>
+std::optional<config::TreatmentOption> optional_treatment(const Optional& elt, const LoadOptions& options) {
     if (!elt.present())
         return std::nullopt;
-    return xml::to_config(elt.get());
+    return xml::to_config(elt.get(), options);
 }
 
-config::TreatmentActions to_config(const scnXml::TreatmentActions& actions) {
-    return {.cq = optional_treatment(actions.getCQ()),
-            .sp = optional_treatment(actions.getSP()),
-            .aq = optional_treatment(actions.getAQ()),
-            .spaq = optional_treatment(actions.getSPAQ()),
-            .act = optional_treatment(actions.getACT()),
-            .qn = optional_treatment(actions.getQN())};
+config::TreatmentActions to_config(const scnXml::TreatmentActions& actions, const LoadOptions& options) {
+    return {.cq = optional_treatment(actions.getCQ(), options),
+            .sp = optional_treatment(actions.getSP(), options),
+            .aq = optional_treatment(actions.getAQ(), options),
+            .spaq = optional_treatment(actions.getSPAQ(), options),
+            .act = optional_treatment(actions.getACT(), options),
+            .qn = optional_treatment(actions.getQN(), options)};
 }
 
 template <class Optional> std::optional<config::LiverStageDrug> optional_liver_stage_drug(const Optional& elt) {
@@ -67,14 +69,14 @@ template <class Optional> std::optional<config::LiverStageDrug> optional_liver_s
     return xml::to_config(elt.get());
 }
 
-config::ImmediateOutcomes to_config(const scnXml::HSImmediateOutcomes& hs) {
+config::ImmediateOutcomes to_config(const scnXml::HSImmediateOutcomes& hs, const LoadOptions& options) {
     return {.drug_regimen = {.first_line = hs.getDrugRegimen().getFirstLine(),
                              .second_line = hs.getDrugRegimen().getSecondLine(),
                              .inpatient = hs.getDrugRegimen().getInpatient()},
             .initial_acr = to_config(hs.getInitialACR()),
             .compliance = to_config(hs.getCompliance()),
             .non_compliers_effective = to_config(hs.getNonCompliersEffective()),
-            .treatment_actions = to_config(hs.getTreatmentActions()),
+            .treatment_actions = to_config(hs.getTreatmentActions(), options),
             .p_seek_official_care_uncomplicated1 = hs.getPSeekOfficialCareUncomplicated1().getValue(),
             .p_self_treat_uncomplicated = hs.getPSelfTreatUncomplicated().getValue(),
             .p_seek_official_care_uncomplicated2 = hs.getPSeekOfficialCareUncomplicated2().getValue(),
@@ -83,16 +85,16 @@ config::ImmediateOutcomes to_config(const scnXml::HSImmediateOutcomes& hs) {
             .use_diagnostic_uc = hs.getUseDiagnosticUC()};
 }
 
-config::DecisionTree5Day to_config(const scnXml::HSDT5Day& hs) {
+config::DecisionTree5Day to_config(const scnXml::HSDT5Day& hs, const LoadOptions& options) {
     return {.p_seek_official_care_uncomplicated1 = hs.getPSeekOfficialCareUncomplicated1().getValue(),
             .p_self_treat_uncomplicated = hs.getPSelfTreatUncomplicated().getValue(),
             .p_seek_official_care_uncomplicated2 = hs.getPSeekOfficialCareUncomplicated2().getValue(),
             .p_seek_official_care_severe = hs.getPSeekOfficialCareSevere().getValue(),
             .liver_stage_drug = optional_liver_stage_drug(hs.getLiverStageDrug()),
-            .tree_uc_official = xml::to_config(hs.getTreeUCOfficial()),
-            .tree_uc_self_treat = xml::to_config(hs.getTreeUCSelfTreat()),
+            .tree_uc_official = xml::to_config(hs.getTreeUCOfficial(), options),
+            .tree_uc_self_treat = xml::to_config(hs.getTreeUCSelfTreat(), options),
             .cure_rate_severe = hs.getCureRateSevere().getValue(),
-            .treatment_severe = xml::to_config(hs.getTreatmentSevere())};
+            .treatment_severe = xml::to_config(hs.getTreatmentSevere(), options)};
 }
 
 config::ClinicalOutcomes to_config(const scnXml::ClinicalOutcomes& outcomes) {
@@ -113,26 +115,26 @@ config::EventSchedulerNmf to_config(const scnXml::HSESNMF& nmf) {
             .treatment_efficacy = nmf.getTreatmentEfficacy()};
 }
 
-config::EventScheduler to_config(const scnXml::HSEventScheduler& hs) {
-    config::EventScheduler out{.uncomplicated = xml::to_config(hs.getUncomplicated()),
-                               .complicated = xml::to_config(hs.getComplicated()),
+config::EventScheduler to_config(const scnXml::HSEventScheduler& hs, const LoadOptions& options) {
+    config::EventScheduler out{.uncomplicated = xml::to_config(hs.getUncomplicated(), options),
+                               .complicated = xml::to_config(hs.getComplicated(), options),
                                .clinical_outcomes = to_config(hs.getClinicalOutcomes())};
     if (hs.getNonMalariaFevers().present())
         out.non_malaria_fevers = to_config(hs.getNonMalariaFevers().get());
     return out;
 }
 
-decltype(config::HealthSystem::model) to_model(const scnXml::HealthSystem& health_system) {
+decltype(config::HealthSystem::model) to_model(const scnXml::HealthSystem& health_system, const LoadOptions& options) {
     if (health_system.getEventScheduler().present())
-        return to_config(health_system.getEventScheduler().get());
+        return to_config(health_system.getEventScheduler().get(), options);
     if (health_system.getImmediateOutcomes().present())
-        return to_config(health_system.getImmediateOutcomes().get());
-    return to_config(health_system.getDecisionTree5Day().get());
+        return to_config(health_system.getImmediateOutcomes().get(), options);
+    return to_config(health_system.getDecisionTree5Day().get(), options);
 }
 
 }
 
-config::TreatmentOption to_config(const scnXml::TreatmentOption& option) {
+config::TreatmentOption to_config(const scnXml::TreatmentOption& option, const LoadOptions& options) {
     config::TreatmentOption out;
     out.deploy.reserve(option.getDeploy().size());
     for (const auto& deploy : option.getDeploy()) {
@@ -146,7 +148,10 @@ config::TreatmentOption to_config(const scnXml::TreatmentOption& option) {
     }
     out.clear_infections.reserve(option.getClearInfections().size());
     for (const auto& clear : option.getClearInfections())
-        out.clear_infections.push_back({.timesteps = clear.getTimesteps(), .stage = clear.getStage()});
+        out.clear_infections.push_back(
+            {.timesteps = parse_whole_duration(".../clearInfections/timesteps", clear.getTimesteps(),
+                                               DefaultUnit::Steps, options),
+             .stage = clear.getStage()});
     return out;
 }
 
@@ -157,14 +162,16 @@ config::LiverStageDrug to_config(const scnXml::LiverStageDrug& drug) {
             .effectiveness_on_use = drug.getEffectivenessOnUse().getValue()};
 }
 
-config::HealthSystem to_config(const scnXml::HealthSystem& health_system) {
-    return {.model = to_model(health_system),
+config::HealthSystem to_config(const scnXml::HealthSystem& health_system, const LoadOptions& options) {
+    return {.model = to_model(health_system, options),
             .cfr = xml::to_config(health_system.getCFR()),
             .p_sequelae_inpatient = xml::to_config(health_system.getPSequelaeInpatient())};
 }
 
-config::Clinical to_config(const scnXml::Clinical& clinical) {
-    config::Clinical out{.health_system_memory = clinical.getHealthSystemMemory()};
+config::Clinical to_config(const scnXml::Clinical& clinical, const LoadOptions& options) {
+    config::Clinical out{.health_system_memory =
+                             parse_whole_duration("model/clinical/healthSystemMemory", clinical.getHealthSystemMemory(),
+                                                  DefaultUnit::Steps, options)};
     if (clinical.getNeonatalMortality().present())
         out.neonatal_mortality_diagnostic = clinical.getNeonatalMortality().get().getDiagnostic();
     if (clinical.getNonMalariaFevers().present()) {

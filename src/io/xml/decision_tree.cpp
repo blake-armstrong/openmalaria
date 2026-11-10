@@ -22,6 +22,7 @@
 
 #include "io/xml/decision_tree.h"
 
+#include "io/xml/time.h"
 #include "schema/healthSystem.h"
 
 #include <vector>
@@ -32,8 +33,9 @@ config::dt::TreatPkpd to_config(const scnXml::DTTreatPKPD& node) {
     return {.schedule = node.getSchedule(), .dosage = node.getDosage(), .delay_h = node.getDelay_h()};
 }
 
-config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node) {
-    return {.duration_liver = node.getDurationLiver(), .duration_blood = node.getDurationBlood()};
+config::dt::TreatSimple to_config(const scnXml::DTTreatSimple& node, const LoadOptions& options) {
+    return {.duration_liver = parse_whole_duration("treatSimple", node.getDurationLiver(), DefaultUnit::None, options),
+            .duration_blood = parse_whole_duration("treatSimple", node.getDurationBlood(), DefaultUnit::None, options)};
 }
 
 namespace {
@@ -48,48 +50,51 @@ template <class Out, class Seq, class Convert> std::vector<Out> to_vector(const 
     return out;
 }
 
-config::dt::CaseType to_config(const scnXml::DTCaseType& node) {
-    return {.first_line = xml::to_config(node.getFirstLine()), .second_line = xml::to_config(node.getSecondLine())};
+config::dt::CaseType to_config(const scnXml::DTCaseType& node, const LoadOptions& options) {
+    return {.first_line = xml::to_config(node.getFirstLine(), options),
+            .second_line = xml::to_config(node.getSecondLine(), options)};
 }
 
-config::dt::InfectionOrigin to_config(const scnXml::DTInfectionOrigin& node) {
-    return {.imported = xml::to_config(node.getImported()),
-            .introduced = xml::to_config(node.getIntroduced()),
-            .indigenous = xml::to_config(node.getIndigenous())};
+config::dt::InfectionOrigin to_config(const scnXml::DTInfectionOrigin& node, const LoadOptions& options) {
+    return {.imported = xml::to_config(node.getImported(), options),
+            .introduced = xml::to_config(node.getIntroduced(), options),
+            .indigenous = xml::to_config(node.getIndigenous(), options)};
 }
 
-config::dt::Diagnostic to_config(const scnXml::DTDiagnostic& node) {
+config::dt::Diagnostic to_config(const scnXml::DTDiagnostic& node, const LoadOptions& options) {
     return {.diagnostic = node.getDiagnostic(),
-            .positive = xml::to_config(node.getPositive()),
-            .negative = xml::to_config(node.getNegative())};
+            .positive = xml::to_config(node.getPositive(), options),
+            .negative = xml::to_config(node.getNegative(), options)};
 }
 
-config::dt::Uncomplicated to_config(const scnXml::DTUncomplicated& node) {
-    return {.memory = node.getMemory(),
-            .positive = xml::to_config(node.getPositive()),
-            .negative = xml::to_config(node.getNegative())};
+config::dt::Uncomplicated to_config(const scnXml::DTUncomplicated& node, const LoadOptions& options) {
+    return {.memory = parse_whole_duration("decisionTree/uncomplicated/memory", node.getMemory(), DefaultUnit::Steps,
+                                           options),
+            .positive = xml::to_config(node.getPositive(), options),
+            .negative = xml::to_config(node.getNegative(), options)};
 }
 
-config::dt::Severe to_config(const scnXml::DTSevere& node) {
-    return {.positive = xml::to_config(node.getPositive()), .negative = xml::to_config(node.getNegative())};
+config::dt::Severe to_config(const scnXml::DTSevere& node, const LoadOptions& options) {
+    return {.positive = xml::to_config(node.getPositive(), options),
+            .negative = xml::to_config(node.getNegative(), options)};
 }
 
-config::dt::Random to_config(const scnXml::DTRandom& node) {
-    return {.outcomes = to_vector<config::dt::Outcome>(node.getOutcome(), [](const scnXml::Outcome& outcome) {
-                return config::dt::Outcome{.p = outcome.getP(), .tree = xml::to_config(outcome)};
+config::dt::Random to_config(const scnXml::DTRandom& node, const LoadOptions& options) {
+    return {.outcomes = to_vector<config::dt::Outcome>(node.getOutcome(), [&options](const scnXml::Outcome& outcome) {
+                return config::dt::Outcome{.p = outcome.getP(), .tree = xml::to_config(outcome, options)};
             })};
 }
 
-config::dt::Age to_config(const scnXml::DTAge& node) {
-    return {.groups = to_vector<config::dt::AgeGroup>(node.getAge(), [](const scnXml::Age& age) {
-                return config::dt::AgeGroup{.lower_bound = age.getLb(), .tree = xml::to_config(age)};
+config::dt::Age to_config(const scnXml::DTAge& node, const LoadOptions& options) {
+    return {.groups = to_vector<config::dt::AgeGroup>(node.getAge(), [&options](const scnXml::Age& age) {
+                return config::dt::AgeGroup{.lower_bound = age.getLb(), .tree = xml::to_config(age, options)};
             })};
 }
 
-config::dt::Cohort to_config(const scnXml::DTCohort& node) {
+config::dt::Cohort to_config(const scnXml::DTCohort& node, const LoadOptions& options) {
     return {.component = node.getComponent(),
-            .positive = xml::to_config(node.getPositive()),
-            .negative = xml::to_config(node.getNegative())};
+            .positive = xml::to_config(node.getPositive(), options),
+            .negative = xml::to_config(node.getNegative(), options)};
 }
 
 config::dt::Report to_config(const scnXml::DTReport& node) {
@@ -100,61 +105,68 @@ config::dt::Report to_config(const scnXml::DTReport& node) {
 
 config::dt::Deploy to_config(const scnXml::DTDeploy& node) { return {.component = node.getComponent()}; }
 
-template <class Out, class Seq> std::vector<Out> convert_all(const Seq& seq) {
-    return to_vector<Out>(seq, [](const auto& elt) { return to_config(elt); });
+template <class Out, class Seq> std::vector<Out> convert_all(const Seq& seq, const LoadOptions& options) {
+    return to_vector<Out>(seq, [&options](const auto& elt) {
+        if constexpr (requires { to_config(elt, options); })
+            return to_config(elt, options);
+        else
+            return to_config(elt);
+    });
 }
 
-config::dt::Multiple to_config(const scnXml::DTMultiple& node) {
-    return {.case_type = convert_all<config::dt::CaseType>(node.getCaseType()),
-            .infection_origin = convert_all<config::dt::InfectionOrigin>(node.getInfectionOrigin()),
-            .diagnostic = convert_all<config::dt::Diagnostic>(node.getDiagnostic()),
-            .uncomplicated = convert_all<config::dt::Uncomplicated>(node.getUncomplicated()),
-            .severe = convert_all<config::dt::Severe>(node.getSevere()),
-            .random = convert_all<config::dt::Random>(node.getRandom()),
-            .age = convert_all<config::dt::Age>(node.getAge()),
-            .cohort = convert_all<config::dt::Cohort>(node.getCohort()),
-            .treat_pkpd = convert_all<config::dt::TreatPkpd>(node.getTreatPKPD()),
-            .treat_simple = convert_all<config::dt::TreatSimple>(node.getTreatSimple()),
-            .report = convert_all<config::dt::Report>(node.getReport()),
-            .deploy = convert_all<config::dt::Deploy>(node.getDeploy())};
+config::dt::Multiple to_config(const scnXml::DTMultiple& node, const LoadOptions& options) {
+    return {.case_type = convert_all<config::dt::CaseType>(node.getCaseType(), options),
+            .infection_origin = convert_all<config::dt::InfectionOrigin>(node.getInfectionOrigin(), options),
+            .diagnostic = convert_all<config::dt::Diagnostic>(node.getDiagnostic(), options),
+            .uncomplicated = convert_all<config::dt::Uncomplicated>(node.getUncomplicated(), options),
+            .severe = convert_all<config::dt::Severe>(node.getSevere(), options),
+            .random = convert_all<config::dt::Random>(node.getRandom(), options),
+            .age = convert_all<config::dt::Age>(node.getAge(), options),
+            .cohort = convert_all<config::dt::Cohort>(node.getCohort(), options),
+            .treat_pkpd = convert_all<config::dt::TreatPkpd>(node.getTreatPKPD(), options),
+            .treat_simple = convert_all<config::dt::TreatSimple>(node.getTreatSimple(), options),
+            .report = convert_all<config::dt::Report>(node.getReport(), options),
+            .deploy = convert_all<config::dt::Deploy>(node.getDeploy(), options)};
 }
 
-config::DecisionTree::Node to_node(const scnXml::DecisionTree& tree) {
+config::DecisionTree::Node to_node(const scnXml::DecisionTree& tree, const LoadOptions& options) {
     if (tree.getMultiple().present())
-        return to_config(tree.getMultiple().get());
+        return to_config(tree.getMultiple().get(), options);
     if (tree.getCaseType().present())
-        return to_config(tree.getCaseType().get());
+        return to_config(tree.getCaseType().get(), options);
     if (tree.getInfectionOrigin().present())
-        return to_config(tree.getInfectionOrigin().get());
+        return to_config(tree.getInfectionOrigin().get(), options);
     if (tree.getDiagnostic().present())
-        return to_config(tree.getDiagnostic().get());
+        return to_config(tree.getDiagnostic().get(), options);
     if (tree.getUncomplicated().present())
-        return to_config(tree.getUncomplicated().get());
+        return to_config(tree.getUncomplicated().get(), options);
     if (tree.getSevere().present())
-        return to_config(tree.getSevere().get());
+        return to_config(tree.getSevere().get(), options);
     if (tree.getRandom().present())
-        return to_config(tree.getRandom().get());
+        return to_config(tree.getRandom().get(), options);
     if (tree.getAge().present())
-        return to_config(tree.getAge().get());
+        return to_config(tree.getAge().get(), options);
     if (tree.getCohort().present())
-        return to_config(tree.getCohort().get());
+        return to_config(tree.getCohort().get(), options);
     if (tree.getNoTreatment().present())
         return config::dt::NoTreatment{};
     if (!tree.getReport().empty())
-        return convert_all<config::dt::Report>(tree.getReport());
+        return convert_all<config::dt::Report>(tree.getReport(), options);
     if (tree.getTreatFailure().present())
         return config::dt::TreatFailure{};
     if (!tree.getTreatPKPD().empty())
-        return convert_all<config::dt::TreatPkpd>(tree.getTreatPKPD());
+        return convert_all<config::dt::TreatPkpd>(tree.getTreatPKPD(), options);
     if (!tree.getTreatSimple().empty())
-        return convert_all<config::dt::TreatSimple>(tree.getTreatSimple());
+        return convert_all<config::dt::TreatSimple>(tree.getTreatSimple(), options);
     if (!tree.getDeploy().empty())
-        return convert_all<config::dt::Deploy>(tree.getDeploy());
+        return convert_all<config::dt::Deploy>(tree.getDeploy(), options);
     return std::monostate{};
 }
 
 }
 
-config::DecisionTree to_config(const scnXml::DecisionTree& tree) { return {.node = to_node(tree)}; }
+config::DecisionTree to_config(const scnXml::DecisionTree& tree, const LoadOptions& options) {
+    return {.node = to_node(tree, options)};
+}
 
 }

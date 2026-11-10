@@ -88,23 +88,18 @@ public:
                          const Clock& clock, const util::CommandLineOptions& command_line)
         : HumanInterventionComponent(id) {
         //NOTE: this code is currently identical to that in CMDTTreatSimple
-        try {
-            SimTime dur_l = unit_parse::read_short_duration(elt.duration_liver, unit_parse::NONE, clock, command_line),
-                    dur_b = unit_parse::read_short_duration(elt.duration_blood, unit_parse::NONE, clock, command_line);
-            const SimTime neg1 = -clock.one_ts();
-            if (dur_l < neg1 || dur_b < neg1) {
-                throw util::XmlScenarioError("treatSimple: cannot have durationBlood or durationLiver less than -1");
-            }
-            if (options.option(util::VivaxSimpleModel)) {
-                if (dur_l != Sim::zero() || dur_b != neg1)
-                    throw util::UnimplementedException("vivax model only supports timestepsLiver=0, timestepsBlood=-1");
-                // Actually, the model ignores these parameters; we just don't want somebody thinking it doesn't.
-            }
-            time_liver = dur_l;
-            time_blood = dur_b;
-        } catch (const util::FormatError& e) {
-            throw util::XmlScenarioError(std::string("treatSimple: ").append(e.message()));
+        const SimTime dur_l = clock.to_steps(elt.duration_liver);
+        const SimTime dur_b = clock.to_steps(elt.duration_blood);
+        const SimTime neg1 = -clock.one_ts();
+        if (dur_l < neg1 || dur_b < neg1)
+            throw util::XmlScenarioError("treatSimple: cannot have durationBlood or durationLiver less than -1");
+        if (options.option(util::VivaxSimpleModel)) {
+            if (dur_l != Sim::zero() || dur_b != neg1)
+                throw util::UnimplementedException("vivax model only supports timestepsLiver=0, timestepsBlood=-1");
+            // Actually, the model ignores these parameters; we just don't want somebody thinking it doesn't.
         }
+        time_liver = dur_l;
+        time_blood = dur_b;
     }
 
     void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override {

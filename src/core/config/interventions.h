@@ -29,6 +29,7 @@
 #include "core/config/health_system.h"
 #include "core/config/pharmacology.h"
 #include "core/config/sampled_value.h"
+#include "core/config/time.h"
 #include "core/config/vector_intervention.h"
 
 #include <optional>
@@ -211,13 +212,13 @@ struct HumanComponent {
 };
 
 struct TimedChangeHealthSystem {
-    std::string time;
+    TimePoint time;
     HealthSystem health_system;
     bool operator==(const TimedChangeHealthSystem&) const = default;
 };
 
 struct TimedChangeEir {
-    std::string time;
+    TimePoint time;
     NonVector eir;
     bool operator==(const TimedChangeEir&) const = default;
 };
@@ -234,18 +235,18 @@ struct Deployment {
 };
 
 struct MassDeployment : Deployment {
-    std::string time;
+    TimePoint time;
     double min_age = 0.0;
     std::optional<double> max_age;
-    std::optional<std::string> repeat_step;
-    std::optional<std::string> repeat_end;
+    std::optional<Duration> repeat_step;
+    std::optional<TimePoint> repeat_end;
     bool operator==(const MassDeployment&) const = default;
 };
 
 struct ContinuousDeployment : Deployment {
     double target_age_yrs = 0.0;
-    std::optional<std::string> begin;
-    std::optional<std::string> end;
+    std::optional<TimePoint> begin;
+    std::optional<TimePoint> end;
     bool operator==(const ContinuousDeployment&) const = default;
 };
 
@@ -291,20 +292,20 @@ struct HumanInterventions {
 };
 
 struct ImportedInfectionRate {
-    std::string time;
+    TimePoint time;
     double value = 0.0;
     bool operator==(const ImportedInfectionRate&) const = default;
 };
 
 struct ImportedInfections {
-    std::string period = "0";
+    Duration period;
     std::vector<ImportedInfectionRate> rates;
     bool operator==(const ImportedInfections&) const = default;
 };
 
 struct VectorPopIntervention {
     VectorIntervention intervention;
-    std::optional<std::vector<std::string>> timed;
+    std::optional<std::vector<TimePoint>> timed;
     bool operator==(const VectorPopIntervention&) const = default;
 };
 
@@ -319,8 +320,8 @@ struct NonHumanHostsSpecies {
 };
 
 struct NonHumanHostsDeploy {
-    std::string time;
-    std::string lifespan;
+    TimePoint time;
+    Duration lifespan;
     bool operator==(const NonHumanHostsDeploy&) const = default;
 };
 
@@ -345,14 +346,14 @@ struct NonHumanHostsModification {
     std::string non_human_hosts_name;
     DecayFunction decay;
     std::vector<NonHumanHostsSpeciesModification> anopheles;
-    std::optional<std::vector<std::string>> timed;
+    std::optional<std::vector<TimePoint>> timed;
     bool operator==(const NonHumanHostsModification&) const = default;
 };
 
 struct VectorTrapDeploy {
-    std::string time;
+    TimePoint time;
     double ratio_to_humans = 0.0;
-    std::string lifespan;
+    Duration lifespan;
     bool operator==(const VectorTrapDeploy&) const = default;
 };
 
@@ -368,7 +369,7 @@ struct Interventions {
     HumanInterventions human;
     std::optional<ImportedInfections> imported_infections;
     bool insert_r0_case = false;
-    std::vector<std::string> uninfect_vectors;
+    std::vector<TimePoint> uninfect_vectors;
     std::optional<std::vector<VectorPopIntervention>> vector_pop;
     std::optional<std::vector<NonHumanHosts>> add_non_human_hosts;
     std::optional<std::vector<NonHumanHostsModification>> non_human_hosts_modifications;
