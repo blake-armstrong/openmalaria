@@ -94,7 +94,7 @@ void NeonatalMortality::update(std::vector<Host::Human>& population, const Clock
             break; // Not interested in younger individuals.
 
         n_counter++;
-        if (human.within_host_model->diagnostic_result(human.clinical_rng, *neonatal_diagnostic)) {
+        if (human.within_host_model->diagnostic_result(human.clinical_rng, human.clock(), *neonatal_diagnostic)) {
             p_counter++;
         }
     }

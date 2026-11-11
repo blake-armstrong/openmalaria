@@ -251,8 +251,8 @@ public:
 
             std::vector<double> prob_trans_genotype_i(num_genotypes());
             std::vector<double> prob_trans_genotype_l(num_genotypes());
-            const double p_transmit =
-                human.within_host_model->prob_transmission_to_mosquito(prob_trans_genotype_i, prob_trans_genotype_l);
+            const double p_transmit = human.within_host_model->prob_transmission_to_mosquito(
+                clock(), prob_trans_genotype_i, prob_trans_genotype_l);
 
             double risk_trans = 0.0;
 

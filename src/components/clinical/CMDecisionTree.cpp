@@ -194,7 +194,7 @@ protected:
     CMDTOut exec(CMHostData host_data) const override {
         CMDTOut result;
 
-        if (host_data.within_host().diagnostic_result(host_data.rng, diagnostic))
+        if (host_data.within_host().diagnostic_result(host_data.rng, host_data.human.clock(), diagnostic))
             result = positive.exec(host_data);
         else
             result = negative.exec(host_data);

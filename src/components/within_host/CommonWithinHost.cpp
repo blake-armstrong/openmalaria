@@ -43,6 +43,7 @@ CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::Human
                                                const CommonInfectionModel& infection, const mon::Recorder& monitoring,
                                                const Clock& clock, const util::CommandLineOptions& command_line)
     : infection(infection) {
+    assert(clock.one_ts() == Sim::from_days(1) || clock.one_ts() == Sim::from_days(5));
     if (!weight) {
         // Technically this is needed by the PK/PD and Molineaux models
         throw util::XmlScenarioError("model->human->weight element required by certain models");
@@ -61,8 +62,6 @@ CommonWithinHost::CommonWithinHost(const FalciparumParams& params, const Pathoge
                                    LocalRng& rng, double comorbidity_factor)
     : WHFalciparum(params, pathogenesis, treatments, rng, comorbidity_factor), pkpd_model(common_params.pk_pd),
       common_params(&common_params) {
-    assert(clock().one_ts() == Sim::from_days(1) || clock().one_ts() == Sim::from_days(5));
-
     opt_vaccine_genotype = params.vaccine_genotype;
 
     // Sample a weight heterogeneity factor
@@ -80,8 +79,8 @@ CommonWithinHost::CommonWithinHost(const FalciparumParams& params, const Pathoge
 
 // -----  Simple infection adders/removers  -----
 
-void CommonWithinHost::clear_infections(Treatments::Stages stage) {
-    const SimTime latest_ts0 = clock().latest_ts0();
+void CommonWithinHost::clear_infections(const Clock& clock, Treatments::Stages stage) {
+    const SimTime latest_ts0 = clock.latest_ts0();
     for (auto inf = infections.begin(); inf != infections.end();) {
         if (stage == Treatments::BOTH || (stage == Treatments::LIVER && !(*inf)->blood_stage(latest_ts0)) ||
             (stage == Treatments::BLOOD && (*inf)->blood_stage(latest_ts0))) {
@@ -106,19 +105,20 @@ void CommonWithinHost::clear_immunity() {
     cumulative_h = 0.0;
     cumulative_y_lag = 0.0;
 }
-std::unique_ptr<CommonInfection> CommonWithinHost::new_infection(LocalRng& rng, uint32_t genotype, int origin) const {
-    return common_params->infection.create(clock().now_or_ts0(), params().latent_p, rng, genotype, origin);
+std::unique_ptr<CommonInfection> CommonWithinHost::new_infection(LocalRng& rng, const Clock& clock, uint32_t genotype,
+                                                                 int origin) const {
+    return common_params->infection.create(clock.now_or_ts0(), params().latent_p, rng, genotype, origin);
 }
 
-void CommonWithinHost::import_infection(LocalRng& rng) {
+void CommonWithinHost::import_infection(LocalRng& rng, const Clock& clock) {
     if (num_infs < MaxInfections) {
         cumulative_h += 1;
         num_infs += 1;
         // This is a hook, used by interventions. The newly imported infections
         // should use initial frequencies to select genotypes.
         vector<double> weights(0); // zero length: signal to use initial frequencies
-        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), weights);
-        infections.emplace_back(new_infection(rng, genotype, WithinHost::InfectionOrigin::Imported));
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock, weights);
+        infections.emplace_back(new_infection(rng, clock, genotype, WithinHost::InfectionOrigin::Imported));
     }
     assert(num_infs == static_cast<int>(infections.size()));
 }
@@ -128,6 +128,7 @@ void CommonWithinHost::import_infection(LocalRng& rng) {
 void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
                               vector<double>& genotype_weights_i, vector<double>& genotype_weights_l,
                               double age_in_years) {
+    const Clock& clock = human.clock();
     // Note: adding infections at the beginning of the update instead of the end
     // shouldn't be significant since before latentp delay nothing is updated.
     n_new_infs_l = min(n_new_infs_l, MaxInfections - num_infs);
@@ -139,17 +140,17 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
 
     int n_new_infs_discarded = 0;
     for (int i = 0; i < n_new_infs_i; ++i) {
-        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), genotype_weights_i);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock, genotype_weights_i);
 
         // If opt_vaccine_genotype is true the infection is discarded with probability 1-vaccineFactor
         if (opt_vaccine_genotype) {
             const double vaccine_factor = human.vaccine.get_factor(interventions::vaccines::PEV, genotype);
             if (vaccine_factor == 1.0 || human.host_rng.bernoulli(vaccine_factor))
-                infections.emplace_back(new_infection(rng, genotype, InfectionOrigin::Introduced));
+                infections.emplace_back(new_infection(rng, clock, genotype, InfectionOrigin::Introduced));
             else
                 n_new_infs_discarded++;
         } else if (opt_vaccine_genotype == false)
-            infections.emplace_back(new_infection(rng, genotype, InfectionOrigin::Introduced));
+            infections.emplace_back(new_infection(rng, clock, genotype, InfectionOrigin::Introduced));
     }
     // Update nNewInfs, this is the number that will be reported in Human
     n_new_infs_i -= n_new_infs_discarded;
@@ -157,17 +158,17 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
 
     n_new_infs_discarded = 0;
     for (int i = 0; i < n_new_infs_l; ++i) {
-        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), genotype_weights_l);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock, genotype_weights_l);
 
         // If opt_vaccine_genotype is true the infection is discarded with probability 1-vaccineFactor
         if (opt_vaccine_genotype) {
             const double vaccine_factor = human.vaccine.get_factor(interventions::vaccines::PEV, genotype);
             if (vaccine_factor == 1.0 || human.host_rng.bernoulli(vaccine_factor))
-                infections.emplace_back(new_infection(rng, genotype, InfectionOrigin::Indigenous));
+                infections.emplace_back(new_infection(rng, clock, genotype, InfectionOrigin::Indigenous));
             else
                 n_new_infs_discarded++;
         } else if (opt_vaccine_genotype == false)
-            infections.emplace_back(new_infection(rng, genotype, InfectionOrigin::Indigenous));
+            infections.emplace_back(new_infection(rng, clock, genotype, InfectionOrigin::Indigenous));
     }
     // Update nNewInfs, this is the number that will be reported in Human
     n_new_infs_l -= n_new_infs_discarded;
@@ -181,14 +182,14 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
     hrp2_density = 0.0;
     time_step_max_density = 0.0;
 
-    const SimTime ts0 = clock().ts0();
-    const SimTime latest_ts0 = clock().latest_ts0();
+    const SimTime ts0 = clock.ts0();
+    const SimTime latest_ts0 = clock.latest_ts0();
     const bool treatment_liver = treat_expiry_liver > ts0;
     const bool treatment_blood = treat_expiry_blood > ts0;
 
     const double body_mass = common_params->mass_by_age.eval(age_in_years) * het_mass_multiplier;
 
-    for (SimTime now = ts0, end = ts0 + clock().one_ts(); now < end; now = now + Sim::one_day()) {
+    for (SimTime now = ts0, end = ts0 + clock.one_ts(); now < end; now = now + Sim::one_day()) {
         // every day, medicate drugs, update each infection, then decay drugs
         pkpd_model.medicate(rng);
 
@@ -237,7 +238,7 @@ void CommonWithinHost::update(Host::Human& human, LocalRng& rng, int& n_new_infs
     assert((std::isfinite)(total_density)); // inf probably wouldn't be a problem but NaN would be
 
     // Cache total density for infectiousness calculations
-    const int y_lag_i = clock().modulo_steps(clock().ts1(), params().y_lag_len);
+    const int y_lag_i = clock.modulo_steps(clock.ts1(), params().y_lag_len);
     for (size_t g = 0; g < genotypes().count(); ++g) {
         y_lag_imported[y_lag_i * genotypes().count() + g] = 0.0;
         y_lag_local[y_lag_i * genotypes().count() + g] = 0.0;

@@ -157,7 +157,7 @@ void cts_patent_hosts(Population& population, const WithinHost::DiagnosticRegist
     int patent = 0;
     for (Host::Human& human : population.humans) {
         auto diag = diagnostics.monitoring_diagnostic();
-        if (human.within_host_model->diagnostic_result(human.monitoring_rng, diag))
+        if (human.within_host_model->diagnostic_result(human.monitoring_rng, human.clock(), diag))
             ++patent;
     }
     row.emplace_back(patent);

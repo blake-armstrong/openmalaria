@@ -58,8 +58,7 @@ FalciparumParams::FalciparumParams(const OM::Parameters& parameters, const util:
       report_infections_by_genotype(mon::is_used(monitoring, mon::measure("nInfectByGenotype")) ||
                                     mon::is_used(monitoring, mon::measure("nPatentByGenotype")) ||
                                     mon::is_used(monitoring, mon::measure("logDensByGenotype"))),
-      vaccine_genotype(options.option(util::VaccineGenotype)), genotypes(&genotypes), diagnostics(&diagnostics),
-      clock(&clock) {}
+      vaccine_genotype(options.option(util::VaccineGenotype)), genotypes(&genotypes), diagnostics(&diagnostics) {}
 
 // -----  Non-static  -----
 
@@ -134,7 +133,7 @@ inline double compute_y_lag(const Clock& clock, const std::vector<double>& y_lag
     return PtmBeta1 * y10_sum + PtmBeta2 * y15_sum + PtmBeta3 * y20_sum;
 }
 
-double WHFalciparum::prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+double WHFalciparum::prob_transmission_to_mosquito(const Clock& clock, std::vector<double>& prob_trans_genotype_i,
                                                    std::vector<double>& prob_trans_genotype_l) const {
     // This model (often referred to as the gametocyte model) was designed for
     // 5-day time steps. We use the same model (sampling 10, 15 and 20 days
@@ -146,8 +145,8 @@ double WHFalciparum::prob_transmission_to_mosquito(std::vector<double>& prob_tra
 
     // Sum lagged densities across genotypes:
     std::vector<double> y_lag_g_i(n), y_lag_g_l(n);
-    const double y_lag_sum_i = compute_y_lag(clock(), y_lag_imported, params().y_lag_len, y_lag_g_i);
-    const double y_lag_sum_l = compute_y_lag(clock(), y_lag_local, params().y_lag_len, y_lag_g_l);
+    const double y_lag_sum_i = compute_y_lag(clock, y_lag_imported, params().y_lag_len, y_lag_g_i);
+    const double y_lag_sum_l = compute_y_lag(clock, y_lag_local, params().y_lag_len, y_lag_g_l);
     const double y_lag_sum = y_lag_sum_i + y_lag_sum_l;
 
     if (y_lag_sum < 0.001)
@@ -174,7 +173,7 @@ double WHFalciparum::prob_transmission_to_mosquito(std::vector<double>& prob_tra
     return p_transmit;
 }
 
-bool WHFalciparum::diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const {
+bool WHFalciparum::diagnostic_result(LocalRng& rng, const Clock&, const Diagnostic& diagnostic) const {
     return diagnostic.is_positive(rng, total_density, hrp2_density);
 }
 
@@ -188,16 +187,16 @@ void WHFalciparum::treatment(Host::Human& human, TreatmentId treat_id) {
 bool WHFalciparum::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_blood) {
     if (time_liver != Sim::zero()) {
         if (time_liver < Sim::zero())
-            clear_infections(Treatments::LIVER);
+            clear_infections(human.clock(), Treatments::LIVER);
         else
-            treat_expiry_liver = std::max(treat_expiry_liver, clock().now_or_ts1() + time_liver);
+            treat_expiry_liver = std::max(treat_expiry_liver, human.clock().now_or_ts1() + time_liver);
         mon::record_event(human.recorder(), mon::measure("nLiverStageTreatments"), human.monitoring_key());
     }
     if (time_blood != Sim::zero()) {
         if (time_blood < Sim::zero())
-            clear_infections(Treatments::BLOOD);
+            clear_infections(human.clock(), Treatments::BLOOD);
         else
-            treat_expiry_blood = std::max(treat_expiry_blood, clock().now_or_ts1() + time_blood);
+            treat_expiry_blood = std::max(treat_expiry_blood, human.clock().now_or_ts1() + time_blood);
         return true; // blood stage treatment
     }
     return false; // no blood stage treatment

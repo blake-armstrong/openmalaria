@@ -35,13 +35,15 @@ WHMock::WHMock(const pk_pd::PkPdParams& pk_pd)
       lastTimeBlood(Sim::never()), pkpd(pk_pd) {}
 WHMock::~WHMock() {}
 
-double WHMock::prob_transmission_to_mosquito(vector<double>&, vector<double>&) const {
+double WHMock::prob_transmission_to_mosquito(const Clock&, vector<double>&, vector<double>&) const {
     throw util::UnimplementedException("not needed in unit test");
 }
 
 bool WHMock::summarize(Host::Human& human) const { throw util::UnimplementedException("not needed in unit test"); }
 
-void WHMock::import_infection(LocalRng& rng) { throw util::UnimplementedException("not needed in unit test"); }
+void WHMock::import_infection(LocalRng& rng, const Clock& clock) {
+    throw util::UnimplementedException("not needed in unit test");
+}
 
 void WHMock::optional_pq_treatment(Host::Human& human) {
     throw util::UnimplementedException("not needed in unit test");
@@ -66,7 +68,7 @@ void WHMock::update(Host::Human& human, LocalRng& rng, int& nNewInfs_i, int& nNe
 
 inline double WHMock::get_total_density() const { return totalDensity; }
 
-bool WHMock::diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const {
+bool WHMock::diagnostic_result(LocalRng& rng, const Clock& clock, const Diagnostic& diagnostic) const {
     return diagnostic.is_positive(rng, totalDensity, numeric_limits<double>::quiet_NaN());
 }
 

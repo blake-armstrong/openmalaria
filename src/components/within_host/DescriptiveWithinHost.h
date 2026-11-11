@@ -50,7 +50,7 @@ public:
                                const DescriptiveWithinHostParams& descriptive_params, LocalRng& rng,
                                double comorbidity_factor);
 
-    void import_infection(LocalRng& rng) override;
+    void import_infection(LocalRng& rng, const Clock& clock) override;
 
     /// load an infection from a checkpoint
     virtual void load_infection(std::istream& stream);
@@ -65,7 +65,7 @@ public:
     bool summarize(Host::Human& human) const override;
 
 protected:
-    void clear_infections(Treatments::Stages stage) override;
+    void clear_infections(const Clock& clock, Treatments::Stages stage) override;
 
     void checkpoint(std::istream& stream) override;
     void checkpoint(std::ostream& stream) override;
@@ -74,7 +74,8 @@ protected:
     void treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d) override;
 
 private:
-    std::unique_ptr<DescriptiveInfection> new_infection(LocalRng& rng, uint32_t genotype, int origin) const;
+    std::unique_ptr<DescriptiveInfection> new_infection(LocalRng& rng, const Clock& clock, uint32_t genotype,
+                                                        int origin) const;
 
     /** The list of all infections this human has.
      * 

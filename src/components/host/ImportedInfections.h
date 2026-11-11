@@ -103,7 +103,7 @@ public:
         if (rate_now > 0.0) {
             for (Human& human : population) {
                 if (human.host_rng.bernoulli(rate_now)) {
-                    human.within_host_model->import_infection(human.host_rng);
+                    human.within_host_model->import_infection(human.host_rng, human.clock());
                     mon::record_event(human.recorder(), mon::measure("nNewInfections"), human.monitoring_key());
                     mon::record_event(human.recorder(), mon::measure("nNewInfections_Imported"),
                                       human.monitoring_key());

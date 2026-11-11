@@ -141,7 +141,7 @@ void Human::record_deploy(mon::Measure timed_measure, mon::Measure cts_measure, 
 void Human::record_event(mon::Measure measure) { mon::record_event(recorder(), measure, monitoring_key()); }
 
 bool Human::diagnostic_result(const WithinHost::Diagnostic& diagnostic) {
-    return within_host_model->diagnostic_result(intervention_rng, diagnostic);
+    return within_host_model->diagnostic_result(intervention_rng, clock(), diagnostic);
 }
 
 void Human::treat_simple(SimTime time_liver, SimTime time_blood) {

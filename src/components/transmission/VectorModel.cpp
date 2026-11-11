@@ -317,7 +317,7 @@ void VectorModel::vector_update(const std::vector<Host::Human>& population) {
 
         prob_transmission_i.assign(num_genotypes(), 0.0);
         prob_transmission_l.assign(num_genotypes(), 0.0);
-        whm.prob_transmission_to_mosquito(prob_transmission_i, prob_transmission_l);
+        whm.prob_transmission_to_mosquito(clock(), prob_transmission_i, prob_transmission_l);
 
         for (size_t s = 0; s < species_index.size(); ++s) {
             // NOTE: calculate availability relative to age at end of time step;

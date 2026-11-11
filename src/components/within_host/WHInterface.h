@@ -34,6 +34,7 @@
 class UnittestUtil;
 
 namespace OM {
+class Clock;
 namespace Host {
 class Human;
 }
@@ -95,14 +96,14 @@ public:
      * 
      * Calulates the probability for imported infections _i and
      * for local infections _l */
-    virtual double prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+    virtual double prob_transmission_to_mosquito(const Clock& clock, std::vector<double>& prob_trans_genotype_i,
                                                  std::vector<double>& prob_trans_genotype_l) const = 0;
 
     /// @returns true if host has patent parasites
     virtual bool summarize(Host::Human& human) const = 0;
 
     /// Create a new infection within this human
-    virtual void import_infection(LocalRng& rng) = 0;
+    virtual void import_infection(LocalRng& rng, const Clock& clock) = 0;
 
     /**
      * Carry out the effects of some treatment option, optionally with intervention deployment.
@@ -157,7 +158,7 @@ public:
      * 
      * @returns true when the diagnostic is positive
      */
-    virtual bool diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const = 0;
+    virtual bool diagnostic_result(LocalRng& rng, const Clock& clock, const Diagnostic& diagnostic) const = 0;
 
     /** Use the pathogenesis model to determine, based on infection status
      * and random draw, this person't morbidity.

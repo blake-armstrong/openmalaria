@@ -48,9 +48,9 @@ DescriptiveWithinHostModel::DescriptiveWithinHostModel(const FalciparumParams& p
 
 // -----  Simple infection adders/removers  -----
 
-std::unique_ptr<DescriptiveInfection> DescriptiveWithinHostModel::new_infection(LocalRng& rng, uint32_t genotype,
-                                                                                int origin) const {
-    return std::make_unique<DescriptiveInfection>(descriptive_params->infection, clock(), params().latent_p, rng,
+std::unique_ptr<DescriptiveInfection> DescriptiveWithinHostModel::new_infection(LocalRng& rng, const Clock& clock,
+                                                                                uint32_t genotype, int origin) const {
+    return std::make_unique<DescriptiveInfection>(descriptive_params->infection, clock, params().latent_p, rng,
                                                   genotype, origin);
 }
 
@@ -59,8 +59,8 @@ void DescriptiveWithinHostModel::load_infection(istream& stream) {
         std::make_unique<DescriptiveInfection>(descriptive_params->infection, params().latent_p, stream));
 }
 
-void DescriptiveWithinHostModel::clear_infections(Treatments::Stages stage) {
-    const SimTime latest_ts0 = clock().latest_ts0();
+void DescriptiveWithinHostModel::clear_infections(const Clock& clock, Treatments::Stages stage) {
+    const SimTime latest_ts0 = clock.latest_ts0();
     for (auto inf = infections.begin(); inf != infections.end();) {
         if (stage == Treatments::BOTH || (stage == Treatments::LIVER && !(*inf)->blood_stage(latest_ts0)) ||
             (stage == Treatments::BLOOD && (*inf)->blood_stage(latest_ts0))) {
@@ -82,15 +82,15 @@ void DescriptiveWithinHostModel::clear_immunity() {
     cumulative_y_lag = 0.0;
 }
 
-void DescriptiveWithinHostModel::import_infection(LocalRng& rng) {
+void DescriptiveWithinHostModel::import_infection(LocalRng& rng, const Clock& clock) {
     if (num_infs < MaxInfections) {
         cumulative_h += 1;
         num_infs += 1;
         // This is a hook, used by interventions. The newly imported infections
         // should use initial frequencies to select genotypes.
         vector<double> weights(0); // zero length: signal to use initial frequencies
-        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), weights);
-        infections.push_back(new_infection(rng, genotype, WithinHost::InfectionOrigin::Imported));
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock, weights);
+        infections.push_back(new_infection(rng, clock, genotype, WithinHost::InfectionOrigin::Imported));
     }
     assert(num_infs == static_cast<int>(infections.size()));
 }
@@ -100,6 +100,7 @@ void DescriptiveWithinHostModel::import_infection(LocalRng& rng) {
 void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
                                         vector<double>& genotype_weights_i, vector<double>& genotype_weights_l,
                                         double age_in_years) {
+    const Clock& clock = human.clock();
     // Note: adding infections at the beginning of the update instead of the end
     // shouldn't be significant since before latentp delay nothing is updated.
     const int n_new_infs_to_be_created_i = n_new_infs_i;
@@ -111,30 +112,30 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
     num_infs += n_new_infs_i;
     assert(num_infs >= 0 && num_infs <= MaxInfections);
     for (int i = 0; i < n_new_infs_i; ++i) {
-        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), genotype_weights_i);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock, genotype_weights_i);
 
         // If opt_vaccine_genotype is true the infection is discarded with probability 1-vaccineFactor
         if (opt_vaccine_genotype) {
             const double vaccine_factor = human.vaccine.get_factor(interventions::vaccines::PEV, genotype);
             if (vaccine_factor == 1.0 || human.host_rng.bernoulli(vaccine_factor))
-                infections.push_back(new_infection(rng, genotype, InfectionOrigin::Introduced));
+                infections.push_back(new_infection(rng, clock, genotype, InfectionOrigin::Introduced));
         } else if (opt_vaccine_genotype == false)
-            infections.push_back(new_infection(rng, genotype, InfectionOrigin::Introduced));
+            infections.push_back(new_infection(rng, clock, genotype, InfectionOrigin::Introduced));
     }
     assert(num_infs == static_cast<int>(infections.size()));
 
     num_infs += n_new_infs_l;
     assert(num_infs >= 0 && num_infs <= MaxInfections);
     for (int i = 0; i < n_new_infs_l; ++i) {
-        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), genotype_weights_l);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock, genotype_weights_l);
 
         // If opt_vaccine_genotype is true the infection is discarded with probability 1-vaccineFactor
         if (opt_vaccine_genotype) {
             const double vaccine_factor = human.vaccine.get_factor(interventions::vaccines::PEV, genotype);
             if (vaccine_factor == 1.0 || human.host_rng.bernoulli(vaccine_factor))
-                infections.push_back(new_infection(rng, genotype, InfectionOrigin::Indigenous));
+                infections.push_back(new_infection(rng, clock, genotype, InfectionOrigin::Indigenous));
         } else if (opt_vaccine_genotype == false)
-            infections.push_back(new_infection(rng, genotype, InfectionOrigin::Indigenous));
+            infections.push_back(new_infection(rng, clock, genotype, InfectionOrigin::Indigenous));
     }
     assert(num_infs == static_cast<int>(infections.size()));
 
@@ -144,8 +145,8 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
     hrp2_density = 0.0;
     time_step_max_density = 0.0;
 
-    const SimTime ts0 = clock().ts0();
-    const SimTime latest_ts0 = clock().latest_ts0();
+    const SimTime ts0 = clock.ts0();
+    const SimTime latest_ts0 = clock.latest_ts0();
     const bool treatment_liver = treat_expiry_liver > ts0;
     const bool treatment_blood = treat_expiry_blood > ts0;
 
@@ -171,7 +172,7 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
         const double bsv_factor =
             human.vaccine.get_factor(interventions::vaccines::BSV, opt_vaccine_genotype ? (*inf)->genotype() : 0);
 
-        (*inf)->determine_densities(rng, clock(), cumulative_h, inf_step_max_dens, imm_surv_fact, innate_imm_surv_fact,
+        (*inf)->determine_densities(rng, clock, cumulative_h, inf_step_max_dens, imm_surv_fact, innate_imm_surv_fact,
                                     bsv_factor);
 
         if (descriptive_params->infection.bugfix_max_dens)
@@ -190,12 +191,12 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
     // As in AJTMH p22, cumulative_h (X_h + 1) doesn't include infections added
     // this time-step and cumulative_Y only includes past densities.
     cumulative_h += n_new_infs_i + n_new_infs_l;
-    cumulative_y += clock().one_ts() * total_density;
+    cumulative_y += clock.one_ts() * total_density;
 
     assert((std::isfinite)(total_density)); // inf probably wouldn't be a problem but NaN would be
 
     // Cache total density for infectiousness calculations
-    const int y_lag_i = clock().modulo_steps(clock().ts1(), params().y_lag_len);
+    const int y_lag_i = clock.modulo_steps(clock.ts1(), params().y_lag_len);
 
     for (size_t g = 0; g < genotypes().count(); ++g) {
         y_lag_imported[y_lag_i * genotypes().count() + g] = 0.0;

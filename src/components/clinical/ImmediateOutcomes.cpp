@@ -203,7 +203,7 @@ void ImmediateOutcomes::uncomplicated_event(Human& human, Episode::State pg_stat
         if (io.use_diagnostic_uc) {
             mon::record_event(human.recorder(), mon::measure("nTreatDiagnostics"), human.monitoring_key());
             auto diag = params().diagnostics->monitoring_diagnostic();
-            if (!human.within_host_model->diagnostic_result(human.clinical_rng, diag))
+            if (!human.within_host_model->diagnostic_result(human.clinical_rng, clock(), diag))
                 return; // negative outcome: no treatment
         }
 

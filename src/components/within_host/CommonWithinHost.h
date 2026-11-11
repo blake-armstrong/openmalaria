@@ -68,7 +68,7 @@ public:
                      const TreatmentRegistry& treatments, const CommonWithinHostParams& common_params, LocalRng& rng,
                      double comorbidity_factor);
 
-    void import_infection(LocalRng& rng) override;
+    void import_infection(LocalRng& rng, const Clock& clock) override;
 
     void treat_pk_pd(size_t schedule, size_t dosage, double age, double delay_d) override;
     void clear_immunity() override;
@@ -84,13 +84,14 @@ public:
     bool summarize(Host::Human& human) const override;
 
 protected:
-    void clear_infections(Treatments::Stages stage) override;
+    void clear_infections(const Clock& clock, Treatments::Stages stage) override;
 
     void checkpoint(std::istream& stream) override;
     void checkpoint(std::ostream& stream) override;
 
 private:
-    std::unique_ptr<CommonInfection> new_infection(LocalRng& rng, uint32_t genotype, int origin) const;
+    std::unique_ptr<CommonInfection> new_infection(LocalRng& rng, const Clock& clock, uint32_t genotype,
+                                                   int origin) const;
 
     /// Multiplies the mean mass (for this age) as a heterogeneity factor.
     double het_mass_multiplier;

@@ -53,7 +53,7 @@ public:
     explicit HypnozoiteReleaseDistribution(const config::HypnozoiteReleaseDistribution& distribution);
 
     /// Sample the time until next release
-    SimTime sample_release_delay(LocalRng& rng, const Clock& clock) const;
+    SimTime sample_release_delay(LocalRng& rng, const TimeSettings& clock) const;
 
 private:
     std::unique_ptr<util::LognormalSampler> sampler;
@@ -83,7 +83,6 @@ struct VivaxParams {
     std::string vivax_clin_option = " ";
     std::map<double, int> n_hypnozoites_prob_map;
     double p_het_no_pq = std::numeric_limits<double>::signaling_NaN();
-    const Clock* clock = nullptr;
 
     VivaxParams() = default;
     VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const Clock& clock);
@@ -92,7 +91,7 @@ struct VivaxParams {
 
     int sample_n_hypnozoites(LocalRng& rng) const;
     /// Time to hypnozoite release after initial release
-    SimTime sample_release_delay(LocalRng& rng) const;
+    SimTime sample_release_delay(LocalRng& rng, const TimeSettings& clock) const;
 };
 
 class WHVivax;
@@ -112,7 +111,7 @@ public:
      * @param host      The host creating this. Not really needed, except to
      * prevent VivaxBrood being default-constructed by its container.
      */
-    VivaxBrood(LocalRng& rng, const VivaxParams& params, int origin, WHVivax* host);
+    VivaxBrood(LocalRng& rng, const VivaxParams& params, const Clock& clock, int origin, WHVivax* host);
     VivaxBrood(const VivaxBrood&) = default;
     VivaxBrood& operator=(const VivaxBrood&) = default;
     VivaxBrood(VivaxBrood&&) = default;
@@ -134,7 +133,7 @@ public:
      *  or liver stages) and whether a new primary blood-stage has started (to
      *  update cumPrimInf)
      */
-    UpdResult update(LocalRng& rng, const VivaxParams& params);
+    UpdResult update(LocalRng& rng, const VivaxParams& params, const Clock& clock);
 
     inline void set_had_event(bool had_event) { this->had_event = had_event; }
     inline bool has_had_event() const { return had_event; }
@@ -195,18 +194,18 @@ public:
     WHVivax& operator=(WHVivax&&) = delete;
     //@}
 
-    double prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+    double prob_transmission_to_mosquito(const Clock& clock, std::vector<double>& prob_trans_genotype_i,
                                          std::vector<double>& prob_trans_genotype_l) const override;
 
     bool summarize(Host::Human& human) const override;
 
-    void import_infection(LocalRng& rng) override;
+    void import_infection(LocalRng& rng, const Clock& clock) override;
 
     void update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
                 std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
                 double age_in_years) override;
 
-    bool diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const override;
+    bool diagnostic_result(LocalRng& rng, const Clock& clock, const Diagnostic& diagnostic) const override;
 
     Pathogenesis::StatePair determine_morbidity(Host::Human& human, double age_years, bool) override;
 

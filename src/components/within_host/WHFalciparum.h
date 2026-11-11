@@ -86,7 +86,6 @@ struct FalciparumParams {
 
     const GenotypeRegistry* genotypes = nullptr;
     const DiagnosticRegistry* diagnostics = nullptr;
-    const Clock* clock = nullptr;
 
     FalciparumParams() = default;
     FalciparumParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
@@ -106,7 +105,7 @@ public:
     ~WHFalciparum() override;
     //@}
 
-    double prob_transmission_to_mosquito(std::vector<double>& prob_trans_genotype_i,
+    double prob_transmission_to_mosquito(const Clock& clock, std::vector<double>& prob_trans_genotype_i,
                                          std::vector<double>& prob_trans_genotype_l) const override;
 
     // No PQ treatment for falciparum in current models:
@@ -114,7 +113,7 @@ public:
 
     inline double get_total_density() const override { return total_density; }
 
-    bool diagnostic_result(LocalRng& rng, const Diagnostic& diagnostic) const override;
+    bool diagnostic_result(LocalRng& rng, const Clock& clock, const Diagnostic& diagnostic) const override;
     void treatment(Host::Human& human, TreatmentId treat_id) override;
     bool treat_simple(Host::Human& human, SimTime time_liver, SimTime time_blood) override;
 
@@ -128,7 +127,7 @@ protected:
      * 
      * @param stage Which stages of the infection are affected
      */
-    virtual void clear_infections(Treatments::Stages stage) = 0;
+    virtual void clear_infections(const Clock& clock, Treatments::Stages stage) = 0;
 
     ///@brief Immunity model parameters
     //@{
@@ -189,7 +188,6 @@ protected:
     const FalciparumParams& params() const { return *falciparum_params; }
     const GenotypeRegistry& genotypes() const { return *params().genotypes; }
     const DiagnosticRegistry& diagnostics() const { return *params().diagnostics; }
-    const Clock& clock() const { return *params().clock; }
 
 private:
     const FalciparumParams* falciparum_params;
