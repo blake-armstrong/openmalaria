@@ -35,17 +35,19 @@ using namespace OM::util;
 
 // -----  ESCaseManagement  -----
 
-void EventSchedulerParams::set_health_system(const config::EventScheduler& es_data,
-                                             util::AgeGroupInterpolator& case_fatality_rate,
-                                             DecisionTreeLibrary& decision_trees, const Clock& clock,
-                                             const util::CommandLineOptions& command_line) {
-    uncomplicated_tree = &decision_trees.create(es_data.uncomplicated, true);
-    complicated_tree = &decision_trees.create(es_data.complicated, false);
-
-    set_parameters(es_data, case_fatality_rate, clock, command_line);
+EventSchedulerHealthSystem EventSchedulerParams::health_system(const config::EventScheduler& es_data,
+                                                               util::AgeGroupInterpolator& case_fatality_rate,
+                                                               DecisionTreeLibrary& decision_trees, const Clock& clock,
+                                                               const util::CommandLineOptions& command_line) const {
+    const CMDecisionTree& uncomplicated = decision_trees.create(es_data.uncomplicated, true);
+    const CMDecisionTree& complicated = decision_trees.create(es_data.complicated, false);
+    EventSchedulerHealthSystem out = parameters(es_data, case_fatality_rate, clock, command_line);
+    out.uncomplicated_tree = &uncomplicated;
+    out.complicated_tree = &complicated;
+    return out;
 }
 
-CMDTOut ESCaseManagement::execute(const EventSchedulerParams& params, const CMHostData& host_data) {
+CMDTOut ESCaseManagement::execute(const EventSchedulerHealthSystem& params, const CMHostData& host_data) {
     assert(host_data.pg_state & Episode::Sick);
     //TODO: should we remove any existing prescriptions?
     //TODO: Note that these trees do both "access" and "case management" decisions.

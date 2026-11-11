@@ -33,24 +33,24 @@ using namespace ::OM::util;
 
 // ———  static, init  ———
 
-void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_description,
+void ClinicalParams::set_decision_tree_5day(HealthSystemParams& out, const config::DecisionTree5Day& hs_description,
                                             DecisionTreeLibrary& decision_trees,
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions,
-                                            const Clock& clock) {
+                                            const Clock& clock) const {
     const double access_uc_official1 = hs_description.p_seek_official_care_uncomplicated1;
     const double access_uc_official2 = hs_description.p_seek_official_care_uncomplicated2;
     // Note: this asymmetry is historical, and probably matters little:
-    five_day.access_uc_self_treat[FirstLine] = hs_description.p_self_treat_uncomplicated;
-    five_day.access_uc_self_treat[SecondLine] = 0.0;
-    five_day.access_uc_any[FirstLine] = access_uc_official1 + five_day.access_uc_self_treat[FirstLine];
-    five_day.access_uc_any[SecondLine] = access_uc_official1 + five_day.access_uc_self_treat[SecondLine];
-    five_day.access_severe = hs_description.p_seek_official_care_severe;
+    out.five_day.access_uc_self_treat[FirstLine] = hs_description.p_self_treat_uncomplicated;
+    out.five_day.access_uc_self_treat[SecondLine] = 0.0;
+    out.five_day.access_uc_any[FirstLine] = access_uc_official1 + out.five_day.access_uc_self_treat[FirstLine];
+    out.five_day.access_uc_any[SecondLine] = access_uc_official1 + out.five_day.access_uc_self_treat[SecondLine];
+    out.five_day.access_severe = hs_description.p_seek_official_care_severe;
 
-    if (access_uc_official1 < 0.0 || five_day.access_uc_self_treat[FirstLine] < 0.0 ||
-        five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
-        five_day.access_uc_self_treat[SecondLine] < 0.0 || five_day.access_uc_any[SecondLine] > 1.0 ||
-        five_day.access_severe < 0.0 || five_day.access_severe > 1.0) {
+    if (access_uc_official1 < 0.0 || out.five_day.access_uc_self_treat[FirstLine] < 0.0 ||
+        out.five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
+        out.five_day.access_uc_self_treat[SecondLine] < 0.0 || out.five_day.access_uc_any[SecondLine] > 1.0 ||
+        out.five_day.access_severe < 0.0 || out.five_day.access_severe > 1.0) {
         throw util::XmlScenarioError("healthSystem: "
                                      "pSeekOfficialCareUncomplicated1 and pSelfTreatUncomplicated must be"
                                      " at least 0 and their sum must be at most 1, and"
@@ -58,14 +58,14 @@ void ClinicalParams::set_decision_tree_5day(const config::DecisionTree5Day& hs_d
                                      "be in range [0,1]");
     }
 
-    decision_tree_5day.tree_uc_official = &decision_trees.create(hs_description.tree_uc_official, true);
-    decision_tree_5day.tree_uc_self_treat = &decision_trees.create(hs_description.tree_uc_self_treat, true);
+    out.decision_tree_5day.tree_uc_official = &decision_trees.create(hs_description.tree_uc_official, true);
+    out.decision_tree_5day.tree_uc_self_treat = &decision_trees.create(hs_description.tree_uc_self_treat, true);
 
-    five_day.cure_rate_severe = hs_description.cure_rate_severe;
-    five_day.treatment_severe = within_host.treatments.add(hs_description.treatment_severe, interventions, clock);
+    out.five_day.cure_rate_severe = hs_description.cure_rate_severe;
+    out.five_day.treatment_severe = within_host.treatments.add(hs_description.treatment_severe, interventions, clock);
 
     if (vivax_simple_model) {
-        within_host.vivax.set_health_system(
+        out.vivax = within_host.vivax.add_health_system(
             hs_description.liver_stage_drug.has_value() ? &*hs_description.liver_stage_drug : nullptr);
     } else if (hs_description.liver_stage_drug.has_value()) {
         throw util::XmlScenarioError("health-system's liverStageDrug element only supported by vivax");
@@ -85,14 +85,14 @@ void DecisionTree5Day::uncomplicated_event(Human& human, Episode::State pg_state
     latest_report.update(human, Episode::State(pg_state));
 
     const double x = human.clinical_rng.uniform_01();
-    if (x < params().five_day.access_uc_any[regimen] * treatment_seeking_factor) {
+    if (x < health_system().five_day.access_uc_any[regimen] * treatment_seeking_factor) {
         const CMHostData host_data(human, human.clinical_rng, Sim::in_years(human.age(params().clock().ts0())),
                                    pg_state);
 
         // Run tree (which may deploy treatment)
-        const CMDTOut output = (x < params().five_day.access_uc_self_treat[regimen] * treatment_seeking_factor)
-                                   ? params().decision_tree_5day.tree_uc_self_treat->exec(host_data)
-                                   : params().decision_tree_5day.tree_uc_official->exec(host_data);
+        const CMDTOut output = (x < health_system().five_day.access_uc_self_treat[regimen] * treatment_seeking_factor)
+                                   ? health_system().decision_tree_5day.tree_uc_self_treat->exec(host_data)
+                                   : health_system().decision_tree_5day.tree_uc_official->exec(host_data);
 
         if (output.treated) { // if any treatment or intervention deployed
             t_last_treatment = params().clock().ts0();

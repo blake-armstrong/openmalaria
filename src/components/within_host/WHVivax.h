@@ -62,7 +62,6 @@ private:
 
 struct VivaxHealthSystemParams {
     bool ignore_no_pq = false;
-    double p_het_no_pq = std::numeric_limits<double>::signaling_NaN();
     double p_receive_pq = std::numeric_limits<double>::signaling_NaN();
     double effectiveness_pq = std::numeric_limits<double>::signaling_NaN();
 };
@@ -83,13 +82,13 @@ struct VivaxParams {
     double p_event_is_severe = std::numeric_limits<double>::signaling_NaN();
     std::string vivax_clin_option = " ";
     std::map<double, int> n_hypnozoites_prob_map;
-    VivaxHealthSystemParams health_system;
+    double p_het_no_pq = std::numeric_limits<double>::signaling_NaN();
     const Clock* clock = nullptr;
 
     VivaxParams() = default;
     VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const Clock& clock);
 
-    void set_health_system(const config::LiverStageDrug* elt);
+    VivaxHealthSystemParams add_health_system(const config::LiverStageDrug* elt);
 
     int sample_n_hypnozoites(LocalRng& rng) const;
     /// Time to hypnozoite release after initial release

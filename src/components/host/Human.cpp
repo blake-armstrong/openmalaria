@@ -120,6 +120,8 @@ Human::Human(SimTime date_of_birth, const HumanParams& params, util::MasterRng& 
     clinical_model = params.clinical->create(het.treatment_seeking_factor, *params.recorder);
 }
 
+const Clinical::HealthSystemParams& Human::health_system() const { return clinical_model->health_system(); }
+
 void Human::add_to_cohort(ComponentId id, SimTime duration) {
     if (duration <= Sim::zero())
         return; // nothing to do

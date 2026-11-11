@@ -36,7 +36,7 @@ using WithinHost::WHInterface;
  *****************************************************************************/
 class ESCaseManagement {
 public:
-    static CMDTOut execute(const EventSchedulerParams& params, const CMHostData& host_data);
+    static CMDTOut execute(const EventSchedulerHealthSystem& params, const CMHostData& host_data);
 };
 
 }

@@ -25,6 +25,7 @@
 
 #include "core/Global.h"
 #include "components/within_host/WHInterface.h"
+#include "components/within_host/WHVivax.h"
 #include "core/Parameters.h"
 #include "core/registry.h"
 #include "core/util/AgeGroupInterpolation.h"
@@ -65,7 +66,6 @@ class DecisionTreeLibrary;
 enum CaseType : std::uint8_t { FirstLine, SecondLine, NumCaseTypes }; // NOLINT(cppcoreguidelines-use-enum-class)
 
 struct CM5DayParams {
-    bool cfr_pf_use_hospital = false;
     std::array<double, NumCaseTypes> access_uc_any{};
     std::array<double, NumCaseTypes> access_uc_self_treat{};
     double access_severe = 0.0;
@@ -85,20 +85,7 @@ struct DecisionTree5DayParams {
     const CMDecisionTree* tree_uc_self_treat = nullptr;
 };
 
-struct EventSchedulerParams {
-    EventSchedulerParams() = default;
-    EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                         const config::Clinical& clinical, const Clock& clock,
-                         const util::CommandLineOptions& command_line);
-
-    void set_health_system(const config::EventScheduler& es_data, util::AgeGroupInterpolator& case_fatality_rate,
-                           DecisionTreeLibrary& decision_trees, const Clock& clock,
-                           const util::CommandLineOptions& command_line);
-    void set_parameters(const config::EventScheduler& es_data, util::AgeGroupInterpolator& case_fatality_rate,
-                        const Clock& clock, const util::CommandLineOptions& command_line);
-
-    bool non_malaria_fevers = false;
-
+struct EventSchedulerHealthSystem {
     const CMDecisionTree* uncomplicated_tree = nullptr;
     const CMDecisionTree* complicated_tree = nullptr;
 
@@ -116,11 +103,6 @@ struct EventSchedulerParams {
     /// probability 1-day delay to treatment seeking, etc. Last value must be 1.
     /// Index units are days.
     std::vector<double> cum_daily_pr_imm_ucts;
-
-    /// Parameter of S(t) for t > 0
-    double neg_v = 0.0;
-    /// Parameter
-    double alpha = 0.0;
 
     /** Base log odds of treatment of non-malarial fevers in absense of a
      * malaria diagnostic and irrespective of whether treatment is needed.
@@ -146,6 +128,28 @@ struct EventSchedulerParams {
     /** Case fatality rate of non-malaria fevers requiring treatment given that
      * the case is not treated. */
     util::AgeGroupInterpolator severe_nmf_mortality;
+};
+
+struct EventSchedulerParams {
+    EventSchedulerParams() = default;
+    EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
+                         const config::Clinical& clinical, const Clock& clock,
+                         const util::CommandLineOptions& command_line);
+
+    EventSchedulerHealthSystem health_system(const config::EventScheduler& es_data,
+                                             util::AgeGroupInterpolator& case_fatality_rate,
+                                             DecisionTreeLibrary& decision_trees, const Clock& clock,
+                                             const util::CommandLineOptions& command_line) const;
+    EventSchedulerHealthSystem parameters(const config::EventScheduler& es_data,
+                                          util::AgeGroupInterpolator& case_fatality_rate, const Clock& clock,
+                                          const util::CommandLineOptions& command_line) const;
+
+    bool non_malaria_fevers = false;
+
+    /// Parameter of S(t) for t > 0
+    double neg_v = 0.0;
+    /// Parameter
+    double alpha = 0.0;
 
     /// Probability that an NMF needs antibiotic treatment and could lead to death.
     util::AgeGroupInterpolator nmf_need_antibiotic;
@@ -164,6 +168,20 @@ struct ClinicalSetup {
     const config::Clinical* clinical = nullptr;
     const config::HealthSystem* initial_health_system = nullptr;
     const Clock* clock = nullptr;
+};
+
+struct HealthSystemParams {
+    /// Age-specific hospital case fatality "rates"
+    util::AgeGroupInterpolator case_fatality_rate;
+    /// Age-specific in-hospital rates of sequelae given a severe malaria bout
+    /// Note: out-patients have currently have the same probabilities of sequelae
+    util::AgeGroupInterpolator p_sequelae_inpatient;
+
+    CM5DayParams five_day;
+    ImmediateOutcomesParams immediate_outcomes;
+    DecisionTree5DayParams decision_tree_5day;
+    EventSchedulerHealthSystem event_scheduler;
+    WithinHost::VivaxHealthSystemParams vivax;
 };
 
 struct ClinicalParams {
@@ -185,6 +203,7 @@ struct ClinicalParams {
     bool indirect_mort_bugfix = false;
     bool health_system_memory_fix = false;
     bool vivax_simple_model = false;
+    bool cfr_pf_use_hospital = false;
 
     const WithinHost::DiagnosticRegistry* diagnostics = nullptr;
 
@@ -197,26 +216,17 @@ struct ClinicalParams {
     /// Non-malaria mortality in under 1year olds.
     double non_malaria_infant_mortality = 0.0;
 
-    /// Age-specific hospital case fatality "rates"
-    util::AgeGroupInterpolator case_fatality_rate;
-    /// Age-specific in-hospital rates of sequelae given a severe malaria bout
-    /// Note: out-patients have currently have the same probabilities of sequelae
-    util::AgeGroupInterpolator p_sequelae_inpatient;
-
-    CM5DayParams five_day;
-    ImmediateOutcomesParams immediate_outcomes;
-    DecisionTree5DayParams decision_tree_5day;
     EventSchedulerParams event_scheduler;
-
-private:
+    HealthSystemParams health_system;
     const Clock* sim_clock = nullptr;
 
-    void set_immediate_outcomes(const config::ImmediateOutcomes& hs_description,
+private:
+    void set_immediate_outcomes(HealthSystemParams& out, const config::ImmediateOutcomes& hs_description,
                                 WithinHost::WithinHostModel& within_host,
-                                const interventions::InterventionManager& interventions, const Clock& clock);
-    void set_decision_tree_5day(const config::DecisionTree5Day& hs_description, DecisionTreeLibrary& decision_trees,
-                                WithinHost::WithinHostModel& within_host,
-                                const interventions::InterventionManager& interventions, const Clock& clock);
+                                const interventions::InterventionManager& interventions, const Clock& clock) const;
+    void set_decision_tree_5day(HealthSystemParams& out, const config::DecisionTree5Day& hs_description,
+                                DecisionTreeLibrary& decision_trees, WithinHost::WithinHostModel& within_host,
+                                const interventions::InterventionManager& interventions, const Clock& clock) const;
 };
 
 std::string_view model_name(const util::ModelOptionFlags& options, const config::HealthSystem& initial_health_system);

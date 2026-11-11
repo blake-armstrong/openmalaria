@@ -92,10 +92,10 @@ WithinHost::TreatmentId get_health_system_treatment_by_name(const config::Treatm
 
 // ———  static, init  ———
 
-void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_description,
+void ClinicalParams::set_immediate_outcomes(HealthSystemParams& out, const config::ImmediateOutcomes& hs_description,
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions,
-                                            const Clock& clock) {
+                                            const Clock& clock) const {
     const std::string &first_line = hs_description.drug_regimen.first_line,
                       &second_line = hs_description.drug_regimen.second_line,
                       &inpatient = hs_description.drug_regimen.inpatient;
@@ -105,16 +105,16 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
     const double access_uc_official1 = hs_description.p_seek_official_care_uncomplicated1;
     const double access_uc_official2 = hs_description.p_seek_official_care_uncomplicated2;
     // Note: this asymmetry is historical, and probably matters little:
-    five_day.access_uc_self_treat[FirstLine] = hs_description.p_self_treat_uncomplicated;
-    five_day.access_uc_self_treat[SecondLine] = 0.0;
-    five_day.access_uc_any[FirstLine] = access_uc_official1 + five_day.access_uc_self_treat[FirstLine];
-    five_day.access_uc_any[SecondLine] = access_uc_official1 + five_day.access_uc_self_treat[SecondLine];
-    five_day.access_severe = hs_description.p_seek_official_care_severe;
+    out.five_day.access_uc_self_treat[FirstLine] = hs_description.p_self_treat_uncomplicated;
+    out.five_day.access_uc_self_treat[SecondLine] = 0.0;
+    out.five_day.access_uc_any[FirstLine] = access_uc_official1 + out.five_day.access_uc_self_treat[FirstLine];
+    out.five_day.access_uc_any[SecondLine] = access_uc_official1 + out.five_day.access_uc_self_treat[SecondLine];
+    out.five_day.access_severe = hs_description.p_seek_official_care_severe;
 
-    if (access_uc_official1 < 0.0 || five_day.access_uc_self_treat[FirstLine] < 0.0 ||
-        five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
-        five_day.access_uc_self_treat[SecondLine] < 0.0 || five_day.access_uc_any[SecondLine] > 1.0 ||
-        five_day.access_severe < 0.0 || five_day.access_severe > 1.0) {
+    if (access_uc_official1 < 0.0 || out.five_day.access_uc_self_treat[FirstLine] < 0.0 ||
+        out.five_day.access_uc_any[FirstLine] > 1.0 || access_uc_official2 < 0.0 ||
+        out.five_day.access_uc_self_treat[SecondLine] < 0.0 || out.five_day.access_uc_any[SecondLine] > 1.0 ||
+        out.five_day.access_severe < 0.0 || out.five_day.access_severe > 1.0) {
         throw util::XmlScenarioError("healthSystem: "
                                      "pSeekOfficialCareUncomplicated1 and pSelfTreatUncomplicated must be"
                                      " at least 0 and their sum must be at most 1, and"
@@ -143,39 +143,39 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
             "healthSystem initialACR/compliance/nonCompliersEffective: pSelfTreatment must be in range [0,1]");
     }
 
-    immediate_outcomes.cure_rate_uc_official[FirstLine] =
+    out.immediate_outcomes.cure_rate_uc_official[FirstLine] =
         compliance_first_line * cure_rate_first_line + (1 - compliance_first_line) * non_compliers_effective_first_line;
-    immediate_outcomes.cure_rate_uc_official[SecondLine] =
+    out.immediate_outcomes.cure_rate_uc_official[SecondLine] =
         compliance_second_line * cure_rate_second_line +
         (1 - compliance_second_line) * non_compliers_effective_second_line;
-    immediate_outcomes.cure_rate_uc_self_treat[FirstLine] =
+    out.immediate_outcomes.cure_rate_uc_self_treat[FirstLine] =
         compliance_self_treatment * cure_rate_self_treatment +
         (1 - compliance_self_treatment) * non_compliers_effective_first_line;
-    immediate_outcomes.cure_rate_uc_self_treat[SecondLine] = 0.0; // as with access, this is a historical asymmetry
+    out.immediate_outcomes.cure_rate_uc_self_treat[SecondLine] = 0.0; // as with access, this is a historical asymmetry
 
-    five_day.cure_rate_severe = get_health_system_acr_by_name(hs_description.initial_acr, inpatient);
+    out.five_day.cure_rate_severe = get_health_system_acr_by_name(hs_description.initial_acr, inpatient);
 
-    immediate_outcomes.treatment_uc[FirstLine] = get_health_system_treatment_by_name(
+    out.immediate_outcomes.treatment_uc[FirstLine] = get_health_system_treatment_by_name(
         hs_description.treatment_actions, first_line, within_host, interventions, clock);
 
     if (second_line == first_line)
-        immediate_outcomes.treatment_uc[SecondLine] = immediate_outcomes.treatment_uc[FirstLine];
+        out.immediate_outcomes.treatment_uc[SecondLine] = out.immediate_outcomes.treatment_uc[FirstLine];
     else
-        immediate_outcomes.treatment_uc[SecondLine] = get_health_system_treatment_by_name(
+        out.immediate_outcomes.treatment_uc[SecondLine] = get_health_system_treatment_by_name(
             hs_description.treatment_actions, second_line, within_host, interventions, clock);
 
     if (inpatient == first_line)
-        five_day.treatment_severe = immediate_outcomes.treatment_uc[FirstLine];
+        out.five_day.treatment_severe = out.immediate_outcomes.treatment_uc[FirstLine];
     else if (inpatient == second_line)
-        five_day.treatment_severe = immediate_outcomes.treatment_uc[SecondLine];
+        out.five_day.treatment_severe = out.immediate_outcomes.treatment_uc[SecondLine];
     else
-        five_day.treatment_severe = get_health_system_treatment_by_name(hs_description.treatment_actions, inpatient,
-                                                                        within_host, interventions, clock);
+        out.five_day.treatment_severe = get_health_system_treatment_by_name(hs_description.treatment_actions, inpatient,
+                                                                            within_host, interventions, clock);
 
-    immediate_outcomes.use_diagnostic_uc = hs_description.use_diagnostic_uc;
+    out.immediate_outcomes.use_diagnostic_uc = hs_description.use_diagnostic_uc;
 
     if (vivax_simple_model) {
-        within_host.vivax.set_health_system(
+        out.vivax = within_host.vivax.add_health_system(
             hs_description.liver_stage_drug.has_value() ? &*hs_description.liver_stage_drug : nullptr);
     } else if (hs_description.liver_stage_drug.has_value()) {
         throw util::XmlScenarioError("health-system's liverStageDrug element only supported by vivax");
@@ -185,7 +185,7 @@ void ClinicalParams::set_immediate_outcomes(const config::ImmediateOutcomes& hs_
 // ———  per-human, update  ———
 
 void ImmediateOutcomes::uncomplicated_event(Human& human, Episode::State pg_state) {
-    const ImmediateOutcomesParams& io = params().immediate_outcomes;
+    const ImmediateOutcomesParams& io = health_system().immediate_outcomes;
     // If last treatment prescribed was in recent memory, consider second line.
     CaseType regimen = FirstLine;
     if (t_last_treatment + params().health_system_memory > params().clock().ts0()) {
@@ -196,7 +196,7 @@ void ImmediateOutcomes::uncomplicated_event(Human& human, Episode::State pg_stat
     latest_report.update(human, Episode::State(pg_state));
 
     const double x = human.clinical_rng.uniform_01();
-    if (x < params().five_day.access_uc_any[regimen] * treatment_seeking_factor) {
+    if (x < health_system().five_day.access_uc_any[regimen] * treatment_seeking_factor) {
         // UC1: official care OR self treatment
         // UC2: official care only
 
@@ -210,7 +210,7 @@ void ImmediateOutcomes::uncomplicated_event(Human& human, Episode::State pg_stat
         t_last_treatment = params().clock().ts0();
         mon::record_event(human.recorder(), TreatmentMeasures[regimen], human.monitoring_key());
 
-        const double p = (x < params().five_day.access_uc_self_treat[regimen] * treatment_seeking_factor)
+        const double p = (x < health_system().five_day.access_uc_self_treat[regimen] * treatment_seeking_factor)
                              ? io.cure_rate_uc_self_treat[regimen]
                              : io.cure_rate_uc_official[regimen];
         if (human.clinical_rng.bernoulli(p)) {

@@ -35,6 +35,7 @@ namespace Clinical {
 class ClinicalModel;
 class InfantMortality;
 struct ClinicalParams;
+struct HealthSystemParams;
 }
 namespace WithinHost {
 class WHInterface;
@@ -87,6 +88,8 @@ public:
     const mon::Surveys& surveys() const { return *survey_config; }
 
     const Clock& clock() const override { return *sim_clock; }
+
+    const Clinical::HealthSystemParams& health_system() const;
 
     /** Return date of birth */
     SimTime get_dob() const;

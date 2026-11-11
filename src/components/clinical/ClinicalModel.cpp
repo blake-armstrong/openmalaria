@@ -60,14 +60,14 @@ namespace {
 std::unique_ptr<ClinicalParams> make_decision_tree_5day(const ClinicalSetup& setup) {
     auto params = std::make_unique<ClinicalParams>(setup);
     params->kind = ClinicalParams::Kind::DecisionTree5Day;
-    params->five_day.cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
+    params->cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
     return params;
 }
 
 std::unique_ptr<ClinicalParams> make_immediate_outcomes(const ClinicalSetup& setup) {
     auto params = std::make_unique<ClinicalParams>(setup);
     params->kind = ClinicalParams::Kind::ImmediateOutcomes;
-    params->five_day.cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
+    params->cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
     return params;
 }
 
@@ -101,30 +101,33 @@ void ClinicalParams::set_health_system(const config::HealthSystem& health_system
                                        WithinHost::WithinHostModel& within_host,
                                        const interventions::InterventionManager& interventions, const Clock& clock,
                                        const util::CommandLineOptions& command_line) {
-    case_fatality_rate.set(health_system.cfr, "CFR", clock, command_line);
-    p_sequelae_inpatient.set(health_system.p_sequelae_inpatient, "pSequelaeInpatient", clock, command_line);
+    HealthSystemParams out;
+    out.case_fatality_rate.set(health_system.cfr, "CFR", clock, command_line);
+    out.p_sequelae_inpatient.set(health_system.p_sequelae_inpatient, "pSequelaeInpatient", clock, command_line);
     if (kind == Kind::EventScheduler) {
         const auto* section = std::get_if<config::EventScheduler>(&health_system.model);
         if (section == nullptr) {
             throw util::XmlScenarioError("Expected EventScheduler "
                                          "section in healthSystem data (initial or intervention)");
         }
-        event_scheduler.set_health_system(*section, case_fatality_rate, decision_trees, clock, command_line);
+        out.event_scheduler =
+            event_scheduler.health_system(*section, out.case_fatality_rate, decision_trees, clock, command_line);
     } else if (kind == Kind::ImmediateOutcomes) {
         const auto* section = std::get_if<config::ImmediateOutcomes>(&health_system.model);
         if (section == nullptr) {
             throw util::XmlScenarioError("Expected ImmediateOutcomes "
                                          "section in healthSystem data (initial or intervention)");
         }
-        set_immediate_outcomes(*section, within_host, interventions, clock);
+        set_immediate_outcomes(out, *section, within_host, interventions, clock);
     } else {
         const auto* section = std::get_if<config::DecisionTree5Day>(&health_system.model);
         if (section == nullptr) {
             throw util::XmlScenarioError("Expected DecisionTree5Day "
                                          "section in healthSystem data (initial or intervention)");
         }
-        set_decision_tree_5day(*section, decision_trees, within_host, interventions, clock);
+        set_decision_tree_5day(out, *section, decision_trees, within_host, interventions, clock);
     }
+    this->health_system = std::move(out);
 }
 
 void check_health_system_changes(const ClinicalModelRegistry& registry, const ClinicalSetup& setup,

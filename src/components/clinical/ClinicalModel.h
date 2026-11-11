@@ -90,6 +90,8 @@ public:
 
     inline const Episode::State& get_latest_state() const { return latest_state; }
 
+    const HealthSystemParams& health_system() const { return clinical_params->health_system; }
+
     /// Checkpointing
     template <class S> void operator&(S& stream) { checkpoint(stream); }
 

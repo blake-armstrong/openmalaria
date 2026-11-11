@@ -64,35 +64,36 @@ EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, con
     }
 }
 
-void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
-                                          util::AgeGroupInterpolator& case_fatality_rate, const Clock& clock,
-                                          const util::CommandLineOptions& command_line) {
+EventSchedulerHealthSystem EventSchedulerParams::parameters(const config::EventScheduler& es_data,
+                                                            util::AgeGroupInterpolator& case_fatality_rate,
+                                                            const Clock& clock,
+                                                            const util::CommandLineOptions& command_line) const {
     const config::ClinicalOutcomes& co_data = es_data.clinical_outcomes;
+    EventSchedulerHealthSystem out;
 
-    max_uc_seeking_memory = Sim::from_days(co_data.max_uc_seeking_memory);
-    uncomplicated_case_duration = Sim::from_days(co_data.uncomplicated_case_duration);
-    complicated_case_duration = Sim::from_days(co_data.complicated_case_duration);
-    extra_days_at_risk = Sim::from_days(co_data.complicated_risk_duration) - complicated_case_duration;
-    if (uncomplicated_case_duration < Sim::from_days(1) || complicated_case_duration < Sim::from_days(1) ||
-        max_uc_seeking_memory < Sim::zero() ||
-        extra_days_at_risk + complicated_case_duration < Sim::from_days(1) // at risk at least 1 day
-        || extra_days_at_risk > Sim::zero()                                // at risk longer than case duration
+    out.max_uc_seeking_memory = Sim::from_days(co_data.max_uc_seeking_memory);
+    out.uncomplicated_case_duration = Sim::from_days(co_data.uncomplicated_case_duration);
+    out.complicated_case_duration = Sim::from_days(co_data.complicated_case_duration);
+    out.extra_days_at_risk = Sim::from_days(co_data.complicated_risk_duration) - out.complicated_case_duration;
+    if (out.uncomplicated_case_duration < Sim::from_days(1) || out.complicated_case_duration < Sim::from_days(1) ||
+        out.max_uc_seeking_memory < Sim::zero() ||
+        out.extra_days_at_risk + out.complicated_case_duration < Sim::from_days(1) // at risk at least 1 day
+        || out.extra_days_at_risk > Sim::zero()                                    // at risk longer than case duration
     ) {
         throw util::XmlScenarioError(
             "Clinical outcomes: constraints on case/risk/memory duration not met (see documentation)");
     }
 
-    cum_daily_pr_imm_ucts.clear();
-    cum_daily_pr_imm_ucts.reserve(co_data.daily_pr_imm_ucts.size());
+    out.cum_daily_pr_imm_ucts.reserve(co_data.daily_pr_imm_ucts.size());
     double cum_p = 0.0;
     for (const double daily_pr : co_data.daily_pr_imm_ucts) {
         cum_p += daily_pr;
-        cum_daily_pr_imm_ucts.push_back(cum_p);
+        out.cum_daily_pr_imm_ucts.push_back(cum_p);
     }
     if (cum_p < 0.999 || cum_p > 1.001) {
         throw util::XmlScenarioError("Event scheduler: dailyPrImmUCTS seq must add up to 1");
     }
-    cum_daily_pr_imm_ucts.back() = 1.0;
+    out.cum_daily_pr_imm_ucts.back() = 1.0;
 
     case_fatality_rate.scale(alpha);
 
@@ -103,14 +104,15 @@ void EventSchedulerParams::set_parameters(const config::EventScheduler& es_data,
         const config::EventSchedulerNmf& nmf_desc = *es_data.non_malaria_fevers;
 
         const double p_t = nmf_desc.pr_treatment;
-        log_odds_ab_base = log(p_t / (1.0 - p_t));
-        log_odds_ab_neg_test = log(nmf_desc.effect_negative_test);
-        log_odds_ab_pos_test = log(nmf_desc.effect_positive_test);
-        log_odds_ab_need = log(nmf_desc.effect_need);
-        log_odds_ab_informal = log(nmf_desc.effect_informal);
-        one_minus_efficacy_ab = 1.0 - nmf_desc.treatment_efficacy;
-        severe_nmf_mortality.set(nmf_desc.cfr, "CFR", clock, command_line);
+        out.log_odds_ab_base = log(p_t / (1.0 - p_t));
+        out.log_odds_ab_neg_test = log(nmf_desc.effect_negative_test);
+        out.log_odds_ab_pos_test = log(nmf_desc.effect_positive_test);
+        out.log_odds_ab_need = log(nmf_desc.effect_need);
+        out.log_odds_ab_informal = log(nmf_desc.effect_informal);
+        out.one_minus_efficacy_ab = 1.0 - nmf_desc.treatment_efficacy;
+        out.severe_nmf_mortality.set(nmf_desc.cfr, "CFR", clock, command_line);
     }
+    return out;
 }
 
 // -----  construction, destruction and checkpointing  -----
@@ -136,6 +138,7 @@ bool ClinicalEventScheduler::is_existing_case() {
 void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
                                                 WithinHost::Pathogenesis::StatePair& pg) {
     const EventSchedulerParams& es = params().event_scheduler;
+    const EventSchedulerHealthSystem& hs = health_system().event_scheduler;
     WHInterface& within_host_model = *human.within_host_model;
     const auto new_state = static_cast<Episode::State>(pg.state);
 
@@ -147,7 +150,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
             latest_report.update(human, pg_state);
         } else {
             if (pg_state & Episode::Complicated) {
-                const double p_sequelae = params().p_sequelae_inpatient.eval(age_years);
+                const double p_sequelae = health_system().p_sequelae_inpatient.eval(age_years);
                 mon::record_stat(human.recorder(), mon::measure("expectedSequelae"), human.monitoring_key(),
                                  p_sequelae);
                 if (human.clinical_rng.uniform_01() < p_sequelae) {
@@ -197,11 +200,11 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
 
                     const double u_variate = human.clinical_rng.uniform_01();
                     size_t i = 0; // units: days
-                    for (; i < es.cum_daily_pr_imm_ucts.size(); ++i) {
-                        if (u_variate < es.cum_daily_pr_imm_ucts[i])
+                    for (; i < hs.cum_daily_pr_imm_ucts.size(); ++i) {
+                        if (u_variate < hs.cum_daily_pr_imm_ucts[i])
                             break;
                     }
-                    assert(i < es.cum_daily_pr_imm_ucts.size()); // should have uVariate < 1 = cumDailyPrImmUCTS[len-1]
+                    assert(i < hs.cum_daily_pr_imm_ucts.size()); // should have uVariate < 1 = cumDailyPrImmUCTS[len-1]
                     // set start time: current time plus length of delay (days)
                     case_start_time = params().clock().ts0() + Sim::from_days(static_cast<int>(i));
                 }
@@ -222,7 +225,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
         }
 
         const CMDTOut aux_out =
-            ESCaseManagement::execute(es, CMHostData(human, human.clinical_rng, age_years, pg_state));
+            ESCaseManagement::execute(hs, CMHostData(human, human.clinical_rng, age_years, pg_state));
 
         if (aux_out.treated) { // I.E. some treatment was given
             time_last_treatment = params().clock().ts0();
@@ -251,7 +254,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
         // P(death) is some fixed input scaled by age-specific CFR.
         if ((pg_state & Episode::Complicated) && !(pg_state & Episode::DirectDeath)) {
             const bool in_hospital = true /*FIXME auxOut.hospitalisation == CMAuxOutput::IMMEDIATE */;
-            double p_death = params().case_fatality_rate.eval(age_years);
+            double p_death = health_system().case_fatality_rate.eval(age_years);
             // community fatality rate when not in hospital or delayed hospital entry
             if (!in_hospital)
                 p_death = get_community_cfr(p_death);
@@ -315,7 +318,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
                 // In a severe NMF case (only when not malarial), there is a
                 // chance of death:
                 if (need_treat) {
-                    const double p_death = es.severe_nmf_mortality.eval(age_years) * treatment_effect_mult;
+                    const double p_death = hs.severe_nmf_mortality.eval(age_years) * treatment_effect_mult;
                     if (human.clinical_rng.uniform_01() < p_death) {
                         pg_state = Episode::State(pg_state | Episode::DirectDeath);
                     }
@@ -328,7 +331,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
         // Case fatality rate (subsequent days)
         // Complicated case & at risk of death (note: extraDaysAtRisk <= 0)
         if ((pg_state & Episode::Complicated) && !(pg_state & Episode::DirectDeath) &&
-            (params().clock().ts0() < time_of_recovery + es.extra_days_at_risk)) {
+            (params().clock().ts0() < time_of_recovery + hs.extra_days_at_risk)) {
             // In complicated episodes, S(t), the probability of survival on
             // subsequent days t, is described by log(S(t)) = -v(Y(t)/Y(t-1)),
             // for parasite density Y(t). v_neg below is -v.
@@ -348,7 +351,7 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
                 if (human.clinical_rng.uniform_01() < p_death) {
                     pg_state = Episode::State(pg_state | Episode::DirectDeath);
                     // Human is killed at end of time at risk
-                    time_of_recovery = time_of_recovery + es.extra_days_at_risk; // may be re-set later (see ATORWD)
+                    time_of_recovery = time_of_recovery + hs.extra_days_at_risk; // may be re-set later (see ATORWD)
                 }
             }
             previous_density = within_host_model.get_total_density();
@@ -370,12 +373,12 @@ void ClinicalEventScheduler::do_clinical_update(Human& human, double age_years,
             // exiting hospital are OK and medications terminating before the
             // end of hospitalisation shouldn't matter too much if the person
             // can't recieve new infections due to zero transmission in hospital.
-            time_of_recovery = params().clock().ts0() + es.complicated_case_duration;
+            time_of_recovery = params().clock().ts0() + hs.complicated_case_duration;
             // Time should be adjusted to end of at-risk period when patient dies:
             if (pg_state & Episode::DirectDeath)                             // death may already have been determined
-                time_of_recovery = time_of_recovery + es.extra_days_at_risk; // ATORWD (search keyword)
+                time_of_recovery = time_of_recovery + hs.extra_days_at_risk; // ATORWD (search keyword)
         } else {
-            time_of_recovery = params().clock().ts0() + es.uncomplicated_case_duration;
+            time_of_recovery = params().clock().ts0() + hs.uncomplicated_case_duration;
         }
     }
 

@@ -26,6 +26,7 @@
 #include "components/within_host/Treatments.h"
 #include "components/infection/Infection.h"
 #include "components/host/Human.h"
+#include "components/clinical/ClinicalParams.h"
 #include "core/monitoring/recorder.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
@@ -119,24 +120,25 @@ VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime late
     }
 }
 
-void VivaxParams::set_health_system(const config::LiverStageDrug* elt) {
-    VivaxHealthSystemParams& hs = health_system;
-    const double old_p_het_no_pq = hs.p_het_no_pq;
+VivaxHealthSystemParams VivaxParams::add_health_system(const config::LiverStageDrug* elt) {
+    VivaxHealthSystemParams hs;
+    double het_no_pq = 0.0;
     if (elt == nullptr) {
         hs.ignore_no_pq = false;
-        hs.p_het_no_pq = 0.0;
         hs.p_receive_pq = 0.0;
         hs.effectiveness_pq = 1.0; // sensible default: does not affect simple liver stage treatment option
     } else {
         hs.ignore_no_pq = elt->ignore_cannot_receive.value_or(false);
-        hs.p_het_no_pq = elt->p_human_cannot_receive;
+        het_no_pq = elt->p_human_cannot_receive;
         hs.p_receive_pq = elt->p_use_uncomplicated.value_or(0.0);
         hs.effectiveness_pq = elt->effectiveness_on_use;
     }
 
-    if (!std::isnan(old_p_het_no_pq) && old_p_het_no_pq != hs.p_het_no_pq) {
+    if (!std::isnan(p_het_no_pq) && p_het_no_pq != het_no_pq) {
         throw util::XmlScenarioError("changeHS cannot change pHumanCannotReceive value");
     }
+    p_het_no_pq = het_no_pq;
+    return hs;
 }
 
 int VivaxParams::sample_n_hypnozoites(LocalRng& rng) const {
@@ -273,7 +275,7 @@ WHVivax::WHVivax(const VivaxParams& params, const Pathogenesis::PathogenesisPara
     if (comorbidity_factor != 1.0) {
         throw TRACED_EXCEPTION_DEFAULT("This vivax model cannot be used with comorbidity heterogeneity");
     }
-    const double p_het_no_pq = params.health_system.p_het_no_pq;
+    const double p_het_no_pq = params.p_het_no_pq;
     no_pq = (p_het_no_pq > 0.0 && rng.bernoulli(p_het_no_pq));
 }
 
@@ -440,7 +442,7 @@ void WHVivax::optional_pq_treatment(Host::Human& human) {
     // PQ clears liver stages. We don't worry about the effect of PQ on
     // gametocytes, because these are always cleared by blood-stage drugs with
     // Vivax, and PQ is not given without BS drugs. NOTE: this ignores drug failure.
-    const VivaxHealthSystemParams& hs = params->health_system;
+    const VivaxHealthSystemParams& hs = human.health_system().vivax;
     if (hs.p_receive_pq > 0.0 && (hs.ignore_no_pq || !no_pq) && human.clinical_rng.bernoulli(hs.p_receive_pq)) {
         if (human.host_rng.bernoulli(hs.effectiveness_pq)) {
             for (auto& infection : infections) {
@@ -455,7 +457,7 @@ bool WHVivax::treat_simple(Host::Human& human, SimTime time_liver, SimTime time_
     // update instead of now)
 
     // liver-stage treatment is only via "LiverStageDrug" option, if at all
-    const VivaxHealthSystemParams& hs = params->health_system;
+    const VivaxHealthSystemParams& hs = human.health_system().vivax;
     if (time_liver != Sim::zero()) {
         if (hs.p_receive_pq > 0.0) {
             // This is only really disallowed to prevent simultaneous treatment through both methods

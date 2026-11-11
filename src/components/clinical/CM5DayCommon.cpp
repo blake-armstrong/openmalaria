@@ -67,20 +67,20 @@ void CM5DayCommon::do_clinical_update(Human& human, double age_years, WithinHost
 }
 
 void CM5DayCommon::severe_malaria(Human& human, Episode::State pg_state, double age_years, int& doomed) {
-    const CM5DayParams& five_day = params().five_day;
+    const CM5DayParams& five_day = health_system().five_day;
     // Probability of getting treatment (only part which is case managment):
     const double p2 = five_day.access_severe * treatment_seeking_factor;
     // Probability of getting cured after getting treatment:
     const double p3 = five_day.cure_rate_severe;
     // p4 is the hospital case-fatality rate from Tanzania
-    const double p4 = params().case_fatality_rate.eval(age_years);
+    const double p4 = health_system().case_fatality_rate.eval(age_years);
     // p5a here is the community threshold case-fatality rate
     const double p5a = get_community_cfr(p4);
     // p5b here is the in-hospital treatment-failure case-fatality rate
     // In our code it was originally the community CFR, but in the published model description it should be the hospital CFR
-    const double p5b = (five_day.cfr_pf_use_hospital) ? p4 : p5a;
+    const double p5b = (params().cfr_pf_use_hospital) ? p4 : p5a;
     // p6 is P(seq) for treated patients
-    const double p6 = params().p_sequelae_inpatient.eval(age_years);
+    const double p6 = health_system().p_sequelae_inpatient.eval(age_years);
     // p7 is P(seq) when parasites aren't cleared
     // note: if p7 were not equal p6, we might have to do something similar to p5b
     const double p7 = p6;
