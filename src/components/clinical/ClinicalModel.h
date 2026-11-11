@@ -103,6 +103,7 @@ protected:
     ClinicalModel(const CurrentHealthSystem& health_system, mon::Recorder& monitoring);
 
     const ClinicalParams& params() const { return current_health_system->params(); }
+    const Clock& clock() const { return current_health_system->clock(); }
 
     /** Update for clinical model - new pathogenesis status, treatment, etc.
      *

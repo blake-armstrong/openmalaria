@@ -53,7 +53,7 @@ ClinicalParams::ClinicalParams(const ClinicalSetup& setup)
       vivax_simple_model(setup.options->option(util::VivaxSimpleModel)), diagnostics(setup.diagnostics),
       health_system_memory(setup.clock->to_steps(setup.clinical->health_system_memory)),
       odds_ratio_threshold(exp((*setup.parameters)[Parameter::LogOddsRatioCfCommunity])),
-      non_malaria_infant_mortality((*setup.parameters)[Parameter::NonMalariaInfantMortality]), sim_clock(setup.clock) {}
+      non_malaria_infant_mortality((*setup.parameters)[Parameter::NonMalariaInfantMortality]) {}
 
 namespace {
 
@@ -156,7 +156,7 @@ ClinicalModel::ClinicalModel(const CurrentHealthSystem& health_system, mon::Reco
 // -----  other non-static methods  -----
 
 bool ClinicalModel::is_dead(SimTime age) {
-    if (age >= params().clock().max_human_age()) // too old (reached age limit)
+    if (age >= clock().max_human_age()) // too old (reached age limit)
         doomed = DoomedTooOld;
     return doomed > NotDoomed; // killed by some means
 }
@@ -164,7 +164,7 @@ bool ClinicalModel::is_dead(SimTime age) {
 void ClinicalModel::update(Human& human, double age_years, bool new_born,
                            const Host::NeonatalMortality& neonatal_mortality) {
     if (doomed < NotDoomed) // Countdown to indirect mortality
-        doomed -= params().clock().one_ts();
+        doomed -= clock().one_ts();
 
     //indirect death: if this human's about to die, don't worry about further episodes:
     if (doomed <= DoomedExpired) { //clinical bout 6 intervals before
@@ -191,7 +191,7 @@ void ClinicalModel::update(Human& human, double age_years, bool new_born,
 void ClinicalModel::update_infant_deaths(SimTime age, InfantMortality& infant_mortality) {
     // update array for the infant death rates
     if (age < Sim::one_year()) {
-        const size_t index = age / params().clock().one_ts();
+        const size_t index = age / clock().one_ts();
 
         // Testing doomed == DOOMED_NEXT_TS gives very slightly different results than
         // testing doomed == DOOMED_INDIRECT (due to above if(..))

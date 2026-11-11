@@ -198,7 +198,8 @@ mon::Recorder recorder;
 util::ModelOptionFlags model_options;
 WithinHost::WithinHostModel within_host_model;
 Clinical::ClinicalParams clinical;
-Clinical::CurrentHealthSystem current_health_system{clinical};
+Clock clock;
+Clinical::CurrentHealthSystem current_health_system{clinical, clock};
 WithinHost::GenotypeRegistry genotypes;
 WithinHost::DiagnosticRegistry diagnostics;
 Transmission::PerHostParams per_host_params;
@@ -209,10 +210,7 @@ Host::InfectionIncidenceParams infection_incidence;
 
 class UnittestUtil {
 public:
-    static Clock& clock() {
-        static Clock instance;
-        return instance;
-    }
+    static Clock& clock() { return unittest_options::clock; }
 
     static void initTime(int daysPerStep) {
         const config::Monitoring monitoring{

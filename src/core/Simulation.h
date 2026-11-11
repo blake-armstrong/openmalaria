@@ -108,7 +108,7 @@ private:
     WithinHost::WithinHostModel within_host_model;
     Clinical::DecisionTreeLibrary decision_trees;
     Clinical::ClinicalParams clinical;
-    Clinical::CurrentHealthSystem current_health_system{clinical};
+    Clinical::CurrentHealthSystem current_health_system{clinical, clock};
     Clinical::InfantMortality infant_mortality;
     Host::NeonatalMortality neonatal_mortality;
     Host::InfectionIncidenceParams infection_incidence;

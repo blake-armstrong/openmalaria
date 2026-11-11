@@ -59,7 +59,8 @@ template <class Model> Episode::State latest_state_in_poisoned_storage(const Cur
 
 TEST_CASE("a new clinical model's latest state is None, whatever its memory held", "[clinical][F60]") {
     const ClinicalParams params;
-    const CurrentHealthSystem health_system(params);
+    const OM::Clock clock;
+    const CurrentHealthSystem health_system(params, clock);
     CHECK(latest_state_in_poisoned_storage<OM::Clinical::DecisionTree5Day>(health_system) == Episode::None);
     CHECK(latest_state_in_poisoned_storage<OM::Clinical::ImmediateOutcomes>(health_system) == Episode::None);
     CHECK(latest_state_in_poisoned_storage<OM::Clinical::ClinicalEventScheduler>(health_system) == Episode::None);
@@ -69,7 +70,8 @@ TEST_CASE("each kind of clinical model from CurrentHealthSystem::create_model st
           "[clinical][F60]") {
     using Kind = ClinicalParams::Kind;
     ClinicalParams params;
-    const CurrentHealthSystem health_system(params);
+    const OM::Clock clock;
+    const CurrentHealthSystem health_system(params, clock);
     OM::mon::Recorder monitoring;
     for (const Kind kind : {Kind::DecisionTree5Day, Kind::ImmediateOutcomes, Kind::EventScheduler}) {
         CAPTURE(static_cast<int>(kind));
@@ -83,7 +85,8 @@ TEST_CASE("a changeHS selects one of the health systems built at setup", "[clini
     params.health_systems.resize(3);
     params.health_systems[1].five_day.access_severe = 0.5;
     params.health_systems[2].five_day.access_severe = 0.25;
-    CurrentHealthSystem health_system(params);
+    const OM::Clock clock;
+    CurrentHealthSystem health_system(params, clock);
     CHECK(&health_system.get() == params.health_systems.data());
     health_system.select(2);
     CHECK(health_system.get().five_day.access_severe == 0.25);

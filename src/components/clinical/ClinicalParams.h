@@ -195,8 +195,6 @@ struct ClinicalParams {
                            const interventions::InterventionManager& interventions, const Clock& clock,
                            const util::CommandLineOptions& command_line);
 
-    const Clock& clock() const { return *sim_clock; }
-
     Kind kind = Kind::DecisionTree5Day;
     bool indirect_mort_bugfix = false;
     bool health_system_memory_fix = false;
@@ -216,7 +214,6 @@ struct ClinicalParams {
 
     EventSchedulerParams event_scheduler;
     std::vector<HealthSystemParams> health_systems;
-    const Clock* sim_clock = nullptr;
 
 private:
     void set_immediate_outcomes(HealthSystemParams& out, const config::ImmediateOutcomes& hs_description,
@@ -230,9 +227,10 @@ private:
 class CurrentHealthSystem {
 public:
     CurrentHealthSystem() = default;
-    explicit CurrentHealthSystem(const ClinicalParams& params) : clinical(&params) {}
+    CurrentHealthSystem(const ClinicalParams& params, const Clock& clock) : clinical(&params), sim_clock(&clock) {}
 
     const ClinicalParams& params() const { return *clinical; }
+    const Clock& clock() const { return *sim_clock; }
     const HealthSystemParams& get() const { return clinical->health_systems[index]; }
     void select(std::size_t health_system) { index = health_system; }
 
@@ -240,6 +238,7 @@ public:
 
 private:
     const ClinicalParams* clinical = nullptr;
+    const Clock* sim_clock = nullptr;
     std::size_t index = 0;
 };
 

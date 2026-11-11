@@ -47,8 +47,7 @@ public:
 
     bool is_existing_case() override {
         // If treated in the recent past:
-        return params().clock().now() > t_last_treatment &&
-               params().clock().now() <= t_last_treatment + params().health_system_memory;
+        return clock().now() > t_last_treatment && clock().now() <= t_last_treatment + params().health_system_memory;
     }
 
 protected:
