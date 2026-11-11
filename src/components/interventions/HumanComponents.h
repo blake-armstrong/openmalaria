@@ -114,7 +114,7 @@ public:
     PerHumanVaccine() = default;
 
     /** Get one minus the efficacy of the vaccine (1 for no effect, 0 for full effect). */
-    double get_factor(vaccines::Types type, uint32_t genotype = 0) const;
+    double get_factor(vaccines::Types type, SimTime now, uint32_t genotype = 0) const;
 
     /** Vaccinate unless the passed VaccineLimits specify not to.
      * 

@@ -145,7 +145,7 @@ VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine&
                                    const WithinHost::GenotypeRegistry& genotypes, const Clock& clock)
     : HumanInterventionComponent(component), type(type),
       decay_func(DecayFunction::make_object(vaccine.decay, "decay", clock)), n_genotypes(genotypes.count()),
-      efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments), sim_clock(&clock) {
+      efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments) {
     if (type == vaccines::BSV && options.option(util::VivaxSimpleModel))
         throw util::UnimplementedException("blood stage vaccines (BSV) cannot be used with vivax model");
 
@@ -244,12 +244,11 @@ void PerHumanVaccine::checkpoint(std::istream& stream, const InterventionManager
     }
 }
 
-double PerHumanVaccine::get_factor(vaccines::Types type, uint32_t genotype) const {
+double PerHumanVaccine::get_factor(vaccines::Types type, SimTime now, uint32_t genotype) const {
     double factor = 1.0;
     for (const auto& effect : effects) {
         if (effect.params->type == type) {
-            const SimTime age =
-                effect.params->clock().ts1() - effect.time_last_deployment; // implies age 1 TS on first use
+            const SimTime age = now - effect.time_last_deployment; // implies age 1 TS on first use
             const double decay_factor = effect.het_sample->eval(age);
             factor *= 1.0 - effect.per_genotype_initial_efficacy[genotype] * decay_factor;
         }
@@ -282,7 +281,7 @@ bool PerHumanVaccine::possibly_vaccinate(InterventionHost& host, const VaccineCo
         effect->per_genotype_initial_efficacy[g] = params.get_initial_efficacy(host.rng(), num_doses_administered, g);
 
     effect->num_doses_administered = num_doses_administered + 1;
-    effect->time_last_deployment = params.clock().now_or_ts1();
+    effect->time_last_deployment = host.clock().now_or_ts1();
 
     return true;
 }

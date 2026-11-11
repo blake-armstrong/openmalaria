@@ -188,9 +188,9 @@ TEST_CASE("a vaccine doses the host's vaccine state within the dose limits", "[i
     VaccineLimits one_dose;
     one_dose.max_cum_doses = 1;
 
-    REQUIRE(host.per_human_vaccine().get_factor(interventions::vaccines::BSV) == 1.0);
+    REQUIRE(host.per_human_vaccine().get_factor(interventions::vaccines::BSV, clock.ts1()) == 1.0);
     component->deploy(host, mon::DeployMethod::Treat, one_dose);
-    CHECK(host.per_human_vaccine().get_factor(interventions::vaccines::BSV) == 0.0);
+    CHECK(host.per_human_vaccine().get_factor(interventions::vaccines::BSV, clock.ts1()) == 0.0);
     const Deployment vaccination{.timed = mon::measure("nMassVaccinations"),
                                  .cts = mon::measure("nEPIVaccinations"),
                                  .method = mon::DeployMethod::Treat};
