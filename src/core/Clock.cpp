@@ -26,6 +26,9 @@
 #include "core/config/monitoring.h"
 #include "core/util/logging.h"
 
+#include <cmath>
+#include <limits>
+
 namespace OM {
 
 void Clock::init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography) {
@@ -41,14 +44,28 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
     interv = Sim::never(); // large negative number
 }
 
+namespace {
+
+double days_within_range(double days, int interval) {
+    const auto limit = static_cast<double>(std::numeric_limits<int>::max() - interval);
+    if (!(days >= -limit && days <= limit))
+        throw util::FormatError("duration underflow/overflow");
+    return days;
+}
+
+}
+
 SimTime Clock::to_steps(config::Duration duration) const {
     switch (duration.unit) {
     case config::DurationUnit::Days:
-        return round_to_ts_from_days(duration.value);
+        return round_to_ts_from_days(days_within_range(duration.value, interval));
     case config::DurationUnit::Steps:
+        if (duration.value != std::trunc(duration.value))
+            throw util::FormatError("a duration in time steps must be a whole number of steps");
+        days_within_range(duration.value * interval, interval);
         return from_ts(static_cast<int>(duration.value));
     case config::DurationUnit::Years:
-        return from_years_n(duration.value);
+        return round_to_ts_from_days(days_within_range(Sim::DaysInYear * duration.value, interval));
     }
     throw SWITCH_DEFAULT_EXCEPTION;
 }
@@ -66,6 +83,8 @@ double Clock::to_days(config::Duration duration) const {
 }
 
 SimTime Clock::to_date(config::Date date) const {
+    if (!date.is_valid())
+        throw util::FormatError("invalid date (expected 1≤month≤12 and 1≤day≤(days in month))");
     return Sim::origin() + Sim::from_years_i(date.year) + round_to_ts_from_days(date.day_of_year());
 }
 

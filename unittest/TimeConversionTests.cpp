@@ -67,6 +67,22 @@ TEST_CASE("the clock converts a duration to whole steps", "[core][clock][time]")
     CHECK(clock.to_steps(Duration{}) == 0);
 }
 
+TEST_CASE("the clock rejects a duration the loader never produces", "[core][clock][time][F141]") {
+    const Clock clock = clock_with_interval(5);
+    CHECK_THROWS_AS(clock.to_steps(Duration{.value = 1.5, .unit = DurationUnit::Steps}), util::FormatError);
+    CHECK_THROWS_AS(clock.to_steps(Duration{.value = 1e9, .unit = DurationUnit::Steps}), util::FormatError);
+    CHECK_THROWS_AS(clock.to_steps(Duration{.value = -1e10, .unit = DurationUnit::Days}), util::FormatError);
+    CHECK_THROWS_AS(clock.to_steps(Duration{.value = 1e8, .unit = DurationUnit::Years}), util::FormatError);
+    CHECK(clock.to_steps(Duration{.value = 4e8, .unit = DurationUnit::Steps}) == 2000000000);
+}
+
+TEST_CASE("the clock rejects an invalid date", "[core][clock][time][F141]") {
+    const Clock clock = clock_with_interval(5);
+    CHECK_THROWS_AS(clock.to_date(Date{.year = 2000, .month = 13, .day = 1}), util::FormatError);
+    CHECK_THROWS_AS(clock.to_date(Date{.year = 2000, .month = 2, .day = 29}), util::FormatError);
+    CHECK_THROWS_AS(clock.to_date(TimePoint{Date{.year = 2000, .month = 0, .day = 1}}), util::FormatError);
+}
+
 TEST_CASE("the clock converts a duration to days without rounding", "[core][clock][time]") {
     const Clock clock = clock_with_interval(5);
     CHECK(clock.to_days(Duration{.value = 2.5, .unit = DurationUnit::Years}) == 912.5);
