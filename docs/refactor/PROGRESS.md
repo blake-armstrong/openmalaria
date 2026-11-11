@@ -94,7 +94,10 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | H1a | done | 49b4f299, 69ec39bd, 788b63d3, ba758b6e, 66484e11, 7bb72087, f2c71328, a3827220, (this log entry) |
 | H1b | done | 4b9fd96d, 7600a762, d48db2b2, a4a83857, ab10ea23, (this log entry) |
 | H1c | split | H1c1, H1c2 |
-| H1c1 | todo | |
+| H1c1 | split | H1c1a, H1c1b, H1c1c |
+| H1c1a | todo | |
+| H1c1b | todo | |
+| H1c1c | todo | |
 | H1c2 | todo | |
 | H1d | todo | |
 | H1e | todo | |
