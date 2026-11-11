@@ -95,7 +95,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | H1b | done | 4b9fd96d, 7600a762, d48db2b2, a4a83857, ab10ea23, (this log entry) |
 | H1c | split | H1c1, H1c2 |
 | H1c1 | split | H1c1a, H1c1b, H1c1c |
-| H1c1a | todo | |
+| H1c1a | done | e2710f7b, bfceea2c, c5b8dcec, 0e491398, 74ec3eea, b102c18a, 7bae73ce, 3f6bacb8, d301723a, bdccab53, 20abb113, da3cd790, 639ab8ca, (this log entry) |
 | H1c1b | todo | |
 | H1c1c | todo | |
 | H1c2 | todo | |
@@ -3494,3 +3494,44 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H1d: `CommandLineOptions` still reaches `add_health_system` for `--sample-interpolations`.
   - H1e: F140 (`<severe memory>`).
 - Next: H1c1 (batch 2 continues; the base worktree stays at 69a6e727).
+
+### H1c1a: run time out of the objects meant for the Model (done, 2026-11-11)
+- Base: fecc210b. Batch 2 continues (H1a, H1b, H1c1a, H1c1b, H1c1c, H1c2); the base worktree stays at the batch base 69a6e727.
+- Split: H1c1 was planned as one chunk; at its start about a dozen objects meant for the `Model` turned out to read the current time through the one `Clock` (`FalciparumParams`, `VivaxParams`, `ClinicalParams`, the vaccine, ITN, IRS and GVI components, the deployments, `ImportedInfections`, `InterventionManager`), `GenotypeRegistry` switched mode at run time, and `InterventionManager::init` writes the per-run transmission model and recorder. Split into H1c1a (this), H1c1b (the intervention and transmission inputs, with `InterventionManager`'s split moved from H1c2) and H1c1c (`Model` and `Simulation`); bfceea2c.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,432 lines at the base, 36,379 after (−53: the components' clock members and accessors, `init_single`, `pre_main_sim_init` and the genotype checkpoint, the empty-list branch of `initial_freq`).
+- Commits:
+  - e2710f7b: `util/chunk.py`'s five copies of the chunk-ID pattern `[A-Z]\d+[a-z]?\d?` become one `CHUNK_ID` of any depth, so `H1c1a` is an ID; the unused `CHUNK_RE` went.
+  - bfceea2c: PLAN rows H1c1a–H1c1c, H1c2's `Needs` and its sentence on `InterventionManager`, batch 2 and the dependency overview; PROGRESS status rows.
+  - c5b8dcec: `TimeSettings` (interval, steps and years per step, start and end dates, maximum age, `init`, `set_end_date` and every conversion) and `class Clock : public TimeSettings` with `t0`, `t1`, `interv`, the time methods and the checkpoint methods. Inheritance, not composition, because about 237 calls of settings methods on a `Clock` then stay as they are, and H1c1c can build each run's `Clock` from the Model's `TimeSettings`. `DecayFunction`, `InfectionIncidenceParams` and `DecisionTreeLibrary` read only settings and hold a `TimeSettings` now. `init` no longer resets `interv` (its default is already `never`).
+  - 0e491398: `GenotypeRegistry` keeps `initial_mode` and `interv_mode`; `sample_genotype(rng, clock, weights)` uses the first while `clock.interv_time() < 0` and the second after, which is where `pre_main_sim_init` switched (it ran straight after `start_intervention_period`, with no sampling between). The checkpoint stored the mode only right after that switch, so it always equalled the phase's; it is no longer stored, and `util/ab_expected.py` gains `h1c1a`, which removes the 4 bytes from the base's checkpoints by walking the fields before them (`checkpoints_once` is shared with `r2`). The default registry holds the single genotype `init_single` set, so `init_single` and the `else` branch go.
+  - 74ec3eea, b102c18a, 7bae73ce: F144, found while checking 0e491398 in Debug. `util/gates.sh` read ctest failures from five status words and missed `Subprocess aborted`: build-debug's `unittest-catch2` had aborted since F6 on a vaccine test that reads `get_factor` between updates (`ts1` asserts `in_update`), and the gate said 71/71. The gate now takes the count from ctest's summary and lists every failed test; the test starts an update first.
+  - 3f6bacb8: clinical models read the time through `CurrentHealthSystem`, which is per run and which every clinical model already holds: it carries the run's `Clock`, `ClinicalModel::clock()` reads it, and `ClinicalParams` keeps no clock. The unit tests' clock became the global `unittest_options::clock`, so the shared `CurrentHealthSystem` in `UnittestUtil.h` can name it.
+  - d301723a: within-host. `FalciparumParams::clock`, `VivaxParams::clock` and `WHFalciparum::clock()` are gone. Methods given a `Human` (update, summarize, treat_simple) read `human.clock()`; `import_infection`, `prob_transmission_to_mosquito` and `diagnostic_result` take the clock from their callers (imported infections, the transmission and vector models, `Human`, `Population`, neonatal mortality, the decision tree and immediate outcomes), and `new_infection`, `clear_infections`, the vivax brood and `sample_release_delay` from theirs. A pointer per human was rejected: 8 bytes each, and it would copy `Human::sim_clock`. The common model's interval assert moved to `CommonWithinHostParams`.
+  - bdccab53: `PerHumanVaccine::get_factor(type, now, genotype)`. Its callers pass the step's end, as the component's clock read (`clock.ts1()` in the within-host updates, `ts1` or `clock().ts1()` in the transmission and vector models, `human.clock().ts1()` in infection incidence); `possibly_vaccinate` uses the host's clock. `VaccineComponent` keeps no clock.
+  - 20abb113: the ITN, IRS and GVI effects (`relative_attractiveness`, the two survival factors, `rel_fecundity`), the `PerHost` wrappers over them, `redeploy`, `make_human_part` and `deploy_component` take a `SimTime`. `VectorModel` passes what the components' clocks read: `now` between steps (ctsout columns, `init2`, equal to `now_or_ts1` there), `now_or_ts1` in `calculate_eir`, `ts1` in the vector update; `Human::deploy_vector_component` passes its clock's `now_or_ts1`. Parts loaded from a checkpoint start at `Sim::never()`, as the stored deploy time is read straight after (they used `now()`). `HumanITN::update` reads the host's clock. `HumanITN`'s delegating constructor takes `now` before the handling sample, so the draw is unchanged.
+  - da3cd790: `WHMock` marks its overrides (G-style on the three declarations changed in d301723a, and the rest so the compiler's inconsistent-override warning stays quiet).
+  - 639ab8ca: FINDINGS, PLAN as built, README.
+- End state: no `const Clock*` member in within-host or clinical code except `CurrentHealthSystem`'s run clock and the setup structs (`WithinHostSetup`, `ClinicalSetup`, `PathogenesisSetup`), nor in the vaccine, ITN, IRS and GVI components or `InfectionIncidenceParams`; `params().clock()` appears only in `InfectionIncidenceParams`' settings; `pre_main_sim_init` is gone from within-host; `GenotypeRegistry` has no non-const method. Left for H1c1b: the deployments, `InterventionManager`, `ImportedInfections` and `ComponentSetup`.
+- Gates (fast tier; `util/gates.sh --style fecc210b --ab --cli --error-class` at 20abb113, ctest and G-style again at da3cd790):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug` at da3cd790. The 71/71 for `build-debug` logged at c5b8dcec was F144's miscount (`unittest-catch2` aborted); every later line counts correctly.
+  - A/B: 160 of 491 variants differ, 200 within their exit-code class (H1b: 147 and 199; the new ones are the checkpoint variants). G-cli: 21 of 34 differ, 2 within class. `util/ab_expected.py h1c1a,h1b,h1a`: 0 of 525 variants differ from the expected change (383 changed), at 0e491398 and again at 20abb113.
+  - G-style: clean at da3cd790 (at 20abb113 it flagged `WHMock.h`, fixed in da3cd790).
+  - Planted bugs (`util/plant.py`, ctest):
+    - genotype phase compared with `<=`: caught by 6 tests (Genotypes, KK_20150612, MSAT_HRP2, VaccineTwoLoci, PkPdModels, two_sims_parallel).
+    - the two genotype modes swapped: caught by 10 (the above, PEV, BSV, TBV, PEVLocusOrder).
+    - vector deployment at `now_or_ts0`: caught by TriggeredVectors.
+    - the PEV factor in infection incidence at `ts0`: caught by scenario 5 and VecFullTest.
+    - the vector update's effects one step early: caught by 17 (2ITNs, IRS30, LifeNet1/2, MSAT, TrapTest, the Gaussian-copula deployments and others).
+    - vivax `diagnostic_result` at `now_or_ts0` instead of `latest_ts0`: **not caught** by ctest or the A/B `vivax` group (F145).
+    - Reading the time from the Model's settings cannot compile any more where holders are `TimeSettings` or hold no clock.
+- Findings: F144 (closed here), F145 (vivax between-step diagnostics are untested); a note on F78 (the checkpoint constructors of the human ITN, IRS and GVI parts changed again, still unreached).
+- Surprises and deviations:
+  - The split itself, above.
+  - F144: every Debug gate line since F6 hid an abort, and Catch2's random order meant some cases never ran in Debug. All 139 pass in Debug now, with three seeds.
+  - `util/chunk.py` could not parse a chunk ID of `H1c1a`'s depth (e2710f7b).
+  - The settings-only constructor parameters (the within-host and clinical params, `AgeGroupInterpolator::set`, `Treatments`) still take `const Clock&`; switching them is mechanical and comes with H1c1c's `Model`, which will hold only a `TimeSettings`.
+- Follow-ups:
+  - H1c1b: the deployments, `InterventionManager` and `ImportedInfections` still read the time through a stored clock; `ComponentSetup::clock` too.
+  - H1c1c: the setup structs' and constructors' settings-only clocks become `TimeSettings`; `Clock(const TimeSettings&)` for each run.
+  - F145: an A/B variant with vivax screening between steps.
+- Next: H1c1b (batch 2 continues; the base worktree stays at 69a6e727).
