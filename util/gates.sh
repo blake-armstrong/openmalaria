@@ -101,10 +101,15 @@ for dir in "${dirs[@]}"; do
     (cd "$dir" && caffeinate -i ctest -j "$JOBS" -LE statistical >"$out" 2>&1)
     summary=$(grep -E 'tests passed' "$out" | tail -1)
     total=$(sed -nE 's/.* out of ([0-9]+).*/\1/p' <<<"$summary")
-    failing=$(grep -E '^\s+[0-9]+ - .* \((Failed|Timeout|SEGFAULT|Not Run|Exception)' "$out")
-    passed=$((total - $(printf '%s' "$failing" | grep -c .)))
+    failed_count=$(sed -nE 's/.* ([0-9]+) tests failed out of.*/\1/p' <<<"$summary")
+    failing=$(sed -n '/The following tests FAILED:/,$p' "$out" | grep -E '^\s+[0-9]+ - ')
+    if [[ -z "$total" ]]; then
+        total=0
+        failing="no ctest summary in $out"
+    fi
+    passed=$((total - ${failed_count:-0}))
     exact_line+=" $(basename "$dir") $passed/$total"
-    if [[ -n "$failing" ]]; then
+    if [[ -n "$failing" || "${failed_count:-0}" != 0 ]]; then
         failed=1
         details+="$dir failing:"$'\n'"$failing"$'\n'
     fi
