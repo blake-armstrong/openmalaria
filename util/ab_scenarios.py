@@ -302,6 +302,16 @@ def changehs_two_bad_out_of_order(s):
     return s[:i] + late + early + s[j:]
 
 
+def changehs_two_valid_out_of_order(s):
+    i = s.index('<timedDeployment time="0">')
+    j = s.index("</timedDeployment>", i) + len("</timedDeployment>")
+    block = s[i:j]
+    late = rep_first(rep_first(block, 'time="0"', 'time="40"'), '<pSeekOfficialCareUncomplicated1 value="1"/>',
+                     '<pSeekOfficialCareUncomplicated1 value="0.5"/>')
+    early = rep_first(rep_first(block, 'time="0"', 'time="10"'), 'value="0.09189"', 'value="0.2"')
+    return s[:i] + late + early + s[j:]
+
+
 def dt5_section():
     return section("scenario1.xml", "<DecisionTree5Day", "</DecisionTree5Day>")
 
@@ -954,6 +964,16 @@ GROUPS = {
                               '</deploy>')),
         Variant("io_changehs_bad_after_end", "scenario4.xml",
                 lambda s: changehs_moved(s, "1000", changehs_bad_timesteps)),
+        Variant("io_changehs_two_out_of_order", "scenario4.xml", changehs_two_valid_out_of_order),
+        Variant("io_changehs_two_out_of_order_checkpoint", "scenario4.xml", changehs_two_valid_out_of_order,
+                ["--checkpoint"], runs=2),
+        Variant("io_changehs_sample_interpolations", "scenario4.xml", args=["--sample-interpolations"]),
+        Variant("io_changehs_sample_interpolations_late", "scenario4.xml",
+                lambda s: changehs_moved(s, "1000", lambda b: b), ["--sample-interpolations"]),
+        Variant("io_changehs_sample_interpolations_checkpoint", "scenario4.xml",
+                changehs_two_valid_out_of_order, ["--sample-interpolations", "--checkpoint"], runs=2),
+        Variant("es_changehs_sample_interpolations", ES, lambda s: es_change_hs()(es_nmf()(s)),
+                ["--sample-interpolations"]),
         Variant("io_missing_treatment_action", "scenario5.xml", lambda s: rep(s, 'inpatient="QN"', 'inpatient="SP"')),
         Variant("hs_memory_bad", "scenario5.xml", lambda s: rep(s, 'healthSystemMemory="6"', 'healthSystemMemory="abc"')),
         Variant("hs_memory_bad_no_param_17", "scenario5.xml",

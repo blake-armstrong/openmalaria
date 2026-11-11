@@ -313,6 +313,7 @@ H1A_FEWER_OR_MORE = {
     "pathogenesis/pyrogen_nmf_checkpoint": "as nhh_resting_killing_effect",
     "units/change_hs_late_date": "the changeHS is never deployed: the base never parsed its durations, the loader "
                                  "warns about them",
+    "clinical/io_changehs_sample_interpolations_late": "as change_hs_late_date",
 }
 
 
