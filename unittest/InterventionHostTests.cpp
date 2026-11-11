@@ -173,7 +173,8 @@ TEST_CASE("treat-simple reports an MDA and passes its durations to the host", "[
 
 TEST_CASE("a vaccine doses the host's vaccine state within the dose limits", "[interventions][host]") {
     const ComponentRegistries registries = default_registries();
-    const Clock clock = five_day_clock();
+    Clock clock = five_day_clock();
+    clock.start_update();
     const util::ModelOptionFlags options;
     const WithinHost::GenotypeRegistry genotypes;
     ComponentSetup setup{.genotypes = &genotypes, .options = &options, .clock = &clock};
