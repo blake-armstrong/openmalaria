@@ -50,7 +50,7 @@ public:
 
     void print_details(std::ostream& out) const override;
 
-    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng, SimTime now) const override;
     std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream, ComponentId) const override;
 
 private:
@@ -146,9 +146,6 @@ private:
     double max_insecticide; // maximum initial insecticide
     std::unique_ptr<DecayFunction> insecticide_decay;
     std::vector<IRSAnopheles> species; // vector specific params
-    const Clock* sim_clock;
-
-    const Clock& clock() const { return *sim_clock; }
 
     friend class HumanIRS;
 };
@@ -159,14 +156,14 @@ private:
  */
 class HumanIRS : public PerHostInterventionData {
 public:
-    HumanIRS(LocalRng& rng, const IRSComponent& params);
+    HumanIRS(LocalRng& rng, const IRSComponent& params, SimTime now);
     HumanIRS(std::istream& stream, ComponentId id, const IRSComponent& params);
 
-    void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent& params) override;
+    void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent& params, SimTime now) override;
 
     /// Get remaining insecticide content based on initial amount and decay.
-    inline double get_insecticide_content(const IRSComponent& params) const {
-        const SimTime age = params.clock().now_or_ts1() - deploy_time; // implies age 1 TS on first use
+    inline double get_insecticide_content(const IRSComponent& params, SimTime now) const {
+        const SimTime age = now - deploy_time; // implies age 1 TS on first use
         const double effect_survival = insecticide_decay_het->eval(age);
         return initial_insecticide * effect_survival;
     }
@@ -175,15 +172,15 @@ public:
     void update(InterventionHost& host) override;
 
     /// Get deterrency. See ComponentParams::effect for a more detailed description.
-    double relative_attractiveness(size_t species_index) const override;
+    double relative_attractiveness(size_t species_index, SimTime now) const override;
     /// Get killing effect on mosquitoes before they've eaten.
     /// See ComponentParams::effect for a more detailed description.
-    double preprandial_survival_factor(size_t species_index) const override;
+    double preprandial_survival_factor(size_t species_index, SimTime now) const override;
     /// Get killing effect on mosquitoes after they've eaten.
     /// See ComponentParams::effect for a more detailed description.
-    double postprandial_survival_factor(size_t species_index) const override;
+    double postprandial_survival_factor(size_t species_index, SimTime now) const override;
     /// Get the mosquito fecundity multiplier (1 for no effect).
-    double rel_fecundity(size_t species_index) const override;
+    double rel_fecundity(size_t species_index, SimTime now) const override;
 
 protected:
     void checkpoint(std::ostream& stream) override;

@@ -476,7 +476,7 @@ double factors::RelativeAttractiveness::relative_attractiveness(double hole_inde
 
 ITNComponent::ITNComponent(ComponentId id, const config::Itn& elt,
                            const std::map<std::string, size_t>& species_name_map, const Clock& clock)
-    : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor), sim_clock(&clock) {
+    : Transmission::HumanVectorInterventionComponent(id), rip_factor(elt.rip_factor) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
@@ -509,8 +509,8 @@ component_types::Type ITNComponent::component_type() const { return component_ty
 
 void ITNComponent::print_details(std::ostream& out) const { out << id().id << "\tITN"; }
 
-std::unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(LocalRng& rng) const {
-    return std::make_unique<HumanITN>(rng, *this);
+std::unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(LocalRng& rng, SimTime now) const {
+    return std::make_unique<HumanITN>(rng, *this, now);
 }
 std::unique_ptr<PerHostInterventionData> ITNComponent::make_human_part(std::istream& stream, ComponentId id) const {
     return std::make_unique<HumanITN>(stream, id, *this);
@@ -575,12 +575,12 @@ void ITNComponent::ITNAnopheles::init(const config::ItnAnopheles& elt, double pr
 // Net rips and insecticide loss are assumed to co-vary dependent on
 // handling of net. They are sampled once per human: human handling is
 // presumed to be the largest cause of variance.
-HumanITN::HumanITN(LocalRng& rng, const ITNComponent& params)
-    : HumanITN(rng, params, util::NormalSample::generate(rng)) {}
+HumanITN::HumanITN(LocalRng& rng, const ITNComponent& params, SimTime now)
+    : HumanITN(rng, params, now, util::NormalSample::generate(rng)) {}
 
-HumanITN::HumanITN(LocalRng& rng, const ITNComponent& params, util::NormalSample handling)
-    : PerHostInterventionData(params.id(), params.clock().now_or_ts1()),
-      disposal_time(params.clock().now_or_ts1() + params.attrition_of_nets->sample_age_of_decay(rng)),
+HumanITN::HumanITN(LocalRng& rng, const ITNComponent& params, SimTime now, util::NormalSample handling)
+    : PerHostInterventionData(params.id(), now),
+      disposal_time(now + params.attrition_of_nets->sample_age_of_decay(rng)),
 
       // this is sampled independently: initial insecticide content doesn't depend on handling
       initial_insecticide(params.initial_insecticide.sample(rng)), hole_rate(params.hole_rate->sample(handling)),
@@ -592,11 +592,11 @@ HumanITN::HumanITN(LocalRng& rng, const ITNComponent& params, util::NormalSample
         initial_insecticide = params.max_insecticide;
 }
 
-void HumanITN::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterventionComponent& params0) {
+void HumanITN::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterventionComponent& params0, SimTime now) {
     const ITNComponent& params = *dynamic_cast<const ITNComponent*>(&params0);
 
-    deploy_time = params.clock().now_or_ts1();
-    disposal_time = params.clock().now_or_ts1() + params.attrition_of_nets->sample_age_of_decay(rng);
+    deploy_time = now;
+    disposal_time = now + params.attrition_of_nets->sample_age_of_decay(rng);
     n_holes = 0;
     hole_index = 0.0;
     // this is sampled independently: initial insecticide content doesn't depend on handling
@@ -611,7 +611,7 @@ void HumanITN::update(InterventionHost& host) {
     const ITNComponent& params = *component;
     if (deploy_time != Sim::never()) {
         // First use is at age 0 relative to ts0()
-        if (params.clock().ts0() >= disposal_time) {
+        if (host.clock().ts0() >= disposal_time) {
             deploy_time = Sim::never();
             host.remove_from_cohort(id());
             return;
@@ -630,35 +630,35 @@ void HumanITN::update(InterventionHost& host) {
     }
 }
 
-double HumanITN::relative_attractiveness(size_t species_index) const {
+double HumanITN::relative_attractiveness(size_t species_index, SimTime now) const {
     if (deploy_time == Sim::never())
         return 1.0;
     const ITNComponent& params = *component;
     const ITNComponent::ITNAnopheles& anoph = params.species[species_index];
-    return anoph.relative_attractiveness(hole_index, get_insecticide_content(params));
+    return anoph.relative_attractiveness(hole_index, get_insecticide_content(params, now));
 }
 
-double HumanITN::preprandial_survival_factor(size_t species_index) const {
+double HumanITN::preprandial_survival_factor(size_t species_index, SimTime now) const {
     if (deploy_time == Sim::never())
         return 1.0;
     const ITNComponent& params = *component;
     const ITNComponent::ITNAnopheles& anoph = params.species[species_index];
-    return anoph.preprandial_survival_factor(hole_index, get_insecticide_content(params));
+    return anoph.preprandial_survival_factor(hole_index, get_insecticide_content(params, now));
 }
 
-double HumanITN::postprandial_survival_factor(size_t species_index) const {
+double HumanITN::postprandial_survival_factor(size_t species_index, SimTime now) const {
     if (deploy_time == Sim::never())
         return 1.0;
     const ITNComponent& params = *component;
     const ITNComponent::ITNAnopheles& anoph = params.species[species_index];
-    return anoph.postprandial_survival_factor(hole_index, get_insecticide_content(params));
+    return anoph.postprandial_survival_factor(hole_index, get_insecticide_content(params, now));
 }
-double HumanITN::rel_fecundity(size_t species_index) const {
+double HumanITN::rel_fecundity(size_t species_index, SimTime now) const {
     if (deploy_time == Sim::never())
         return 1.0;
     const ITNComponent& params = *component;
     const ITNComponent::ITNAnopheles& anoph = params.species[species_index];
-    return anoph.rel_fecundity(hole_index, get_insecticide_content(params));
+    return anoph.rel_fecundity(hole_index, get_insecticide_content(params, now));
 }
 
 void HumanITN::checkpoint(std::ostream& stream) {
@@ -672,7 +672,7 @@ void HumanITN::checkpoint(std::ostream& stream) {
     component->insecticide_decay->checkpoint_sample(insecticide_decay_het, stream);
 }
 HumanITN::HumanITN(std::istream& stream, ComponentId id, const ITNComponent& params)
-    : PerHostInterventionData(id, params.clock().now()), component(&params) {
+    : PerHostInterventionData(id, Sim::never()), component(&params) {
     deploy_time & stream;
     disposal_time & stream;
     n_holes & stream;

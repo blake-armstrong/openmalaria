@@ -32,7 +32,7 @@ namespace OM::interventions {
 
 GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt,
                            const std::map<std::string, size_t>& species_name_map, const Clock& clock)
-    : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
+    : Transmission::HumanVectorInterventionComponent(id) {
     decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock);
     const double prop_use = elt.usage.value_or(1.0);
     if (!(prop_use >= 0.0 && prop_use <= 1.0)) {
@@ -56,8 +56,8 @@ component_types::Type GVIComponent::component_type() const { return component_ty
 
 void GVIComponent::print_details(std::ostream& out) const { out << id().id << "\tGVI"; }
 
-std::unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(LocalRng& rng) const {
-    return std::make_unique<HumanGVI>(rng, *this);
+std::unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(LocalRng& rng, SimTime now) const {
+    return std::make_unique<HumanGVI>(rng, *this, now);
 }
 std::unique_ptr<PerHostInterventionData> GVIComponent::make_human_part(std::istream& stream, ComponentId id) const {
     return std::make_unique<HumanGVI>(stream, id, *this);
@@ -81,43 +81,43 @@ void GVIComponent::GVIAnopheles::init(const config::GviAnopheles& elt, double pr
 }
 
 // ———  per-human data  ———
-HumanGVI::HumanGVI(LocalRng& rng, const GVIComponent& params)
-    : PerHostInterventionData(params.id(), params.clock().now_or_ts1()), component(&params) {
+HumanGVI::HumanGVI(LocalRng& rng, const GVIComponent& params, SimTime now)
+    : PerHostInterventionData(params.id(), now), component(&params) {
     // Varience factor of decay is sampled once per human: human is assumed
     // to account for most variance.
     decay_het = params.decay->het_sample(rng);
 }
 
-void HumanGVI::redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent&) {
-    deploy_time = component->clock().now_or_ts1();
+void HumanGVI::redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent&, SimTime now) {
+    deploy_time = now;
 }
 
 void HumanGVI::update(InterventionHost& host) {}
 
-double HumanGVI::relative_attractiveness(size_t species_index) const {
+double HumanGVI::relative_attractiveness(size_t species_index, SimTime now) const {
     const GVIComponent& params = *component;
     const GVIComponent::GVIAnopheles& anoph = params.species[species_index];
-    const double effect = (1.0 - anoph.deterrency * get_effect_survival(params));
+    const double effect = (1.0 - anoph.deterrency * get_effect_survival(params, now));
     return anoph.by_protection(effect);
 }
 
-double HumanGVI::preprandial_survival_factor(size_t species_index) const {
+double HumanGVI::preprandial_survival_factor(size_t species_index, SimTime now) const {
     const GVIComponent& params = *component;
     const GVIComponent::GVIAnopheles& anoph = params.species[species_index];
-    const double effect = (1.0 - anoph.preprandial_killing * get_effect_survival(params));
+    const double effect = (1.0 - anoph.preprandial_killing * get_effect_survival(params, now));
     return anoph.by_protection(effect);
 }
 
-double HumanGVI::postprandial_survival_factor(size_t species_index) const {
+double HumanGVI::postprandial_survival_factor(size_t species_index, SimTime now) const {
     const GVIComponent& params = *component;
     const GVIComponent::GVIAnopheles& anoph = params.species[species_index];
-    const double effect = (1.0 - anoph.postprandial_killing * get_effect_survival(params));
+    const double effect = (1.0 - anoph.postprandial_killing * get_effect_survival(params, now));
     return anoph.by_protection(effect);
 }
-double HumanGVI::rel_fecundity(size_t species_index) const {
+double HumanGVI::rel_fecundity(size_t species_index, SimTime now) const {
     const GVIComponent& params = *component;
     const GVIComponent::GVIAnopheles& anoph = params.species[species_index];
-    const double effect = (1.0 - anoph.fecundity_reduction * get_effect_survival(params));
+    const double effect = (1.0 - anoph.fecundity_reduction * get_effect_survival(params, now));
     return anoph.by_protection(effect);
 }
 
@@ -126,7 +126,7 @@ void HumanGVI::checkpoint(std::ostream& stream) {
     component->decay->checkpoint_sample(decay_het, stream);
 }
 HumanGVI::HumanGVI(std::istream& stream, ComponentId id, const GVIComponent& params)
-    : PerHostInterventionData(id, params.clock().now()), component(&params) {
+    : PerHostInterventionData(id, Sim::never()), component(&params) {
     deploy_time & stream;
     component->decay->checkpoint_sample(decay_het, stream);
 }

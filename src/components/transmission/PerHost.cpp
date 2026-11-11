@@ -120,18 +120,18 @@ void PerHost::update(interventions::InterventionHost& host) {
     }
 }
 
-void PerHost::deploy_component(LocalRng& rng, const HumanVectorInterventionComponent& params) {
+void PerHost::deploy_component(LocalRng& rng, const HumanVectorInterventionComponent& params, SimTime now) {
     // This adds per-host per-intervention details to the host's data set.
     // This data is never removed since it can contain per-host heterogeneity samples.
     for (auto& active_component : active_components) {
         if (active_component->id() == params.id()) {
             // already have a deployment for that description; just update it
-            active_component->redeploy(rng, params);
+            active_component->redeploy(rng, params, now);
             return;
         }
     }
     // no deployment for that description: must make a new one
-    active_components.push_back(params.make_human_part(rng));
+    active_components.push_back(params.make_human_part(rng, now));
 }
 
 // Note: in the case an intervention is not present, we can use the approximation
@@ -139,32 +139,32 @@ void PerHost::deploy_component(LocalRng& rng, const HumanVectorInterventionCompo
 // (easily large enough for conceivable Weibull params that the value is 0.0 when
 // rounded to a double. Performance-wise it's perhaps slightly slower than using
 // an if() when interventions aren't present.
-double PerHost::ento_availability_het_vec_itv(size_t species) const {
+double PerHost::ento_availability_het_vec_itv(size_t species, SimTime now) const {
     double alpha_i = anoph_ento_availability[species];
     for (const auto& active_component : active_components) {
-        alpha_i *= active_component->relative_attractiveness(species);
+        alpha_i *= active_component->relative_attractiveness(species, now);
     }
     return alpha_i;
 }
-double PerHost::prob_mosq_biting(size_t species) const {
+double PerHost::prob_mosq_biting(size_t species, SimTime now) const {
     double p_b_i = anoph_prob_mosq_biting[species];
     for (const auto& active_component : active_components) {
-        p_b_i *= active_component->preprandial_survival_factor(species);
+        p_b_i *= active_component->preprandial_survival_factor(species, now);
     }
     return p_b_i;
 }
-double PerHost::prob_mosq_resting(size_t species) const {
+double PerHost::prob_mosq_resting(size_t species, SimTime now) const {
     double p_rest = anoph_prob_mosq_resting[species];
     for (const auto& active_component : active_components) {
-        p_rest *= active_component->postprandial_survival_factor(species);
+        p_rest *= active_component->postprandial_survival_factor(species, now);
     }
     return p_rest;
 }
 
-double PerHost::rel_mosq_fecundity(size_t species) const {
+double PerHost::rel_mosq_fecundity(size_t species, SimTime now) const {
     double rel_fecundity = 1.0;
     for (const auto& active_component : active_components) {
-        rel_fecundity *= active_component->rel_fecundity(species);
+        rel_fecundity *= active_component->rel_fecundity(species, now);
     }
     return rel_fecundity;
 }

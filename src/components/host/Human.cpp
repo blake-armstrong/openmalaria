@@ -160,7 +160,7 @@ Clinical::CMDTOut Human::run_decision_tree(const Clinical::CMDecisionTree& tree)
 }
 
 void Human::deploy_vector_component(const Transmission::HumanVectorInterventionComponent& component) {
-    per_host_transmission.deploy_component(intervention_rng, component);
+    per_host_transmission.deploy_component(intervention_rng, component, clock().now_or_ts1());
 }
 
 std::span<const double> Human::ento_availability() const { return per_host_transmission.anoph_ento_availability; }

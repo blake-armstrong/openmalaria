@@ -104,17 +104,18 @@ void VectorModel::register_population_columns(mon::CtsColumns& columns, const st
             for (size_t i = 0; i < species_index.size(); ++i) {
                 double total = 0.0;
                 for (const Host::Human& human : population)
-                    total += value(human.per_host_transmission, i, Sim::in_years(human.age(now)));
+                    total += value(human.per_host_transmission, i, Sim::in_years(human.age(now)), now);
                 row.emplace_back(total / static_cast<double>(population.size()));
             }
         });
     };
-    add_mean_column("alpha", "alpha_i", [](const PerHost& host, size_t i, double age_years) {
-        return host.ento_availability_full(i, age_years);
+    add_mean_column("alpha", "alpha_i", [](const PerHost& host, size_t i, double age_years, SimTime now) {
+        return host.ento_availability_full(i, age_years, now);
     });
-    add_mean_column("P_B", "P_B", [](const PerHost& host, size_t i, double) { return host.prob_mosq_biting(i); });
+    add_mean_column("P_B", "P_B",
+                    [](const PerHost& host, size_t i, double, SimTime now) { return host.prob_mosq_biting(i, now); });
     add_mean_column("P_C*P_D", "P_C*P_D",
-                    [](const PerHost& host, size_t i, double) { return host.prob_mosq_resting(i); });
+                    [](const PerHost& host, size_t i, double, SimTime now) { return host.prob_mosq_resting(i, now); });
 }
 
 void VectorModel::init2(const std::vector<Host::Human>& population) {
@@ -138,12 +139,12 @@ void VectorModel::init2(const std::vector<Host::Human>& population) {
 
         for (const Host::Human& human : population) {
             const OM::Transmission::PerHost& host = human.per_host_transmission;
-            double prod = host.ento_availability_full(i, Sim::in_years(human.age(now)));
+            double prod = host.ento_availability_full(i, Sim::in_years(human.age(now)), now);
             sum_avail += prod;
-            prod *= host.prob_mosq_biting(i);
+            prod *= host.prob_mosq_biting(i, now);
             sigma_f += prod;
-            sigma_df += prod * host.prob_mosq_resting(i);
-            sigma_dff += prod * host.prob_mosq_resting(i) * host.rel_mosq_fecundity(i);
+            sigma_df += prod * host.prob_mosq_resting(i, now);
+            sigma_dff += prod * host.prob_mosq_resting(i, now) * host.rel_mosq_fecundity(i, now);
         }
 
         species[i]->init2(static_cast<int>(population.size()), mean_avail, sum_avail, sigma_f, sigma_df, sigma_dff);
@@ -236,6 +237,7 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
 
     PerHost& host = human.per_host_transmission;
     host.update(human);
+    const SimTime now = clock().now_or_ts1();
     if (simulation_mode == TransientEirKnown) {
         genotype_eir_i.assign(1, 0.0);
         genotype_eir_l.assign(1, 0.0);
@@ -246,7 +248,7 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
              *
              * See comment in AnophelesModel::advancePeriod for method. */
             const double eir = species[i]->get_intervention_eir() * host.relative_availability_age(age_years) *
-                               host.ento_availability_het_vec_itv(i);
+                               host.ento_availability_het_vec_itv(i, now);
             mon::record_stat(human.recorder(), mon::measure("innoculationsPerAgeGroup"), human.monitoring_key(), eir);
             mon::record_stat(human.recorder(), mon::measure("innoculationsPerVector"), human.monitoring_key(), eir, i);
             // cout << host.availBite(i) << endl;
@@ -263,7 +265,7 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
              *
              * See comment in AnophelesModel::advancePeriod for method. */
             const double eir = species[i]->get_init_partial_eir() * host.relative_availability_age(age_years) *
-                               host.ento_availability_het_vec_itv(i);
+                               host.ento_availability_het_vec_itv(i, now);
             mon::record_stat(human.recorder(), mon::measure("innoculationsPerAgeGroup"), human.monitoring_key(), eir);
             mon::record_stat(human.recorder(), mon::measure("innoculationsPerVector"), human.monitoring_key(), eir, i);
             // cout << host.availBite(i) << endl;
@@ -287,7 +289,7 @@ void VectorModel::calculate_eir(Host::Human& human, double age_years, std::vecto
             /* Calculates EIR per individual (hence N_i == 1).
              *
              * See comment in AnophelesModel::advancePeriod for method. */
-            const double ento_factor = age_factor * host.avail_bite(i);
+            const double ento_factor = age_factor * host.avail_bite(i, now);
             for (size_t g = 0; g < genotype_eir_i.size(); ++g) {
                 const double eir_i = partial_eir_i[g] * ento_factor;
                 const double eir_l = partial_eir_l[g] * ento_factor;
@@ -323,9 +325,9 @@ void VectorModel::vector_update(const std::vector<Host::Human>& population) {
             // NOTE: calculate availability relative to age at end of time step;
             // not my preference but consistent with TransmissionModel::getEIR().
             // TODO: even stranger since probTransmission comes from the previous time step
-            const double avail = host.ento_availability_full(s, Sim::in_years(human.age(ts1)));
+            const double avail = host.ento_availability_full(s, Sim::in_years(human.age(ts1)), ts1);
             sum_avail[s] += avail;
-            const double df = avail * host.prob_mosq_biting(s) * host.prob_mosq_resting(s);
+            const double df = avail * host.prob_mosq_biting(s, ts1) * host.prob_mosq_resting(s, ts1);
             sigma_df[s] += df;
             for (size_t g = 0; g < num_genotypes(); ++g) {
                 const double tbv_fac =
@@ -333,7 +335,7 @@ void VectorModel::vector_update(const std::vector<Host::Human>& population) {
                 sigma_dif_i[s][g] += df * prob_transmission_i[g] * tbv_fac;
                 sigma_dif_l[s][g] += df * prob_transmission_l[g] * tbv_fac;
             }
-            sigma_dff[s] += df * host.rel_mosq_fecundity(s);
+            sigma_dff[s] += df * host.rel_mosq_fecundity(s, ts1);
         }
     }
 

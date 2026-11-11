@@ -158,7 +158,7 @@ public:
 
     void print_details(std::ostream& out) const override;
 
-    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng, SimTime now) const override;
     std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream, ComponentId id) const override;
 
 private:
@@ -212,9 +212,6 @@ private:
     std::unique_ptr<DecayFunction> insecticide_decay;
     std::unique_ptr<DecayFunction> attrition_of_nets;
     std::vector<ITNAnopheles> species; // vector specific params
-    const Clock* sim_clock;
-
-    const Clock& clock() const { return *sim_clock; }
 
     friend class HumanITN;
 };
@@ -225,14 +222,14 @@ private:
  */
 class HumanITN : public PerHostInterventionData {
 public:
-    HumanITN(LocalRng& rng, const ITNComponent& params);
+    HumanITN(LocalRng& rng, const ITNComponent& params, SimTime now);
     HumanITN(std::istream& stream, ComponentId id, const ITNComponent& params);
 
-    void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent& params) override;
+    void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent& params, SimTime now) override;
 
     inline double get_hole_index() const { return hole_index; }
-    inline double get_insecticide_content(const ITNComponent& params) const {
-        const SimTime age = params.clock().now_or_ts1() - deploy_time; // implies age 1 TS on first use
+    inline double get_insecticide_content(const ITNComponent& params, SimTime now) const {
+        const SimTime age = now - deploy_time; // implies age 1 TS on first use
         const double effect_survival = insecticide_decay_het->eval(age);
         return initial_insecticide * effect_survival;
     }
@@ -241,21 +238,21 @@ public:
     void update(InterventionHost& host) override;
 
     /// Get deterrency. See ComponentParams::effect for a more detailed description.
-    double relative_attractiveness(size_t species_index) const override;
+    double relative_attractiveness(size_t species_index, SimTime now) const override;
     /// Get killing effect on mosquitoes before they've eaten.
     /// See ComponentParams::effect for a more detailed description.
-    double preprandial_survival_factor(size_t species_index) const override;
+    double preprandial_survival_factor(size_t species_index, SimTime now) const override;
     /// Get killing effect on mosquitoes after they've eaten.
     /// See ComponentParams::effect for a more detailed description.
-    double postprandial_survival_factor(size_t species_index) const override;
+    double postprandial_survival_factor(size_t species_index, SimTime now) const override;
     /// Get the mosquito fecundity multiplier (1 for no effect).
-    double rel_fecundity(size_t species_index) const override;
+    double rel_fecundity(size_t species_index, SimTime now) const override;
 
 protected:
     void checkpoint(std::ostream& stream) override;
 
 private:
-    HumanITN(LocalRng& rng, const ITNComponent& params, util::NormalSample handling);
+    HumanITN(LocalRng& rng, const ITNComponent& params, SimTime now, util::NormalSample handling);
 
     // these parameters express the current state of the net:
     SimTime disposal_time = Sim::never(); // time at which net will be disposed of (if it's not already been replaced)

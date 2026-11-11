@@ -55,7 +55,7 @@ public:
 
     void print_details(std::ostream& out) const override;
 
-    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng) const override;
+    std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng, SimTime now) const override;
     std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream, ComponentId) const override;
 
 private:
@@ -86,9 +86,6 @@ private:
 
     std::unique_ptr<DecayFunction> decay;
     std::vector<GVIAnopheles> species; // vector specific params
-    const Clock* sim_clock;
-
-    const Clock& clock() const { return *sim_clock; }
 
     friend class HumanGVI;
 };
@@ -100,29 +97,29 @@ private:
  */
 class HumanGVI : public PerHostInterventionData {
 public:
-    HumanGVI(LocalRng& rng, const GVIComponent& params);
+    HumanGVI(LocalRng& rng, const GVIComponent& params, SimTime now);
     HumanGVI(std::istream& stream, ComponentId id, const GVIComponent& params);
 
-    void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent&) override;
+    void redeploy(LocalRng& rng, const Transmission::HumanVectorInterventionComponent&, SimTime now) override;
 
     /** This is the survival factor of the effect. */
-    inline double get_effect_survival(const GVIComponent& params) const {
-        const SimTime age = params.clock().now_or_ts1() - deploy_time; // implies age 1 TS on first use
+    inline double get_effect_survival(const GVIComponent& params, SimTime now) const {
+        const SimTime age = now - deploy_time; // implies age 1 TS on first use
         return decay_het->eval(age);
     }
 
     void update(InterventionHost& host) override;
 
     /// Get deterrency. See ComponentParams::effect for a more detailed description.
-    double relative_attractiveness(size_t species_index) const override;
+    double relative_attractiveness(size_t species_index, SimTime now) const override;
     /// Get killing effect on mosquitoes before they've eaten.
     /// See ComponentParams::effect for a more detailed description.
-    double preprandial_survival_factor(size_t species_index) const override;
+    double preprandial_survival_factor(size_t species_index, SimTime now) const override;
     /// Get killing effect on mosquitoes after they've eaten.
     /// See ComponentParams::effect for a more detailed description.
-    double postprandial_survival_factor(size_t species_index) const override;
+    double postprandial_survival_factor(size_t species_index, SimTime now) const override;
     /// Get the mosquito fecundity multiplier (1 for no effect).
-    double rel_fecundity(size_t species_index) const override;
+    double rel_fecundity(size_t species_index, SimTime now) const override;
 
 protected:
     void checkpoint(std::ostream& stream) override;

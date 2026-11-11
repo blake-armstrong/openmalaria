@@ -142,7 +142,7 @@ public:
     virtual ~PerHostInterventionData() = default;
 
     /** Deploy an intervention. */
-    virtual void redeploy(LocalRng& rng, const HumanVectorInterventionComponent& params) = 0;
+    virtual void redeploy(LocalRng& rng, const HumanVectorInterventionComponent& params, SimTime now) = 0;
 
     /** Per time step update. Used by ITNs to update hole decay. */
     virtual void update(interventions::InterventionHost& host) = 0;
@@ -153,15 +153,15 @@ public:
      * negative. 0 means mosquitoes are fully deterred, 1 that the intervention
      * has no effect, 2 that the intervention attracts twice as many mosquitoes
      * as would otherwise come. */
-    virtual double relative_attractiveness(size_t species) const = 0;
+    virtual double relative_attractiveness(size_t species, SimTime now) const = 0;
     /** Get the killing effect on mosquitoes before they've eaten as a survival
      * multiplier. */
-    virtual double preprandial_survival_factor(size_t species) const = 0;
+    virtual double preprandial_survival_factor(size_t species, SimTime now) const = 0;
     /** Get the killing effect on mosquitoes after they've eaten as a survival
      * multiplier. */
-    virtual double postprandial_survival_factor(size_t species) const = 0;
+    virtual double postprandial_survival_factor(size_t species, SimTime now) const = 0;
     /// Get the mosquito fecundity multiplier (1 for no effect).
-    virtual double rel_fecundity(size_t species) const = 0;
+    virtual double rel_fecundity(size_t species, SimTime now) const = 0;
 
     /// Index of effect describing the intervention
     inline interventions::ComponentId id() const { return component_id; }
@@ -194,7 +194,7 @@ public:
     ~HumanVectorInterventionComponent() override = default;
 
     /** Create a new object to store human-specific details of deployment. */
-    virtual std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng&) const = 0;
+    virtual std::unique_ptr<PerHostInterventionData> make_human_part(LocalRng& rng, SimTime now) const = 0;
     virtual std::unique_ptr<PerHostInterventionData> make_human_part(std::istream& stream,
                                                                      interventions::ComponentId id) const = 0;
 
@@ -217,7 +217,7 @@ public:
     void update(interventions::InterventionHost& host);
 
     /// Deploy some intervention component
-    void deploy_component(LocalRng& rng, const HumanVectorInterventionComponent& params);
+    void deploy_component(LocalRng& rng, const HumanVectorInterventionComponent& params, SimTime now);
     //@}
 
     /** Calculates the adjustment for body size in exposure to mosquitoes,
@@ -257,8 +257,8 @@ public:
      * rate) as well as age (avail. relative to an adult). It does not divide
      * by the average availability of the population, which was incorrectly done
      * in the past. */
-    inline double ento_availability_full(size_t species, double age_years) const {
-        return ento_availability_het_vec_itv(species) * relative_availability_age(age_years);
+    inline double ento_availability_full(size_t species, double age_years, SimTime now) const {
+        return ento_availability_het_vec_itv(species, now) * relative_availability_age(age_years);
     }
     //@}
 
@@ -268,26 +268,26 @@ public:
      * rate factors.)
      * 
      * Assume mean is human-to-vector availability rate factor. */
-    double ento_availability_het_vec_itv(size_t species) const;
+    double ento_availability_het_vec_itv(size_t species, SimTime now) const;
 
     ///@brief Get effects of interventions pre/post biting
     //@{
     /** Probability of a mosquito succesfully biting a host (P_B_i). */
-    double prob_mosq_biting(size_t species) const;
+    double prob_mosq_biting(size_t species, SimTime now) const;
     /** Probability of a mosquito succesfully finding a resting
      * place after biting and then resting (P_C_i * P_D_i). */
-    double prob_mosq_resting(size_t species) const;
+    double prob_mosq_resting(size_t species, SimTime now) const;
     /** Multiplicative factor for the number of fertile eggs laid by mosquitoes
      * after feeding on this host. Should be 1 normally, less than 1 to reduce
      * fertility, greater than 1 to increase. */
-    double rel_mosq_fecundity(size_t species) const;
+    double rel_mosq_fecundity(size_t species, SimTime now) const;
     //@}
 
     ///@brief Convenience wrappers around several functions
     //@{
     /// entoAvailabilityHetVecItv * probMosqBiting
-    inline double avail_bite(size_t species) const {
-        return ento_availability_het_vec_itv(species) * prob_mosq_biting(species);
+    inline double avail_bite(size_t species, SimTime now) const {
+        return ento_availability_het_vec_itv(species, now) * prob_mosq_biting(species, now);
     }
     //@}
 

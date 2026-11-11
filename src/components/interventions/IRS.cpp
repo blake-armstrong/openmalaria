@@ -33,7 +33,7 @@ namespace OM::interventions {
 
 IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt,
                            const std::map<std::string, size_t>& species_name_map, const Clock& clock)
-    : Transmission::HumanVectorInterventionComponent(id), sim_clock(&clock) {
+    : Transmission::HumanVectorInterventionComponent(id) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be
     max_insecticide = R::qnorm5(max_prop, initial_insecticide.get_mu(), initial_insecticide.get_sigma(), true, false);
@@ -61,8 +61,8 @@ component_types::Type IRSComponent::component_type() const { return component_ty
 
 void IRSComponent::print_details(std::ostream& out) const { out << id().id << "\tIRS"; }
 
-std::unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(LocalRng& rng) const {
-    return std::make_unique<HumanIRS>(rng, *this);
+std::unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(LocalRng& rng, SimTime now) const {
+    return std::make_unique<HumanIRS>(rng, *this, now);
 }
 std::unique_ptr<PerHostInterventionData> IRSComponent::make_human_part(std::istream& stream, ComponentId id) const {
     return std::make_unique<HumanIRS>(stream, id, *this);
@@ -203,16 +203,16 @@ double IRSComponent::sample_initial_insecticide(LocalRng& rng) const {
 }
 
 // ———  per-human data  ———
-HumanIRS::HumanIRS(LocalRng& rng, const IRSComponent& params)
-    : PerHostInterventionData(params.id(), params.clock().now_or_ts1()),
-      initial_insecticide(params.sample_initial_insecticide(rng)), component(&params) {
+HumanIRS::HumanIRS(LocalRng& rng, const IRSComponent& params, SimTime now)
+    : PerHostInterventionData(params.id(), now), initial_insecticide(params.sample_initial_insecticide(rng)),
+      component(&params) {
     // Varience factor of decay is sampled once per human: human is assumed
     // to account for most variance.
     insecticide_decay_het = params.insecticide_decay->het_sample(rng);
 }
 
-void HumanIRS::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterventionComponent& params) {
-    deploy_time = component->clock().now_or_ts1();
+void HumanIRS::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterventionComponent& params, SimTime now) {
+    deploy_time = now;
     const auto* irs_params = dynamic_cast<const IRSComponent*>(&params);
     assert(irs_params != nullptr); // code error if this fails
     initial_insecticide = irs_params->sample_initial_insecticide(rng);
@@ -220,30 +220,30 @@ void HumanIRS::redeploy(LocalRng& rng, const OM::Transmission::HumanVectorInterv
 
 void HumanIRS::update(InterventionHost& host) {}
 
-double HumanIRS::relative_attractiveness(size_t species_index) const {
+double HumanIRS::relative_attractiveness(size_t species_index, SimTime now) const {
     const IRSComponent& params = *component;
     const IRSComponent::IRSAnopheles& anoph = params.species[species_index];
-    const double effect = anoph.relative_attractiveness(get_insecticide_content(params));
+    const double effect = anoph.relative_attractiveness(get_insecticide_content(params, now));
     return anoph.by_protection(effect);
 }
 
-double HumanIRS::preprandial_survival_factor(size_t species_index) const {
+double HumanIRS::preprandial_survival_factor(size_t species_index, SimTime now) const {
     const IRSComponent& params = *component;
     const IRSComponent::IRSAnopheles& anoph = params.species[species_index];
-    const double effect = anoph.preprandial_survival_factor(get_insecticide_content(params));
+    const double effect = anoph.preprandial_survival_factor(get_insecticide_content(params, now));
     return anoph.by_protection(effect);
 }
 
-double HumanIRS::postprandial_survival_factor(size_t species_index) const {
+double HumanIRS::postprandial_survival_factor(size_t species_index, SimTime now) const {
     const IRSComponent& params = *component;
     const IRSComponent::IRSAnopheles& anoph = params.species[species_index];
-    const double effect = anoph.postprandial_survival_factor(get_insecticide_content(params));
+    const double effect = anoph.postprandial_survival_factor(get_insecticide_content(params, now));
     return anoph.by_protection(effect);
 }
-double HumanIRS::rel_fecundity(size_t species_index) const {
+double HumanIRS::rel_fecundity(size_t species_index, SimTime now) const {
     const IRSComponent& params = *component;
     const IRSComponent::IRSAnopheles& anoph = params.species[species_index];
-    const double effect = anoph.fecundity_effect(get_insecticide_content(params));
+    const double effect = anoph.fecundity_effect(get_insecticide_content(params, now));
     return anoph.by_protection(effect);
 }
 
@@ -253,7 +253,7 @@ void HumanIRS::checkpoint(std::ostream& stream) {
     component->insecticide_decay->checkpoint_sample(insecticide_decay_het, stream);
 }
 HumanIRS::HumanIRS(std::istream& stream, ComponentId id, const IRSComponent& params)
-    : PerHostInterventionData(id, params.clock().now()), component(&params) {
+    : PerHostInterventionData(id, Sim::never()), component(&params) {
     deploy_time & stream;
     initial_insecticide & stream;
     component->insecticide_decay->checkpoint_sample(insecticide_decay_het, stream);
