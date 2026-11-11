@@ -43,26 +43,26 @@ using namespace WithinHost;
 class WHMock : public WHInterface {
 public:
     explicit WHMock(const pk_pd::PkPdParams& pk_pd);
-    virtual ~WHMock();
+    ~WHMock() override;
 
-    virtual double prob_transmission_to_mosquito(const Clock& clock, std::vector<double>& probTransGenotype_i,
-                                                 std::vector<double>& probTransGenotype_l) const;
-    virtual bool summarize(Host::Human& human) const;
-    virtual void import_infection(LocalRng& rng, const Clock& clock);
-    virtual void treatment(Host::Human& human, TreatmentId treatId);
-    virtual void optional_pq_treatment(Host::Human& human);
-    virtual bool treat_simple(Host::Human& human, SimTime timeLiver, SimTime timeBlood);
-    virtual void treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d);
-    virtual void update(Host::Human& human, LocalRng& rng, int& nNewInfs_i, int& nNewInfs_l,
-                        std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
-                        double ageInYears);
-    virtual double get_total_density() const;
-    virtual bool diagnostic_result(LocalRng& rng, const Clock& clock, const Diagnostic& diagnostic) const;
-    virtual Pathogenesis::StatePair determine_morbidity(Host::Human& human, double ageYears, bool isDoomed);
-    virtual void clear_immunity();
-    virtual double get_cumulative_h() const;
-    virtual double get_cumulative_y() const;
-    virtual InfectionOrigin infection_origin() const;
+    double prob_transmission_to_mosquito(const Clock& clock, std::vector<double>& prob_trans_genotype_i,
+                                         std::vector<double>& prob_trans_genotype_l) const override;
+    bool summarize(Host::Human& human) const override;
+    void import_infection(LocalRng& rng, const Clock& clock) override;
+    void treatment(Host::Human& human, TreatmentId treat_id) override;
+    void optional_pq_treatment(Host::Human& human) override;
+    bool treat_simple(Host::Human& human, SimTime time_liver, SimTime time_blood) override;
+    void treat_pk_pd(size_t schedule, size_t dosages, double age, double delay_d) override;
+    void update(Host::Human& human, LocalRng& rng, int& n_new_infs_i, int& n_new_infs_l,
+                std::vector<double>& genotype_weights_i, std::vector<double>& genotype_weights_l,
+                double age_in_years) override;
+    double get_total_density() const override;
+    bool diagnostic_result(LocalRng& rng, const Clock& clock, const Diagnostic& diagnostic) const override;
+    Pathogenesis::StatePair determine_morbidity(Host::Human& human, double age_years, bool is_doomed) override;
+    void clear_immunity() override;
+    double get_cumulative_h() const override;
+    double get_cumulative_y() const override;
+    InfectionOrigin infection_origin() const override;
 
     // This mock class does not have actual infections. Just set this as you please.
     double totalDensity;
@@ -77,8 +77,8 @@ public:
     pk_pd::LSTMModel pkpd;
 
 protected:
-    virtual void checkpoint(std::istream& stream);
-    virtual void checkpoint(std::ostream& stream);
+    void checkpoint(std::istream& stream) override;
+    void checkpoint(std::ostream& stream) override;
 };
 
 }
