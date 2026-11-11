@@ -38,7 +38,8 @@ namespace OM::Host {
 using namespace OM::util;
 
 InfectionIncidenceParams::InfectionIncidenceParams(const Parameters& parameters,
-                                                   const util::ModelOptionFlags& model_options, const Clock& clock)
+                                                   const util::ModelOptionFlags& model_options,
+                                                   const TimeSettings& clock)
     : baseline_avail_shape_param(parameters[Parameter::BaselineAvailabilityShape]),
       baseline_avail_offset(0.5 * pow(baseline_avail_shape_param, 2)), gamma_p(parameters[Parameter::GammaP]),
       s_inf(1 - exp(-parameters[Parameter::NegLogOneMinusSinf])), s_imm(parameters[Parameter::Simm]),

@@ -39,7 +39,7 @@ namespace config { // NOLINT(readability-identifier-naming)
 struct Monitoring;
 }
 
-class Clock {
+class TimeSettings {
 public:
     void init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography);
     void set_end_date(SimTime end_date) { end = end_date; }
@@ -65,6 +65,17 @@ public:
     SimTime start_date() const { return start; }
     SimTime end_date() const { return end; }
 
+private:
+    int interval = 0;
+    size_t steps_in_year = 0;
+    double years_in_step = 0.0;
+    SimTime start = Sim::never();
+    SimTime end = Sim::never();
+    SimTime max_age = Sim::never();
+};
+
+class Clock : public TimeSettings {
+public:
     /** Time at the beginning of a time step update.
      *
      * This is what is mostly used during an update. It is never negative and
@@ -110,7 +121,7 @@ public:
     /// returns a large negative value.)
     ///
     /// Intervention deployment times are relative to this date.
-    SimTime interv_date() const { return start + interv; }
+    SimTime interv_date() const { return start_date() + interv; }
 
     void reset_time() {
         t0 = Sim::zero();
@@ -140,12 +151,6 @@ public:
 private:
     friend class ::UnittestUtil;
 
-    int interval = 0;
-    size_t steps_in_year = 0;
-    double years_in_step = 0.0;
-    SimTime start = Sim::never();
-    SimTime end = Sim::never();
-    SimTime max_age = Sim::never();
     SimTime t0 = Sim::never();
     SimTime t1 = Sim::never();
     SimTime interv = Sim::never();

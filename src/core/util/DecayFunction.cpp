@@ -33,7 +33,7 @@
 
 namespace OM::util {
 
-inline double read_l_to_days(const config::DecayFunction& elt, const Clock& clock) {
+inline double read_l_to_days(const config::DecayFunction& elt, const TimeSettings& clock) {
     if (!elt.l.has_value()) {
         throw XmlScenarioError("decay function: attribute L required");
     }
@@ -42,7 +42,7 @@ inline double read_l_to_days(const config::DecayFunction& elt, const Clock& cloc
 
 class ConstantDecayFunction : public DecayFunction {
 public:
-    ConstantDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    ConstantDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {}
 
     double compute(double effective_age) const override {
@@ -65,7 +65,7 @@ public:
 
 class StepDecayFunction : public DecayFunction {
 public:
-    StepDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    StepDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)) {}
 
     double compute(double effective_age) const override {
@@ -89,7 +89,7 @@ private:
 
 class LinearDecayFunction : public DecayFunction {
 public:
-    LinearDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    LinearDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)) {}
 
     double compute(double effective_age) const override {
@@ -115,7 +115,7 @@ private:
 
 class ExponentialDecayFunction : public DecayFunction {
 public:
-    ExponentialDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    ExponentialDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
           inv_l(std::numbers::ln2 / read_l_to_days(elt, clock)) {}
 
@@ -136,7 +136,7 @@ private:
 
 class WeibullDecayFunction : public DecayFunction {
 public:
-    WeibullDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    WeibullDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv),
           const_over_lambda(pow(std::numbers::ln2, 1.0 / elt.k) / read_l_to_days(elt, clock)), k(elt.k) {}
 
@@ -163,7 +163,7 @@ private:
 
 class HillDecayFunction : public DecayFunction {
 public:
-    HillDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    HillDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)),
           k(elt.k) {}
 
@@ -186,7 +186,7 @@ private:
 
 class SmoothCompactDecayFunction : public DecayFunction {
 public:
-    SmoothCompactDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    SmoothCompactDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv), inv_l(1.0 / read_l_to_days(elt, clock)),
           k(elt.k) {}
 
@@ -212,7 +212,7 @@ private:
 
 template <class T> class OperatorDecayFunction : public DecayFunction {
 public:
-    OperatorDecayFunction(const config::DecayFunction& elt, const Clock& clock)
+    OperatorDecayFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 2)
@@ -250,7 +250,7 @@ private:
 
 class EmaxFunction : public DecayFunction {
 public:
-    EmaxFunction(const config::DecayFunction& elt, const Clock& clock)
+    EmaxFunction(const config::DecayFunction& elt, const TimeSettings& clock)
         : DecayFunction(clock, elt.increasing, elt.initial_efficacy, elt.cv) {
         const std::vector<config::DecayFunction>& decay_sequence = elt.decay;
         if (decay_sequence.size() != 1)
@@ -342,7 +342,7 @@ void DecayFunction::checkpoint_sample(std::unique_ptr<DecayFunction>& sample, st
 SimTime DecayFunction::round_to_ts_from_days(double days) const { return clock->round_to_ts_from_days(days); }
 
 std::unique_ptr<DecayFunction> DecayFunction::make_object(const config::DecayFunction& elt, const char* elt_name,
-                                                          const Clock& clock) {
+                                                          const TimeSettings& clock) {
     const std::string& func = elt.function;
     if (func == "constant")
         return std::make_unique<ConstantDecayFunction>(elt, clock);

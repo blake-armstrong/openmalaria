@@ -504,7 +504,7 @@ private:
  */
 class CMDTTreatSimple : public CMDecisionTree {
 public:
-    CMDTTreatSimple(const std::vector<config::dt::TreatSimple>& elt, const Clock& clock)
+    CMDTTreatSimple(const std::vector<config::dt::TreatSimple>& elt, const TimeSettings& clock)
         : time_liver(Sim::zero()), time_blood(Sim::zero()) {
         for (const auto& treat_elt : elt) {
             //NOTE: this code is currently identical to that in SimpleTreatComponent

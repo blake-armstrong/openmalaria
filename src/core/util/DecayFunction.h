@@ -40,7 +40,7 @@ namespace OM::util {
  *****************************************************************************/
 class DecayFunction {
 public:
-    DecayFunction(const Clock& clock, bool increasing, double initial_efficacy, double cv)
+    DecayFunction(const TimeSettings& clock, bool increasing, double initial_efficacy, double cv)
         : clock(&clock), increasing(increasing), initial_efficacy(initial_efficacy),
           het(std::move(LognormalSampler::from_mean_cv(1.0, cv))) {}
 
@@ -59,7 +59,7 @@ public:
      * @param eltName Name of the XML element (for reasonable error reporting)
      */
     static std::unique_ptr<DecayFunction> make_object(const config::DecayFunction& elt, const char* elt_name,
-                                                      const Clock& clock);
+                                                      const TimeSettings& clock);
 
     /** Sample a DecayFunction value (should be stored per individual).
      * 
@@ -102,7 +102,7 @@ public:
     void checkpoint_sample(std::unique_ptr<DecayFunction>& sample, std::istream& stream) const;
 
 private:
-    const Clock* clock;
+    const TimeSettings* clock;
     bool increasing;
     double initial_efficacy;
     std::unique_ptr<util::Sampler> het;

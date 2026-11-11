@@ -48,11 +48,11 @@ public:
 
     InfectionIncidenceParams() = default;
     InfectionIncidenceParams(const Parameters& parameters, const util::ModelOptionFlags& model_options,
-                             const Clock& clock);
+                             const TimeSettings& clock);
 
     std::unique_ptr<InfectionIncidenceModel> create() const;
 
-    const Clock& clock() const { return *sim_clock; }
+    const TimeSettings& clock() const { return *sim_clock; }
 
     Kind kind = Kind::Default;
     double baseline_avail_shape_param = 0.0;
@@ -68,7 +68,7 @@ public:
     bool vaccine_genotype = false;
 
 private:
-    const Clock* sim_clock = nullptr;
+    const TimeSettings* sim_clock = nullptr;
 };
 
 class NewInfections {

@@ -31,7 +31,8 @@
 
 namespace OM {
 
-void Clock::init(const config::Monitoring& monitoring_config, int interval_days, const config::Demography& demography) {
+void TimeSettings::init(const config::Monitoring& monitoring_config, int interval_days,
+                        const config::Demography& demography) {
     interval = interval_days;
     steps_in_year = in_steps(Sim::one_year());
     years_in_step = 1.0 / static_cast<double>(steps_in_year);
@@ -40,8 +41,6 @@ void Clock::init(const config::Monitoring& monitoring_config, int interval_days,
     start = Sim::origin();
     if (monitoring_config.start_date.has_value())
         start = to_date(*monitoring_config.start_date);
-
-    interv = Sim::never(); // large negative number
 }
 
 namespace {
@@ -55,7 +54,7 @@ double days_within_range(double days, int interval) {
 
 }
 
-SimTime Clock::to_steps(config::Duration duration) const {
+SimTime TimeSettings::to_steps(config::Duration duration) const {
     switch (duration.unit) {
     case config::DurationUnit::Days:
         return round_to_ts_from_days(days_within_range(duration.value, interval));
@@ -70,7 +69,7 @@ SimTime Clock::to_steps(config::Duration duration) const {
     throw SWITCH_DEFAULT_EXCEPTION;
 }
 
-double Clock::to_days(config::Duration duration) const {
+double TimeSettings::to_days(config::Duration duration) const {
     switch (duration.unit) {
     case config::DurationUnit::Days:
         return duration.value;
@@ -82,13 +81,13 @@ double Clock::to_days(config::Duration duration) const {
     throw SWITCH_DEFAULT_EXCEPTION;
 }
 
-SimTime Clock::to_date(config::Date date) const {
+SimTime TimeSettings::to_date(config::Date date) const {
     if (!date.is_valid())
         throw util::FormatError("invalid date (expected 1≤month≤12 and 1≤day≤(days in month))");
     return Sim::origin() + Sim::from_years_i(date.year) + round_to_ts_from_days(date.day_of_year());
 }
 
-SimTime Clock::to_date(const config::TimePoint& time) const {
+SimTime TimeSettings::to_date(const config::TimePoint& time) const {
     if (const auto* duration = std::get_if<config::Duration>(&time))
         return start + to_steps(*duration);
     const SimTime date = to_date(std::get<config::Date>(time));
