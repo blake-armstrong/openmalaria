@@ -22,7 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs", "refactor")
-CHUNK_RE = re.compile(r"\b([A-Z]\d+[a-z]?\d?)\b")
+CHUNK_ID = r"[A-Z]\d+(?:[a-z]\d?)*"
 PRACTICAL_NOTES = "Practical notes for every chunk:"
 
 
@@ -47,7 +47,7 @@ def section(text, heading_re):
 
 def status_table(progress):
     rows = []
-    for m in re.finditer(r"^\| ([A-Z]\d+[a-z]?\d?) \| (\w+) \|(.*)\|$", progress, re.M):
+    for m in re.finditer(rf"^\| ({CHUNK_ID}) \| (\w+) \|(.*)\|$", progress, re.M):
         rows.append((m.group(1), m.group(2), m.group(3).strip()))
     return rows
 
@@ -59,7 +59,7 @@ def recommended_order(plan, rows):
         cells = line.split("|")
         if len(cells) < 4 or not cells[1].strip().rstrip("abc").isdigit():
             continue
-        tokens = re.findall(r"[A-Z]\d+[a-z]?\d?|→", cells[2])
+        tokens = re.findall(rf"{CHUNK_ID}|→", cells[2])
         i = 0
         while i < len(tokens):
             if i + 2 < len(tokens) and tokens[i + 1] == "→":
@@ -94,7 +94,7 @@ def chunk_text(plan, chunk):
                 in_sub = False
             else:
                 continue
-        row = re.match(r"\| \*\*([A-Z]\d+[a-z]?\d?)\*\*", line)
+        row = re.match(rf"\| \*\*({CHUNK_ID})\*\*", line)
         if row and not chunk.startswith(row.group(1)):
             continue
         kept.append(line)
@@ -183,7 +183,7 @@ def cmd_next(args):
     order = section(plan, r"^## Recommended order")
     print(order[order.index(PRACTICAL_NOTES):] if PRACTICAL_NOTES in order else "")
     entries = log_entries(progress)
-    chunk_entries = [i for i, (t, _) in enumerate(entries) if re.match(r"[A-Z]\d+[a-z]?\d?: .*\(done", t)]
+    chunk_entries = [i for i, (t, _) in enumerate(entries) if re.match(rf"{CHUNK_ID}: .*\(done", t)]
     for title, start in entries[chunk_entries[-1] if chunk_entries else -1:]:
         entry = entry_text(progress, start)
         print(f"## Log entry: {title}\n")
@@ -278,7 +278,7 @@ def cmd_check_docs(_):
 
     rows = {c: s for c, s, _ in status_table(progress)}
     for title, _ in log_entries(progress):
-        m = re.match(r"([A-Z]\d+[a-z]?\d?): .*\(done, ", title)
+        m = re.match(rf"({CHUNK_ID}): .*\(done, ", title)
         if m and rows.get(m.group(1)) != "done":
             problems.append(f"{m.group(1)} has a 'done' log entry but status {rows.get(m.group(1))!r} in the table")
 
