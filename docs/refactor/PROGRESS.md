@@ -92,7 +92,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | G3 | done | 8852e1c0, 87679368, b408c799, 78d28b68, 9fa7d44b, 14069577, acf46cce, (this log entry) |
 | H1 | split | H1a–H1e |
 | H1a | done | 49b4f299, 69ec39bd, 788b63d3, ba758b6e, 66484e11, 7bb72087, f2c71328, a3827220, (this log entry) |
-| H1b | todo | |
+| H1b | done | 4b9fd96d, 7600a762, d48db2b2, a4a83857, ab10ea23, (this log entry) |
 | H1c | split | H1c1, H1c2 |
 | H1c1 | todo | |
 | H1c2 | todo | |
@@ -3456,3 +3456,38 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H3: the checkpoint still stores the `DeprecationWarnings` bit, which the model no longer reads.
   - H1e: whether `config::Duration`, `Date` and `TimePoint` are public (the question to the user at its start).
 - Next: H1b (batch 2 continues; the base worktree stays at 69a6e727).
+
+### H1b: health systems built once (done, 2026-11-11)
+- Base: 4da79b83. Batch 2 continues (H1a, H1b, H1c1, H1c2); the base worktree stays at the batch base 69a6e727.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,410 lines at the base, 36,432 after (+22: `HealthSystemParams`, `EventSchedulerHealthSystem` and `CurrentHealthSystem`, and F141's checks, less `check_health_system_changes` and `CommandLineOptions::without`).
+- Commits:
+  - 4b9fd96d: A/B variants first, to pin the base: `clinical/io_changehs_two_out_of_order` (and `_checkpoint`), two valid changes in reverse config order with different access and CFR; `--sample-interpolations` with a changeHS in the run (`io_changehs_sample_interpolations`), after its end (`_late`), across a checkpoint (`_checkpoint`), and with the event scheduler's NMF CFR (`es_changehs_sample_interpolations`). `_late` joins `H1A_FEWER_OR_MORE` (its never-deployed changeHS warns about its durations, as `units/change_hs_late_date`).
+  - 7600a762: `Clinical::HealthSystemParams` holds what one health system sets: the CFR and sequelae interpolators, `CM5DayParams`, `ImmediateOutcomesParams`, `DecisionTree5DayParams`, `EventSchedulerHealthSystem` and `WithinHost::VivaxHealthSystemParams`. `set_health_system` builds a fresh one each time; every builder sets each field its model reads (checked by reading them), so nothing carried over from the previous health system is lost. `EventSchedulerParams` keeps the option and parameter values and builds the per-health-system part (trees first, then the outcome checks, as before); `AgeGroupInterpolator` is move-only, which is why it is split rather than copied. `cfr_pf_use_hospital` (an option) moved to `ClinicalParams`. `pHumanCannotReceive`, which a changeHS may not change, is the fixed `VivaxParams::p_het_no_pq`; `WHVivax` reads the rest through `Human::health_system()`. `ClinicalParams::sim_clock` became public so the struct is all-public (G-style). Plan steps 2 and 3 are this one commit: alone, the event-scheduler split would have named a field that the next commit renamed.
+  - d48db2b2: build once. `ClinicalParams::health_systems` holds the initial health system and each changeHS, built by `add_health_system` at setup in the order runs reach them (initial, then changes in stable date order), into the one treatment registry and decision-tree library, so treatment ids and trees keep their order. `Clinical::CurrentHealthSystem` (a `ClinicalParams` pointer and an index) is per-simulation state in `Simulation`; clinical models hold it in place of the params pointer (no bigger), and `create_model` replaced `ClinicalParams::create`. `TimedChangeHSDeployment` holds an index and selects it; the resume re-deploy re-selects. `InterventionManager::init` pushes the changes in config order (so the warnings of `to_date` and the deployment constructor stay interleaved per change, and the timed list sorts as before), stable-sorts them by date, sets each index and returns the configs in deployment order; it takes `const WithinHostModel&` and no `ClinicalParams&`. Deleted: `check_health_system_changes`, `InterventionManager::health_system_changes`, `CommandLineOptions::without`, `ClinicalSetup::initial_health_system`, the deployment's config copy and mutable pointers. `util/ab_expected.py h1b`. Catch2: `CurrentHealthSystem` selection.
+  - a4a83857: F141. `Clock::to_steps` throws `util::FormatError` for a fractional number of steps and for a duration whose days fall outside `int` (with one interval's margin for rounding); `to_date(Date)` throws for an invalid date. Catch2 tests in `TimeConversionTests.cpp`.
+  - ab10ea23: FINDINGS, PLAN as built, README.
+- End state: `git grep -n check_health_system_changes -- src` is empty. `add_health_system` and `treatments.add` are reached only from `Simulation`'s constructor; at run time a changeHS only calls `CurrentHealthSystem::select`.
+- Changes shown by `util/ab_expected.py ... h1b,h1a` (0 of 525 variants differ from the expected change, 369 changed): `--sample-interpolations` writes every health system's CSVs at setup, so the files are the same whenever the run reaches every changeHS; a changeHS the run never reaches (`clinical/io_changehs_sample_interpolations_late`) now writes them too, and `h1b` expects the CSVs of the base's run with that change moved inside the run. Without `h1b`, only that variant differs. Nothing else changed.
+- Gates (fast tier at a4a83857, `util/gates.sh --style 4da79b83 --ab --cli --error-class`):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug`.
+  - A/B: 147 of 491 variants differ (H1a's 141 and the 6 new variants, all explained by `h1b,h1a` above), 199 within their exit-code class. G-cli: 21 of 34 differ, 2 within class (`h1a`).
+  - G-style: clean.
+  - Planted bugs. Raw A/B cannot tell them from the moved warnings in this batch, so the A/B ones were checked with `ab_expected.py h1b,h1a`:
+    - changeHS never selects (always index 0): caught by 11 ctest tests (scenarios 1, 4, EffectiveDrug, ESChangeHS, Genotypes, KK_20150612, Molineaux, VivaxChangeHS and the three `two_sims` tests).
+    - Indices reversed against the build order: caught by `clinical/io_changehs_two_out_of_order`, `_two_out_of_order_checkpoint` and `io_changehs_sample_interpolations_checkpoint`.
+    - Date sort dropped (built and selected in config order): caught only by `io_changehs_sample_interpolations_checkpoint` (CSV order). Indices and build order come from the same list, so each deployment still selects its own health system; only the build order differs.
+    - The `pHumanCannotReceive` check dropped: caught by `vivax/changehs_diff`, `changehs_from_none` and `changehs_diff_continuous`.
+    - The resume skips the changeHS re-deploy: **not caught** (ctest, A/B clinical and vivax). No run reaches that code (F142).
+    - F141's checks: the new Catch2 cases.
+- Findings: F141 (closed here), F142 (the resume re-deploy of changeHS and changeEIR is unreachable), F143 (the event scheduler's NMF log odds, `one_minus_efficacy_ab` and `max_uc_seeking_memory` are computed and never read); notes on F101 (its dry run is gone) and F140 (left for H1e, the user's decision).
+- Surprises and deviations:
+  - Plan steps 2 and 3 were one commit (7600a762), as above.
+  - The plan had a free function give the changes' date order before `InterventionManager::init`. That would have parsed every change date before any deployment was constructed, reordering warnings when several changes warn; `init` returns the order instead.
+  - G-style flagged new public members of classes with a private member; `ClinicalParams` became all-public, and the deployment's index is private with a setter.
+  - `src/` grew by 22 lines: the per-health-system structs and F141 add more than the dry run removed.
+- Follow-ups:
+  - H1c1/H1c2: `ClinicalParams`, the treatment registry and the decision-tree library are now setup-only, so they can move into `Model`; `CurrentHealthSystem` stays in `Simulation`. `InterventionManager::init` still takes the decision-tree library mutably (MDA trees).
+  - H3: F142, a checkpoint written later in a run needs the re-deploy path tested; the current health system's index could be checkpointed instead of re-deployed.
+  - H1d: `CommandLineOptions` still reaches `add_health_system` for `--sample-interpolations`.
+  - H1e: F140 (`<severe memory>`).
+- Next: H1c1 (batch 2 continues; the base worktree stays at 69a6e727).
