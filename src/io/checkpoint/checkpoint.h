@@ -26,7 +26,6 @@
 #include "core/Global.h"
 #include "components/clinical/ClinicalModel.h"
 #include "components/clinical/NeonatalMortality.h"
-#include "components/within_host/Genotypes.h"
 #include "components/host/Population.h"
 #include "components/transmission/transmission.h"
 #include "components/interventions/InterventionManager.h"
@@ -47,18 +46,17 @@ struct Recorder;
     * and read/write read and write the actual data. */
 void write_checkpoint(const bool started_from_checkpoint, const std::string& checkpoint_file_name,
                       const util::CommandLineOptions& command_line, Clock& clock, util::MasterRngs& master_rngs,
-                      WithinHost::GenotypeRegistry& genotypes, Host::NeonatalMortality& neonatal_mortality,
-                      Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
-                      std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
-                      SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
+                      Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
+                      Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
+                      mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
+                      Transmission::TransmissionModel& transmission,
                       interventions::InterventionManager& intervention_manager);
 
 void read_checkpoint(const std::string& checkpoint_file_name, const util::CommandLineOptions& command_line,
-                     Clock& clock, util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
-                     Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
-                     Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
-                     mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                     Transmission::TransmissionModel& transmission,
+                     Clock& clock, util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
+                     Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
+                     std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
+                     SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
                      interventions::InterventionManager& intervention_manager);
 }
 

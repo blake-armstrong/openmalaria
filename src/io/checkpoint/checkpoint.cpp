@@ -54,11 +54,10 @@ int read_checkpoint_num(const std::string& checkpoint_file_name) {
 }
 
 void checkpoint(std::istream& stream, const util::CommandLineOptions& command_line, Clock& clock,
-                util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
-                Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
-                Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
-                mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                Transmission::TransmissionModel& transmission,
+                util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
+                Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
+                std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
+                SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
                 interventions::InterventionManager& intervention_manager) {
     try {
         util::checkpoint::header(stream);
@@ -66,7 +65,6 @@ void checkpoint(std::istream& stream, const util::CommandLineOptions& command_li
         neonatal_mortality.checkpoint(stream);
         new_infections.checkpoint(stream);
         infant_mortality.checkpoint(stream);
-        genotypes.checkpoint(stream);
         for (mon::Reporter* reporter : reporters)
             reporter->checkpoint(stream);
         mon::checkpoint(recorder, stream);
@@ -98,11 +96,10 @@ void checkpoint(std::istream& stream, const util::CommandLineOptions& command_li
 }
 
 void checkpoint(std::ostream& stream, const util::CommandLineOptions& command_line, Clock& clock,
-                util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
-                Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
-                Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
-                mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                Transmission::TransmissionModel& transmission,
+                util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
+                Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
+                std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
+                SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
                 interventions::InterventionManager& intervention_manager) {
     util::checkpoint::header(stream);
     if (!stream.good())
@@ -112,7 +109,6 @@ void checkpoint(std::ostream& stream, const util::CommandLineOptions& command_li
     neonatal_mortality.checkpoint(stream);
     new_infections.checkpoint(stream);
     infant_mortality.checkpoint(stream);
-    genotypes.checkpoint(stream);
     for (mon::Reporter* reporter : reporters)
         reporter->checkpoint(stream);
     mon::checkpoint(recorder, stream);
@@ -133,10 +129,10 @@ void checkpoint(std::ostream& stream, const util::CommandLineOptions& command_li
 
 void write_checkpoint(const bool started_from_checkpoint, const std::string& checkpoint_file_name,
                       const util::CommandLineOptions& command_line, Clock& clock, util::MasterRngs& master_rngs,
-                      WithinHost::GenotypeRegistry& genotypes, Host::NeonatalMortality& neonatal_mortality,
-                      Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
-                      std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
-                      SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
+                      Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
+                      Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
+                      mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
+                      Transmission::TransmissionModel& transmission,
                       interventions::InterventionManager& intervention_manager) {
     // We alternate between two checkpoints, in case program is closed while writing.
     const int num_checkpoints = 2;
@@ -150,9 +146,8 @@ void write_checkpoint(const bool started_from_checkpoint, const std::string& che
     { // Open the next checkpoint file for writing:
         const std::string name = std::format("{}{}.gz", checkpoint_file_name, checkpoint_num);
         ogzstream out(name.c_str(), std::ios::out | std::ios::binary);
-        checkpoint(out, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections,
-                   infant_mortality, reporters, recorder, end_time, est_end_time, population, transmission,
-                   intervention_manager);
+        checkpoint(out, command_line, clock, master_rngs, neonatal_mortality, new_infections, infant_mortality,
+                   reporters, recorder, end_time, est_end_time, population, transmission, intervention_manager);
         out.close();
     }
 
@@ -174,11 +169,10 @@ void write_checkpoint(const bool started_from_checkpoint, const std::string& che
 }
 
 void read_checkpoint(const std::string& checkpoint_file_name, const util::CommandLineOptions& command_line,
-                     Clock& clock, util::MasterRngs& master_rngs, WithinHost::GenotypeRegistry& genotypes,
-                     Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
-                     Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
-                     mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                     Transmission::TransmissionModel& transmission,
+                     Clock& clock, util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
+                     Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
+                     std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
+                     SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
                      interventions::InterventionManager& intervention_manager) {
     const int checkpoint_num = read_checkpoint_num(checkpoint_file_name);
 
@@ -188,8 +182,8 @@ void read_checkpoint(const std::string& checkpoint_file_name, const util::Comman
     //Note: gzstreams are considered "good" when file not open!
     if (!(in.good() && in.rdbuf()->is_open()))
         throw util::CheckpointError("Unable to read file");
-    checkpoint(in, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections, infant_mortality,
-               reporters, recorder, end_time, est_end_time, population, transmission, intervention_manager);
+    checkpoint(in, command_line, clock, master_rngs, neonatal_mortality, new_infections, infant_mortality, reporters,
+               recorder, end_time, est_end_time, population, transmission, intervention_manager);
     in.close();
 
     logging::info("{}t loaded checkpoint", clock.in_steps(clock.now()));

@@ -260,7 +260,6 @@ public:
 
     static void PkPdSuiteSetup() {
         unittest_options::model_options.reset();
-        unittest_options::genotypes.init_single();
 
         //Note: we fudge this call since it's not so easy to falsely initialize scenario element.
         //PkPdModel::init ();

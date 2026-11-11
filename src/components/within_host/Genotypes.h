@@ -35,6 +35,7 @@
 #include <vector>
 
 namespace OM {
+class Clock;
 namespace config {
 struct Entomology;
 struct ParasiteGenetics;
@@ -71,12 +72,6 @@ public:
     GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics, const config::Entomology& entomology,
                      const util::CommandLineOptions& command_line);
 
-    /** Initialise with a single genotype. */
-    void init_single();
-
-    /** Switch to whichever mode has been enabled for the main simulation. */
-    void pre_main_sim_init() { current_mode = interv_mode; }
-
     /** Map a locus name and allele name to an allele code.
      * 
      * Note that two alleles from different loci will always have different
@@ -93,7 +88,7 @@ public:
      *  weights of each genotype for use in sampling. Total need not be one.
      *  Also, passing a zero-length vector is a signal to use initial
      *  frequencies in sampling. */
-    uint32_t sample_genotype(LocalRng& rng, std::vector<double>& genotype_weights) const;
+    uint32_t sample_genotype(LocalRng& rng, const Clock& clock, std::vector<double>& genotype_weights) const;
 
     /** Get the number of genotypes. Functions like sample_genotype use values
      * from 0 to one less than this. */
@@ -101,9 +96,6 @@ public:
 
     /** Get the initial frequency of some genotype. */
     double initial_freq(size_t genotype) const;
-
-    void checkpoint(std::ostream& stream) const;
-    void checkpoint(std::istream& stream);
 
 private:
     enum class SampleMode : std::uint8_t {
@@ -119,10 +111,10 @@ private:
     // we give each allele of each loci a unique code
     std::map<std::string, std::map<std::string, uint32_t>> allele_codes;
     uint32_t next_allele_code = 0;
-    std::vector<Genotype> genotype_list;
+    std::vector<Genotype> genotype_list{Genotype(0, 1.0, 1.0, false)};
     size_t n_genotypes = 1;
-    // Mode to use now (until switched) and from the start of the intervention period.
-    SampleMode current_mode = SampleMode::First, interv_mode = SampleMode::First;
+    SampleMode initial_mode = SampleMode::First;
+    SampleMode interv_mode = SampleMode::First;
 };
 
 }

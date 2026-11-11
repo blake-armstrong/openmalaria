@@ -89,7 +89,7 @@ void DescriptiveWithinHostModel::import_infection(LocalRng& rng) {
         // This is a hook, used by interventions. The newly imported infections
         // should use initial frequencies to select genotypes.
         vector<double> weights(0); // zero length: signal to use initial frequencies
-        const uint32_t genotype = genotypes().sample_genotype(rng, weights);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), weights);
         infections.push_back(new_infection(rng, genotype, WithinHost::InfectionOrigin::Imported));
     }
     assert(num_infs == static_cast<int>(infections.size()));
@@ -111,7 +111,7 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
     num_infs += n_new_infs_i;
     assert(num_infs >= 0 && num_infs <= MaxInfections);
     for (int i = 0; i < n_new_infs_i; ++i) {
-        const uint32_t genotype = genotypes().sample_genotype(rng, genotype_weights_i);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), genotype_weights_i);
 
         // If opt_vaccine_genotype is true the infection is discarded with probability 1-vaccineFactor
         if (opt_vaccine_genotype) {
@@ -126,7 +126,7 @@ void DescriptiveWithinHostModel::update(Host::Human& human, LocalRng& rng, int& 
     num_infs += n_new_infs_l;
     assert(num_infs >= 0 && num_infs <= MaxInfections);
     for (int i = 0; i < n_new_infs_l; ++i) {
-        const uint32_t genotype = genotypes().sample_genotype(rng, genotype_weights_l);
+        const uint32_t genotype = genotypes().sample_genotype(rng, clock(), genotype_weights_l);
 
         // If opt_vaccine_genotype is true the infection is discarded with probability 1-vaccineFactor
         if (opt_vaccine_genotype) {

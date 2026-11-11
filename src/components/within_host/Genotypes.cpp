@@ -21,6 +21,7 @@
  */
 
 #include "components/within_host/Genotypes.h"
+#include "core/Clock.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
 #include "core/util/vectors.h"
@@ -82,16 +83,10 @@ Genotype Genotype::cross(const Genotype& that) const {
     return result;
 }
 
-void GenotypeRegistry::init_single() {
-    // no specification implies there is a single genotype
-    genotype_list.assign(1, Genotype(0 /*allele code*/, 1.0 /*frequency*/, 1.0 /*fitness*/, false /*hrp2 deficiency*/));
-    n_genotypes = 1;
-}
-
 GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics,
                                    const config::Entomology& entomology, const util::CommandLineOptions& command_line) {
     if (genetics) {
-        current_mode = SampleMode::Initial; // turn on sampling
+        initial_mode = SampleMode::Initial;
         if (genetics->sampling_mode == "initial") {
             interv_mode = SampleMode::Initial;
         } else if (genetics->sampling_mode == "tracking") {
@@ -133,9 +128,6 @@ GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>
                                          std::to_string(cum_p));
 
         // last cum_p might be slightless less than 1 due to arithmetic errors; add a failsafe:
-        cum_initial_freqs[1.0] = genotype_list.size() - 1;
-    } else {
-        init_single();
         cum_initial_freqs[1.0] = genotype_list.size() - 1;
     }
 
@@ -229,16 +221,18 @@ uint32_t GenotypeRegistry::find_allele_code(const std::string& locus, const std:
     return it2->second;
 }
 
-uint32_t GenotypeRegistry::sample_genotype(LocalRng& rng, std::vector<double>& genotype_weights) const {
-    if (current_mode == SampleMode::First) {
+uint32_t GenotypeRegistry::sample_genotype(LocalRng& rng, const Clock& clock,
+                                           std::vector<double>& genotype_weights) const {
+    const SampleMode mode = clock.interv_time() < Sim::zero() ? initial_mode : interv_mode;
+    if (mode == SampleMode::First) {
         return 0; // always the first genotype code
-    } else if (current_mode == SampleMode::Initial || genotype_weights.size() == 0) {
+    } else if (mode == SampleMode::Initial || genotype_weights.size() == 0) {
         const double sample = rng.uniform_01();
         auto it = cum_initial_freqs.upper_bound(sample);
         assert(it != cum_initial_freqs.end());
         return it->second;
     } else {
-        assert(current_mode == SampleMode::Tracking);
+        assert(mode == SampleMode::Tracking);
         assert(genotype_weights.size() == n_genotypes);
         const double weight_sum = util::vectors::sum(genotype_weights);
         assert(weight_sum >= 0.0 && weight_sum < 1e5); // possible loss of precision or other error
@@ -253,28 +247,6 @@ uint32_t GenotypeRegistry::sample_genotype(LocalRng& rng, std::vector<double>& g
     }
 }
 
-double GenotypeRegistry::initial_freq(size_t genotype) const {
-    if (genotype_list.size() == 0) {
-        assert(genotype == 0);
-        assert(n_genotypes == 1);
-        return 1.0; // only 1 genotype, thus initial frequency is 100%
-    } else {
-        return genotype_list[genotype].init_freq;
-    }
-}
-
-// ———  checkpointing  ———
-
-void GenotypeRegistry::checkpoint(std::ostream& stream) const {
-    const int t = static_cast<int>(current_mode);
-    t & stream;
-}
-void GenotypeRegistry::checkpoint(std::istream& stream) {
-    int t = 0;
-    t & stream;
-    current_mode = static_cast<SampleMode>(t);
-    assert(current_mode == SampleMode::First || current_mode == SampleMode::Initial ||
-           current_mode == SampleMode::Tracking);
-}
+double GenotypeRegistry::initial_freq(size_t genotype) const { return genotype_list[genotype].init_freq; }
 
 }

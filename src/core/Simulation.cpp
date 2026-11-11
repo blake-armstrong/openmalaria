@@ -240,7 +240,7 @@ void Simulation::begin_reports(bool resumed) {
 
 void Simulation::resume(const std::string& checkpoint_file) {
     begin_reports(true);
-    read_checkpoint(checkpoint_file, command_line, clock, master_rngs, genotypes, neonatal_mortality, new_infections,
+    read_checkpoint(checkpoint_file, command_line, clock, master_rngs, neonatal_mortality, new_infections,
                     infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
                     *transmission_model, intervention_manager);
     mon::update_survey_numbers(surveys, recorder);
@@ -287,15 +287,14 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
     clock.start_intervention_period();
     new_infections.pre_main_sim_init();
     infant_mortality.pre_main_sim_init();
-    genotypes.pre_main_sim_init();
     population_model->reset_recent_births();
     transmission_model->summarize(recorder); // Only to reset TransmissionModel::inoculationsPerAgeGroup
     mon::init_main_sim(surveys, recorder);
 
     if (checkpointing.enabled) {
-        write_checkpoint(false, checkpointing.file_name, command_line, clock, master_rngs, genotypes,
-                         neonatal_mortality, new_infections, infant_mortality, reporters, recorder, end_time,
-                         est_end_time, *population_model, *transmission_model, intervention_manager);
+        write_checkpoint(false, checkpointing.file_name, command_line, clock, master_rngs, neonatal_mortality,
+                         new_infections, infant_mortality, reporters, recorder, end_time, est_end_time,
+                         *population_model, *transmission_model, intervention_manager);
         if (checkpointing.stop_after_write)
             throw util::CmdException("Checkpoint test: checkpoint written", util::error::None);
     }

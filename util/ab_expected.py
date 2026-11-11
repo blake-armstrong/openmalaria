@@ -36,7 +36,7 @@ class Context:
     def __init__(self, base, variant, text, work, base_files):
         self.base, self.variant, self.text, self.work = base, variant, text, work
         self.base_files = base_files
-        self.r2_files_done = False
+        self.files_done = set()
         self.reruns = {}
         self.files = None
 
@@ -211,6 +211,13 @@ def unzipped(files):
     return {k: gunzip(v) for k, v in files.items()}
 
 
+def checkpoints_once(ctx, key, change):
+    if key not in ctx.files_done:
+        files = ctx.base_files if ctx.files is None else ctx.files
+        ctx.files = {k: change(v) if CHECKPOINT_DATA.match(k) else v for k, v in unzipped(files).items()}
+        ctx.files_done.add(key)
+
+
 def r2_without_flag_bit(checkpoint):
     if checkpoint == TRUNCATED_GZIP:
         return checkpoint
@@ -225,12 +232,34 @@ def r2_without_flag_bit(checkpoint):
 
 
 def r2_no_debug_vector_fitting(ctx, index, code, stdout, stderr):
-    if not ctx.r2_files_done:
-        files = ctx.base_files if ctx.files is None else ctx.files
-        ctx.files = {k: r2_without_flag_bit(v) if CHECKPOINT_DATA.match(k) else v
-                     for k, v in unzipped(files).items()}
-        ctx.r2_files_done = True
+    checkpoints_once(ctx, "r2", r2_without_flag_bit)
     return code, stdout.replace(R2_DEBUG_VECTOR_FITTING_HELP, ""), stderr.replace(R2_DEBUG_VECTOR_FITTING_HELP, "")
+
+
+def h1c1a_without_genotype_mode(checkpoint):
+    if checkpoint == TRUNCATED_GZIP:
+        return checkpoint
+    pos = CHECKPOINT_HEADER_BYTES
+
+    def skip_list(item_bytes):
+        nonlocal pos
+        pos += 8 + item_bytes * int.from_bytes(checkpoint[pos:pos + 8], "little")
+
+    skip_list(1)
+    skip_list(1)
+    pos += 8
+    skip_list(8)
+    pos += 4
+    skip_list(4)
+    skip_list(4)
+    if int.from_bytes(checkpoint[pos:pos + 4], "little") not in (0, 1, 2):
+        raise ValueError("H1c1a: no genotype sampling mode where the base checkpoint should have it")
+    return checkpoint[:pos] + checkpoint[pos + 4:]
+
+
+def h1c1a_no_genotype_mode(ctx, index, code, stdout, stderr):
+    checkpoints_once(ctx, "h1c1a", h1c1a_without_genotype_mode)
+    return code, stdout, stderr
 
 
 CHECKPOINT_STOP_LINE = "Checkpoint test: checkpoint written; exiting...\n"
@@ -319,6 +348,8 @@ TRANSFORMS = {
     "h1b": (h1b_health_systems_sampled_at_setup, "H1b: --sample-interpolations writes every health system's CSVs "
                                                  "at setup, so a changeHS the run never reaches still writes them, "
                                                  "as the base does when the run reaches it"),
+    "h1c1a": (h1c1a_no_genotype_mode, "H1c1a: the checkpoint no longer stores the genotype sampling mode, which "
+                                      "follows the clock's phase"),
     "f97": (unformatted_after_genotypes, "F97: stdout lines outside the --print-genotypes tables as in the base's "
                                          "run without that flag"),
 }
