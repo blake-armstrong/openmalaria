@@ -33,6 +33,7 @@
 #include "core/util/ModelOptions.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -166,7 +167,6 @@ struct ClinicalSetup {
     const util::CommandLineOptions* command_line = nullptr;
     const WithinHost::DiagnosticRegistry* diagnostics = nullptr;
     const config::Clinical* clinical = nullptr;
-    const config::HealthSystem* initial_health_system = nullptr;
     const Clock* clock = nullptr;
 };
 
@@ -190,12 +190,10 @@ struct ClinicalParams {
     ClinicalParams() = default;
     explicit ClinicalParams(const ClinicalSetup& setup);
 
-    void set_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
+    void add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                            WithinHost::WithinHostModel& within_host,
                            const interventions::InterventionManager& interventions, const Clock& clock,
                            const util::CommandLineOptions& command_line);
-
-    std::unique_ptr<ClinicalModel> create(double treatment_seeking_factor, mon::Recorder& monitoring) const;
 
     const Clock& clock() const { return *sim_clock; }
 
@@ -217,7 +215,7 @@ struct ClinicalParams {
     double non_malaria_infant_mortality = 0.0;
 
     EventSchedulerParams event_scheduler;
-    HealthSystemParams health_system;
+    std::vector<HealthSystemParams> health_systems;
     const Clock* sim_clock = nullptr;
 
 private:
@@ -229,15 +227,27 @@ private:
                                 const interventions::InterventionManager& interventions, const Clock& clock) const;
 };
 
+class CurrentHealthSystem {
+public:
+    CurrentHealthSystem() = default;
+    explicit CurrentHealthSystem(const ClinicalParams& params) : clinical(&params) {}
+
+    const ClinicalParams& params() const { return *clinical; }
+    const HealthSystemParams& get() const { return clinical->health_systems[index]; }
+    void select(std::size_t health_system) { index = health_system; }
+
+    std::unique_ptr<ClinicalModel> create_model(double treatment_seeking_factor, mon::Recorder& monitoring) const;
+
+private:
+    const ClinicalParams* clinical = nullptr;
+    std::size_t index = 0;
+};
+
 std::string_view model_name(const util::ModelOptionFlags& options, const config::HealthSystem& initial_health_system);
 
 using ClinicalModelRegistry = Registry<ClinicalParams>;
 
 void register_clinical_models(ClinicalModelRegistry& registry);
-
-void check_health_system_changes(const ClinicalModelRegistry& registry, const ClinicalSetup& setup,
-                                 const WithinHost::WithinHostModel& within_host,
-                                 const interventions::InterventionManager& interventions);
 
 }
 

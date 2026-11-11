@@ -90,7 +90,7 @@ public:
 
     inline const Episode::State& get_latest_state() const { return latest_state; }
 
-    const HealthSystemParams& health_system() const { return clinical_params->health_system; }
+    const HealthSystemParams& health_system() const { return current_health_system->get(); }
 
     /// Checkpointing
     template <class S> void operator&(S& stream) { checkpoint(stream); }
@@ -100,9 +100,9 @@ public:
 
 protected:
     /// Constructor.
-    ClinicalModel(const ClinicalParams& params, mon::Recorder& monitoring);
+    ClinicalModel(const CurrentHealthSystem& health_system, mon::Recorder& monitoring);
 
-    const ClinicalParams& params() const { return *clinical_params; }
+    const ClinicalParams& params() const { return current_health_system->params(); }
 
     /** Update for clinical model - new pathogenesis status, treatment, etc.
      *
@@ -146,7 +146,7 @@ protected:
 
 private:
     Episode::State latest_state = Episode::None;
-    const ClinicalParams* clinical_params;
+    const CurrentHealthSystem* current_health_system;
 };
 
 /// Infant mortality reporting

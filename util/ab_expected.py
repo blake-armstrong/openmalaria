@@ -270,6 +270,21 @@ def g1_nnmftreatments_obsolete(ctx, index, code, stdout, stderr):
                                         "obsolete survey option: nNMFTreatments")
 
 
+H1B_CHANGE_AFTER_END = {"io_changehs_sample_interpolations_late": ('<timedDeployment time="1000">',
+                                                                  '<timedDeployment time="0">')}
+HEALTH_SYSTEM_CSVS = ("CFR.csv", "pSequelaeInpatient.csv")
+
+
+def h1b_health_systems_sampled_at_setup(ctx, index, code, stdout, stderr):
+    move = H1B_CHANGE_AFTER_END.get(ctx.variant.name)
+    if move is None:
+        return code, stdout, stderr
+    _, reached = ctx.with_text("h1b-reached", ab.rep(ctx.text, *move))
+    files = ctx.base_files if ctx.files is None else ctx.files
+    ctx.files = files | {name: reached[name] for name in HEALTH_SYSTEM_CSVS}
+    return code, stdout, stderr
+
+
 TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
     "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
@@ -301,6 +316,9 @@ TRANSFORMS = {
                         "deployment and TSMD hit limit at debug, absent from a Release build"),
     "g1": (g1_nnmftreatments_obsolete, "G1: nNMFTreatments, which nothing recorded and the base rejected as "
                                        "unrecognised, is reported as an obsolete survey option"),
+    "h1b": (h1b_health_systems_sampled_at_setup, "H1b: --sample-interpolations writes every health system's CSVs "
+                                                 "at setup, so a changeHS the run never reaches still writes them, "
+                                                 "as the base does when the run reaches it"),
     "f97": (unformatted_after_genotypes, "F97: stdout lines outside the --print-genotypes tables as in the base's "
                                          "run without that flag"),
 }

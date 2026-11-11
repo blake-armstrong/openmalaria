@@ -198,6 +198,7 @@ mon::Recorder recorder;
 util::ModelOptionFlags model_options;
 WithinHost::WithinHostModel within_host_model;
 Clinical::ClinicalParams clinical;
+Clinical::CurrentHealthSystem current_health_system{clinical};
 WithinHost::GenotypeRegistry genotypes;
 WithinHost::DiagnosticRegistry diagnostics;
 Transmission::PerHostParams per_host_params;
@@ -411,7 +412,7 @@ public:
                               .infection_incidence = &unittest_options::infection_incidence,
                               .options = &unittest_options::model_options,
                               .within_host = &unittest_options::within_host_model,
-                              .clinical = &unittest_options::clinical,
+                              .clinical = &unittest_options::current_health_system,
                               .interventions = &unittest_options::intervention_manager,
                               .surveys = &unittest_options::surveys,
                               .recorder = &unittest_options::recorder,

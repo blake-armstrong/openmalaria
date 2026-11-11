@@ -97,7 +97,7 @@ void register_clinical_models(ClinicalModelRegistry& registry) {
     registry.add<ClinicalSetup>("event_scheduler", make_event_scheduler);
 }
 
-void ClinicalParams::set_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
+void ClinicalParams::add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                                        WithinHost::WithinHostModel& within_host,
                                        const interventions::InterventionManager& interventions, const Clock& clock,
                                        const util::CommandLineOptions& command_line) {
@@ -127,35 +127,14 @@ void ClinicalParams::set_health_system(const config::HealthSystem& health_system
         }
         set_decision_tree_5day(out, *section, decision_trees, within_host, interventions, clock);
     }
-    this->health_system = std::move(out);
+    health_systems.push_back(std::move(out));
 }
 
-void check_health_system_changes(const ClinicalModelRegistry& registry, const ClinicalSetup& setup,
-                                 const WithinHost::WithinHostModel& within_host,
-                                 const interventions::InterventionManager& interventions) {
-    const std::vector<const config::HealthSystem*> changes = interventions.health_system_changes();
-    if (changes.empty())
-        return;
-    const util::CommandLineOptions quiet = setup.command_line->without(util::CommandLine::SampleInterpolations);
-    ClinicalSetup quiet_setup = setup;
-    quiet_setup.command_line = &quiet;
-    const Clock& clock = *setup.clock;
-    const config::HealthSystem& initial_health_system = *setup.initial_health_system;
-    ClinicalParams scratch =
-        std::move(*registry.create(model_name(*setup.options, initial_health_system), quiet_setup));
-    DecisionTreeLibrary scratch_trees(*setup.diagnostics, within_host.common.pk_pd, scratch.health_system_memory,
-                                      interventions, clock);
-    WithinHost::WithinHostModel scratch_within_host;
-    scratch.set_health_system(initial_health_system, scratch_trees, scratch_within_host, interventions, clock, quiet);
-    for (const config::HealthSystem* change : changes)
-        scratch.set_health_system(*change, scratch_trees, scratch_within_host, interventions, clock, quiet);
-}
-
-std::unique_ptr<ClinicalModel> ClinicalParams::create(double treatment_seeking_factor,
-                                                      mon::Recorder& monitoring) const {
-    if (kind == Kind::EventScheduler) {
+std::unique_ptr<ClinicalModel> CurrentHealthSystem::create_model(double treatment_seeking_factor,
+                                                                 mon::Recorder& monitoring) const {
+    if (params().kind == ClinicalParams::Kind::EventScheduler) {
         return std::make_unique<ClinicalEventScheduler>(*this, treatment_seeking_factor, monitoring);
-    } else if (kind == Kind::ImmediateOutcomes) {
+    } else if (params().kind == ClinicalParams::Kind::ImmediateOutcomes) {
         return std::make_unique<ImmediateOutcomes>(*this, treatment_seeking_factor, monitoring);
     } else {
         return std::make_unique<DecisionTree5Day>(*this, treatment_seeking_factor, monitoring);
@@ -169,9 +148,10 @@ double ClinicalModel::get_community_cfr(double case_fatality_ratio) const {
 
 // -----  non-static construction, destruction and checkpointing  -----
 
-ClinicalModel::ClinicalModel(const ClinicalParams& params, mon::Recorder& monitoring)
-    : latest_report(monitoring, params.health_system_memory, params.health_system_memory_fix),
-      clinical_params(&params) {}
+ClinicalModel::ClinicalModel(const CurrentHealthSystem& health_system, mon::Recorder& monitoring)
+    : latest_report(monitoring, health_system.params().health_system_memory,
+                    health_system.params().health_system_memory_fix),
+      current_health_system(&health_system) {}
 
 // -----  other non-static methods  -----
 

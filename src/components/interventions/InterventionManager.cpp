@@ -192,24 +192,24 @@ InterventionManager::InterventionManager() = default;
 
 InterventionManager::~InterventionManager() = default;
 
-void InterventionManager::init(const config::Interventions& interventions,
-                               const HumanComponentRegistry& human_components_registry,
-                               Transmission::TransmissionModel& transmission,
-                               const Transmission::PerHostParams& per_host_params,
-                               const WithinHost::DiagnosticRegistry& diagnostics,
-                               const WithinHost::GenotypeRegistry& genotypes, WithinHost::WithinHostModel& within_host,
-                               Clinical::ClinicalParams& clinical, Clinical::DecisionTreeLibrary& decision_trees,
-                               const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line,
-                               const Clock& clock, mon::Surveys& surveys, mon::Recorder& recorder) {
+std::vector<const config::HealthSystem*> InterventionManager::init(
+    const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
+    Transmission::TransmissionModel& transmission, const Transmission::PerHostParams& per_host_params,
+    const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
+    const WithinHost::WithinHostModel& within_host, Clinical::CurrentHealthSystem& current_health_system,
+    Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
+    const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys, mon::Recorder& recorder) {
     sim_clock = &clock;
     next_timed = 0;
     verbose = command_line.option(util::CommandLine::Verbose);
 
+    std::vector<std::pair<TimedChangeHSDeployment*, const config::HealthSystem*>> health_system_changes;
     for (const config::TimedChangeHealthSystem& change : interventions.change_hs) {
         try {
             const SimTime date = clock.to_date(change.time);
-            timed.push_back(std::make_unique<TimedChangeHSDeployment>(
-                date, change.health_system, clinical, decision_trees, within_host, *this, clock, command_line));
+            auto deployment = std::make_unique<TimedChangeHSDeployment>(date, current_health_system, clock);
+            health_system_changes.emplace_back(deployment.get(), &change.health_system);
+            timed.push_back(std::move(deployment));
         } catch (const util::FormatError& e) {
             throw util::XmlScenarioError(
                 std::string("interventions/changeHS/timedDeployment/time: ").append(e.message()));
@@ -468,6 +468,13 @@ void InterventionManager::init(const config::Interventions& interventions,
     // have to check nextTimed is within range:
     timed.push_back(std::make_unique<DummyTimedDeployment>(clock));
 
+    std::ranges::stable_sort(health_system_changes, {}, [](const auto& change) { return change.first->date; });
+    std::vector<const config::HealthSystem*> in_deployment_order;
+    for (auto& [deployment, health_system] : health_system_changes) {
+        in_deployment_order.push_back(health_system);
+        deployment->set_index(in_deployment_order.size());
+    }
+
     if (command_line.option(util::CommandLine::PrintInterventions)) {
         logging::info("Continuous deployments:");
         logging::info("begin\tend\tage\tsub pop\tcompl\tcoverag\tcomponents");
@@ -481,6 +488,7 @@ void InterventionManager::init(const config::Interventions& interventions,
         for (auto& component : human_components)
             logging::info("{}", details(*component));
     }
+    return in_deployment_order;
 }
 
 ComponentId InterventionManager::get_component_id(const std::string& text_id) const {
@@ -512,15 +520,6 @@ void InterventionManager::load_from_checkpoint(std::vector<Host::Human>& populat
         }
         next_timed += 1;
     }
-}
-
-std::vector<const config::HealthSystem*> InterventionManager::health_system_changes() const {
-    std::vector<const config::HealthSystem*> changes;
-    for (const std::unique_ptr<TimedDeployment>& deployment : timed) {
-        if (const auto* change = dynamic_cast<const TimedChangeHSDeployment*>(deployment.get()))
-            changes.push_back(&change->health_system());
-    }
-    return changes;
 }
 
 void InterventionManager::deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) {

@@ -98,27 +98,17 @@ public:
 
 class TimedChangeHSDeployment : public TimedDeployment {
 public:
-    TimedChangeHSDeployment(SimTime date, config::HealthSystem hs, Clinical::ClinicalParams& clinical,
-                            Clinical::DecisionTreeLibrary& decision_trees, WithinHost::WithinHostModel& within_host,
-                            const InterventionManager& interventions, const Clock& clock,
-                            const util::CommandLineOptions& command_line)
-        : TimedDeployment(date, clock), new_hs(std::make_unique<config::HealthSystem>(std::move(hs))),
-          clinical(&clinical), decision_trees(&decision_trees), within_host(&within_host),
-          interventions(&interventions), command_line(&command_line) {}
+    TimedChangeHSDeployment(SimTime date, Clinical::CurrentHealthSystem& current, const Clock& clock)
+        : TimedDeployment(date, clock), current(&current) {}
     void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        clinical->set_health_system(*new_hs, *decision_trees, *within_host, *interventions, clock(), *command_line);
-        new_hs.reset();
+        current->select(health_system);
     }
     void print_details(std::ostream& out) const override { out << "ChangeHS"; }
-    const config::HealthSystem& health_system() const { return *new_hs; }
+    void set_index(std::size_t index) { health_system = index; }
 
 private:
-    std::unique_ptr<config::HealthSystem> new_hs;
-    Clinical::ClinicalParams* clinical;
-    Clinical::DecisionTreeLibrary* decision_trees;
-    WithinHost::WithinHostModel* within_host;
-    const InterventionManager* interventions;
-    const util::CommandLineOptions* command_line;
+    Clinical::CurrentHealthSystem* current;
+    std::size_t health_system = 0;
 };
 
 class TimedChangeEIRDeployment : public TimedDeployment {

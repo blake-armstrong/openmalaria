@@ -34,7 +34,7 @@ namespace OM {
 namespace Clinical {
 class ClinicalModel;
 class InfantMortality;
-struct ClinicalParams;
+class CurrentHealthSystem;
 struct HealthSystemParams;
 }
 namespace WithinHost {
@@ -59,7 +59,7 @@ struct HumanParams {
     const InfectionIncidenceParams* infection_incidence = nullptr;
     const util::ModelOptionFlags* options = nullptr;
     const WithinHost::WithinHostModel* within_host = nullptr;
-    const Clinical::ClinicalParams* clinical = nullptr;
+    const Clinical::CurrentHealthSystem* clinical = nullptr;
     const interventions::InterventionManager* interventions = nullptr;
     const mon::Surveys* surveys = nullptr;
     mon::Recorder* recorder = nullptr;

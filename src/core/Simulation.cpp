@@ -137,7 +137,6 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                                  .command_line = &command_line,
                                                  .diagnostics = &diagnostics,
                                                  .clinical = &clinical_config,
-                                                 .initial_health_system = &initial_health_system,
                                                  .clock = &clock};
     clinical = std::move(
         *registries.clinical.create(Clinical::model_name(model_options, initial_health_system), clinical_setup));
@@ -161,7 +160,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                                                       .infection_incidence = &infection_incidence,
                                                                       .options = &model_options,
                                                                       .within_host = &within_host_model,
-                                                                      .clinical = &clinical,
+                                                                      .clinical = &current_health_system,
                                                                       .interventions = &intervention_manager,
                                                                       .surveys = &surveys,
                                                                       .recorder = &recorder,
@@ -183,12 +182,15 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // Depends on transmission model (for species indexes):
     // MDA1D may depend on health system (too complex to verify)
     const config::Interventions& interventions = scenario.interventions;
-    intervention_manager.init(interventions, registries.human_components, *transmission_model, per_host_params,
-                              diagnostics, genotypes, within_host_model, clinical, decision_trees, model_options,
-                              command_line, clock, surveys, recorder);
-    clinical.set_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
-                               command_line); // Depends on interventions, PK/PD (from humanPop)
-    Clinical::check_health_system_changes(registries.clinical, clinical_setup, within_host_model, intervention_manager);
+    const std::vector<const config::HealthSystem*> health_system_changes =
+        intervention_manager.init(interventions, registries.human_components, *transmission_model, per_host_params,
+                                  diagnostics, genotypes, within_host_model, current_health_system, decision_trees,
+                                  model_options, command_line, clock, surveys, recorder);
+    clinical.add_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
+                               command_line);
+    for (const config::HealthSystem* change : health_system_changes)
+        clinical.add_health_system(*change, decision_trees, within_host_model, intervention_manager, clock,
+                                   command_line);
     mon::init_cohorts(surveys, monitoring_config,
                       [this](const std::string& name) { return intervention_manager.get_component_id(name).id; });
 

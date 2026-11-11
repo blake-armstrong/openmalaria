@@ -42,15 +42,16 @@
 namespace {
 
 using OM::Clinical::ClinicalParams;
+using OM::Clinical::CurrentHealthSystem;
 using OM::Clinical::Episode;
 
 constexpr std::byte Poison{0xA5};
 
-template <class Model> Episode::State latest_state_in_poisoned_storage(const ClinicalParams& params) {
+template <class Model> Episode::State latest_state_in_poisoned_storage(const CurrentHealthSystem& health_system) {
     OM::mon::Recorder monitoring;
     alignas(Model) std::array<std::byte, sizeof(Model)> storage{};
     storage.fill(Poison);
-    auto* model = ::new (storage.data()) Model(params, 1.0, monitoring);
+    auto* model = ::new (storage.data()) Model(health_system, 1.0, monitoring);
     const Episode::State state = model->get_latest_state();
     std::destroy_at(model);
     return state;
@@ -58,20 +59,36 @@ template <class Model> Episode::State latest_state_in_poisoned_storage(const Cli
 
 TEST_CASE("a new clinical model's latest state is None, whatever its memory held", "[clinical][F60]") {
     const ClinicalParams params;
-    CHECK(latest_state_in_poisoned_storage<OM::Clinical::DecisionTree5Day>(params) == Episode::None);
-    CHECK(latest_state_in_poisoned_storage<OM::Clinical::ImmediateOutcomes>(params) == Episode::None);
-    CHECK(latest_state_in_poisoned_storage<OM::Clinical::ClinicalEventScheduler>(params) == Episode::None);
+    const CurrentHealthSystem health_system(params);
+    CHECK(latest_state_in_poisoned_storage<OM::Clinical::DecisionTree5Day>(health_system) == Episode::None);
+    CHECK(latest_state_in_poisoned_storage<OM::Clinical::ImmediateOutcomes>(health_system) == Episode::None);
+    CHECK(latest_state_in_poisoned_storage<OM::Clinical::ClinicalEventScheduler>(health_system) == Episode::None);
 }
 
-TEST_CASE("each kind of clinical model from ClinicalParams::create starts in state None", "[clinical][F60]") {
+TEST_CASE("each kind of clinical model from CurrentHealthSystem::create_model starts in state None",
+          "[clinical][F60]") {
     using Kind = ClinicalParams::Kind;
     ClinicalParams params;
+    const CurrentHealthSystem health_system(params);
     OM::mon::Recorder monitoring;
     for (const Kind kind : {Kind::DecisionTree5Day, Kind::ImmediateOutcomes, Kind::EventScheduler}) {
         CAPTURE(static_cast<int>(kind));
         params.kind = kind;
-        CHECK(params.create(1.0, monitoring)->get_latest_state() == Episode::None);
+        CHECK(health_system.create_model(1.0, monitoring)->get_latest_state() == Episode::None);
     }
+}
+
+TEST_CASE("a changeHS selects one of the health systems built at setup", "[clinical][H1b]") {
+    ClinicalParams params;
+    params.health_systems.resize(3);
+    params.health_systems[1].five_day.access_severe = 0.5;
+    params.health_systems[2].five_day.access_severe = 0.25;
+    CurrentHealthSystem health_system(params);
+    CHECK(&health_system.get() == params.health_systems.data());
+    health_system.select(2);
+    CHECK(health_system.get().five_day.access_severe == 0.25);
+    health_system.select(1);
+    CHECK(health_system.get().five_day.access_severe == 0.5);
 }
 
 OM::config::EventScheduler event_scheduler(std::initializer_list<double> daily_pr_imm_ucts) {

@@ -44,8 +44,8 @@ namespace OM::Clinical {
  */
 class ImmediateOutcomes : public CM5DayCommon {
 public:
-    ImmediateOutcomes(const ClinicalParams& params, double tsf, mon::Recorder& monitoring)
-        : CM5DayCommon(params, tsf, monitoring) {}
+    ImmediateOutcomes(const CurrentHealthSystem& health_system, double tsf, mon::Recorder& monitoring)
+        : CM5DayCommon(health_system, tsf, monitoring) {}
 
 protected:
     /** Called when a non-severe/complicated malaria sickness occurs. */

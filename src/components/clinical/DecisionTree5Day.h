@@ -43,8 +43,8 @@ namespace OM::Clinical {
  */
 class DecisionTree5Day : public CM5DayCommon {
 public:
-    DecisionTree5Day(const ClinicalParams& params, double tsf, mon::Recorder& monitoring)
-        : CM5DayCommon(params, tsf, monitoring) {}
+    DecisionTree5Day(const CurrentHealthSystem& health_system, double tsf, mon::Recorder& monitoring)
+        : CM5DayCommon(health_system, tsf, monitoring) {}
 
 protected:
     void uncomplicated_event(Human& human, Episode::State pg_state) override;

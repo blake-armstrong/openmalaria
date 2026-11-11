@@ -117,8 +117,9 @@ EventSchedulerHealthSystem EventSchedulerParams::parameters(const config::EventS
 
 // -----  construction, destruction and checkpointing  -----
 
-ClinicalEventScheduler::ClinicalEventScheduler(const ClinicalParams& params, double tsf, mon::Recorder& monitoring)
-    : ClinicalModel(params, monitoring), case_start_time(Sim::never()), time_of_recovery(Sim::never()),
+ClinicalEventScheduler::ClinicalEventScheduler(const CurrentHealthSystem& health_system, double tsf,
+                                               mon::Recorder& monitoring)
+    : ClinicalModel(health_system, monitoring), case_start_time(Sim::never()), time_of_recovery(Sim::never()),
       time_last_treatment(Sim::never()), previous_density(std::numeric_limits<double>::quiet_NaN()) {
     if (tsf != 1.0) {
         // p(treatment seeking) is part of tree & handled generically, so we

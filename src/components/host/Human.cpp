@@ -117,7 +117,7 @@ Human::Human(SimTime date_of_birth, const HumanParams& params, util::MasterRng& 
     within_host_model = params.within_host->create(host_rng, het.comorbidity_factor);
     const double ii_factor = inf_incidence->get_availability_factor(host_rng, 1.0);
     per_host_transmission.initialise(*params.per_host, host_rng, het.availability_factor * ii_factor);
-    clinical_model = params.clinical->create(het.treatment_seeking_factor, *params.recorder);
+    clinical_model = params.clinical->create_model(het.treatment_seeking_factor, *params.recorder);
 }
 
 const Clinical::HealthSystemParams& Human::health_system() const { return clinical_model->health_system(); }

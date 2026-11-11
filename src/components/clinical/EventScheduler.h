@@ -40,7 +40,7 @@ namespace OM::Clinical {
  */
 class ClinicalEventScheduler : public ClinicalModel {
 public:
-    ClinicalEventScheduler(const ClinicalParams& params, double tsf, mon::Recorder& monitoring);
+    ClinicalEventScheduler(const CurrentHealthSystem& health_system, double tsf, mon::Recorder& monitoring);
 
     bool is_existing_case() override;
 

@@ -38,7 +38,7 @@ namespace Host {
 class Human;
 }
 namespace Clinical {
-class ClinicalParams;
+class CurrentHealthSystem;
 class DecisionTreeLibrary;
 }
 namespace WithinHost {
@@ -66,13 +66,14 @@ public:
     ~InterventionManager();
 
     /** Set up from the scenario's interventions. */
-    void init(const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
-              Transmission::TransmissionModel& transmission, const Transmission::PerHostParams& per_host_params,
-              const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
-              WithinHost::WithinHostModel& within_host, Clinical::ClinicalParams& clinical,
-              Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-              const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys,
-              mon::Recorder& recorder);
+    std::vector<const config::HealthSystem*>
+    init(const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
+         Transmission::TransmissionModel& transmission, const Transmission::PerHostParams& per_host_params,
+         const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
+         const WithinHost::WithinHostModel& within_host, Clinical::CurrentHealthSystem& current_health_system,
+         Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
+         const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys,
+         mon::Recorder& recorder);
 
     /// Checkpointing
     template <class S> void checkpoint(S& stream) {
@@ -87,8 +88,6 @@ public:
      * Serves to replace health-system and EIR where changeHS/changeEIR
      * interventions have been used. */
     void load_from_checkpoint(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
-
-    std::vector<const config::HealthSystem*> health_system_changes() const;
 
     /** @brief Deploy interventions
      *

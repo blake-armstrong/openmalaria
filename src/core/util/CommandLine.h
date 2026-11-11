@@ -84,11 +84,6 @@ public:
 class CommandLineOptions {
 public:
     bool option(size_t code) const { return flags.test(code); }
-    CommandLineOptions without(CommandLine::Options code) const {
-        CommandLineOptions copy = *this;
-        copy.flags.reset(code);
-        return copy;
-    }
     std::string lookup_resource(const std::string& path) const;
     const std::string& scenario_path() const { return scenario; }
     const std::string& output_name() const { return output; }
