@@ -46,6 +46,9 @@ pub fn read_short_duration(
     raw: &str,
     def_unit: DefaultUnit,
 ) -> Result<SimTime, CoreError> {
+    if raw.trim().is_empty() {
+        return Ok(0);
+    }
     let (num_str, unit_ch) = split_number_and_unit(raw);
     let v: i64 = num_str
         .parse()
@@ -85,6 +88,9 @@ pub fn read_short_duration(
 }
 
 fn parse_duration_and_unit(raw: &str, mut unit: DefaultUnit) -> Result<(f64, DefaultUnit), CoreError> {
+    if raw.trim().is_empty() {
+        return Ok((0.0, DefaultUnit::Days));
+    }
     let (num_str, unit_ch) = split_number_and_unit(raw);
     if num_str.is_empty() {
         return Err(CoreError::Format(format!(

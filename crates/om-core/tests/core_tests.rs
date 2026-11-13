@@ -25,6 +25,11 @@ fn clock_and_date_unit_parsing() {
         clock.from_ts(6)
     );
     assert_eq!(
+        read_short_duration(&clock, "", DefaultUnit::None).unwrap(),
+        0
+    );
+    assert_eq!(read_duration(&clock, "  ", DefaultUnit::None).unwrap(), 0);
+    assert_eq!(
         read_duration(&clock, "1y", DefaultUnit::Years).unwrap(),
         clock.from_ts(73)
     );

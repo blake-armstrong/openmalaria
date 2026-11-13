@@ -109,50 +109,85 @@ where
 }
 
 fn gk15_panel<F: FnMut(f64) -> f64>(f: &mut F, a: f64, b: f64) -> (f64, f64) {
+    // Exact 21-digit Kronrod-15 / Gauss-7 nodes & weights (`gsl/integration/qk15.c`).
     const XGK: [f64; 8] = [
-        0.9914553711208126,
-        0.9491079123427585,
-        0.8648644233597691,
-        0.7415311855993945,
-        0.5860872354676911,
-        0.4058451513773972,
-        0.2077849550078985,
+        0.991455371120812639207,
+        0.949107912342758524526,
+        0.864864423359769072790,
+        0.741531185599394439864,
+        0.586087235467691130294,
+        0.405845151377397166906,
+        0.207784955007898467601,
         0.0,
     ];
     const WGK: [f64; 8] = [
-        0.02293532201052922,
-        0.06309209262997856,
-        0.1047900103222502,
-        0.1406532597155259,
-        0.1690047266392679,
-        0.1903505780647854,
-        0.2044329400752989,
-        0.2094821410847278,
+        0.0229353220105292249637,
+        0.0630920926299785532907,
+        0.104790010322250183840,
+        0.140653259715525918745,
+        0.169004726639267902827,
+        0.190350578064785409913,
+        0.204432940075298892414,
+        0.209482141084727828013,
     ];
     const WG: [f64; 4] = [
-        0.1294849661688697,
-        0.2797053914892767,
-        0.3818300505051189,
-        0.4179591836734694,
+        0.129484966168869693270,
+        0.279705391489276667901,
+        0.381830050505118944950,
+        0.417959183673469387755,
     ];
 
     let center = 0.5 * (a + b);
     let half = 0.5 * (b - a);
+    let abs_half = half.abs();
     let f_center = f(center);
 
     let mut res_gauss = WG[3] * f_center;
     let mut res_kronrod = WGK[7] * f_center;
+    let mut res_abs = WGK[7] * f_center.abs();
+    let mut fv1 = [0.0; 7];
+    let mut fv2 = [0.0; 7];
 
     for j in 0..7 {
         let absc = half * XGK[j];
-        let fsum = f(center - absc) + f(center + absc);
+        let fval1 = f(center - absc);
+        let fval2 = f(center + absc);
+        let fsum = fval1 + fval2;
+        fv1[j] = fval1;
+        fv2[j] = fval2;
         res_kronrod += WGK[j] * fsum;
+        res_abs += WGK[j] * (fval1.abs() + fval2.abs());
         if j % 2 == 1 {
             res_gauss += WG[j / 2] * fsum;
         }
     }
+
+    let mean = 0.5 * res_kronrod;
+    let mut res_asc = WGK[7] * (f_center - mean).abs();
+    for j in 0..7 {
+        res_asc += WGK[j] * ((fv1[j] - mean).abs() + (fv2[j] - mean).abs());
+    }
+
     let result = res_kronrod * half;
-    let err = ((res_kronrod - res_gauss) * half).abs();
+    res_abs *= abs_half;
+    res_asc *= abs_half;
+    let mut err = ((res_kronrod - res_gauss) * half).abs();
+
+    // GSL `rescale_error` (`gsl/integration/err.c`).
+    if res_asc != 0.0 && err != 0.0 {
+        let scale = (200.0 * err / res_asc).powf(1.5);
+        if scale < 1.0 {
+            err = res_asc * scale;
+        } else {
+            err = res_asc;
+        }
+    }
+    if res_abs > f64::MIN_POSITIVE / (50.0 * f64::EPSILON) {
+        let min_err = 50.0 * f64::EPSILON * res_abs;
+        if min_err > err {
+            err = min_err;
+        }
+    }
     (result, err)
 }
 
