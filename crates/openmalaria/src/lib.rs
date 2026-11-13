@@ -30,6 +30,12 @@ pub mod cli;
 pub mod cli_runner;
 pub mod simulation;
 
+pub use {
+    om_clinical as clinical, om_core as core, om_interventions as interventions,
+    om_monitoring as monitoring, om_pkpd as pkpd, om_rng as rng, om_schema as schema,
+    om_sim as sim, om_transmission as transmission, om_within_host as within_host,
+};
+
 pub use cli::{CliArgs, CliError, CliOutcome, InspectionKind, resolve_output_name};
 pub use cli_runner::execute_cli;
 pub use om_core::{ModelName, ModelOptions, OptionCode, Parameter, Parameters, SimClock, SimTime};
