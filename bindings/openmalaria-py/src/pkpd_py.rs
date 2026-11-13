@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use openmalaria::pkpd::{DrugRegistry, InfectionKnCache, PatientPkPd};
 use openmalaria::schema::common::SampledValueLn;
 use openmalaria::schema::pharmacology::{
-    DosageMode, DoseStep, MedicateStep, PdPhenotype, PdSpec, PharmacologySpec, PkElimination,
-    PkPdDosages, PkPdDrug, PkPdSchedule, PkSpec,
+    DosageMode, DoseStep, MedicateStep, PdPhenotype, PdSpec, PharmacologySpec, PkCompartmentPair,
+    PkConversion, PkElimination, PkPdDosages, PkPdDrug, PkPdSchedule, PkSpec,
 };
 use pyo3::prelude::*;
 
@@ -100,6 +100,147 @@ impl PyDrugRegistry {
         };
         let genotypes = [BTreeSet::from([0_u32])];
         let inner = DrugRegistry::new(Some(&pharm), &genotypes, |_, _| None).map_err(val_err)?;
+        Ok(Self { inner })
+    }
+
+    /// Builds the 13-drug antimalarial compliance suite (`AR1`, `DHA_AR`, `AR`, `AS1`, `DHA_AS`,
+    /// `AS`, `DHA`, `CQ`, `LF`, `MQ`, `PPQ`, `PPQ2`, `PPQ3`) from C++ `PkPdComplianceSuite.h`.
+    #[staticmethod]
+    #[pyo3(signature = (ic50_cv=0.0, ic50_corr=1.0))]
+    pub fn pkpd_compliance_suite(ic50_cv: f64, ic50_corr: f64) -> PyResult<Self> {
+        let cln = |mean: f64| SampledValueLn {
+            mean,
+            cv: None,
+            variance: None,
+            truncate: None,
+            distr: "const".into(),
+        };
+        let ic50_ln = |mean: f64| {
+            if ic50_cv > 0.0 {
+                SampledValueLn {
+                    mean,
+                    cv: Some(ic50_cv),
+                    variance: None,
+                    truncate: None,
+                    distr: "lognormal".into(),
+                }
+            } else {
+                cln(mean)
+            }
+        };
+        let pd = |vmax: f64, ic50: f64, slope: f64| PdSpec {
+            locus: None,
+            phenotypes: vec![PdPhenotype {
+                name: None,
+                restrictions: vec![],
+                max_killing_rate: vmax,
+                ic50: ic50_ln(ic50),
+                slope,
+            }],
+        };
+        let d_1c = |abbrev: &str, vd: f64, negl: f64, k: f64, me: f64, pd_spec: PdSpec| PkPdDrug {
+            abbrev: abbrev.into(),
+            pd: pd_spec,
+            pk: PkSpec {
+                negligible_concentration: negl,
+                elimination: PkElimination::EliminationRate { k: cln(k), m_exponent: me },
+                k_a: None,
+                conversion: None,
+                vol_dist: cln(vd),
+                compartment2: None,
+                compartment3: None,
+            },
+        };
+        let d_hl = |abbrev: &str, vd: f64, negl: f64, hl: f64, pd_spec: PdSpec| PkPdDrug {
+            abbrev: abbrev.into(),
+            pd: pd_spec,
+            pk: PkSpec {
+                negligible_concentration: negl,
+                elimination: PkElimination::HalfLife(hl),
+                k_a: None,
+                conversion: None,
+                vol_dist: cln(vd),
+                compartment2: None,
+                compartment3: None,
+            },
+        };
+        let d_conv = |abbrev: &str, vd: f64, negl: f64, ka: f64, met: &str, conv: f64, mwr: f64, pd_spec: PdSpec| PkPdDrug {
+            abbrev: abbrev.into(),
+            pd: pd_spec,
+            pk: PkSpec {
+                negligible_concentration: negl,
+                elimination: PkElimination::EliminationRate { k: cln(0.0), m_exponent: 0.0 },
+                k_a: Some(cln(ka)),
+                conversion: Some(PkConversion {
+                    metabolite: met.into(),
+                    rate: cln(conv),
+                    mol_ratio: mwr,
+                    ic50_log_correlation: ic50_corr,
+                }),
+                vol_dist: cln(vd),
+                compartment2: None,
+                compartment3: None,
+            },
+        };
+        let d_mc = |abbrev: &str, vd: f64, negl: f64, k: f64, me: f64, ka: f64, c2: (f64, f64), c3: Option<(f64, f64)>, pd_spec: PdSpec| PkPdDrug {
+            abbrev: abbrev.into(),
+            pd: pd_spec,
+            pk: PkSpec {
+                negligible_concentration: negl,
+                elimination: PkElimination::EliminationRate { k: cln(k), m_exponent: me },
+                k_a: Some(cln(ka)),
+                conversion: None,
+                vol_dist: cln(vd),
+                compartment2: Some(PkCompartmentPair { k_in: cln(c2.0), k_out: cln(c2.1) }),
+                compartment3: c3.map(|(k13, k31)| PkCompartmentPair { k_in: cln(k13), k_out: cln(k31) }),
+            },
+        };
+        let pharm = PharmacologySpec {
+            schedules: vec![PkPdSchedule {
+                name: "sched1".into(),
+                medications: vec![MedicateStep { drug: "MQ".into(), mg: 6.0, hour: 0.0 }],
+            }],
+            dosages: vec![PkPdDosages {
+                name: "dosage1".into(),
+                mode: DosageMode::Age(vec![
+                    DoseStep { lowerbound: 0.0, dose_mult: 1.0 },
+                    DoseStep { lowerbound: 5.0, dose_mult: 5.0 },
+                ]),
+            }],
+            drugs: vec![
+                d_1c("AR1", 17.4, 1e-17, 3.96, 0.0, pd(27.6, 0.0023, 4.0)),
+                d_1c("DHA_AR", 15.0, 1e-17, 44.15, 0.0, pd(27.6, 0.009, 4.0)),
+                d_conv("AR", 46.6, 1e-17, 23.98, "DHA_AR", 11.98, 0.9547587, pd(27.6, 0.0023, 4.0)),
+                d_1c("AS1", 2.75, 1e-17, 16.6, 0.0, pd(27.6, 0.0016, 4.0)),
+                d_1c("DHA_AS", 1.49, 1e-35, 25.4, 0.0, pd(27.6, 0.009, 4.0)),
+                d_conv("AS", 7.1, 1e-45, 252.0, "DHA_AS", 30.96, 0.741155, pd(27.6, 0.0016, 4.0)),
+                d_1c("DHA", 1.49, 1e-17, 19.8, 0.0, pd(27.6, 0.009, 4.0)),
+                d_hl("CQ", 300.0, 0.00036, 30.006, pd(3.45, 0.02, 1.6)),
+                d_1c("LF", 21.0, 0.00032, 0.16, 0.0, pd(3.45, 0.032, 4.0)),
+                d_hl("MQ", 20.8, 0.005, 13.078, pd(3.45, 0.027, 5.0)),
+                d_1c("PPQ", 150.0, 0.005, 0.03, 0.0, pd(3.45, 0.020831339, 6.0)),
+                d_mc("PPQ2", 173.0, 0.005, 0.2452253, 0.25, 11.16, (0.2014864, 0.07870968), None, pd(3.45, 0.020831339, 6.0)),
+                d_mc(
+                    "PPQ3",
+                    57.5625,
+                    0.005,
+                    16.314788273615637,
+                    1.0,
+                    3.4825,
+                    (1.854166666666667, 1.1545945945945946),
+                    Some((0.9027777777777778, 0.07948639559767655)),
+                    pd(3.45, 0.020831339, 6.0),
+                ),
+            ],
+        };
+        let genotypes = [BTreeSet::from([0_u32])];
+        let mut inner = DrugRegistry::new(Some(&pharm), &genotypes, |_, _| None).map_err(val_err)?;
+        for abbrev in [
+            "AR1", "DHA_AR", "AR", "AS1", "DHA_AS", "AS", "DHA", "CQ", "LF", "MQ", "PPQ", "PPQ2",
+            "PPQ3",
+        ] {
+            inner.use_drug(abbrev).map_err(val_err)?;
+        }
         Ok(Self { inner })
     }
 

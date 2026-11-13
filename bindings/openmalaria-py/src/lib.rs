@@ -5,6 +5,8 @@
 //! `om-schema`, and `om-sim`) while releasing the Python GIL during heavy simulation workloads.
 
 mod domain_py;
+mod infection_py;
+mod molineaux_py;
 mod pkpd_py;
 mod rng_core_py;
 mod sim_py;
@@ -14,6 +16,11 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 
 pub use domain_py::{PyDiagnostic, PyGenotypeRegistry, PyTransmissionSummary};
+pub use infection_py::{
+    PyEmpiricalModel, PyPennyModel, PyVivaxRelapseSampler, cdf_beta_p, cdf_gamma_p,
+    cdf_lognormal_p, cdf_ugaussian_p,
+};
+pub use molineaux_py::PyMolineauxModel;
 pub use pkpd_py::{PyDrugRegistry, PyPatientPkPd};
 pub use rng_core_py::{
     PyAgeGroupInterpolator, PyDecayFunction, PyLocalRng, PyMasterRng, PyParameters, PySimClock,
@@ -57,12 +64,20 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(measure_info, m)?)?;
     m.add_function(wrap_pyfunction!(list_measures, m)?)?;
 
-    // Standalone PK/PD, Within-Host Diagnostics/Genotypes & Entomology/Transmission components
+    // Standalone PK/PD, Within-Host Diagnostics/Genotypes/Infections & Entomology/Transmission
     m.add_class::<PyDrugRegistry>()?;
     m.add_class::<PyPatientPkPd>()?;
     m.add_class::<PyGenotypeRegistry>()?;
     m.add_class::<PyDiagnostic>()?;
     m.add_class::<PyTransmissionSummary>()?;
+    m.add_class::<PyMolineauxModel>()?;
+    m.add_class::<PyPennyModel>()?;
+    m.add_class::<PyEmpiricalModel>()?;
+    m.add_class::<PyVivaxRelapseSampler>()?;
+    m.add_function(wrap_pyfunction!(cdf_ugaussian_p, m)?)?;
+    m.add_function(wrap_pyfunction!(cdf_gamma_p, m)?)?;
+    m.add_function(wrap_pyfunction!(cdf_beta_p, m)?)?;
+    m.add_function(wrap_pyfunction!(cdf_lognormal_p, m)?)?;
 
     Ok(())
 }

@@ -171,6 +171,8 @@ class DrugRegistry:
         schedule_name: str = "single",
         dosage_name: str = "unit",
     ) -> DrugRegistry: ...
+    @staticmethod
+    def pkpd_compliance_suite(ic50_cv: float = 0.0, ic50_corr: float = 1.0) -> DrugRegistry: ...
     @property
     def num_drug_types(self) -> int: ...
     @property
@@ -265,6 +267,55 @@ class TransmissionSummary:
     def relative_availability_age(self, age_years: float) -> float: ...
     def ento_availability_percentile(self, percentile: int) -> float: ...
 
+class MolineauxModel:
+    def __init__(self, mode: str = "pairwise", repl_gamma: bool = False) -> None: ...
+    def simulate_trajectory(
+        self,
+        rng: LocalRng,
+        survival_factor: float = 1.0,
+        body_mass: float = 71.43,
+    ) -> NDArray[np.float64]: ...
+    def simulate_cohort_stats(
+        self,
+        rng: LocalRng,
+        n_replicates: int = 200,
+        body_mass: float = 71.43,
+        c_compat_sd: bool = True,
+    ) -> dict[str, NDArray[np.float64]]: ...
+
+class PennyModel:
+    def __init__(
+        self,
+        immune_threshold_gamma: bool = False,
+        update_density_gamma: bool = False,
+    ) -> None: ...
+    def simulate_trajectory(
+        self,
+        rng: LocalRng,
+        survival_factor: float = 1.0,
+    ) -> tuple[tuple[float, float, float], NDArray[np.float64], NDArray[np.float64]]: ...
+
+class EmpiricalModel:
+    def __init__(self, resource_dir: str | PathLike[str] | None = None) -> None: ...
+    def simulate_steps(
+        self,
+        rng: LocalRng,
+        survival_factors: list[float],
+    ) -> NDArray[np.float64]: ...
+
+class VivaxRelapseSampler:
+    @staticmethod
+    def from_scenario(scenario: Scenario) -> VivaxRelapseSampler: ...
+    def sample_broods(
+        self,
+        rng: LocalRng,
+        n_primary: int = 5000,
+    ) -> dict[str, object]: ...
+
+def cdf_ugaussian_p(x: float) -> float: ...
+def cdf_gamma_p(x: float, a: float, b: float) -> float: ...
+def cdf_beta_p(x: float, a: float, b: float) -> float: ...
+def cdf_lognormal_p(x: float, zeta: float, sigma: float) -> float: ...
 def fourier_exp_idft(
     coeffs: list[float],
     length: int = 365,

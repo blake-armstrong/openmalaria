@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="OpenMalaria Safe Rust Migration — Validation Overview">
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; }
+    </style>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eef2f6"/>
+    </linearGradient>
+    <linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="65%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f3d3e"/>
+    </linearGradient>
+    <linearGradient id="rustAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bgGrad)"/>
+
+  <!-- Header Banner -->
+  <rect x="0" y="0" width="1600" height="98" fill="url(#hdrGrad)"/>
+  <rect x="0" y="95" width="1600" height="4" fill="url(#rustAccent)"/>
+  <rect x="36" y="22" width="84" height="28" rx="6" fill="#ea580c"/>
+  <text x="78" y="41" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#ffffff">SLIDE 01</text>
+  <text x="136" y="43" class="sans" font-size="25" font-weight="800" fill="#f8fafc">OpenMalaria Safe Rust Migration — Validation Overview</text>
+  <text x="136" y="72" class="sans" font-size="14.5" font-weight="500" fill="#cbd5e1">Proving Deterministic Component Precision &amp; Multi-Seed Stochastic Equivalence Across Schema v50</text>
+
+  <rect x="1210" y="24" width="354" height="48" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="1.4"/>
+  <text x="1387" y="53" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#ecfdf5">201/201 RUNS • 0.000e+00 ERROR • KS p=1.000</text>
+
+  
+        <g filter="url(#cardShadow)">
+          <rect x="36" y="118" width="292" height="106" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="36" y="118" width="6" height="106" rx="3" fill="#2563eb"/>
+          <rect x="54" y="131" width="258" height="22" rx="5" fill="#eff6ff"/>
+          <text x="62" y="146" class="sans" font-size="11" font-weight="700" fill="#2563eb">TOTAL A/B PARITY RUNS</text>
+          <text x="56" y="187" class="mono" font-size="28" font-weight="800" fill="#0f172a">201 / 201</text>
+          <text x="56" y="210" class="sans" font-size="12.5" font-weight="500" fill="#475569">51 Boxtests + 150 Multi-Seed Runs</text>
+        </g>
+
+        <g filter="url(#cardShadow)">
+          <rect x="345" y="118" width="292" height="106" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="345" y="118" width="6" height="106" rx="3" fill="#059669"/>
+          <rect x="363" y="131" width="258" height="22" rx="5" fill="#ecfdf5"/>
+          <text x="371" y="146" class="sans" font-size="11" font-weight="700" fill="#059669">SURVEY CELLS VERIFIED</text>
+          <text x="365" y="187" class="mono" font-size="28" font-weight="800" fill="#0f172a">1,206,510</text>
+          <text x="365" y="210" class="sans" font-size="12.5" font-weight="500" fill="#475569">Max Rel Error: 0.000e+00</text>
+        </g>
+
+        <g filter="url(#cardShadow)">
+          <rect x="654" y="118" width="292" height="106" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="654" y="118" width="6" height="106" rx="3" fill="#7c3aed"/>
+          <rect x="672" y="131" width="258" height="22" rx="5" fill="#f5f3ff"/>
+          <text x="680" y="146" class="sans" font-size="11" font-weight="700" fill="#7c3aed">STOCHASTIC EQUIVALENCE</text>
+          <text x="674" y="187" class="mono" font-size="28" font-weight="800" fill="#0f172a">KS D = 0.000</text>
+          <text x="674" y="210" class="sans" font-size="12.5" font-weight="500" fill="#475569">p = 1.000 • Wasserstein W₁ = 0.000</text>
+        </g>
+
+        <g filter="url(#cardShadow)">
+          <rect x="963" y="118" width="292" height="106" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="963" y="118" width="6" height="106" rx="3" fill="#ea580c"/>
+          <rect x="981" y="131" width="258" height="22" rx="5" fill="#fff7ed"/>
+          <text x="989" y="146" class="sans" font-size="11" font-weight="700" fill="#ea580c">MEMORY SAFETY AUDIT</text>
+          <text x="983" y="187" class="mono" font-size="28" font-weight="800" fill="#0f172a">0 unsafe</text>
+          <text x="983" y="210" class="sans" font-size="12.5" font-weight="500" fill="#475569">12 #![forbid(unsafe_code)] Crates</text>
+        </g>
+
+        <g filter="url(#cardShadow)">
+          <rect x="1272" y="118" width="292" height="106" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="1272" y="118" width="6" height="106" rx="3" fill="#0d9488"/>
+          <rect x="1290" y="131" width="258" height="22" rx="5" fill="#f0fdfa"/>
+          <text x="1298" y="146" class="sans" font-size="11" font-weight="700" fill="#0d9488">LLVM PGO PERFORMANCE</text>
+          <text x="1292" y="187" class="mono" font-size="28" font-weight="800" fill="#0f172a">1.46× Faster</text>
+          <text x="1292" y="210" class="sans" font-size="12.5" font-weight="500" fill="#475569">-67.7% Peak RAM (17.4→5.6 MB)</text>
+        </g>
+
+    <g filter="url(#cardShadow)">
+      <rect x="36" y="242" width="748" height="604" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+      <text x="62" y="278" class="sans" font-size="18" font-weight="800" fill="#0f172a">4-Tier Scientific &amp; Statistical Validation Architecture</text>
+      <text x="62" y="300" class="sans" font-size="13" fill="#64748b">Bottom-up proof from bit-exact mathematical primitives to multi-seed epidemiological ensembles</text>
+    
+
+        <rect x="162.0" y="324" width="496" height="86" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+        <text x="410" y="356" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#059669">TIER 4 • MULTI-SEED FULL-MODEL ENSEMBLES</text>
+        <text x="410" y="381" text-anchor="middle" class="sans" font-size="12" font-weight="500" fill="#1e293b">5 Malaria Archetypes × 30 Seeds = 150 Paired C++20 vs Rust Runs • 1.21M Cells • KS D=0.000</text>
+        
+
+        <rect x="129.0" y="426" width="562" height="86" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="410" y="458" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#2563eb">TIER 3 • STOCHASTIC COMPONENT DISTRIBUTIONS</text>
+        <text x="410" y="483" text-anchor="middle" class="sans" font-size="12" font-weight="500" fill="#1e293b">50k-Draw GSL KS/χ² • 68k-Trial RDT Wilson CIs • 800 Molineaux Runs • 20k Vivax Broods</text>
+        
+
+        <rect x="96.0" y="528" width="628" height="86" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text x="410" y="560" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#7c3aed">TIER 2 • BIOLOGICAL &amp; GOLDEN C++ TRAJECTORIES</text>
+        <text x="410" y="585" text-anchor="middle" class="sans" font-size="12" font-weight="500" fill="#1e293b">Molineaux 86d • Penny 137d Cir/Seq • 13-Drug PK/PD Suite (1c/2c/3c) • 51 Schema v50 Boxtests</text>
+        
+
+        <rect x="63.0" y="630" width="694" height="86" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="1.8"/>
+        <text x="410" y="662" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#ea580c">TIER 1 • DETERMINISTIC MATHEMATICAL KERNELS</text>
+        <text x="410" y="687" text-anchor="middle" class="sans" font-size="12" font-weight="500" fill="#1e293b">ChaCha8/Xoshiro256+ Bit-Exact PRNG • 7 Decay Families • Fourier EIR • Gauss-Kronrod GK15</text>
+        
+
+      <rect x="62" y="742" width="696" height="80" rx="10" fill="#0f172a"/>
+      <text x="84" y="771" class="sans" font-size="13.5" font-weight="700" fill="#f8fafc">Automated Verification Crucible: 117+ Test Suites Passing Out-of-the-Box</text>
+      <text x="84" y="794" class="mono" font-size="12" fill="#6ee7b7">72 Rust Unit/Integration/Golden • 19 Doc-Tests • 26+ Python Component &amp; Stochastic Pytest • 0 Clippy Warnings</text>
+      <text x="84" y="812" class="sans" font-size="11.5" fill="#94a3b8">Eliminated 1,188 legacy C++ pointer/singleton hazards and cataloged 8 latent C++ bugs while preserving bit-level parity.</text>
+    </g>
+
+    <g filter="url(#cardShadow)">
+      <rect x="804" y="242" width="760" height="320" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+      <text x="828" y="278" class="sans" font-size="18" font-weight="800" fill="#0f172a">Multi-Seed Ensemble Matrix (30 Seeds × 5 Malaria Archetypes)</text>
+      <text x="828" y="300" class="sans" font-size="13" fill="#64748b">Every seed pair verified on full survey matrices (output.txt) and distribution metrics</text>
+      <rect x="828" y="316" width="712" height="32" rx="6" fill="#f1f5f9"/>
+      <text x="840" y="337" class="sans" font-size="11.5" font-weight="700" fill="#334155">Epidemiological Archetype</text>
+      <text x="1145" y="337" text-anchor="end" class="sans" font-size="11.5" font-weight="700" fill="#334155">C++ Mean±SD</text>
+      <text x="1285" y="337" text-anchor="end" class="sans" font-size="11.5" font-weight="700" fill="#334155">Rust Mean±SD</text>
+      <text x="1405" y="337" text-anchor="end" class="sans" font-size="11.5" font-weight="700" fill="#334155">Max Rel Err</text>
+      <text x="1528" y="337" text-anchor="end" class="sans" font-size="11.5" font-weight="700" fill="#334155">KS D (p)</text>
+    
+
+        <text x="840" y="377" class="sans" font-size="12.5" font-weight="600" fill="#0f172a">3-Species Vector Dynamics</text>
+        <text x="1145" y="377" text-anchor="end" class="mono" font-size="11.5" fill="#2563eb">6000.4±1884.8</text>
+        <text x="1285" y="377" text-anchor="end" class="mono" font-size="11.5" fill="#059669">6000.4±1884.8</text>
+        <text x="1405" y="377" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.00e+00</text>
+        <text x="1528" y="377" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.000 (1.00)</text>
+        
+<rect x="828" y="392" width="712" height="36" rx="4" fill="#f8fafc"/>
+
+        <text x="840" y="415" class="sans" font-size="12.5" font-weight="600" fill="#0f172a">ITN Bednet Vector Control</text>
+        <text x="1145" y="415" text-anchor="end" class="mono" font-size="11.5" fill="#2563eb">62.1±32.5</text>
+        <text x="1285" y="415" text-anchor="end" class="mono" font-size="11.5" fill="#059669">62.1±32.5</text>
+        <text x="1405" y="415" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.00e+00</text>
+        <text x="1528" y="415" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.000 (1.00)</text>
+        
+
+        <text x="840" y="453" class="sans" font-size="12.5" font-weight="600" fill="#0f172a">Molineaux 50-Variant + CQ PK/PD</text>
+        <text x="1145" y="453" text-anchor="end" class="mono" font-size="11.5" fill="#2563eb">6919.2±695.9</text>
+        <text x="1285" y="453" text-anchor="end" class="mono" font-size="11.5" fill="#059669">6919.2±695.9</text>
+        <text x="1405" y="453" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.00e+00</text>
+        <text x="1528" y="453" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.000 (1.00)</text>
+        
+<rect x="828" y="468" width="712" height="36" rx="4" fill="#f8fafc"/>
+
+        <text x="840" y="491" class="sans" font-size="12.5" font-weight="600" fill="#0f172a">P. vivax Hypnozoite Relapse</text>
+        <text x="1145" y="491" text-anchor="end" class="mono" font-size="11.5" fill="#2563eb">911.9±29.8</text>
+        <text x="1285" y="491" text-anchor="end" class="mono" font-size="11.5" fill="#059669">911.9±29.8</text>
+        <text x="1405" y="491" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.00e+00</text>
+        <text x="1528" y="491" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.000 (1.00)</text>
+        
+
+        <text x="840" y="529" class="sans" font-size="12.5" font-weight="600" fill="#0f172a">PEV Vaccine + 3-Comp PPQ/DHA MDA</text>
+        <text x="1145" y="529" text-anchor="end" class="mono" font-size="11.5" fill="#2563eb">453.6±59.8</text>
+        <text x="1285" y="529" text-anchor="end" class="mono" font-size="11.5" fill="#059669">453.6±59.8</text>
+        <text x="1405" y="529" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.00e+00</text>
+        <text x="1528" y="529" text-anchor="end" class="mono" font-size="11.5" font-weight="700" fill="#059669">0.000 (1.00)</text>
+        
+</g>
+
+    <g filter="url(#cardShadow)">
+      <rect x="804" y="580" width="760" height="266" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+      <text x="828" y="614" class="sans" font-size="18" font-weight="800" fill="#0f172a">4-Stage Runtime &amp; Memory Footprint Progression</text>
+      <text x="828" y="635" class="sans" font-size="12.5" fill="#64748b">5-Scenario Release Workload: Wall-Clock Time (ms, lower is faster) &amp; Peak RSS Memory (MB)</text>
+    
+
+        <text x="828" y="672" class="sans" font-size="11.8" font-weight="600" fill="#1e293b">1. Legacy C++20 Release Baseline (-O3)</text>
+        <rect x="1122" y="658" width="232" height="22" rx="6" fill="#f1f5f9"/>
+        <rect x="1122" y="658" width="232.0" height="22" rx="6" fill="#64748b"/>
+        <text x="1544" y="673" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#0f172a">6241 ms (1.00×) • 17.41 MB</text>
+        
+
+        <text x="828" y="717" class="sans" font-size="11.8" font-weight="600" fill="#1e293b">2. Idiomatic Safe Rust (AoS)</text>
+        <rect x="1122" y="703" width="232" height="22" rx="6" fill="#f1f5f9"/>
+        <rect x="1122" y="703" width="219.9" height="22" rx="6" fill="#3b82f6"/>
+        <text x="1544" y="718" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#0f172a">5917 ms (1.05×) • 6.33 MB</text>
+        
+
+        <text x="828" y="762" class="sans" font-size="11.8" font-weight="600" fill="#1e293b">3. Safe Rust + SoA Scratch Buffers &amp; Fat LTO</text>
+        <rect x="1122" y="748" width="232" height="22" rx="6" fill="#f1f5f9"/>
+        <rect x="1122" y="748" width="192.9" height="22" rx="6" fill="#0ea5e9"/>
+        <text x="1544" y="763" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#0f172a">5188 ms (1.20×) • 5.78 MB</text>
+        
+
+        <text x="828" y="807" class="sans" font-size="11.8" font-weight="600" fill="#1e293b">4. Profile-Guided Optimization (PGO) + Fat LTO</text>
+        <rect x="1122" y="793" width="232" height="22" rx="6" fill="#f1f5f9"/>
+        <rect x="1122" y="793" width="158.4" height="22" rx="6" fill="#059669"/>
+        <text x="1544" y="808" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#0f172a">4262 ms (1.46×) • 5.62 MB</text>
+        
+</g>
+
+  <!-- Footer -->
+  <line x1="36" y1="864" x2="1564" y2="864" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="36" y="884" class="sans" font-size="12" font-weight="600" fill="#475569">OpenMalaria Schema v50 • Legacy C++20 vs 100% Safe Rust (#![forbid(unsafe_code)]) + PyO3/NumPy Verification Suite</text>
+  <text x="1564" y="884" text-anchor="end" class="mono" font-size="12" fill="#64748b">100% Live Measured Telemetry • Zero Mocked Data</text>
+</svg>

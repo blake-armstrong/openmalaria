@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenMalaria Safe Rust Migration — Deterministic &amp; Stochastic Validation Deck</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230f172a%22/%3E%3Cpath%20d%3D%22M12%2044L24%2026L34%2034L50%2016%22%20stroke%3D%22%2310b981%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22%23ea580c%22/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    html[data-theme="light"] {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --bg-code: #0f172a;
+      --text-code: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --cpp-color: #2563eb;
+      --cpp-soft: #eff6ff;
+      --rust-color: #ea580c;
+      --rust-soft: #fff7ed;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-text: #065f46;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --chart-grid: #e2e8f0;
+      --chart-bg: #f8fafc;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.09);
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b0f19;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #334155;
+      --bg-code: #090d16;
+      --text-code: #e2e8f0;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #1e293b;
+      --border-strong: #334155;
+      --cpp-color: #60a5fa;
+      --cpp-soft: rgba(59, 130, 246, 0.16);
+      --rust-color: #fb923c;
+      --rust-soft: rgba(234, 88, 12, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --emerald-text: #6ee7b7;
+      --violet: #a78bfa;
+      --violet-soft: rgba(139, 92, 246, 0.16);
+      --chart-grid: #1e293b;
+      --chart-bg: #0f172a;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 18px -4px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; }
+
+    /* Sticky Top Navbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .brand-pill {
+      background: linear-gradient(90deg, #ea580c, #059669);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-btn, .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn:hover, .ctrl-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .nav-btn.active, .ctrl-btn.active {
+      background: var(--cpp-color);
+      border-color: var(--cpp-color);
+      color: #ffffff;
+    }
+    .btn-present {
+      background: #0f172a;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+    html[data-theme="dark"] .btn-present {
+      background: #ea580c;
+      border-color: #ea580c;
+      color: #ffffff;
+    }
+
+    /* Main Container */
+    .deck-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Presentation / Projector Mode */
+    body.present-mode .deck-container {
+      max-width: 1540px;
+      padding: 18px 28px 80px;
+    }
+    body.present-mode .slide-section {
+      display: none;
+      min-height: calc(100vh - 135px);
+    }
+    body.present-mode .slide-section.active-slide {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .present-dock {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    body.present-mode .present-dock {
+      display: flex;
+    }
+    .present-dock button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .present-dock button:hover { background: #475569; }
+
+    /* Section & Card Shells */
+    .slide-section {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      scroll-margin-top: 72px;
+    }
+    .section-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+    .section-eyebrow {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--rust-color);
+    }
+    .section-title {
+      margin: 2px 0 0;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-pass {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .badge-cpp {
+      background: var(--cpp-soft);
+      color: var(--cpp-color);
+    }
+    .badge-rust {
+      background: var(--rust-soft);
+      color: var(--rust-color);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 5px solid var(--cpp-color);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 27px;
+      font-weight: 800;
+      margin: 6px 0 3px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 960px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: 1.35fr 0.9fr 0.9fr; }
+    }
+
+    /* Pyramid Tiers */
+    .tier-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .tier-btn {
+      border: 2px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .tier-btn:hover, .tier-btn.active {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+    .tier-detail-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 13px;
+    }
+
+    /* SVG Charts */
+    .svg-wrap {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 10px;
+      background: var(--chart-bg);
+      border: 1px solid var(--border-color);
+    }
+    .svg-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+    th {
+      background: var(--bg-subtle);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover td { background: var(--bg-subtle); }
+
+    /* Slide Gallery */
+    .slide-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .slide-thumb {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .slide-thumb:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .slide-thumb img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-bottom: 1px solid var(--border-color);
+      background: #fff;
+    }
+    .slide-thumb-meta {
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    pre.cmd-box {
+      background: var(--bg-code);
+      color: var(--text-code);
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      margin: 8px 0 0;
+    }
+
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+    .swatch {
+      display: inline-block;
+      width: 14px;
+      height: 4px;
+      border-radius: 2px;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-pill">SCHEMA v50 VERIFIED</span>
+      <span>OpenMalaria C++20 → Safe Rust Scientific Validation Deck</span>
+    </div>
+    <nav class="nav-pills" id="top-nav">
+      <a href="#sec-overview" class="nav-btn active" data-slide="0">1. Overview</a>
+      <a href="#sec-deterministic" class="nav-btn" data-slide="1">2. Deterministic Components</a>
+      <a href="#sec-stochastic" class="nav-btn" data-slide="2">3. Stochastic Components</a>
+      <a href="#sec-ensembles" class="nav-btn" data-slide="3">4. Multi-Seed Ensembles</a>
+      <a href="#sec-slides-perf" class="nav-btn" data-slide="4">5. Slides &amp; Performance</a>
+    </nav>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="migration_infographic.html" class="ctrl-btn" title="Open Engineering Story &amp; Codebase Audit">Engineering Report ↗</a>
+      <button type="button" id="btn-theme" class="ctrl-btn">🌙 Dark</button>
+      <button type="button" id="btn-present" class="ctrl-btn btn-present">⛶ Present Mode</button>
+    </div>
+  </header>
+
+  <main class="deck-container">
+    <!-- ==================== SLIDE 1: EXECUTIVE PROOF & 4-TIER PYRAMID ==================== -->
+    <section id="sec-overview" class="slide-section active-slide">
+      <div class="section-hdr">
+        <div>
+          <div class="section-eyebrow">Slide 01 • Executive Scientific Equivalence Proof</div>
+          <h1 class="section-title">Proving Migration Fidelity: Deterministic Kernels to Stochastic Ensembles</h1>
+          <p class="section-sub">Independent verification across analytical equations, legacy C++20 golden unit fixtures, 350,000+ Monte Carlo variate draws, and 201 full-model A/B runs.</p>
+        </div>
+        <span class="badge badge-pass mono" id="hdr-timestamp">Measured Telemetry</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card" style="border-left-color: var(--cpp-color);">
+          <div class="kpi-label">Total C++20 vs Safe Rust Runs</div>
+          <div class="kpi-val mono" id="kpi-runs">201 / 201</div>
+          <div class="kpi-sub">51 Schema v50 Boxtests + 150 Multi-Seed Ensemble Runs</div>
+        </div>
+        <div class="kpi-card" style="border-left-color: var(--emerald);">
+          <div class="kpi-label">Survey Matrix Cells Verified</div>
+          <div class="kpi-val mono" style="color: var(--emerald);" id="kpi-cells">1,206,510</div>
+          <div class="kpi-sub">Max Relative Discrepancy: <strong class="mono">0.000e+00</strong></div>
+        </div>
+        <div class="kpi-card" style="border-left-color: var(--violet);">
+          <div class="kpi-label">Stochastic Distribution Parity</div>
+          <div class="kpi-val mono" style="color: var(--violet);">KS D = 0.000</div>
+          <div class="kpi-sub">Two-Sample KS <span class="mono">p = 1.000</span> • Wasserstein <span class="mono">W₁ = 0.000</span></div>
+        </div>
+        <div class="kpi-card" style="border-left-color: var(--rust-color);">
+          <div class="kpi-label">Memory Safety &amp; Test Suites</div>
+          <div class="kpi-val mono" style="color: var(--rust-color);" id="kpi-suites">0 unsafe • 117+</div>
+          <div class="kpi-sub">12 <span class="mono">#![forbid(unsafe_code)]</span> Crates • Rust + Python Pytest</div>
+        </div>
+        <div class="kpi-card" style="border-left-color: #0d9488;">
+          <div class="kpi-label">LLVM PGO Speedup &amp; RAM</div>
+          <div class="kpi-val mono" style="color: #0d9488;">1.46× Faster</div>
+          <div class="kpi-sub"><strong>-67.7% Peak RSS</strong> (17.41 MB C++ → 5.62 MB Rust)</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h2 class="card-title">Interactive 4-Tier Scientific Verification Architecture</h2>
+              <p class="card-sub">Click any tier to inspect how deterministic component checks compose into stochastic population equivalence.</p>
+            </div>
+            <span class="badge badge-pass">Bottom-Up + Top-Down</span>
+          </div>
+          <div class="tier-stack" id="pyramid-stack">
+            <button type="button" class="tier-btn active" data-tier="3" style="width:68%; border-color:var(--emerald);">
+              <div style="font-size:12px; font-weight:800; color:var(--emerald);">TIER 4 • MULTI-SEED FULL-MODEL ENSEMBLES</div>
+              <div style="font-size:12px; color:var(--text-secondary);">5 Malaria Archetypes × 30 Seeds = 150 Paired C++ vs Rust Runs (1.21M Cells)</div>
+            </button>
+            <button type="button" class="tier-btn" data-tier="2" style="width:78%; border-color:var(--cpp-color);">
+              <div style="font-size:12px; font-weight:800; color:var(--cpp-color);">TIER 3 • COMPONENT STOCHASTIC DISTRIBUTIONS</div>
+              <div style="font-size:12px; color:var(--text-secondary);">250k GSL Draws (KS/χ²) • 68k RDT Trials • 800 Molineaux Runs • 20k Vivax Broods</div>
+            </button>
+            <button type="button" class="tier-btn" data-tier="1" style="width:88%; border-color:var(--violet);">
+              <div style="font-size:12px; font-weight:800; color:var(--violet);">TIER 2 • BIOLOGICAL ODEs &amp; C++ GOLDEN FIXTURES</div>
+              <div style="font-size:12px; color:var(--text-secondary);">Molineaux 86d • Penny 137d Cir/Seq • 13-Drug PK/PD Suite • 51 Boxtests</div>
+            </button>
+            <button type="button" class="tier-btn" data-tier="0" style="width:98%; border-color:var(--rust-color);">
+              <div style="font-size:12px; font-weight:800; color:var(--rust-color);">TIER 1 • DETERMINISTIC MATHEMATICAL PRIMITIVES</div>
+              <div style="font-size:12px; color:var(--text-secondary);">ChaCha8 / Xoshiro256+ Bit-Exact Streams • 7 Decay Kernels • Fourier EIR • GK15</div>
+            </button>
+          </div>
+          <div class="tier-detail-box" id="tier-detail"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h2 class="card-title">Why Both Deterministic &amp; Stochastic Proofs Matter</h2>
+              <p class="card-sub">Individual-based malaria simulations combine stiff deterministic ODEs with heavy-tailed Monte Carlo sampling.</p>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px; font-size:13.5px;">
+            <div style="padding:12px 14px; border-radius:10px; background:var(--bg-subtle); border-left:4px solid var(--rust-color);">
+              <strong>1. Isolating Sub-Model Equations Without Population Averaging</strong><br/>
+              <span style="color:var(--text-secondary);">In whole-population runs, subtle errors in 3-compartment Viète cubic drug kinetics, Molineaux 50-variant immune decay, or Gauss–Kronrod quadrature can hide behind demographic noise. Testing each Python-bound Rust kernel directly against analytical solutions and C++ unit fixtures proves exactness down to <span class="mono">10⁻¹⁵–10⁻⁶</span>.</span>
+            </div>
+            <div style="padding:12px 14px; border-radius:10px; background:var(--bg-subtle); border-left:4px solid var(--cpp-color);">
+              <strong>2. Proving Exact Probability Laws on High-Sample Draws</strong><br/>
+              <span style="color:var(--text-secondary);">Drawing 50,000–80,000 samples per stochastic component (Marsaglia–Tsang Gamma, Box–Muller Gaussian, RDT diagnostics, <em>P. vivax</em> hypnozoite broods, log-normal heterogeneity) verifies Kolmogorov–Smirnov <span class="mono">Dₙ</span>, Pearson <span class="mono">χ²</span>, Wilson binomial CIs, and Jensen's inequality survival uplift.</span>
+            </div>
+            <div style="padding:12px 14px; border-radius:10px; background:var(--bg-subtle); border-left:4px solid var(--emerald);">
+              <strong>3. Multi-Seed Ensemble Equivalence Across Malaria Archetypes</strong><br/>
+              <span style="color:var(--text-secondary);">Running 30 independent random seeds across 5 distinct epidemiological archetypes in both C++20 (<span class="mono">build/openMalaria</span>) and Safe Rust (<span class="mono">om.run_batch</span>) proves both <em>seed-for-seed bitwise trajectory identity</em> and <em>distributional fan-chart / Q–Q equivalence</em>.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: DETERMINISTIC INDIVIDUAL COMPONENTS ==================== -->
+    <section id="sec-deterministic" class="slide-section">
+      <div class="section-hdr">
+        <div>
+          <div class="section-eyebrow">Slide 02 • Tier 1 &amp; Tier 2 Verification</div>
+          <h2 class="section-title">Deterministic Individual Component Parity</h2>
+          <p class="section-sub">Direct C++20 golden fixture overlays and closed-form analytical checks via PyO3 bindings (<span class="mono">om-core</span>, <span class="mono">om-pkpd</span>, <span class="mono">om-within-host</span>, <span class="mono">om-transmission</span>).</p>
+        </div>
+        <span class="badge badge-pass mono">10/10 Deterministic Pytest + 4/4 C++ Golden Suites</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- Card 2A: Intra-host Golden Trajectories -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">A. Mechanistic Intra-Host Trajectories vs C++ Golden</h3>
+              <p class="card-sub">Single-infection daily parasite density curves from <span class="mono">unittest/</span></p>
+            </div>
+            <span class="badge badge-pass mono" id="intra-err-badge">Max Rel Err: 0.00e+00</span>
+          </div>
+          <div class="pill-group" id="intra-tabs">
+            <button type="button" class="ctrl-btn active" data-mode="molineaux">Molineaux 86d (50 Variants)</button>
+            <button type="button" class="ctrl-btn" data-mode="penny">Penny 122d (Cir &amp; Seq)</button>
+            <button type="button" class="ctrl-btn" data-mode="residual">|Rust − C++| Residual</button>
+          </div>
+          <div class="svg-wrap" id="chart-intra"></div>
+          <div class="legend-inline" id="legend-intra"></div>
+        </div>
+
+        <!-- Card 2B: Multi-Compartment PK/PD -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">B. Multi-Compartment PK/PD &amp; Genotype Dose-Response</h3>
+              <p class="card-sub">1-Comp, 2-Comp (Hodel), 3-Comp Viète (Tarning) &amp; AR→DHA Drug Conversion</p>
+            </div>
+            <span class="badge badge-pass mono" id="pkpd-err-badge">C++ PkPdComplianceSuite</span>
+          </div>
+          <div class="pill-group" id="pkpd-tabs"></div>
+          <div class="svg-wrap" id="chart-pkpd"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:var(--cpp-color);"></i>C++20 Reference</span>
+            <span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust Overlay</span>
+            <span class="mono" style="margin-left:auto;" id="pkpd-readout"></span>
+          </div>
+        </div>
+
+        <!-- Card 2C: Decay Kernels, Fourier EIR & Age Splines -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">C. Analytical Kernels: Decay, Fourier EIR &amp; Age Splines</h3>
+              <p class="card-sub">Closed-form mathematical verification at double-precision machine epsilon</p>
+            </div>
+            <span class="badge badge-pass mono" id="kernel-err-badge">ε ≈ 10⁻¹⁶</span>
+          </div>
+          <div class="pill-group" id="kernel-tabs">
+            <button type="button" class="ctrl-btn active" data-kmode="decay">All 7 Decay Families</button>
+            <button type="button" class="ctrl-btn" data-kmode="fourier">Seasonal Fourier EIR</button>
+            <button type="button" class="ctrl-btn" data-kmode="age">Age Availability Splines</button>
+            <button type="button" class="ctrl-btn" data-kmode="geno">Sensitive vs Resistant IC₅₀</button>
+          </div>
+          <div class="svg-wrap" id="chart-kernels"></div>
+          <div class="legend-inline" id="legend-kernels"></div>
+        </div>
+
+        <!-- Card 2D: Continuous ctsout.txt Stream Parity -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">D. Continuous 5-Day Stream Parity (<span class="mono">ctsout.txt</span>)</h3>
+              <p class="card-sub">1,462 5-day timesteps across warmup &amp; intervention phases on <span class="mono">VecFullTest</span></p>
+            </div>
+            <span class="badge badge-pass mono" id="cts-err-badge">10 Columns Verified</span>
+          </div>
+          <div class="pill-group" id="cts-tabs">
+            <button type="button" class="ctrl-btn active" data-cmode="eir">Simulated EIR</button>
+            <button type="button" class="ctrl-btn" data-cmode="kappa">Human Infectiousness κ</button>
+            <button type="button" class="ctrl-btn" data-cmode="immy">Population Immunity Y</button>
+            <button type="button" class="ctrl-btn" data-cmode="trans">Transmitting Humans</button>
+          </div>
+          <div class="svg-wrap" id="chart-cts"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:var(--cpp-color);"></i>C++20 ctsout.txt</span>
+            <span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust continuous_numpy()</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: STOCHASTIC COMPONENT DISTRIBUTIONS ==================== -->
+    <section id="sec-stochastic" class="slide-section">
+      <div class="section-hdr">
+        <div>
+          <div class="section-eyebrow">Slide 03 • Tier 3 Verification</div>
+          <h2 class="section-title">Component-Level Stochastic Distributions &amp; Goodness-of-Fit</h2>
+          <p class="section-sub">High-sample Monte Carlo verification against exact GSL 2.8 CDFs, binomial Wilson confidence intervals, and C++ 200-infection quantile tables.</p>
+        </div>
+        <span class="badge badge-pass mono">9/9 Stochastic Pytest Suites Passing</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- Card 3A: GSL Variates -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">A. GSL 2.8 Continuous &amp; Discrete Samplers (N = 50,000 / Family)</h3>
+              <p class="card-sub">Left: Empirical Histogram vs Exact PDF/PMF • Right: Empirical CDF vs GSL Exact CDF</p>
+            </div>
+            <span class="badge badge-pass mono" id="var-ks-badge">KS Verified</span>
+          </div>
+          <div class="pill-group" id="var-tabs"></div>
+          <div class="svg-wrap" id="chart-variates"></div>
+          <div class="legend-inline" id="var-stats-line"></div>
+        </div>
+
+        <!-- Card 3B: Stochastic RDT Calibration -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">B. Stochastic RDT Diagnostic Calibration (68,000 Trials)</h3>
+              <p class="card-sub">4,000 Monte Carlo evaluations per parasite density with 95% Wilson Binomial CIs</p>
+            </div>
+            <span class="badge badge-pass mono">d₅₀ = 50 /μL • Spec = 94.2%</span>
+          </div>
+          <div class="svg-wrap" id="chart-rdt"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:var(--cpp-color);"></i>Exact Sigmoid P(+) = 1 − s·d₅₀/(d + d₅₀)</span>
+            <span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust Empirical Positivity ± 95% Wilson CI</span>
+          </div>
+        </div>
+
+        <!-- Card 3C: Molineaux 200-Infection Quantile Boxplots -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">C. Molineaux 200-Infection Cohort Quantiles (C++ vs Safe Rust)</h3>
+              <p class="card-sub">Paired P5–P25–Median–P75–P95 quantile boxes across all 9 summary metrics</p>
+            </div>
+            <span class="badge badge-pass mono">180/180 Quantiles Exact</span>
+          </div>
+          <div class="pill-group" id="molq-tabs">
+            <button type="button" class="ctrl-btn active" data-mq="MolineauxStatsPairwise">Pairwise Regime (n = 200)</button>
+            <button type="button" class="ctrl-btn" data-mq="MolineauxStatsOrig">Original Regime (n = 200)</button>
+          </div>
+          <div class="svg-wrap" id="chart-molq"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:var(--cpp-color);"></i>C++20 MolineauxStats* (Top Box)</span>
+            <span><i class="swatch" style="background:var(--emerald);"></i>Safe Rust Cohort (Bottom Box)</span>
+          </div>
+        </div>
+
+        <!-- Card 3D: Decay Heterogeneity & Vivax Relapse -->
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">D. Host Decay Heterogeneity &amp; <em>P. vivax</em> Hypnozoite Broods</h3>
+              <p class="card-sub">Log-normal Jensen survival uplift (10k hosts) &amp; dormant liver relapse latency (20k broods)</p>
+            </div>
+            <span class="badge badge-pass mono" id="hetviv-badge">Jensen Uplift Verified</span>
+          </div>
+          <div class="pill-group" id="hetviv-tabs">
+            <button type="button" class="ctrl-btn active" data-hv="het">Log-Normal Decay Heterogeneity Fan (10k)</button>
+            <button type="button" class="ctrl-btn" data-hv="vivax_delay">P. vivax Relapse Latency (20k Broods)</button>
+            <button type="button" class="ctrl-btn" data-hv="vivax_pmf">Hypnozoite Brood Size PMF</button>
+          </div>
+          <div class="svg-wrap" id="chart-hetviv"></div>
+          <div class="legend-inline" id="legend-hetviv"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: MULTI-SEED FULL-MODEL ENSEMBLES ==================== -->
+    <section id="sec-ensembles" class="slide-section">
+      <div class="section-hdr">
+        <div>
+          <div class="section-eyebrow">Slide 04 • Tier 4 Full-System Stochastic Proof</div>
+          <h2 class="section-title">Multi-Seed Epidemiological Ensembles (5 Archetypes × 30 Seeds = 150 Paired Runs)</h2>
+          <p class="section-sub">Comparing full-simulation stochastic ribbons, empirical cumulative distribution functions (ECDFs), and Q–Q quantiles between <span class="mono">build/openMalaria</span> (C++20) and <span class="mono">om.run_batch</span> (Safe Rust).</p>
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="chk-spaghetti" checked /> Show individual seed trajectories
+        </label>
+      </div>
+
+      <div class="pill-group" id="ens-tabs"></div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title" id="ens-fan-title">Stochastic Time-Series Fan (P5–P95 &amp; IQR)</h3>
+              <p class="card-sub" id="ens-fan-sub">30-seed ribbons and medians across survey intervals</p>
+            </div>
+            <span class="badge badge-pass mono" id="ens-err-badge">Max Rel Err: 0.000e+00</span>
+          </div>
+          <div class="svg-wrap" id="chart-ens-fan"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:var(--cpp-color);"></i>C++20 Median &amp; P5–P95</span>
+            <span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust Median</span>
+            <span><i class="swatch" style="background:#93c5fd; height:8px;"></i>IQR (P25–P75)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">Cumulative Outcome ECDF</h3>
+              <p class="card-sub">30-seed empirical distribution step overlay</p>
+            </div>
+            <span class="badge badge-pass mono" id="ens-ks-badge">KS D = 0.000 (p = 1.00)</span>
+          </div>
+          <div class="svg-wrap" id="chart-ens-ecdf"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:var(--cpp-color);"></i>C++20 ECDF</span>
+            <span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust ECDF</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">Q–Q &amp; Seed Identity (y = x)</h3>
+              <p class="card-sub">Paired seed outcomes &amp; order statistics</p>
+            </div>
+            <span class="badge badge-pass mono" id="ens-w1-badge">W₁ = 0.000e+00</span>
+          </div>
+          <div class="svg-wrap" id="chart-ens-qq"></div>
+          <div class="legend-inline">
+            <span><i class="swatch" style="background:#64748b;"></i>45° Identity Line</span>
+            <span><i class="swatch" style="background:var(--emerald);"></i>Paired Seeds (1..30)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3 class="card-title">5-Archetype Multi-Seed Equivalence Summary (Click Any Row to Inspect)</h3>
+            <p class="card-sub">1,206,510 total <span class="mono">(survey, ageGroup, measure)</span> cells compared across 150 paired runs</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Malaria Archetype</th>
+                <th>Scenario XML</th>
+                <th>Pop / Seeds</th>
+                <th>Primary Metric</th>
+                <th>C++20 Mean ± SD</th>
+                <th>Safe Rust Mean ± SD</th>
+                <th>Max Cell Rel Err</th>
+                <th>Two-Sample KS D (p)</th>
+                <th>Wasserstein W₁</th>
+              </tr>
+            </thead>
+            <tbody id="ens-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: SLIDE DECK GALLERY, PERFORMANCE & REPRODUCIBILITY ==================== -->
+    <section id="sec-slides-perf" class="slide-section">
+      <div class="section-hdr">
+        <div>
+          <div class="section-eyebrow">Slide 05 • Presentation Assets, Speedup &amp; Reproducibility</div>
+          <h2 class="section-title">16:9 Vector Slide Infographics, PGO Performance &amp; CLI Verification</h2>
+          <p class="section-sub">Drop-in <span class="mono">1600×900</span> vector SVGs for PowerPoint / Keynote / Google Slides plus one-command reproducibility.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3 class="card-title">Downloadable 16:9 Widescreen Vector Slide Deck (<span class="mono">docs/infographics/*.svg</span>)</h3>
+            <p class="card-sub">Click any slide graphic to open the standalone crisp vector SVG in a new browser tab</p>
+          </div>
+          <span class="badge badge-cpp">1600 × 900 Widescreen</span>
+        </div>
+        <div class="slide-gallery">
+          <a class="slide-thumb" href="docs/infographics/01_migration_validation_overview.svg" target="_blank" rel="noopener">
+            <img src="docs/infographics/01_migration_validation_overview.svg" alt="Slide 01 Overview" />
+            <div class="slide-thumb-meta"><span>01. Executive Validation Overview</span><span class="mono">SVG ↗</span></div>
+          </a>
+          <a class="slide-thumb" href="docs/infographics/02_deterministic_component_parity.svg" target="_blank" rel="noopener">
+            <img src="docs/infographics/02_deterministic_component_parity.svg" alt="Slide 02 Deterministic Parity" />
+            <div class="slide-thumb-meta"><span>02. Deterministic Component Parity</span><span class="mono">SVG ↗</span></div>
+          </a>
+          <a class="slide-thumb" href="docs/infographics/03_stochastic_component_distributions.svg" target="_blank" rel="noopener">
+            <img src="docs/infographics/03_stochastic_component_distributions.svg" alt="Slide 03 Stochastic Distributions" />
+            <div class="slide-thumb-meta"><span>03. Stochastic Component Distributions</span><span class="mono">SVG ↗</span></div>
+          </a>
+          <a class="slide-thumb" href="docs/infographics/04_multiseed_ensemble_equivalence.svg" target="_blank" rel="noopener">
+            <img src="docs/infographics/04_multiseed_ensemble_equivalence.svg" alt="Slide 04 Multi-Seed Ensembles" />
+            <div class="slide-thumb-meta"><span>04. Multi-Seed Ensemble Equivalence</span><span class="mono">SVG ↗</span></div>
+          </a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">4-Stage Runtime &amp; Memory Footprint Progression</h3>
+              <p class="card-sub">Measured 5-scenario workload (VecFullTest, 2ITNs, Molineaux, Vivax, EffectiveDrug)</p>
+            </div>
+            <span class="badge badge-pass mono">1.46× Speedup • -67.7% RSS</span>
+          </div>
+          <div class="svg-wrap" id="chart-perf"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3 class="card-title">Reproducible Verification Commands</h3>
+              <p class="card-sub">Run individual deterministic, C++ golden, stochastic, and ensemble suites locally</p>
+            </div>
+          </div>
+          <pre class="cmd-box mono"># 1. Rust workspace + C++ golden intra-host &amp; PK/PD suites (0 unsafe)
+cargo --offline test --workspace --exclude openmalaria-py
+
+# 2. Standalone Python core component showcase &amp; deterministic/stochastic pytest
+.venv/bin/python python/examples/core_components_demo.py
+.venv/bin/pytest -v
+
+# 3. Re-collect live 150-run C++20 vs Safe Rust telemetry &amp; re-render infographics
+.venv/bin/python scripts/generate_validation_suite.py
+.venv/bin/python scripts/render_validation_infographics.py</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="present-dock" id="present-dock">
+    <button type="button" id="prev-slide">← Prev</button>
+    <span id="slide-counter" class="mono">Slide 1 / 5</span>
+    <button type="button" id="next-slide">Next →</button>
+    <button type="button" id="exit-present" style="background:#dc2626;">Exit Esc</button>
+  </div>
+
+  <script id="validation-payload" type="application/json">{"validation":{"schema_version":50,"package_version":"50.0.0","generated_at":"2026-11-13 02:48 UTC","elapsed_seconds":37.51,"headline_metrics":{"rust_crates_forbid_unsafe":12,"unsafe_blocks":0,"rust_test_suites":72,"rust_doctests":19,"python_pytest_tests":29,"boxtests_passed":51,"multiseed_ensemble_runs":150,"total_cpp_vs_rust_runs":201,"total_survey_cells_compared":1206510,"max_ab_rel_error":0.0,"pgo_speedup_x":1.46,"rss_reduction_pct":67.7},"deterministic":{"decay_years":[0.0,0.0685,0.137,0.2055,0.274,0.3425,0.411,0.4795,0.5479,0.6164,0.6849,0.7534,0.8219,0.8904,0.9589,1.0274,1.0959,1.1644,1.2329,1.3014,1.3699,1.4384,1.5068,1.5753,1.6438,1.7123,1.7808,1.8493,1.9178,1.9863,2.0548,2.1233,2.1918,2.2603,2.3288,2.3973,2.4658,2.5342,2.6027,2.6712,2.7397,2.8082,2.8767,2.9452,3.0137,3.0822,3.1507,3.2192,3.2877,3.3562,3.4247,3.4932,3.5616,3.6301,3.6986,3.7671,3.8356,3.9041,3.9726,4.0411,4.1096,4.1781,4.2466,4.3151,4.3836,4.4521,4.5205,4.589,4.6575,4.726,4.7945,4.863,4.9315,5.0],"decay_series":[{"name":"Exponential","rust":[1.0,0.9765416,0.9536335,0.9312628,0.9094169,0.8880834,0.8672504,0.8469061,0.8270391,0.8076381,0.7886922,0.7701907,0.7521233,0.7344797,0.71725,0.7004245,0.6839936,0.6679482,0.6522793,0.6369778,0.6220354,0.6074434,0.5931938,0.5792784,0.5656895,0.5524193,0.5394604,0.5268056,0.5144475,0.5023794,0.4905944,0.4790859,0.4678473,0.4568723,0.4461549,0.4356888,0.4254682,0.4154874,0.4057408,0.3962227,0.386928,0.3778513,0.3689875,0.3603316,0.3518788,0.3436243,0.3355635,0.3276917,0.3200046,0.3124978,0.3051671,0.2980083,0.2910176,0.2841908,0.2775241,0.2710138,0.2646563,0.2584479,0.2523851,0.2464645,0.2406829,0.2350369,0.2295233,0.224139,0.2188811,0.2137465,0.2087323,0.2038358,0.1990542,0.1943847,0.1898247,0.1853717,0.1810232,0.1767767],"analytical":[1.0,0.9765416,0.9536335,0.9312628,0.9094169,0.8880834,0.8672504,0.8469061,0.8270391,0.8076381,0.7886922,0.7701907,0.7521233,0.7344797,0.71725,0.7004245,0.6839936,0.6679482,0.6522793,0.6369778,0.6220354,0.6074434,0.5931938,0.5792784,0.5656895,0.5524193,0.5394604,0.5268056,0.5144475,0.5023794,0.4905944,0.4790859,0.4678473,0.4568723,0.4461549,0.4356888,0.4254682,0.4154874,0.4057408,0.3962227,0.386928,0.3778513,0.3689875,0.3603316,0.3518788,0.3436243,0.3355635,0.3276917,0.3200046,0.3124978,0.3051671,0.2980083,0.2910176,0.2841908,0.2775241,0.2710138,0.2646563,0.2584479,0.2523851,0.2464645,0.2406829,0.2350369,0.2295233,0.224139,0.2188811,0.2137465,0.2087323,0.2038358,0.1990542,0.1943847,0.1898247,0.1853717,0.1810232,0.1767767],"max_abs_err":1.1102230246251565e-16},{"name":"Weibull (k=2.2)","rust":[1.0,0.9995861,0.9980996,0.9953693,0.991298,0.9858218,0.9788995,0.9705073,0.9606368,0.9492932,0.9364942,0.922269,0.9066579,0.8897115,0.8714896,0.8520609,0.831502,0.8098966,0.7873348,0.7639118,0.7397274,0.7148849,0.6894899,0.6636499,0.6374726,0.6110656,0.5845351,0.5579852,0.531517,0.505228,0.4792112,0.4535543,0.4283398,0.4036438,0.3795359,0.3560793,0.3333298,0.3113361,0.2901401,0.2697761,0.2502716,0.2316472,0.2139169,0.1970882,0.1811629,0.1661369,0.1520011,0.1387415,0.1263401,0.1147747,0.1040202,0.0940484,0.0848287,0.0763287,0.0685147,0.0613514,0.0548035,0.0488348,0.0434096,0.0384922,0.0340477,0.0300417,0.0264413,0.0232144,0.0203303,0.0177599,0.0154754,0.0134508,0.0116615,0.0100845,0.0086986,0.007484,0.0064225,0.0054974],"analytical":[1.0,0.9995861,0.9980996,0.9953693,0.991298,0.9858218,0.9788995,0.9705073,0.9606368,0.9492932,0.9364942,0.922269,0.9066579,0.8897115,0.8714896,0.8520609,0.831502,0.8098966,0.7873348,0.7639118,0.7397274,0.7148849,0.6894899,0.6636499,0.6374726,0.6110656,0.5845351,0.5579852,0.531517,0.505228,0.4792112,0.4535543,0.4283398,0.4036438,0.3795359,0.3560793,0.3333298,0.3113361,0.2901401,0.2697761,0.2502716,0.2316472,0.2139169,0.1970882,0.1811629,0.1661369,0.1520011,0.1387415,0.1263401,0.1147747,0.1040202,0.0940484,0.0848287,0.0763287,0.0685147,0.0613514,0.0548035,0.0488348,0.0434096,0.0384922,0.0340477,0.0300417,0.0264413,0.0232144,0.0203303,0.0177599,0.0154754,0.0134508,0.0116615,0.0100845,0.0086986,0.007484,0.0064225,0.0054974],"max_abs_err":1.6653345369377348e-16},{"name":"Weibull (k=0.7)","rust":[1.0,0.9367661,0.8993209,0.8685391,0.8416551,0.8174803,0.7953588,0.7748774,0.7557533,0.7377815,0.7208069,0.7047084,0.6893888,0.6747689,0.6607824,0.6473735,0.6344945,0.622104,0.610166,0.598649,0.5875248,0.5767684,0.5663574,0.5562716,0.5464927,0.5370041,0.5277905,0.518838,0.5101338,0.5016661,0.493424,0.4853973,0.4775766,0.4699532,0.4625188,0.4552658,0.448187,0.4412757,0.4345255,0.4279304,0.4214848,0.4151834,0.4090211,0.4029932,0.397095,0.3913225,0.3856713,0.3801378,0.374718,0.3694086,0.3642062,0.3591075,0.3541094,0.3492091,0.3444037,0.3396905,0.3350669,0.3305304,0.3260787,0.3217094,0.3174204,0.3132096,0.3090748,0.3050143,0.3010259,0.2971081,0.2932589,0.2894766,0.2857598,0.2821067,0.2785159,0.2749858,0.2715151,0.2681023],"analytical":[1.0,0.9367661,0.8993209,0.8685391,0.8416551,0.8174803,0.7953588,0.7748774,0.7557533,0.7377815,0.7208069,0.7047084,0.6893888,0.6747689,0.6607824,0.6473735,0.6344945,0.622104,0.610166,0.598649,0.5875248,0.5767684,0.5663574,0.5562716,0.5464927,0.5370041,0.5277905,0.518838,0.5101338,0.5016661,0.493424,0.4853973,0.4775766,0.4699532,0.4625188,0.4552658,0.448187,0.4412757,0.4345255,0.4279304,0.4214848,0.4151834,0.4090211,0.4029932,0.397095,0.3913225,0.3856713,0.3801378,0.374718,0.3694086,0.3642062,0.3591075,0.3541094,0.3492091,0.3444037,0.3396905,0.3350669,0.3305304,0.3260787,0.3217094,0.3174204,0.3132096,0.3090748,0.3050143,0.3010259,0.2971081,0.2932589,0.2894766,0.2857598,0.2821067,0.2785159,0.2749858,0.2715151,0.2681023],"max_abs_err":1.1102230246251565e-16},{"name":"Hill (k=2.0)","rust":[1.0,0.9988285,0.9953306,0.9895548,0.9815804,0.9715145,0.9594887,0.9456546,0.9301798,0.9132428,0.8950286,0.8757241,0.8555145,0.8345797,0.8130912,0.7912104,0.7690864,0.7468554,0.7246397,0.7025477,0.6806744,0.6591015,0.637898,0.6171217,0.5968194,0.5770282,0.5577768,0.539086,0.5209698,0.5034364,0.486489,0.4701264,0.4543439,0.4391339,0.4244862,0.4103887,0.3968278,0.3837886,0.3712554,0.359212,0.3476417,0.3365277,0.325853,0.3156009,0.3057548,0.2962984,0.2872157,0.2784913,0.27011,0.2620573,0.254319,0.2468816,0.2397319,0.2328574,0.2262461,0.2198863,0.2137671,0.2078778,0.2022084,0.1967492,0.1914909,0.1864248,0.1815425,0.1768361,0.1722978,0.1679205,0.1636972,0.1596214,0.1556867,0.1518872,0.1482172,0.1446712,0.1412441,0.137931],"analytical":[1.0,0.9988285,0.9953306,0.9895548,0.9815804,0.9715145,0.9594887,0.9456546,0.9301798,0.9132428,0.8950286,0.8757241,0.8555145,0.8345797,0.8130912,0.7912104,0.7690864,0.7468554,0.7246397,0.7025477,0.6806744,0.6591015,0.637898,0.6171217,0.5968194,0.5770282,0.5577768,0.539086,0.5209698,0.5034364,0.486489,0.4701264,0.4543439,0.4391339,0.4244862,0.4103887,0.3968278,0.3837886,0.3712554,0.359212,0.3476417,0.3365277,0.325853,0.3156009,0.3057548,0.2962984,0.2872157,0.2784913,0.27011,0.2620573,0.254319,0.2468816,0.2397319,0.2328574,0.2262461,0.2198863,0.2137671,0.2078778,0.2022084,0.1967492,0.1914909,0.1864248,0.1815425,0.1768361,0.1722978,0.1679205,0.1636972,0.1596214,0.1556867,0.1518872,0.1482172,0.1446712,0.1412441,0.137931],"max_abs_err":1.1102230246251565e-16},{"name":"Smooth-Compact","rust":[1.0,0.9978887,0.9915517,0.9809807,0.9661623,0.9470802,0.923717,0.8960576,0.8640935,0.8278294,0.7872904,0.7425334,0.6936616,0.6408428,0.5843351,0.5245186,0.4619378,0.3973533,0.3318049,0.2666819,0.2037894,0.1453829,0.0941109,0.0527518,0.0235688,0.0071402,0.0010194,2.46e-05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"analytical":[1.0,0.9978887,0.9915517,0.9809807,0.9661623,0.9470802,0.923717,0.8960576,0.8640935,0.8278294,0.7872904,0.7425334,0.6936616,0.6408428,0.5843351,0.5245186,0.4619378,0.3973533,0.3318049,0.2666819,0.2037894,0.1453829,0.0941109,0.0527518,0.0235688,0.0071402,0.0010194,2.46e-05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"max_abs_err":7.113753267956038e-23},{"name":"Linear","rust":[1.0,0.9657534,0.9315068,0.8972603,0.8630137,0.8287671,0.7945205,0.760274,0.7260274,0.6917808,0.6575342,0.6232877,0.5890411,0.5547945,0.5205479,0.4863014,0.4520548,0.4178082,0.3835616,0.3493151,0.3150685,0.2808219,0.2465753,0.2123288,0.1780822,0.1438356,0.109589,0.0753425,0.0410959,0.0068493,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"analytical":[1.0,0.9657534,0.9315068,0.8972603,0.8630137,0.8287671,0.7945205,0.760274,0.7260274,0.6917808,0.6575342,0.6232877,0.5890411,0.5547945,0.5205479,0.4863014,0.4520548,0.4178082,0.3835616,0.3493151,0.3150685,0.2808219,0.2465753,0.2123288,0.1780822,0.1438356,0.109589,0.0753425,0.0410959,0.0068493,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"max_abs_err":1.1102230246251565e-16},{"name":"Step","rust":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"analytical":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"max_abs_err":0.0}],"max_decay_abs_err":1.6653345369377348e-16,"age_interp":{"ages_years":[0.0,0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0,2.25,2.5,2.75,3.0,3.25,3.5,3.75,4.0,4.25,4.5,4.75,5.0,5.25,5.5,5.75,6.0,6.25,6.5,6.75,7.0,7.25,7.5,7.75,8.0,8.25,8.5,8.75,9.0,9.25,9.5,9.75,10.0,10.25,10.5,10.75,11.0,11.25,11.5,11.75,12.0,12.25,12.5,12.75,13.0,13.25,13.5,13.75,14.0,14.25,14.5,14.75,15.0,15.25,15.5,15.75,16.0,16.25,16.5,16.75,17.0,17.25,17.5,17.75,18.0,18.25,18.5,18.75,19.0,19.25,19.5,19.75,20.0,20.25,20.5,20.75,21.0,21.25,21.5,21.75,22.0,22.25,22.5,22.75,23.0,23.25,23.5,23.75,24.0,24.25,24.5,24.75,25.0,25.25,25.5,25.75,26.0,26.25,26.5,26.75,27.0,27.25,27.5,27.75,28.0,28.25,28.5,28.75,29.0,29.25,29.5,29.75,30.0,30.25,30.5,30.75,31.0,31.25,31.5,31.75,32.0,32.25,32.5,32.75,33.0,33.25,33.5,33.75,34.0,34.25,34.5,34.75,35.0],"piecewise":[0.12,0.12,0.12,0.12,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.28,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,0.55,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"linear":[0.12,0.12,0.12,0.136,0.152,0.168,0.184,0.2,0.216,0.232,0.248,0.264,0.28,0.289643,0.299286,0.308929,0.318571,0.328214,0.337857,0.3475,0.357143,0.366786,0.376429,0.386071,0.395714,0.405357,0.415,0.424643,0.434286,0.443929,0.453571,0.463214,0.472857,0.4825,0.492143,0.501786,0.511429,0.521071,0.530714,0.540357,0.55,0.552647,0.555294,0.557941,0.560588,0.563235,0.565882,0.568529,0.571176,0.573824,0.576471,0.579118,0.581765,0.584412,0.587059,0.589706,0.592353,0.595,0.597647,0.600294,0.602941,0.605588,0.608235,0.610882,0.613529,0.616176,0.618824,0.621471,0.624118,0.626765,0.629412,0.632059,0.634706,0.637353,0.64,0.642647,0.645294,0.647941,0.650588,0.653235,0.655882,0.658529,0.661176,0.663824,0.666471,0.669118,0.671765,0.674412,0.677059,0.679706,0.682353,0.685,0.687647,0.690294,0.692941,0.695588,0.698235,0.700882,0.703529,0.706176,0.708824,0.711471,0.714118,0.716765,0.719412,0.722059,0.724706,0.727353,0.73,0.732647,0.735294,0.737941,0.740588,0.743235,0.745882,0.748529,0.751176,0.753824,0.756471,0.759118,0.761765,0.764412,0.767059,0.769706,0.772353,0.775,0.777647,0.780294,0.782941,0.785588,0.788235,0.790882,0.793529,0.796176,0.798824,0.801471,0.804118,0.806765,0.809412,0.812059,0.814706]},"fourier":{"days":[0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84,87,90,93,96,99,102,105,108,111,114,117,120,123,126,129,132,135,138,141,144,147,150,153,156,159,162,165,168,171,174,177,180,183,186,189,192,195,198,201,204,207,210,213,216,219,222,225,228,231,234,237,240,243,246,249,252,255,258,261,264,267,270,273,276,279,282,285,288,291,294,297,300,303,306,309,312,315,318,321,324,327,330,333,336,339,342,345,348,351,354,357,360,363],"seasonal_eir":[2.664456,2.654565,2.624893,2.575883,2.508561,2.424481,2.325653,2.214442,2.093447,1.965384,1.832957,1.698756,1.565158,1.434262,1.307838,1.187308,1.073738,0.967864,0.870114,0.780649,0.699409,0.626157,0.560524,0.502046,0.450202,0.404441,0.364206,0.328954,0.298165,0.271351,0.248067,0.227906,0.210504,0.195538,0.182723,0.171812,0.162589,0.154868,0.148492,0.143326,0.139256,0.136188,0.134042,0.132754,0.13227,0.132547,0.13355,0.13525,0.137625,0.140654,0.144321,0.148608,0.153499,0.158975,0.165014,0.171591,0.178674,0.186228,0.19421,0.202573,0.211263,0.220221,0.229383,0.238685,0.248059,0.257438,0.266761,0.275969,0.285012,0.29385,0.302453,0.310805,0.318904,0.326763,0.334412,0.341894,0.349268,0.356609,0.364004,0.371554,0.379374,0.387587,0.396331,0.405751,0.416006,0.427263,0.439703,0.453517,0.46891,0.486101,0.505324,0.526828,0.550882,0.577769,0.607792,0.641269,0.678533,0.719927,0.765799,0.816497,0.872355,0.933681,1.000743,1.073744,1.152803,1.237929,1.328986,1.42567,1.527473,1.633658,1.743235,1.854944,1.967254,2.078371,2.186263,2.288711,2.383366,2.467834,2.539778,2.597015,2.637638,2.660109],"input_coeffs":[-0.65,1.25,-0.4,0.38,0.2],"recovered_coeffs":[-0.65,1.25,-0.4,0.38,0.2],"roundtrip_abs_err":6.661338147750939e-16},"pkpd":{"profiles":[{"title":"MQ (1-Comp Half-Life)","abbrev":"MQ","days":[0,1,2,3,4,5],"cpp_conc":[0.0,0.378440101,0.737345129,1.077723484,1.022091411,0.969331065],"rust_conc":[0.0,0.3784397197270613,0.7373440241265327,1.0777213497660574,1.0220883570393025,0.9693271918776292],"cpp_log10_survival":[0.0,-1.49831,-2.99663,-4.49495,-5.99326,-7.49158],"rust_log10_survival":[0.0,-1.49831,-2.99663,-4.49495,-5.99326,-7.49158]},{"title":"PPQ (1-Comp Oral)","abbrev":"PPQ","days":[0,1,2,3,4,5],"cpp_conc":[0.0,0.116453464,0.2294652081,0.339137,0.3291139387,0.3193871518],"rust_conc":[0.0,0.116453464025821,0.22946520805593087,0.3391369502884783,0.3291139386687162,0.31938715180961325],"cpp_log10_survival":[0.0,-1.49827,-2.99659,-4.4949,-5.99321,-7.49154],"rust_log10_survival":[0.0,-1.49827,-2.99659,-4.4949,-5.99322,-7.49153]},{"title":"PPQ2 (2-Comp Hodel 2013)","abbrev":"PPQ2","days":[0,1,2,3,4,5],"cpp_conc":[0.0,0.08022449,0.1416033,0.18962337,0.14792303,0.11829172],"rust_conc":[0.0,0.08022448653806435,0.14160329572193342,0.18962336208715846,0.14792302529689877,0.11829171115360425],"cpp_log10_survival":[0.0,-1.46564,-2.96393,-4.46225,-5.96053,-7.45854],"rust_log10_survival":[0.0,-1.46581,-2.96411,-4.46242,-5.96073,-7.45902]},{"title":"PPQ3 (3-Comp Tarning 2012 Vi\u00e8te)","abbrev":"PPQ3","days":[0,1,2,3,4,5],"cpp_conc":[0.0,0.075305088,0.118119866,0.150210662,0.100426437,0.078729041],"rust_conc":[0.0,0.07530508831862742,0.11811986597301811,0.1502106621925833,0.10042643716127231,0.07872904129897089],"cpp_log10_survival":[0.0,-1.46575,-2.96405,-4.46236,-5.96063,-7.45863],"rust_log10_survival":[0.0,-1.46569,-2.96398,-4.4623,-5.96056,-7.4586]},{"title":"AR -> DHA (Conversion)","abbrev":"AR","days":[0,1,2,3,4,5],"cpp_conc":[0.0,0.000182522,0.0001825231,0.0001825231,1.146952e-09,7.189475e-15],"rust_conc":[0.0,0.00018252308604278078,0.00018252423299429634,0.00018252423300148582,1.146958705081377e-09,7.189519985579763e-15],"cpp_log10_survival":[0.0,-6.77076,-13.54694,-20.32419,-20.32314,-20.32314],"rust_log10_survival":[0.0,-6.77077,-13.54696,-20.32316,-20.32317,-20.32317]}],"max_conc_rel_err":6.207441610497859e-06,"genotype_doses_mg":[5.0,6.24,7.79,9.73,12.15,15.16,18.93,23.64,29.51,36.84,45.99,57.42,71.69,89.5,111.73,139.5,174.15,217.42,271.44,338.88,423.08,528.2,659.43,823.26,1027.81,1283.17,1601.98,2000.0],"genotype_sensitive_survival":[0.996395,0.994868,0.992694,0.989598,0.985211,0.979031,0.970295,0.958037,0.941004,0.917526,0.885628,0.843087,0.787863,0.718693,0.635967,0.542588,0.444541,0.349584,0.265345,0.196766,0.145021,0.108231,0.083093,0.066271,0.055088,0.047636,0.042635,0.03925],"genotype_resistant_survival":[0.999607,0.99944,0.999201,0.99886,0.998374,0.997684,0.996698,0.995294,0.9933,0.990466,0.986448,0.980757,0.97273,0.961463,0.945753,0.924029,0.894409,0.854708,0.802795,0.737119,0.657559,0.566389,0.468805,0.372324,0.284839,0.212134,0.156311,0.116107]},"molineaux_golden":{"days":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85],"cpp_log10":[-1.0,-0.29483,0.41254,1.11853,1.82482,2.5308,3.23694,3.94286,4.64888,5.05804,5.46727,4.69995,3.93269,4.08096,4.32261,4.40625,4.97366,3.87306,3.50992,3.54948,3.8744,4.34979,4.90874,4.72371,4.55566,4.15303,4.44168,4.77806,5.1241,4.12366,3.66313,2.97676,3.07533,3.49336,3.96681,4.40934,4.86144,4.31734,4.00358,4.34368,4.73301,4.28078,4.15473,4.43989,4.89559,4.16564,3.77403,4.10455,4.54066,3.78884,3.68232,4.01657,4.40555,4.24435,4.62344,4.89735,5.17799,4.25608,3.33944,2.41005,1.78315,1.63521,1.98679,2.21001,2.45285,2.50653,2.65733,2.8562,3.07916,3.28444,3.51221,3.64189,3.89452,4.19356,4.56383,4.5709,4.58015,3.73489,3.46678,3.05554,2.68208,1.33149,-0.01909,-2.33705,-4.65502,-6.0],"rust_log10":[-1.0,-0.29483,0.41254,1.11853,1.82482,2.5308,3.23694,3.94286,4.64888,5.05804,5.46727,4.69995,3.93269,4.08096,4.32261,4.40625,4.97366,3.87306,3.50992,3.54948,3.8744,4.34979,4.90874,4.72371,4.55566,4.15303,4.44168,4.77806,5.1241,4.12366,3.66313,2.97676,3.07533,3.49336,3.96681,4.40934,4.86144,4.31734,4.00358,4.34368,4.73301,4.28078,4.15473,4.43989,4.89559,4.16564,3.77403,4.10455,4.54066,3.78884,3.68232,4.01657,4.40555,4.24435,4.62344,4.89735,5.17799,4.25608,3.33944,2.41005,1.78315,1.63521,1.98679,2.21001,2.45285,2.50653,2.65733,2.8562,3.07916,3.28444,3.51221,3.64189,3.89452,4.19356,4.56383,4.5709,4.58015,3.73489,3.46678,3.05554,2.68208,1.33149,-0.01909,-2.33705,-4.65502,-6.0],"max_rel_err":4.40579574384784e-08},"penny_golden":{"days":[15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136],"cpp_cir_log10":[2.49463,2.49742,3.44452,4.95038,4.42733,5.43502,5.7583,4.62407,5.47662,3.1799,3.79966,2.06355,4.38262,2.37074,3.70171,1.67219,3.4245,1.4481,3.08208,1.27287,2.86775,1.3461,1.9952,0.51197,1.26412,0.7204,1.19164,0.53398,1.74094,0.24603,0.97679,0.46928,-0.06104,0.99724,0.39272,0.35829,0.56974,1.0581,0.98951,1.97742,1.12566,1.86577,0.49308,1.95274,-0.1122,3.06001,0.00857,3.38213,0.17097,3.36409,0.30836,2.68578,0.16409,1.0844,-0.35122,0.78988,-1.88703,0.91928,-1.82301,0.49436,-1.33721,1.07725,-1.89163,0.59366,-2.09377,-0.58719,-1.52119,-1.80576,-1.12499,-1.84396,-0.64493,-1.50735,-1.65729,-1.37703,-2.18215,-2.22098,-1.66823,-2.83367,-0.93568,-2.29467,0.21105,-1.62858,1.40039,-2.06722,3.28203,-1.26702,4.64248,-0.87345,4.96915,-0.41768,5.57647,0.3397,5.72098,-1.09004,2.74921,-3.22641,2.41114,-5.0,2.28217,-5.0,1.51048,-5.0,1.06758,-5.0,0.3255,-5.0,-0.16478,-5.0,-0.14273,-5.0,-1.03216,-5.0,-0.9065,-5.0,-1.62258,-5.0,-2.43419,-5.0,-2.87416,-5.0,-3.23341,-3.23341],"rust_cir_log10":[2.49463,2.49742,3.44452,4.95038,4.42733,5.43502,5.7583,4.62407,5.47662,3.1799,3.79966,2.06355,4.38262,2.37074,3.70171,1.67219,3.4245,1.4481,3.08208,1.27287,2.86775,1.3461,1.9952,0.51197,1.26412,0.7204,1.19164,0.53398,1.74094,0.24603,0.97679,0.46928,-0.06104,0.99724,0.39272,0.35829,0.56974,1.0581,0.98951,1.97742,1.12566,1.86577,0.49308,1.95274,-0.1122,3.06001,0.00857,3.38213,0.17097,3.36409,0.30836,2.68578,0.16409,1.0844,-0.35122,0.78988,-1.88703,0.91928,-1.82301,0.49436,-1.33721,1.07725,-1.89163,0.59366,-2.09377,-0.58719,-1.52119,-1.80576,-1.12499,-1.84396,-0.64493,-1.50735,-1.65729,-1.37703,-2.18215,-2.22098,-1.66823,-2.83367,-0.93568,-2.29467,0.21105,-1.62858,1.40039,-2.06722,3.28203,-1.26702,4.64248,-0.87345,4.96915,-0.41768,5.57647,0.3397,5.72098,-1.09004,2.74921,-3.22641,2.41114,-5.0,2.28217,-5.0,1.51048,-5.0,1.06758,-5.0,0.3255,-5.0,-0.16478,-5.0,-0.14273,-5.0,-1.03216,-5.0,-0.9065,-5.0,-1.62258,-5.0,-2.43419,-5.0,-2.87416,-5.0,-3.23341,-3.23341],"cpp_seq_log10":[0.88101,2.49463,2.49742,3.4442,4.07334,4.23553,4.41763,4.55108,3.80718,3.82311,2.52701,3.14323,1.41069,3.57866,1.71787,3.047,1.01932,2.77135,0.79523,2.42919,0.62,2.21487,0.69323,1.34234,-0.14089,0.61126,0.06754,0.53878,-0.11888,1.08809,-0.40682,0.32393,-0.18357,-0.71388,0.3444,-0.26011,-0.29453,-0.08306,0.4053,0.33674,1.32468,0.47295,1.21311,-0.15953,1.30021,-0.76463,2.40766,-0.6436,2.72994,-0.48075,2.7125,-0.34263,2.03484,-0.4863,0.43347,-1.00161,0.13898,-2.53736,0.26932,-2.47214,-0.15372,-1.98393,0.43224,-2.53443,-0.04636,-2.73021,-1.21913,-2.14741,-2.4251,-1.73544,-2.44358,-1.23105,-2.07712,-2.20746,-1.9041,-2.68249,-2.69101,-2.10475,-3.23388,-1.29765,-2.61744,-0.07261,-1.87427,1.19054,-2.24406,3.13464,-1.38824,4.06403,-0.95434,3.99436,-0.48444,3.94615,-0.25769,4.04509,-1.74276,2.09635,-5.0,1.75828,-5.0,1.6293,-5.0,0.85762,-5.0,0.41471,-5.0,-0.32736,-5.0,-0.81765,-5.0,-0.79559,-5.0,-1.68501,-5.0,-1.55935,-5.0,-2.27543,-5.0,-3.08702,-5.0,-3.52697,-5.0,-5.0],"rust_seq_log10":[0.88101,2.49463,2.49742,3.4442,4.07335,4.23553,4.41763,4.55108,3.80718,3.82311,2.52701,3.14323,1.41069,3.57866,1.71787,3.047,1.01932,2.77135,0.79523,2.42919,0.62,2.21487,0.69323,1.34234,-0.14089,0.61126,0.06754,0.53878,-0.11888,1.08809,-0.40682,0.32393,-0.18357,-0.71388,0.3444,-0.26011,-0.29453,-0.08306,0.4053,0.33674,1.32468,0.47295,1.21311,-0.15953,1.30021,-0.76463,2.40766,-0.6436,2.72994,-0.48075,2.7125,-0.34263,2.03484,-0.4863,0.43347,-1.00161,0.13898,-2.53736,0.26932,-2.47214,-0.15372,-1.98393,0.43224,-2.53443,-0.04636,-2.73021,-1.21913,-2.14741,-2.4251,-1.73544,-2.44358,-1.23105,-2.07712,-2.20746,-1.9041,-2.68249,-2.69101,-2.10475,-3.23388,-1.29765,-2.61744,-0.07261,-1.87427,1.19054,-2.24406,3.13464,-1.38824,4.06403,-0.95434,3.99436,-0.48444,3.94615,-0.25769,4.04509,-1.74276,2.09635,-5.0,1.75828,-5.0,1.6293,-5.0,0.85762,-5.0,0.41471,-5.0,-0.32736,-5.0,-0.81765,-5.0,-0.79559,-5.0,-1.68501,-5.0,-1.55935,-5.0,-2.27543,-5.0,-3.08702,-5.0,-3.52697,-5.0,-5.0],"thresholds_rust":[30939.0831,350.5396,315.2195],"thresholds_cpp":[30939.0831,350.53964,315.21947],"max_cir_rel_err":3.1260328593532525e-08,"max_seq_rel_err":4.5311921153824095e-08},"continuous_ctsout":{"timestep":[0,6,12,18,24,30,36,42,48,54,60,66,72,78,84,90,96,102,108,114,120,126,132,138,144,150,156,162,168,174,180,186,192,198,204,210,216,222,228,234,240,246,252,258,264,270,276,282,288,294,300,306,312,318,324,330,336,342,348,354,360,366,372,378,384,390,396,402,408,414,420,426,432,438,444,450,456,462,468,474,480,486,492,498,504,510,516,522,528,534,540,546,552,558,564,570,576,582,588,594,600,606,612,618,624,630,636,642,648,654,660,666,672,678,684,690,696,702,708,714,720,726,732,738,744,750,756,762,768,774,780,786,792,798,804,810,816,822,828,834,840,846,852,858,864,870,876,882,888,894,900,906,912,918,924,930,936,942,948,954,960,966,972,978,984,990,996,1002,1008,1014,1020,1026,1032,1038,1044,1050,1056,1062,1068,1074,1080,1086,1092,1098,1104,1110,1116,1122,1128,1134,1140,1146,1152,1158,1164,1170,1176,1182,1188,1194,1200,1206,1212,1218,1224,1230,1236,1242,1248,1254,1260,1266,1272,1278,1284,1290,1296,1302,1308,1314,1320,1326,1332,1338,1344,1350,1356,1362,1368,1374,1380,1386,1392,1398,1404,1410,1416,1422,1428,1434,1440,1446,1452,1458],"num_columns_verified":16,"max_rel_err":4.697415823794418e-06,"simulated_eir_cpp":[3.58093,5.19333,0.16775,0.05041,0.04758,0.03651,0.02281,0.01261,0.00723,0.0056,0.00505,0.00586,0.00746,0.00961,0.01263,0.0141,0.01341,0.01272,0.00923,0.00705,0.00602,0.00989,0.01147,0.01246,0.01027,0.03384,0.04577,0.0379,0.0497,0.04637,0.03596,0.02883,0.04168,0.02843,0.02718,0.03568,0.0496,0.08047,0.10397,0.14407,0.32929,0.37524,0.3366,0.22569,0.14576,0.11289,0.11341,0.12731,0.16039,0.23784,0.39698,0.48091,0.27019,0.5713,0.46144,0.36282,0.22757,0.16717,0.15352,0.19104,0.2629,0.36541,0.35738,0.52503,0.74713,0.87218,0.83812,0.61932,0.42415,0.26669,0.23426,0.25057,0.33448,0.45871,0.66271,0.97638,1.39116,1.5322,1.43266,1.05953,0.70677,0.4735,0.39441,0.3997,0.53692,0.75462,1.10056,1.54819,2.21821,2.52433,2.37919,1.80356,1.19981,0.78344,0.64935,0.71676,0.87684,1.19856,1.75176,2.52877,3.35443,3.91839,3.63415,2.64235,1.65818,1.06127,0.84725,0.93616,1.16566,1.47414,2.00471,2.86403,3.93689,4.7966,4.51401,3.36394,2.18516,1.37648,1.02451,1.05247,1.27497,1.65995,2.36152,2.47111,3.18073,3.73933,3.57807,2.80436,1.85057,1.12184,0.82028,0.6291,0.19231,0.24482,0.49088,0.91847,1.66471,2.81623,3.5805,3.17372,2.27801,1.40912,0.9267,0.82679,0.9799,1.19861,1.61671,2.13899,3.07703,4.15722,4.49725,3.80499,2.60858,1.56229,1.00918,0.84959,1.03764,1.36488,1.78379,2.41907,3.24226,4.12243,4.57721,4.00155,2.67021,1.62721,1.10777,0.92666,1.01156,1.23179,1.61849,2.22381,3.00043,3.84346,4.1639,3.85326,2.69244,1.78346,1.12225,0.87703,0.95244,1.15431,1.49773,2.00448,1.93148,2.45743,2.72881,2.73263,2.14539,1.35861,0.86293,0.64371,0.66426,0.75237,0.92846,1.26385,1.78728,2.59127,3.13864,3.11905,2.48547,1.62437,0.97678,0.67865,0.66903,0.80878,1.03344,1.35626,1.88472,2.44924,3.10965,3.22191,2.66187,1.70481,1.08287,0.72243,0.69163,0.79096,0.97916,1.30273,1.77036,2.50368,3.30804,3.58426,3.1406,2.24288,1.37815,0.94666,0.86168,1.00713,1.20778,1.63904,2.26102,3.03092,3.96015,4.44476,3.8142,2.68445,1.70851,1.08582,0.91971,1.02888,1.24819,1.68482],"simulated_eir_rust":[3.58093,5.19333,0.16775,0.05041,0.04758,0.03651,0.02281,0.01261,0.00723,0.0056,0.00505,0.00586,0.00746,0.00961,0.01263,0.0141,0.01341,0.01272,0.00923,0.00705,0.00602,0.00989,0.01147,0.01246,0.01027,0.03384,0.04577,0.0379,0.0497,0.04637,0.03596,0.02883,0.04168,0.02843,0.02718,0.03568,0.0496,0.08047,0.10397,0.14407,0.32929,0.37524,0.3366,0.22569,0.14576,0.11289,0.11341,0.12731,0.16039,0.23784,0.39698,0.48091,0.27019,0.5713,0.46145,0.36282,0.22757,0.16717,0.15352,0.19104,0.2629,0.36541,0.35738,0.52503,0.74713,0.87218,0.83812,0.61932,0.42415,0.26669,0.23426,0.25057,0.33448,0.45871,0.66271,0.97638,1.39116,1.5322,1.43266,1.05953,0.70677,0.4735,0.39441,0.3997,0.53692,0.75462,1.10056,1.54819,2.21821,2.52433,2.37919,1.80356,1.19981,0.78344,0.64935,0.71676,0.87684,1.19856,1.75176,2.52877,3.35443,3.91839,3.63415,2.64235,1.65818,1.06127,0.84725,0.93616,1.16566,1.47414,2.00471,2.86403,3.93689,4.7966,4.51401,3.36394,2.18516,1.37648,1.02451,1.05247,1.27497,1.65995,2.36152,2.47111,3.18073,3.73933,3.57807,2.80436,1.85057,1.12184,0.82028,0.6291,0.19231,0.24482,0.49088,0.91847,1.66471,2.81623,3.5805,3.17372,2.27801,1.40912,0.9267,0.82679,0.9799,1.19861,1.61671,2.13899,3.07703,4.15722,4.49725,3.80499,2.60858,1.56229,1.00918,0.84959,1.03764,1.36488,1.78379,2.41907,3.24226,4.12243,4.57721,4.00155,2.67021,1.62721,1.10777,0.92666,1.01156,1.23179,1.61849,2.22381,3.00043,3.84346,4.1639,3.85326,2.69244,1.78346,1.12225,0.87703,0.95244,1.15431,1.49773,2.00448,1.93148,2.45743,2.72881,2.73263,2.14539,1.35861,0.86293,0.64371,0.66426,0.75237,0.92845,1.26385,1.78728,2.59127,3.13864,3.11905,2.48547,1.62437,0.97678,0.67865,0.66903,0.80878,1.03344,1.35626,1.88472,2.44924,3.10965,3.22191,2.66187,1.70481,1.08287,0.72243,0.69163,0.79096,0.97916,1.30273,1.77036,2.50368,3.30804,3.58426,3.1406,2.24288,1.37815,0.94665,0.86168,1.00713,1.20778,1.63904,2.26102,3.03092,3.96015,4.44476,3.8142,2.68445,1.70851,1.08582,0.91971,1.02888,1.24819,1.68482],"infectiousness_cpp":[0.11131,0.10934,0.08705,0.07952,0.07296,0.06433,0.05862,0.0537,0.04524,0.03842,0.02898,0.02646,0.02391,0.0208,0.01819,0.01799,0.01547,0.01606,0.01473,0.0146,0.01738,0.01475,0.01302,0.01138,0.01092,0.01339,0.01487,0.01172,0.01379,0.01381,0.01601,0.02476,0.0237,0.02416,0.0198,0.01998,0.02167,0.01726,0.01944,0.03016,0.0365,0.04806,0.04826,0.0486,0.04857,0.05232,0.0465,0.04445,0.04122,0.04285,0.04181,0.01934,0.03699,0.03688,0.04619,0.05125,0.05484,0.05045,0.05091,0.04908,0.04636,0.04487,0.03415,0.03699,0.04015,0.0429,0.04676,0.04917,0.04881,0.04524,0.04059,0.04128,0.03649,0.03683,0.03786,0.04216,0.04646,0.04911,0.05111,0.05646,0.0534,0.0541,0.04989,0.04309,0.04202,0.04721,0.04655,0.05295,0.05826,0.06227,0.06501,0.06772,0.06691,0.06696,0.06647,0.05833,0.05969,0.06222,0.06454,0.0692,0.0741,0.0753,0.07866,0.07798,0.07459,0.07236,0.06873,0.06299,0.0619,0.0611,0.06109,0.06863,0.07529,0.07484,0.07687,0.07647,0.07783,0.07322,0.07408,0.06981,0.06745,0.06866,0.05075,0.05405,0.0547,0.05566,0.05604,0.05523,0.05963,0.05483,0.05319,0.00743,0.00773,0.0114,0.01386,0.02347,0.03099,0.04558,0.05341,0.06286,0.05733,0.05914,0.05689,0.05393,0.05134,0.04985,0.04788,0.05047,0.06079,0.06319,0.06823,0.0679,0.06784,0.06325,0.05932,0.06062,0.05961,0.05944,0.05939,0.05776,0.05946,0.06369,0.06463,0.06639,0.06299,0.06314,0.06441,0.06304,0.05505,0.05607,0.05595,0.05806,0.06018,0.06067,0.06038,0.06088,0.0626,0.06287,0.06234,0.05798,0.05534,0.0533,0.05573,0.03983,0.04089,0.04009,0.04309,0.04225,0.0426,0.04549,0.04524,0.04581,0.04105,0.03735,0.03715,0.03797,0.04357,0.04571,0.04519,0.05194,0.05388,0.05023,0.04759,0.04612,0.04512,0.04217,0.04217,0.04401,0.04404,0.04717,0.05235,0.05144,0.05041,0.05297,0.05008,0.04983,0.04668,0.04335,0.04413,0.04301,0.04732,0.0479,0.05451,0.06034,0.06262,0.06278,0.05809,0.06079,0.05619,0.05089,0.04991,0.05735,0.05894,0.05737,0.06297,0.06422,0.06278,0.06385,0.06426,0.06334,0.05891,0.05575,0.05786,0.05803],"infectiousness_rust":[0.11131,0.10934,0.08705,0.07952,0.07296,0.06433,0.05862,0.0537,0.04524,0.03842,0.02898,0.02646,0.02391,0.0208,0.01819,0.01799,0.01547,0.01606,0.01473,0.0146,0.01738,0.01475,0.01302,0.01138,0.01092,0.01339,0.01487,0.01172,0.01379,0.01381,0.01601,0.02476,0.0237,0.02416,0.0198,0.01998,0.02167,0.01726,0.01944,0.03016,0.0365,0.04806,0.04826,0.0486,0.04857,0.05232,0.0465,0.04445,0.04122,0.04285,0.04181,0.01934,0.03699,0.03688,0.04619,0.05125,0.05484,0.05045,0.05091,0.04908,0.04636,0.04487,0.03415,0.03699,0.04015,0.0429,0.04676,0.04917,0.04881,0.04524,0.04059,0.04128,0.03649,0.03683,0.03786,0.04216,0.04646,0.04911,0.05111,0.05646,0.0534,0.0541,0.04989,0.04309,0.04202,0.04721,0.04655,0.05295,0.05826,0.06227,0.06501,0.06772,0.06691,0.06696,0.06647,0.05833,0.05969,0.06222,0.06454,0.0692,0.0741,0.0753,0.07866,0.07798,0.07459,0.07236,0.06873,0.06299,0.0619,0.0611,0.06109,0.06863,0.07529,0.07484,0.07687,0.07647,0.07783,0.07322,0.07408,0.06981,0.06745,0.06866,0.05075,0.05405,0.0547,0.05566,0.05604,0.05523,0.05963,0.05483,0.05319,0.00743,0.00773,0.0114,0.01386,0.02347,0.03099,0.04558,0.05341,0.06286,0.05733,0.05914,0.05689,0.05393,0.05134,0.04985,0.04788,0.05047,0.06079,0.06319,0.06823,0.0679,0.06784,0.06325,0.05932,0.06062,0.05961,0.05944,0.05939,0.05776,0.05946,0.06369,0.06463,0.06639,0.06299,0.06314,0.06441,0.06304,0.05505,0.05607,0.05595,0.05806,0.06018,0.06067,0.06038,0.06088,0.0626,0.06287,0.06234,0.05798,0.05534,0.0533,0.05573,0.03983,0.04089,0.04009,0.04309,0.04225,0.0426,0.04549,0.04524,0.04581,0.04105,0.03735,0.03715,0.03797,0.04357,0.04571,0.04519,0.05194,0.05388,0.05023,0.04759,0.04612,0.04512,0.04217,0.04217,0.04401,0.04404,0.04717,0.05235,0.05145,0.05041,0.05297,0.05008,0.04983,0.04668,0.04335,0.04413,0.04301,0.04732,0.0479,0.05451,0.06034,0.06262,0.06278,0.05809,0.06079,0.05619,0.05089,0.04991,0.05735,0.05894,0.05737,0.06297,0.06422,0.06278,0.06385,0.06426,0.06334,0.05891,0.05575,0.05786,0.05803],"immunity_y_cpp":[20380900.0,20315700.0,20185000.0,20270700.0,20345700.0,20412300.0,20467300.0,20513100.0,19889400.0,19912900.0,19920100.0,19927300.0,19933600.0,19938900.0,19943400.0,19947700.0,19950800.0,19954000.0,19717300.0,19720000.0,19725200.0,19714600.0,19717200.0,19719200.0,19732800.0,19737700.0,19741200.0,19743100.0,19743600.0,19451400.0,19455800.0,19552600.0,19560500.0,19181800.0,19191200.0,19216600.0,19235700.0,19246100.0,19269000.0,19287900.0,19161900.0,19206800.0,17560700.0,17609600.0,17654200.0,17696300.0,17587600.0,17613400.0,17634700.0,17651100.0,17667800.0,17674500.0,17679200.0,17323100.0,17342400.0,17319200.0,17351700.0,17381300.0,17411700.0,17445100.0,17432300.0,17464800.0,17248900.0,17298100.0,17343200.0,17395100.0,17454600.0,17505400.0,17559900.0,17612600.0,17660900.0,17706000.0,17702400.0,17745500.0,17786000.0,17818900.0,17860100.0,17908500.0,17974000.0,18048400.0,18115400.0,18172400.0,18225300.0,18281100.0,18327900.0,18385600.0,18450400.0,18521500.0,18473800.0,18527100.0,18577900.0,18630300.0,18700000.0,18778300.0,18868100.0,18921300.0,19007300.0,19085300.0,19158500.0,19195000.0,19295700.0,19402900.0,19494700.0,19563800.0,19631200.0,19713400.0,19800800.0,19876700.0,19959900.0,20028000.0,20114500.0,20214500.0,20281700.0,20374800.0,20401800.0,20519600.0,20632100.0,20689300.0,20760300.0,20818800.0,20862700.0,20909700.0,20663300.0,20718200.0,20743400.0,20795800.0,20865400.0,20931700.0,21070600.0,21109300.0,21193000.0,21181100.0,21190700.0,21200900.0,21209300.0,21226200.0,21255400.0,21340700.0,21353600.0,20681500.0,20791800.0,20895400.0,20974600.0,21040700.0,21092500.0,21127100.0,21160200.0,21205100.0,21279600.0,21378700.0,21481500.0,21578800.0,21664000.0,21744100.0,21822500.0,21901200.0,21977000.0,22049900.0,22119400.0,22182500.0,22261700.0,22209000.0,22298700.0,22400900.0,22485100.0,22568500.0,22644800.0,22730500.0,22682200.0,22758500.0,22833900.0,22911600.0,22965000.0,23045400.0,20804700.0,20681800.0,20755600.0,20835400.0,20908200.0,20977200.0,21046800.0,21116800.0,19911500.0,19987200.0,20058600.0,19968600.0,20011900.0,20072100.0,20141600.0,20225000.0,20311800.0,20404300.0,20487500.0,20584800.0,20682500.0,20694200.0,20778600.0,20878700.0,20978400.0,21070000.0,21193200.0,21291300.0,21353700.0,21428700.0,21502000.0,21550900.0,21621700.0,21685700.0,21750800.0,21811600.0,21884400.0,21963600.0,21683300.0,21769500.0,21850500.0,21927000.0,21990700.0,22042400.0,22089400.0,22137700.0,22177700.0,22245600.0,22323600.0,22410300.0,22497300.0,22589600.0,22678400.0,22766000.0,22834600.0,22885600.0,22496300.0,22578500.0,22691200.0,22818300.0,22947800.0,23070000.0,23183700.0,23278900.0,23397800.0,23506400.0,23595000.0,23675000.0,23762100.0,23854200.0],"immunity_y_rust":[20380922.497,20315666.754,20184991.643,20270712.178,20345713.578,20412251.794,20467319.978,20513061.339,19889382.644,19912944.037,19920101.502,19927302.803,19933615.558,19938874.665,19943374.791,19947681.997,19950816.612,19954045.706,19717276.552,19720021.117,19725200.059,19714574.853,19717204.963,19719197.26,19732785.98,19737718.297,19741185.458,19743081.606,19743630.702,19451360.814,19455806.823,19552634.191,19560545.345,19181776.134,19191200.597,19216560.516,19235747.842,19246104.902,19268981.038,19287882.113,19161894.127,19206786.35,17560700.925,17609582.484,17654227.03,17696298.624,17587606.708,17613389.186,17634693.234,17651111.769,17667796.236,17674484.502,17679248.612,17323110.363,17342443.36,17319241.283,17351703.434,17381292.635,17411730.534,17445071.466,17432325.245,17464797.553,17248947.649,17298113.913,17343161.703,17395077.208,17454611.252,17505364.703,17559914.367,17612556.451,17660927.672,17706005.666,17702428.567,17745472.044,17786036.695,17818928.776,17860125.676,17908544.033,17973976.127,18048412.02,18115388.582,18172444.231,18225279.261,18281096.07,18327908.075,18385639.71,18450369.619,18521484.162,18473846.249,18527118.239,18577880.51,18630289.036,18699974.041,18778266.551,18868101.366,18921337.927,19007295.216,19085336.701,19158481.788,19194965.266,19295652.521,19402907.784,19494691.909,19563849.803,19631202.854,19713392.959,19800789.667,19876717.28,19959905.86,20027950.358,20114473.921,20214455.897,20281688.547,20374780.962,20401803.374,20519632.079,20632126.195,20689300.509,20760330.391,20818809.147,20862683.455,20909670.96,20663316.082,20718249.75,20743355.762,20795758.035,20865375.167,20931702.034,21070556.478,21109250.204,21192972.953,21181091.337,21190670.352,21200867.64,21209306.061,21226225.65,21255373.041,21340674.23,21353568.145,20681478.363,20791849.175,20895375.985,20974552.708,21040731.338,21092488.173,21127061.356,21160169.78,21205119.471,21279644.845,21378704.538,21481516.73,21578786.002,21663953.282,21744092.334,21822480.249,21901155.489,21977017.482,22049881.236,22119440.693,22182457.063,22261742.6,22208959.525,22298719.949,22400879.553,22485092.043,22568533.303,22644770.966,22730463.768,22682151.703,22758476.604,22833918.138,22911621.287,22964986.922,23045386.421,20804741.363,20681810.778,20755601.196,20835406.522,20908187.465,20977153.988,21046781.05,21116816.473,19911450.279,19987219.544,20058644.226,19968550.475,20011941.272,20072108.448,20141643.54,20224971.699,20311775.172,20404282.621,20487534.566,20584765.127,20682491.623,20694225.312,20778615.724,20878714.626,20978438.312,21070025.175,21193178.17,21291349.076,21353657.996,21428705.117,21501970.523,21550860.169,21621735.119,21685706.075,21750803.896,21811558.519,21884359.148,21963592.765,21683310.893,21769544.158,21850520.59,21927002.887,21990743.718,22042392.892,22089365.515,22137655.492,22177688.97,22245626.943,22323620.759,22410269.3,22497289.604,22589590.525,22678378.458,22766039.925,22834578.12,22885616.505,22496322.562,22578525.79,22691245.744,22818316.014,22947763.512,23069964.979,23183658.26,23278862.705,23397818.185,23506357.972,23595035.637,23674970.845,23762066.774,23854243.748],"transmitting_humans_cpp":[118.0,117.0,118.0,113.0,109.0,104.0,101.0,100.0,93.0,92.0,86.0,85.0,82.0,76.0,71.0,70.0,67.0,64.0,61.0,58.0,57.0,51.0,49.0,45.0,45.0,43.0,46.0,47.0,45.0,46.0,48.0,51.0,51.0,52.0,49.0,47.0,45.0,50.0,50.0,59.0,66.0,82.0,87.0,94.0,87.0,96.0,88.0,84.0,88.0,86.0,86.0,30.0,54.0,65.0,81.0,86.0,96.0,95.0,95.0,98.0,98.0,99.0,100.0,102.0,105.0,106.0,107.0,106.0,104.0,101.0,99.0,101.0,98.0,100.0,98.0,101.0,108.0,113.0,113.0,116.0,113.0,116.0,111.0,108.0,107.0,113.0,112.0,114.0,113.0,116.0,116.0,114.0,115.0,114.0,116.0,114.0,114.0,112.0,113.0,115.0,118.0,117.0,115.0,116.0,115.0,119.0,119.0,115.0,115.0,117.0,113.0,116.0,118.0,119.0,118.0,117.0,117.0,117.0,117.0,114.0,115.0,118.0,118.0,117.0,114.0,118.0,116.0,115.0,117.0,118.0,116.0,17.0,35.0,58.0,72.0,93.0,108.0,114.0,112.0,115.0,113.0,117.0,117.0,115.0,115.0,117.0,115.0,114.0,117.0,116.0,118.0,116.0,117.0,115.0,115.0,116.0,117.0,117.0,112.0,116.0,117.0,117.0,114.0,116.0,117.0,117.0,115.0,119.0,113.0,114.0,112.0,112.0,114.0,115.0,116.0,114.0,117.0,117.0,114.0,117.0,116.0,117.0,115.0,117.0,115.0,114.0,117.0,116.0,117.0,115.0,116.0,116.0,114.0,114.0,113.0,112.0,117.0,114.0,113.0,118.0,118.0,115.0,118.0,118.0,118.0,115.0,117.0,117.0,118.0,117.0,118.0,118.0,119.0,115.0,117.0,118.0,116.0,113.0,115.0,116.0,117.0,116.0,119.0,116.0,118.0,118.0,115.0,116.0,116.0,115.0,116.0,117.0,118.0,118.0,118.0,118.0,117.0,117.0,117.0,118.0,115.0,112.0,116.0,117.0],"transmitting_humans_rust":[118.0,117.0,118.0,113.0,109.0,104.0,101.0,100.0,93.0,92.0,86.0,85.0,82.0,76.0,71.0,70.0,67.0,64.0,61.0,58.0,57.0,51.0,49.0,45.0,45.0,43.0,46.0,47.0,45.0,46.0,48.0,51.0,51.0,52.0,49.0,47.0,45.0,50.0,50.0,59.0,66.0,82.0,87.0,94.0,87.0,96.0,88.0,84.0,88.0,86.0,86.0,30.0,54.0,65.0,81.0,86.0,96.0,95.0,95.0,98.0,98.0,99.0,100.0,102.0,105.0,106.0,107.0,106.0,104.0,101.0,99.0,101.0,98.0,100.0,98.0,101.0,108.0,113.0,113.0,116.0,113.0,116.0,111.0,108.0,107.0,113.0,112.0,114.0,113.0,116.0,116.0,114.0,115.0,114.0,116.0,114.0,114.0,112.0,113.0,115.0,118.0,117.0,115.0,116.0,115.0,119.0,119.0,115.0,115.0,117.0,113.0,116.0,118.0,119.0,118.0,117.0,117.0,117.0,117.0,114.0,115.0,118.0,118.0,117.0,114.0,118.0,116.0,115.0,117.0,118.0,116.0,17.0,35.0,58.0,72.0,93.0,108.0,114.0,112.0,115.0,113.0,117.0,117.0,115.0,115.0,117.0,115.0,114.0,117.0,116.0,118.0,116.0,117.0,115.0,115.0,116.0,117.0,117.0,112.0,116.0,117.0,117.0,114.0,116.0,117.0,117.0,115.0,119.0,113.0,114.0,112.0,112.0,114.0,115.0,116.0,114.0,117.0,117.0,114.0,117.0,116.0,117.0,115.0,117.0,115.0,114.0,117.0,116.0,117.0,115.0,116.0,116.0,114.0,114.0,113.0,112.0,117.0,114.0,113.0,118.0,118.0,115.0,118.0,118.0,118.0,115.0,117.0,117.0,118.0,117.0,118.0,118.0,119.0,115.0,117.0,118.0,116.0,113.0,115.0,116.0,117.0,116.0,119.0,116.0,118.0,118.0,115.0,116.0,116.0,115.0,116.0,117.0,118.0,118.0,118.0,118.0,117.0,117.0,117.0,118.0,115.0,112.0,116.0,117.0]}},"stochastic_components":{"variates":[{"n":50000,"mean_emp":3.50161,"std_emp":1.79074,"ks_d":0.004973,"ks_p":0.1681,"grid_x":[-3.34,-3.1668,-2.9937,-2.8205,-2.6473,-2.4742,-2.301,-2.1278,-1.9547,-1.7815,-1.6084,-1.4352,-1.262,-1.0889,-0.9157,-0.7425,-0.5694,-0.3962,-0.223,-0.0499,0.1233,0.2965,0.4696,0.6428,0.8159,0.9891,1.1623,1.3354,1.5086,1.6818,1.8549,2.0281,2.2013,2.3744,2.5476,2.7208,2.8939,3.0671,3.2403,3.4134,3.5866,3.7597,3.9329,4.1061,4.2792,4.4524,4.6256,4.7987,4.9719,5.1451,5.3182,5.4914,5.6646,5.8377,6.0109,6.1841,6.3572,6.5304,6.7035,6.8767,7.0499,7.223,7.3962,7.5694,7.7425,7.9157,8.0889,8.262,8.4352,8.6084,8.7815,8.9547,9.1278,9.301,9.4742,9.6473,9.8205,9.9937,10.1668,10.34],"emp_cdf":[6e-05,8e-05,0.00016,0.00022,0.00042,0.00058,0.00088,0.00124,0.00156,0.00204,0.00272,0.00332,0.00432,0.0058,0.0069,0.00892,0.01134,0.01468,0.01922,0.0246,0.02992,0.03706,0.04612,0.05516,0.0659,0.07882,0.09426,0.11106,0.1308,0.15186,0.17616,0.20358,0.23124,0.2631,0.29738,0.3327,0.36884,0.40726,0.44474,0.48234,0.5197,0.55764,0.59522,0.6326,0.66926,0.7026,0.73424,0.76516,0.79286,0.81996,0.84466,0.86758,0.8871,0.90442,0.91954,0.93314,0.9446,0.95396,0.96232,0.96984,0.97596,0.98074,0.9848,0.9887,0.99114,0.99306,0.99502,0.99612,0.9971,0.99778,0.99836,0.9989,0.99924,0.99956,0.99964,0.99984,0.99986,0.99992,0.99996,0.99998],"theo_cdf":[7e-05,0.00011,0.00015,0.00022,0.00032,0.00045,0.00063,0.00088,0.00122,0.00167,0.00227,0.00306,0.00408,0.0054,0.00708,0.00921,0.01189,0.01521,0.0193,0.0243,0.03033,0.03756,0.04613,0.05622,0.06796,0.08152,0.09702,0.11458,0.13429,0.15622,0.18038,0.20676,0.2353,0.26588,0.29836,0.33254,0.36817,0.40497,0.44263,0.48082,0.51918,0.55737,0.59503,0.63183,0.66746,0.70164,0.73412,0.7647,0.79324,0.81962,0.84378,0.86571,0.88542,0.90298,0.91848,0.93204,0.94378,0.95387,0.96244,0.96967,0.9757,0.9807,0.98479,0.98811,0.99079,0.99292,0.9946,0.99592,0.99694,0.99773,0.99833,0.99878,0.99912,0.99937,0.99955,0.99968,0.99978,0.99985,0.99989,0.99993],"hist_centers":[-3.15,-2.77,-2.39,-2.01,-1.63,-1.25,-0.87,-0.49,-0.11,0.27,0.65,1.03,1.41,1.79,2.17,2.55,2.93,3.31,3.69,4.07,4.45,4.83,5.21,5.59,5.97,6.35,6.73,7.11,7.49,7.87,8.25,8.63,9.01,9.39,9.77,10.15],"hist_density":[0.00032,0.00084,0.00174,0.002,0.00368,0.007,0.00995,0.01911,0.03,0.04542,0.05795,0.08532,0.11043,0.14222,0.16875,0.20275,0.21428,0.21554,0.21686,0.21654,0.18923,0.16786,0.14427,0.11264,0.08716,0.05995,0.04511,0.02869,0.02048,0.01147,0.00647,0.00358,0.00247,0.00084,0.00047,0.00016],"theo_pdf":[0.00024,0.00051,0.00105,0.00205,0.00382,0.00682,0.01163,0.019,0.02966,0.0443,0.06328,0.08645,0.11295,0.14114,0.16869,0.19282,0.2108,0.2204,0.2204,0.2108,0.19282,0.16869,0.14114,0.11295,0.08645,0.06328,0.0443,0.02966,0.019,0.01163,0.00682,0.00382,0.00205,0.00105,0.00051,0.00024],"label":"Gaussian (\u03bc=3.5, \u03c3=1.8)","mean_theo":3.5,"std_theo":1.8},{"n":50000,"mean_emp":5.61159,"std_emp":3.14366,"ks_d":0.004496,"ks_p":0.2638,"grid_x":[0.0,0.2278,0.4557,0.6835,0.9114,1.1392,1.3671,1.5949,1.8228,2.0506,2.2785,2.5063,2.7342,2.962,3.1899,3.4177,3.6456,3.8734,4.1013,4.3291,4.557,4.7848,5.0127,5.2405,5.4684,5.6962,5.9241,6.1519,6.3797,6.6076,6.8354,7.0633,7.2911,7.519,7.7468,7.9747,8.2025,8.4304,8.6582,8.8861,9.1139,9.3418,9.5696,9.7975,10.0253,10.2532,10.481,10.7089,10.9367,11.1646,11.3924,11.6203,11.8481,12.0759,12.3038,12.5316,12.7595,12.9873,13.2152,13.443,13.6709,13.8987,14.1266,14.3544,14.5823,14.8101,15.038,15.2658,15.4937,15.7215,15.9494,16.1772,16.4051,16.6329,16.8608,17.0886,17.3165,17.5443,17.7722,18.0],"emp_cdf":[0.0,0.00016,0.00142,0.00524,0.01098,0.0204,0.03274,0.04802,0.0667,0.08786,0.11366,0.14046,0.16916,0.19848,0.23084,0.26546,0.2991,0.33352,0.36632,0.4007,0.43522,0.46738,0.50062,0.53118,0.56152,0.5879,0.61472,0.63948,0.66404,0.68608,0.70838,0.72902,0.74982,0.76806,0.78558,0.80132,0.81702,0.83164,0.84498,0.85814,0.86926,0.8801,0.89064,0.89964,0.90808,0.91566,0.92234,0.92858,0.93476,0.94044,0.94562,0.95008,0.95448,0.9583,0.96222,0.96546,0.96808,0.97082,0.9737,0.97626,0.97846,0.9803,0.98236,0.98366,0.98548,0.987,0.98808,0.98934,0.99056,0.99156,0.99248,0.99336,0.99394,0.9945,0.99508,0.9955,0.99584,0.9962,0.99678,0.99704],"theo_cdf":[0.0,0.00017,0.00143,0.00474,0.0108,0.02003,0.03262,0.04858,0.06777,0.08995,0.11483,0.14204,0.17124,0.20202,0.23404,0.26694,0.30039,0.33408,0.36775,0.40115,0.43408,0.46635,0.49782,0.52835,0.55784,0.58622,0.61343,0.63942,0.66418,0.6877,0.70997,0.73101,0.75084,0.76949,0.787,0.80339,0.81872,0.83302,0.84635,0.85874,0.87026,0.88094,0.89084,0.89999,0.90845,0.91626,0.92345,0.93008,0.93618,0.94178,0.94693,0.95165,0.95598,0.95994,0.96357,0.96689,0.96992,0.97269,0.97521,0.97751,0.97961,0.98152,0.98326,0.98484,0.98628,0.98759,0.98878,0.98985,0.99083,0.99172,0.99252,0.99325,0.99391,0.99451,0.99504,0.99553,0.99597,0.99637,0.99673,0.99706],"hist_centers":[0.25,0.75,1.25,1.75,2.25,2.75,3.25,3.75,4.25,4.75,5.25,5.75,6.25,6.75,7.25,7.75,8.25,8.75,9.25,9.75,10.25,10.75,11.25,11.75,12.25,12.75,13.25,13.75,14.25,14.75,15.25,15.75,16.25,16.75,17.25,17.75],"hist_density":[0.00365,0.02419,0.05476,0.08361,0.11438,0.1267,0.14952,0.14868,0.15024,0.14503,0.13352,0.11458,0.10704,0.09508,0.08646,0.07322,0.06672,0.05548,0.04686,0.04004,0.03153,0.0274,0.02283,0.01825,0.01629,0.01175,0.01143,0.00891,0.00714,0.00622,0.00562,0.00413,0.00285,0.00253,0.00152,0.00185],"theo_pdf":[0.00283,0.02381,0.05505,0.08672,0.11329,0.13238,0.14366,0.14791,0.14638,0.1405,0.13159,0.1208,0.10905,0.09707,0.08536,0.07429,0.06406,0.05479,0.04653,0.03926,0.03293,0.02748,0.02282,0.01887,0.01554,0.01276,0.01043,0.00851,0.00691,0.00561,0.00453,0.00366,0.00294,0.00236,0.0019,0.00152],"label":"Gamma Marsaglia\u2013Tsang (k=3.2, \u03b8=1.75)","mean_theo":5.6,"std_theo":3.1305},{"n":50000,"mean_emp":0.32058,"std_emp":0.15967,"ks_d":0.00378,"ks_p":0.472,"grid_x":[0.0,0.0127,0.0253,0.038,0.0506,0.0633,0.0759,0.0886,0.1013,0.1139,0.1266,0.1392,0.1519,0.1646,0.1772,0.1899,0.2025,0.2152,0.2278,0.2405,0.2532,0.2658,0.2785,0.2911,0.3038,0.3165,0.3291,0.3418,0.3544,0.3671,0.3797,0.3924,0.4051,0.4177,0.4304,0.443,0.4557,0.4684,0.481,0.4937,0.5063,0.519,0.5316,0.5443,0.557,0.5696,0.5823,0.5949,0.6076,0.6203,0.6329,0.6456,0.6582,0.6709,0.6835,0.6962,0.7089,0.7215,0.7342,0.7468,0.7595,0.7722,0.7848,0.7975,0.8101,0.8228,0.8354,0.8481,0.8608,0.8734,0.8861,0.8987,0.9114,0.9241,0.9367,0.9494,0.962,0.9747,0.9873,1.0],"emp_cdf":[0.0,0.00062,0.00288,0.00748,0.0147,0.0242,0.03656,0.0503,0.0671,0.08548,0.10582,0.12792,0.15206,0.17854,0.20558,0.23254,0.26148,0.29148,0.31974,0.34978,0.37896,0.41054,0.4405,0.47038,0.49872,0.52718,0.55582,0.5836,0.61102,0.63734,0.66286,0.6867,0.71126,0.73392,0.7563,0.77732,0.79642,0.81406,0.83102,0.848,0.86302,0.87722,0.8907,0.90242,0.91298,0.9236,0.93236,0.94132,0.9488,0.95552,0.96164,0.96698,0.97238,0.97678,0.98004,0.98312,0.98644,0.9892,0.99116,0.99286,0.99464,0.99604,0.99672,0.99776,0.99834,0.99876,0.99912,0.99932,0.99952,0.99966,0.99982,0.9999,0.99996,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"theo_cdf":[0.0,0.0006,0.00307,0.00784,0.01506,0.02478,0.03695,0.05149,0.06827,0.08715,0.10795,0.1305,0.15461,0.1801,0.20678,0.23447,0.26298,0.29214,0.32178,0.35173,0.38184,0.41197,0.44198,0.47174,0.50114,0.53006,0.55842,0.58611,0.61307,0.63923,0.66451,0.68888,0.71229,0.7347,0.75608,0.77643,0.79572,0.81396,0.83113,0.84726,0.86234,0.87641,0.88947,0.90157,0.91271,0.92295,0.93231,0.94083,0.94855,0.95552,0.96177,0.96736,0.97231,0.97669,0.98053,0.98387,0.98676,0.98924,0.99135,0.99312,0.99461,0.99583,0.99683,0.99763,0.99826,0.99876,0.99913,0.99941,0.99962,0.99976,0.99986,0.99992,0.99996,0.99998,0.99999,1.0,1.0,1.0,1.0,1.0],"hist_centers":[0.0139,0.0417,0.0694,0.0972,0.125,0.1528,0.1806,0.2083,0.2361,0.2639,0.2917,0.3194,0.3472,0.375,0.4028,0.4306,0.4583,0.4861,0.5139,0.5417,0.5694,0.5972,0.625,0.6528,0.6806,0.7083,0.7361,0.7639,0.7917,0.8194,0.8472,0.875,0.9028,0.9306,0.9583,0.9861],"hist_density":[0.13608,0.51696,0.95184,1.32048,1.65168,2.00736,2.1636,2.30328,2.3328,2.42784,2.2752,2.27088,2.13192,2.01024,1.85112,1.70856,1.42488,1.32336,1.11456,0.89712,0.78192,0.62784,0.486,0.39312,0.27,0.23976,0.14184,0.11232,0.06048,0.03456,0.01512,0.01152,0.00504,0.00072,0.0,0.0],"theo_pdf":[0.12785,0.52939,0.95938,1.35709,1.69731,1.96937,2.1704,2.30218,2.36941,2.37854,2.33706,2.25293,2.13424,1.98887,1.82433,1.64758,1.46491,1.28188,1.10328,0.93309,0.77447,0.62981,0.50074,0.38816,0.29234,0.21292,0.14907,0.09951,0.06262,0.03655,0.01931,0.00887,0.00331,0.00087,0.00011,0.0],"label":"Beta (\u03b1=2.4, \u03b2=5.1)","mean_theo":0.32,"std_theo":0.16},{"n":50000,"mean_emp":2.23082,"std_emp":1.06963,"ks_d":0.004958,"ks_p":0.1706,"grid_x":[0.05,0.1443,0.2386,0.3329,0.4272,0.5215,0.6158,0.7101,0.8044,0.8987,0.993,1.0873,1.1816,1.2759,1.3703,1.4646,1.5589,1.6532,1.7475,1.8418,1.9361,2.0304,2.1247,2.219,2.3133,2.4076,2.5019,2.5962,2.6905,2.7848,2.8791,2.9734,3.0677,3.162,3.2563,3.3506,3.4449,3.5392,3.6335,3.7278,3.8222,3.9165,4.0108,4.1051,4.1994,4.2937,4.388,4.4823,4.5766,4.6709,4.7652,4.8595,4.9538,5.0481,5.1424,5.2367,5.331,5.4253,5.5196,5.6139,5.7082,5.8025,5.8968,5.9911,6.0854,6.1797,6.2741,6.3684,6.4627,6.557,6.6513,6.7456,6.8399,6.9342,7.0285,7.1228,7.2171,7.3114,7.4057,7.5],"emp_cdf":[0.0,0.0,0.0,2e-05,0.00024,0.00136,0.00416,0.01032,0.02044,0.03622,0.05792,0.08492,0.11848,0.15534,0.19802,0.2421,0.28784,0.3348,0.38012,0.42532,0.46812,0.5083,0.54866,0.58696,0.62148,0.65508,0.68466,0.71396,0.74016,0.76342,0.784,0.80452,0.82292,0.84008,0.8551,0.86834,0.88112,0.89316,0.90386,0.91298,0.92106,0.92902,0.93614,0.94258,0.94856,0.9535,0.95818,0.96212,0.96592,0.9692,0.97178,0.97438,0.9768,0.97874,0.9806,0.98242,0.98412,0.98538,0.9867,0.98808,0.98908,0.98974,0.99072,0.99156,0.99212,0.99274,0.99324,0.99388,0.9945,0.99504,0.9956,0.99612,0.99642,0.99672,0.997,0.99718,0.99738,0.99748,0.99768,0.99776],"theo_cdf":[0.0,0.0,0.0,3e-05,0.00029,0.00134,0.00423,0.01027,0.02072,0.0365,0.05808,0.08543,0.11808,0.15529,0.19612,0.23958,0.28468,0.33053,0.37631,0.42137,0.46517,0.50729,0.54743,0.58538,0.62102,0.6543,0.68522,0.71381,0.74016,0.76436,0.78652,0.80676,0.82521,0.842,0.85724,0.87107,0.88359,0.89492,0.90517,0.91442,0.92278,0.93032,0.93712,0.94326,0.94879,0.95377,0.95826,0.9623,0.96595,0.96923,0.9722,0.97486,0.97727,0.97944,0.98139,0.98316,0.98475,0.98618,0.98748,0.98865,0.9897,0.99066,0.99152,0.9923,0.99301,0.99364,0.99422,0.99474,0.99522,0.99565,0.99604,0.99639,0.99671,0.997,0.99726,0.9975,0.99772,0.99792,0.9981,0.99826],"hist_centers":[0.1535,0.3604,0.5674,0.7743,0.9813,1.1882,1.3951,1.6021,1.809,2.016,2.2229,2.4299,2.6368,2.8438,3.0507,3.2576,3.4646,3.6715,3.8785,4.0854,4.2924,4.4993,4.7063,4.9132,5.1201,5.3271,5.534,5.741,5.9479,6.1549,6.3618,6.5687,6.7757,6.9826,7.1896,7.3965],"hist_density":[0.0,0.00291,0.03448,0.1203,0.24903,0.37892,0.46803,0.49244,0.46842,0.43219,0.38357,0.33223,0.28206,0.22627,0.1912,0.15081,0.12795,0.10248,0.08098,0.06712,0.05114,0.04097,0.02838,0.02538,0.01947,0.01579,0.01443,0.00852,0.00794,0.00659,0.00649,0.00552,0.00446,0.00262,0.00165,0.00145],"theo_pdf":[0.0,0.00165,0.02972,0.12,0.25216,0.37528,0.45566,0.48633,0.47635,0.43976,0.38932,0.33441,0.28099,0.23232,0.1898,0.15371,0.12369,0.09909,0.07913,0.06307,0.05021,0.03995,0.03179,0.02531,0.02017,0.01608,0.01285,0.01028,0.00823,0.00661,0.00531,0.00428,0.00345,0.00279,0.00226,0.00183],"label":"LogNormal (\u03b6=0.7, \u03c3=0.45)","mean_theo":2.22832,"std_theo":1.05572}],"poisson":{"lambda":6.5,"n":50000,"k":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"emp_pmf":[0.00144,0.01058,0.03088,0.06988,0.11184,0.14476,0.15774,0.14638,0.11842,0.08652,0.0548,0.03184,0.01794,0.0093,0.00434,0.002,0.00094,0.00026,8e-05],"theo_pmf":[0.0015,0.00977,0.03176,0.06881,0.11182,0.14537,0.15748,0.14623,0.11882,0.08581,0.05578,0.03296,0.01785,0.00893,0.00414,0.0018,0.00073,0.00028,0.0001],"chi2_15bins":11.078,"dof":14},"rdt_calibration":{"densities":[0.0,1.0,2.0,4.0,8.0,14.0,22.0,35.0,50.0,75.0,110.0,170.0,280.0,450.0,800.0,1500.0,3000.0],"n_per_point":4000,"total_trials":68000,"emp_pos":[0.05525,0.08075,0.0935,0.1255,0.1955,0.25,0.34125,0.4455,0.50875,0.627,0.6995,0.7895,0.85975,0.907,0.94525,0.965,0.985],"ci95_lo":[0.04859,0.0727,0.08486,0.11559,0.1835,0.23683,0.32672,0.43016,0.49326,0.6119,0.68511,0.77659,0.84864,0.8976,0.93776,0.95884,0.98074],"ci95_hi":[0.06277,0.0896,0.10292,0.13613,0.20808,0.26365,0.35609,0.46095,0.52423,0.64186,0.71351,0.80185,0.87017,0.91561,0.95188,0.97026,0.98833],"theo_pos":[0.058,0.07647,0.09423,0.12778,0.18793,0.26406,0.34583,0.44588,0.529,0.6232,0.70562,0.78591,0.85727,0.9058,0.94459,0.96961,0.98456]},"molineaux_200":{"MolineauxStatsOrig":{"init_slope":{"cpp":[0.40046,0.48266,0.54842,0.63521,0.72303],"rust":[0.40046,0.48266,0.54842,0.63521,0.72303]},"log_1st_max":{"cpp":[3.7606,4.1587,4.5226,4.8731,5.3867],"rust":[3.76065,4.15867,4.52264,4.87312,5.38668]},"no_max":{"cpp":[5.0,7.0,8.0,10.0,31.0],"rust":[5.0,7.0,8.0,10.0,31.0]},"slope_max":{"cpp":[-0.048005,-0.029643,-0.019466,-0.0060934,-0.0016276],"rust":[-0.048,-0.02964,-0.01947,-0.00609,-0.00163]},"GM_interv":{"cpp":[7.7537,9.3278,11.384,16.699,32.085],"rust":[7.75369,9.32779,11.38365,16.69888,32.08488]},"SD_log":{"cpp":[0.48036,0.52477,0.57405,0.67472,0.85201],"rust":[0.48036,0.52477,0.57405,0.67472,0.85201]},"prop_pos_1st":{"cpp":[0.16089,0.53968,0.89655,0.92857,0.96296],"rust":[0.16089,0.53968,0.89655,0.92857,0.96296]},"prop_pos_2nd":{"cpp":[0.0,0.0,0.28571,0.70833,0.90909],"rust":[0.0,0.0,0.28571,0.70833,0.90909]},"last_pos_day":{"cpp":[80.0,92.0,134.0,286.0,2914.0],"rust":[80.0,92.0,134.0,286.0,2914.0]}},"MolineauxStatsPairwise":{"init_slope":{"cpp":[0.39701,0.48166,0.54402,0.60935,0.69678],"rust":[0.39701,0.48166,0.54402,0.60935,0.69678]},"log_1st_max":{"cpp":[3.4389,4.0015,4.4967,4.8762,5.1897],"rust":[3.4389,4.00145,4.49667,4.87619,5.18975]},"no_max":{"cpp":[5.0,7.0,8.0,11.0,29.0],"rust":[5.0,7.0,8.0,11.0,29.0]},"slope_max":{"cpp":[-0.043338,-0.031392,-0.017744,-0.0063183,-0.0024279],"rust":[-0.04334,-0.03139,-0.01774,-0.00632,-0.00243]},"GM_interv":{"cpp":[7.8565,9.5201,11.924,17.329,34.803],"rust":[7.85648,9.52011,11.92427,17.32875,34.80315]},"SD_log":{"cpp":[0.4765,0.52785,0.58577,0.72148,0.84605],"rust":[0.4765,0.52785,0.58577,0.72148,0.84605]},"prop_pos_1st":{"cpp":[0.1516,0.32707,0.88235,0.92,0.96154],"rust":[0.1516,0.32707,0.88235,0.92,0.96154]},"prop_pos_2nd":{"cpp":[0.0,0.0,0.16183,0.66667,0.94737],"rust":[0.0,0.0,0.16183,0.66667,0.94737]},"last_pos_day":{"cpp":[80.0,98.0,152.0,524.0,2610.0],"rust":[80.0,98.0,152.0,524.0,2610.0]}}},"vivax_relapse":{"n_primary":20000,"total_relapses_sampled":85399,"brood_k":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],"brood_pmf":[0.16485,0.13975,0.1234,0.09785,0.08535,0.07495,0.06125,0.0497,0.04265,0.03685,0.0288,0.0271,0.0212,0.01725,0.01505,0.014],"delay_centers_days":[5.0,15.0,25.0,35.0,45.0,55.0,65.0,75.0,85.0,95.0,105.0,115.0,125.0,135.0,145.0,155.0,165.0,175.0,185.0,195.0,205.0,215.0,225.0,235.0,245.0,255.0,265.0,275.0,285.0,295.0,305.0,315.0],"delay_density":[0.0,4e-06,0.001682,0.00432,0.005693,0.006194,0.006284,0.006026,0.005701,0.005452,0.005021,0.004755,0.004464,0.004032,0.003778,0.003462,0.003228,0.003104,0.002877,0.002611,0.00241,0.002311,0.002189,0.001988,0.001828,0.001717,0.001609,0.001536,0.001339,0.001313,0.001264,0.001807],"delay_median_days":130.0,"delay_iqr_days":[75.0,220.0]},"decay_heterogeneity":{"years":[0.0,0.164,0.329,0.493,0.658,0.822,0.986,1.151,1.315,1.479,1.644,1.808,1.973,2.137,2.301,2.466,2.63,2.795,2.959,3.123,3.288,3.452,3.616,3.781,3.945,4.11,4.274,4.438,4.603,4.767,4.932,5.096,5.26,5.425,5.589,5.753,5.918],"homogeneous":[1.0,0.94462,0.89231,0.84289,0.79622,0.75212,0.71047,0.67113,0.63396,0.59885,0.56569,0.53436,0.50477,0.47682,0.45041,0.42547,0.40191,0.37965,0.35862,0.33876,0.32,0.30228,0.28554,0.26973,0.25479,0.24068,0.22735,0.21476,0.20287,0.19164,0.18102,0.171,0.16153,0.15258,0.14413,0.13615,0.12861],"cohort_mean":[1.0,0.94521,0.89399,0.84605,0.80114,0.75905,0.71956,0.68248,0.64765,0.61491,0.5841,0.55509,0.52777,0.50201,0.47772,0.4548,0.43315,0.4127,0.39337,0.37509,0.35779,0.34142,0.32591,0.31121,0.29728,0.28406,0.27152,0.25962,0.24832,0.23758,0.22738,0.21768,0.20845,0.19967,0.19131,0.18336,0.17578],"p10":[1.0,0.91441,0.83615,0.76459,0.69915,0.63931,0.58459,0.53456,0.4888,0.44697,0.40871,0.37373,0.34175,0.3125,0.28575,0.26129,0.23893,0.21848,0.19978,0.18268,0.16705,0.15275,0.13968,0.12772,0.11679,0.10679,0.09765,0.0893,0.08165,0.07466,0.06827,0.06243,0.05709,0.0522,0.04773,0.04365,0.03991],"p25":[1.0,0.93345,0.87133,0.81334,0.75922,0.70869,0.66153,0.6175,0.57641,0.53805,0.50224,0.46882,0.43762,0.40849,0.38131,0.35593,0.33225,0.31014,0.2895,0.27023,0.25225,0.23546,0.21979,0.20516,0.19151,0.17876,0.16687,0.15576,0.1454,0.13572,0.12669,0.11826,0.11039,0.10304,0.09618,0.08978,0.08381],"p50":[1.0,0.94956,0.90166,0.85618,0.813,0.77199,0.73305,0.69608,0.66097,0.62763,0.59597,0.56591,0.53736,0.51026,0.48452,0.46008,0.43688,0.41484,0.39392,0.37405,0.35518,0.33727,0.32025,0.3041,0.28876,0.2742,0.26037,0.24723,0.23476,0.22292,0.21168,0.201,0.19086,0.18123,0.17209,0.16341,0.15517],"p75":[1.0,0.96204,0.92553,0.8904,0.8566,0.82409,0.79281,0.76272,0.73377,0.70592,0.67913,0.65335,0.62855,0.60469,0.58174,0.55966,0.53842,0.51798,0.49832,0.47941,0.46121,0.44371,0.42687,0.41066,0.39508,0.38008,0.36566,0.35178,0.33843,0.32558,0.31322,0.30133,0.2899,0.27889,0.26831,0.25812,0.24833],"p90":[1.0,0.97039,0.94165,0.91376,0.8867,0.86044,0.83496,0.81023,0.78624,0.76295,0.74036,0.71843,0.69716,0.67651,0.65648,0.63704,0.61817,0.59986,0.5821,0.56486,0.54813,0.5319,0.51615,0.50086,0.48603,0.47164,0.45767,0.44411,0.43096,0.4182,0.40581,0.3938,0.38213,0.37082,0.35984,0.34918,0.33884]}},"multiseed_ensembles":{"n_seeds_per_archetype":30,"num_archetypes":5,"total_paired_ensemble_runs":150,"total_boxtest_runs":51,"grand_total_ab_runs":201,"total_survey_cells_verified":1206510,"global_max_rel_err":0.0,"archetypes":[{"id":"vec_full","title":"3-Species Vector Dynamics","subtitle":"An. gambiae s.s., An. funestus & An. arabiensis dynamic entomology","scenario_file":"scenarioVecFullTest.xml","pop_size":150,"n_seeds":30,"measure_label":"Patent Infections (nPatent)","max_rel_err":0.0,"ks_d":0.0,"ks_p":1.0,"wasserstein_w1":0.0,"mean_cpp":6000.4,"mean_rust":6000.4,"sd_cpp":1884.813,"sd_rust":1884.813,"surveys":[1,2,3,5,6,8,9,11,12,14,15,17,18,20,21,23,24,26,27,29,30,32,33,35,36,38,39,41,42,43,45,46,48,49,51,52,54,55,57,58,60,61,63,64,66,67,69,70,72,73,75,76,78,79,81],"cpp_fan":{"p5":[92.35,84.45,66.0,39.0,30.35,15.0,9.9,10.45,7.9,2.45,1.45,1.0,0.45,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p25":[98.0,91.0,70.25,42.25,34.0,20.25,15.0,16.25,13.25,12.25,16.5,18.5,12.0,24.25,37.5,71.0,62.75,78.5,89.0,77.25,90.5,89.0,88.25,98.5,92.25,101.0,100.25,96.25,95.5,98.0,41.0,80.5,92.0,92.5,99.0,92.5,101.0,100.0,95.0,99.0,95.25,95.5,98.0,90.0,96.25,99.0,91.0,99.25,93.0,91.25,98.75,94.0,99.25,97.0,95.0],"p50":[102.5,94.5,75.5,45.0,35.0,23.5,18.0,21.5,20.0,21.0,43.0,39.0,20.0,45.0,49.0,81.5,73.0,86.5,93.5,85.0,96.0,96.5,94.0,104.0,98.5,105.0,104.0,99.0,102.5,102.0,48.0,88.5,96.5,96.5,103.5,97.5,103.0,104.0,99.0,103.0,99.0,102.0,102.0,94.0,100.5,104.0,94.5,104.5,96.5,98.0,105.5,98.5,103.0,101.5,97.5],"p75":[106.5,99.0,79.75,47.75,39.0,25.0,21.0,28.5,29.0,39.0,54.5,52.0,26.0,54.75,60.5,85.0,76.75,90.75,99.75,90.75,103.75,101.25,99.0,110.5,102.75,108.75,108.75,105.0,106.5,104.75,54.75,94.75,100.0,99.75,107.75,103.0,108.0,107.0,103.5,108.0,102.75,104.0,105.0,100.75,105.5,106.75,99.75,108.0,104.0,103.5,108.75,100.75,108.0,106.75,102.75],"p95":[112.85,105.65,85.1,51.1,45.1,36.55,31.0,43.4,43.0,50.4,64.65,58.0,33.55,63.55,71.55,90.65,85.0,94.65,107.1,96.1,109.65,106.1,102.55,114.55,106.55,113.0,114.0,110.0,112.65,111.1,62.1,100.1,104.1,105.1,112.65,106.55,113.2,113.55,106.55,111.55,105.0,107.1,107.65,103.1,112.55,111.0,103.55,110.0,107.1,107.0,112.1,105.0,112.0,110.0,106.0]},"rust_fan":{"p5":[92.35,84.45,66.0,39.0,30.35,15.0,9.9,10.45,7.9,2.45,1.45,1.0,0.45,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p25":[98.0,91.0,70.25,42.25,34.0,20.25,15.0,16.25,13.25,12.25,16.5,18.5,12.0,24.25,37.5,71.0,62.75,78.5,89.0,77.25,90.5,89.0,88.25,98.5,92.25,101.0,100.25,96.25,95.5,98.0,41.0,80.5,92.0,92.5,99.0,92.5,101.0,100.0,95.0,99.0,95.25,95.5,98.0,90.0,96.25,99.0,91.0,99.25,93.0,91.25,98.75,94.0,99.25,97.0,95.0],"p50":[102.5,94.5,75.5,45.0,35.0,23.5,18.0,21.5,20.0,21.0,43.0,39.0,20.0,45.0,49.0,81.5,73.0,86.5,93.5,85.0,96.0,96.5,94.0,104.0,98.5,105.0,104.0,99.0,102.5,102.0,48.0,88.5,96.5,96.5,103.5,97.5,103.0,104.0,99.0,103.0,99.0,102.0,102.0,94.0,100.5,104.0,94.5,104.5,96.5,98.0,105.5,98.5,103.0,101.5,97.5],"p75":[106.5,99.0,79.75,47.75,39.0,25.0,21.0,28.5,29.0,39.0,54.5,52.0,26.0,54.75,60.5,85.0,76.75,90.75,99.75,90.75,103.75,101.25,99.0,110.5,102.75,108.75,108.75,105.0,106.5,104.75,54.75,94.75,100.0,99.75,107.75,103.0,108.0,107.0,103.5,108.0,102.75,104.0,105.0,100.75,105.5,106.75,99.75,108.0,104.0,103.5,108.75,100.75,108.0,106.75,102.75],"p95":[112.85,105.65,85.1,51.1,45.1,36.55,31.0,43.4,43.0,50.4,64.65,58.0,33.55,63.55,71.55,90.65,85.0,94.65,107.1,96.1,109.65,106.1,102.55,114.55,106.55,113.0,114.0,110.0,112.65,111.1,62.1,100.1,104.1,105.1,112.65,106.55,113.2,113.55,106.55,111.55,105.0,107.1,107.65,103.1,112.55,111.0,103.55,110.0,107.1,107.0,112.1,105.0,112.0,110.0,106.0]},"sample_spaghetti_rust":[[98.0,95.0,78.0,35.0,26.0,14.0,13.0,17.0,21.0,45.0,63.0,57.0,21.0,37.0,52.0,78.0,68.0,84.0,97.0,90.0,100.0,97.0,94.0,111.0,102.0,113.0,108.0,106.0,103.0,103.0,34.0,82.0,95.0,102.0,109.0,106.0,111.0,107.0,100.0,110.0,107.0,104.0,106.0,106.0,110.0,111.0,99.0,112.0,106.0,107.0,107.0,102.0,108.0,111.0,106.0],[116.0,107.0,93.0,47.0,43.0,25.0,21.0,24.0,17.0,22.0,47.0,41.0,17.0,20.0,23.0,78.0,80.0,99.0,109.0,92.0,111.0,104.0,103.0,116.0,110.0,113.0,114.0,113.0,116.0,108.0,56.0,104.0,107.0,111.0,110.0,105.0,110.0,117.0,104.0,111.0,101.0,106.0,106.0,97.0,114.0,104.0,97.0,108.0,104.0,101.0,107.0,101.0,107.0,107.0,96.0],[105.0,102.0,86.0,46.0,35.0,20.0,16.0,23.0,32.0,31.0,55.0,53.0,25.0,57.0,61.0,88.0,85.0,89.0,105.0,87.0,96.0,103.0,101.0,114.0,107.0,111.0,109.0,105.0,107.0,110.0,52.0,93.0,100.0,103.0,110.0,107.0,108.0,107.0,107.0,114.0,100.0,104.0,109.0,104.0,108.0,106.0,101.0,109.0,108.0,107.0,110.0,99.0,115.0,106.0,105.0],[105.0,100.0,79.0,47.0,34.0,23.0,22.0,17.0,13.0,18.0,30.0,30.0,19.0,49.0,58.0,87.0,74.0,90.0,106.0,94.0,103.0,107.0,101.0,109.0,105.0,116.0,111.0,110.0,111.0,109.0,55.0,101.0,105.0,101.0,111.0,104.0,109.0,113.0,105.0,112.0,105.0,104.0,106.0,102.0,108.0,112.0,100.0,108.0,103.0,102.0,111.0,100.0,108.0,108.0,106.0],[98.0,92.0,69.0,44.0,36.0,20.0,17.0,27.0,30.0,43.0,55.0,58.0,31.0,62.0,63.0,89.0,76.0,87.0,94.0,86.0,93.0,93.0,93.0,106.0,101.0,107.0,106.0,99.0,104.0,104.0,45.0,88.0,95.0,97.0,104.0,94.0,103.0,98.0,97.0,97.0,92.0,99.0,98.0,92.0,96.0,95.0,92.0,100.0,90.0,84.0,96.0,88.0,103.0,101.0,100.0],[101.0,90.0,69.0,41.0,33.0,15.0,14.0,22.0,21.0,13.0,30.0,20.0,18.0,54.0,56.0,78.0,70.0,80.0,87.0,78.0,94.0,89.0,88.0,104.0,100.0,105.0,107.0,99.0,102.0,103.0,61.0,98.0,99.0,99.0,103.0,103.0,107.0,107.0,104.0,104.0,101.0,105.0,105.0,102.0,106.0,111.0,107.0,110.0,108.0,106.0,111.0,105.0,109.0,105.0,103.0]],"totals_cpp":[6813.0,6963.0,7044.0,6954.0,6544.0,6636.0,6297.0,6689.0,6276.0,6668.0,570.0,6992.0,6525.0,6143.0,6414.0,5970.0,6954.0,7000.0,7039.0,7233.0,6636.0,6700.0,6014.0,6365.0,6183.0,6387.0,479.0,6714.0,6280.0,530.0],"totals_rust":[6813.0,6963.0,7044.0,6954.0,6544.0,6636.0,6297.0,6689.0,6276.0,6668.0,570.0,6992.0,6525.0,6143.0,6414.0,5970.0,6954.0,7000.0,7039.0,7233.0,6636.0,6700.0,6014.0,6365.0,6183.0,6387.0,479.0,6714.0,6280.0,530.0],"qq_cpp":[479.0,530.0,570.0,5970.0,6014.0,6143.0,6183.0,6276.0,6280.0,6297.0,6365.0,6387.0,6414.0,6525.0,6544.0,6636.0,6636.0,6668.0,6689.0,6700.0,6714.0,6813.0,6954.0,6954.0,6963.0,6992.0,7000.0,7039.0,7044.0,7233.0],"qq_rust":[479.0,530.0,570.0,5970.0,6014.0,6143.0,6183.0,6276.0,6280.0,6297.0,6365.0,6387.0,6414.0,6525.0,6544.0,6636.0,6636.0,6668.0,6689.0,6700.0,6714.0,6813.0,6954.0,6954.0,6963.0,6992.0,7000.0,7039.0,7044.0,7233.0]},{"id":"itn_control","title":"ITN Bednet Vector Control","subtitle":"Dual ITN + IRS deployment knockdown and decay rebound","scenario_file":"scenario2ITNs.xml","pop_size":200,"n_seeds":30,"measure_label":"Patent Infections (nPatent)","max_rel_err":0.0,"ks_d":0.0,"ks_p":1.0,"wasserstein_w1":0.0,"mean_cpp":62.133,"mean_rust":62.133,"sd_cpp":32.453,"sd_rust":32.453,"surveys":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25],"cpp_fan":{"p5":[3.0,3.45,3.0,3.0,3.0,1.45,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p25":[5.0,6.0,6.25,5.0,5.0,4.0,0.0,1.0,0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p50":[6.5,7.0,8.0,8.0,8.5,5.5,1.5,1.5,1.5,1.0,1.0,1.0,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p75":[7.0,9.0,12.0,11.0,11.0,10.0,3.0,3.0,3.75,3.0,2.0,2.0,2.0,1.0,1.0,1.0,0.75,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p95":[10.1,11.1,14.55,14.55,14.55,14.1,4.55,7.1,9.0,7.1,5.65,5.1,4.0,4.0,3.55,1.55,2.0,2.0,1.55,1.55,1.0,1.0,1.0,0.0,0.55]},"rust_fan":{"p5":[3.0,3.45,3.0,3.0,3.0,1.45,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p25":[5.0,6.0,6.25,5.0,5.0,4.0,0.0,1.0,0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p50":[6.5,7.0,8.0,8.0,8.5,5.5,1.5,1.5,1.5,1.0,1.0,1.0,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p75":[7.0,9.0,12.0,11.0,11.0,10.0,3.0,3.0,3.75,3.0,2.0,2.0,2.0,1.0,1.0,1.0,0.75,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"p95":[10.1,11.1,14.55,14.55,14.55,14.1,4.55,7.1,9.0,7.1,5.65,5.1,4.0,4.0,3.55,1.55,2.0,2.0,1.55,1.55,1.0,1.0,1.0,0.0,0.55]},"sample_spaghetti_rust":[[8.0,10.0,7.0,8.0,6.0,4.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[5.0,6.0,8.0,5.0,4.0,5.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[7.0,10.0,13.0,15.0,14.0,15.0,2.0,4.0,4.0,2.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[5.0,5.0,6.0,6.0,9.0,5.0,3.0,2.0,3.0,2.0,1.0,1.0,1.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[9.0,9.0,12.0,11.0,12.0,11.0,3.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[8.0,10.0,15.0,16.0,20.0,21.0,7.0,9.0,9.0,8.0,7.0,6.0,4.0,4.0,4.0,5.0,2.0,2.0,2.0,2.0,1.0,0.0,0.0,0.0,0.0]],"totals_cpp":[49.0,36.0,87.0,52.0,68.0,162.0,62.0,62.0,75.0,94.0,39.0,101.0,60.0,27.0,34.0,69.0,100.0,72.0,23.0,62.0,32.0,22.0,43.0,98.0,31.0,41.0,113.0,84.0,44.0,22.0],"totals_rust":[49.0,36.0,87.0,52.0,68.0,162.0,62.0,62.0,75.0,94.0,39.0,101.0,60.0,27.0,34.0,69.0,100.0,72.0,23.0,62.0,32.0,22.0,43.0,98.0,31.0,41.0,113.0,84.0,44.0,22.0],"qq_cpp":[22.0,22.0,23.0,27.0,31.0,32.0,34.0,36.0,39.0,41.0,43.0,44.0,49.0,52.0,60.0,62.0,62.0,62.0,68.0,69.0,72.0,75.0,84.0,87.0,94.0,98.0,100.0,101.0,113.0,162.0],"qq_rust":[22.0,22.0,23.0,27.0,31.0,32.0,34.0,36.0,39.0,41.0,43.0,44.0,49.0,52.0,60.0,62.0,62.0,62.0,68.0,69.0,72.0,75.0,84.0,87.0,94.0,98.0,100.0,101.0,113.0,162.0]},{"id":"molineaux_pkpd","title":"Molineaux 50-Variant + CQ PK/PD","subtitle":"Mechanistic antigenic variation with DecisionTree5Day case management","scenario_file":"scenarioMolPairwise.xml","pop_size":120,"n_seeds":30,"measure_label":"Uncomplicated Clinical Episodes (nUncomp)","max_rel_err":0.0,"ks_d":0.0,"ks_p":1.0,"wasserstein_w1":0.0,"mean_cpp":6919.167,"mean_rust":6919.167,"sd_cpp":695.899,"sd_rust":695.899,"surveys":[1,2,3,5,6,8,9,11,12,14,15,17,18,20,21,23,24,26,27,29,30,32,33,35,36,38,39,41,42,43,45,46,48,49,51,52,54,55,57,58,60,61,63,64,66,67,69,70,72,73,75,76,78,79,81],"cpp_fan":{"p5":[0.0,101.9,29.35,24.45,107.3,94.35,21.25,28.8,94.6,76.9,16.25,20.45,99.8,87.05,24.9,28.35,86.65,90.6,26.35,17.9,64.65,83.35,20.9,24.25,75.25,80.7,29.45,14.45,83.2,27.45,16.35,67.1,82.95,25.0,19.9,61.8,72.9,17.15,15.8,78.4,65.9,19.15,23.35,62.4,102.45,24.45,17.15,80.8,68.75,18.45,23.45,76.35,101.45,27.9,16.45],"p25":[1.0,132.0,38.75,30.0,125.25,111.5,28.5,36.25,107.25,128.75,31.5,25.0,129.25,98.75,28.25,37.0,110.5,121.75,34.25,24.0,107.25,115.5,29.25,33.0,110.0,126.75,35.75,24.25,125.0,31.5,24.25,109.25,109.5,29.5,32.5,101.75,117.75,31.5,26.0,106.5,108.0,26.0,30.0,105.75,121.0,35.75,29.25,127.25,98.0,25.25,33.5,107.25,123.75,34.25,26.25],"p50":[2.0,151.0,44.0,34.5,140.5,127.5,34.5,42.5,137.0,153.0,42.5,32.0,153.5,121.5,33.5,41.5,128.5,137.5,45.0,32.0,135.5,136.0,33.0,40.0,131.5,149.0,41.5,29.0,141.0,39.0,32.0,138.5,118.5,36.0,40.5,126.0,137.5,39.0,31.0,128.5,130.0,35.0,43.0,132.5,156.5,45.5,37.0,150.5,124.0,32.5,42.5,127.5,143.5,40.5,36.5],"p75":[2.75,168.25,52.0,38.75,168.75,149.75,41.25,48.5,155.75,162.0,48.5,38.25,173.5,145.0,39.75,48.75,145.75,172.75,52.5,38.25,163.0,151.5,40.5,47.0,150.75,182.25,49.5,37.0,164.5,45.75,37.75,162.25,142.0,39.75,45.0,144.0,159.75,47.0,35.75,149.0,142.25,43.0,48.75,150.25,173.0,51.75,44.0,161.5,149.0,44.0,48.0,149.75,161.0,48.0,43.75],"p95":[4.0,183.55,62.4,47.55,192.2,182.15,47.1,56.65,181.55,189.6,58.3,48.65,192.1,189.55,56.55,57.65,154.1,221.65,60.3,50.55,195.5,175.85,56.0,59.55,186.1,197.55,65.5,50.1,182.1,56.0,45.55,194.65,166.1,53.55,60.75,163.55,188.4,53.1,44.0,191.45,166.3,48.55,66.0,167.95,199.35,64.55,46.0,197.2,194.8,56.55,60.85,161.0,180.55,58.1,49.55]},"rust_fan":{"p5":[0.0,101.9,29.35,24.45,107.3,94.35,21.25,28.8,94.6,76.9,16.25,20.45,99.8,87.05,24.9,28.35,86.65,90.6,26.35,17.9,64.65,83.35,20.9,24.25,75.25,80.7,29.45,14.45,83.2,27.45,16.35,67.1,82.95,25.0,19.9,61.8,72.9,17.15,15.8,78.4,65.9,19.15,23.35,62.4,102.45,24.45,17.15,80.8,68.75,18.45,23.45,76.35,101.45,27.9,16.45],"p25":[1.0,132.0,38.75,30.0,125.25,111.5,28.5,36.25,107.25,128.75,31.5,25.0,129.25,98.75,28.25,37.0,110.5,121.75,34.25,24.0,107.25,115.5,29.25,33.0,110.0,126.75,35.75,24.25,125.0,31.5,24.25,109.25,109.5,29.5,32.5,101.75,117.75,31.5,26.0,106.5,108.0,26.0,30.0,105.75,121.0,35.75,29.25,127.25,98.0,25.25,33.5,107.25,123.75,34.25,26.25],"p50":[2.0,151.0,44.0,34.5,140.5,127.5,34.5,42.5,137.0,153.0,42.5,32.0,153.5,121.5,33.5,41.5,128.5,137.5,45.0,32.0,135.5,136.0,33.0,40.0,131.5,149.0,41.5,29.0,141.0,39.0,32.0,138.5,118.5,36.0,40.5,126.0,137.5,39.0,31.0,128.5,130.0,35.0,43.0,132.5,156.5,45.5,37.0,150.5,124.0,32.5,42.5,127.5,143.5,40.5,36.5],"p75":[2.75,168.25,52.0,38.75,168.75,149.75,41.25,48.5,155.75,162.0,48.5,38.25,173.5,145.0,39.75,48.75,145.75,172.75,52.5,38.25,163.0,151.5,40.5,47.0,150.75,182.25,49.5,37.0,164.5,45.75,37.75,162.25,142.0,39.75,45.0,144.0,159.75,47.0,35.75,149.0,142.25,43.0,48.75,150.25,173.0,51.75,44.0,161.5,149.0,44.0,48.0,149.75,161.0,48.0,43.75],"p95":[4.0,183.55,62.4,47.55,192.2,182.15,47.1,56.65,181.55,189.6,58.3,48.65,192.1,189.55,56.55,57.65,154.1,221.65,60.3,50.55,195.5,175.85,56.0,59.55,186.1,197.55,65.5,50.1,182.1,56.0,45.55,194.65,166.1,53.55,60.75,163.55,188.4,53.1,44.0,191.45,166.3,48.55,66.0,167.95,199.35,64.55,46.0,197.2,194.8,56.55,60.85,161.0,180.55,58.1,49.55]},"sample_spaghetti_rust":[[0.0,149.0,48.0,42.0,194.0,141.0,39.0,59.0,137.0,183.0,51.0,27.0,130.0,190.0,40.0,41.0,119.0,159.0,51.0,17.0,57.0,140.0,32.0,35.0,109.0,126.0,32.0,14.0,124.0,38.0,36.0,116.0,129.0,47.0,45.0,126.0,151.0,36.0,34.0,138.0,163.0,37.0,43.0,172.0,127.0,25.0,14.0,102.0,62.0,19.0,23.0,81.0,112.0,34.0,13.0],[3.0,129.0,35.0,29.0,115.0,129.0,32.0,49.0,182.0,166.0,52.0,52.0,179.0,179.0,39.0,41.0,155.0,131.0,44.0,35.0,165.0,114.0,32.0,29.0,119.0,97.0,40.0,37.0,138.0,43.0,37.0,137.0,144.0,61.0,63.0,163.0,184.0,47.0,32.0,102.0,140.0,26.0,35.0,108.0,119.0,44.0,44.0,182.0,149.0,30.0,43.0,127.0,139.0,40.0,42.0],[3.0,170.0,58.0,33.0,124.0,123.0,31.0,43.0,147.0,162.0,40.0,32.0,147.0,110.0,28.0,36.0,153.0,95.0,31.0,32.0,147.0,147.0,43.0,41.0,98.0,150.0,45.0,30.0,138.0,54.0,35.0,160.0,136.0,25.0,25.0,136.0,74.0,21.0,26.0,111.0,130.0,32.0,37.0,102.0,136.0,67.0,40.0,150.0,141.0,44.0,47.0,159.0,150.0,44.0,37.0],[3.0,161.0,50.0,34.0,118.0,157.0,46.0,35.0,107.0,142.0,33.0,31.0,122.0,114.0,33.0,51.0,133.0,112.0,47.0,32.0,148.0,145.0,31.0,36.0,163.0,197.0,70.0,52.0,158.0,50.0,44.0,123.0,145.0,31.0,21.0,64.0,72.0,28.0,26.0,136.0,117.0,40.0,66.0,158.0,113.0,44.0,40.0,210.0,127.0,36.0,42.0,157.0,158.0,48.0,39.0],[1.0,141.0,78.0,31.0,131.0,127.0,44.0,47.0,100.0,126.0,14.0,19.0,112.0,132.0,38.0,35.0,120.0,172.0,63.0,57.0,190.0,171.0,30.0,46.0,120.0,168.0,47.0,24.0,114.0,29.0,32.0,98.0,167.0,38.0,45.0,100.0,122.0,35.0,33.0,121.0,65.0,23.0,44.0,100.0,163.0,43.0,36.0,151.0,97.0,25.0,35.0,128.0,123.0,45.0,27.0],[1.0,163.0,42.0,36.0,92.0,193.0,46.0,40.0,155.0,195.0,61.0,44.0,150.0,96.0,33.0,31.0,119.0,209.0,54.0,44.0,150.0,128.0,34.0,59.0,168.0,183.0,60.0,19.0,163.0,41.0,25.0,77.0,89.0,25.0,50.0,138.0,180.0,51.0,34.0,153.0,137.0,44.0,53.0,163.0,150.0,57.0,43.0,162.0,117.0,29.0,40.0,107.0,107.0,33.0,17.0]],"totals_cpp":[6592.0,7285.0,6907.0,6954.0,6626.0,7353.0,6171.0,7557.0,7405.0,7295.0,7688.0,7573.0,6058.0,8044.0,7879.0,5844.0,6304.0,6516.0,5329.0,5652.0,6973.0,7204.0,7041.0,8209.0,6604.0,7000.0,6425.0,6746.0,7432.0,6909.0],"totals_rust":[6592.0,7285.0,6907.0,6954.0,6626.0,7353.0,6171.0,7557.0,7405.0,7295.0,7688.0,7573.0,6058.0,8044.0,7879.0,5844.0,6304.0,6516.0,5329.0,5652.0,6973.0,7204.0,7041.0,8209.0,6604.0,7000.0,6425.0,6746.0,7432.0,6909.0],"qq_cpp":[5329.0,5652.0,5844.0,6058.0,6171.0,6304.0,6425.0,6516.0,6592.0,6604.0,6626.0,6746.0,6907.0,6909.0,6954.0,6973.0,7000.0,7041.0,7204.0,7285.0,7295.0,7353.0,7405.0,7432.0,7557.0,7573.0,7688.0,7879.0,8044.0,8209.0],"qq_rust":[5329.0,5652.0,5844.0,6058.0,6171.0,6304.0,6425.0,6516.0,6592.0,6604.0,6626.0,6746.0,6907.0,6909.0,6954.0,6973.0,7000.0,7041.0,7204.0,7285.0,7295.0,7353.0,7405.0,7432.0,7557.0,7573.0,7688.0,7879.0,8044.0,8209.0]},{"id":"vivax_relapse","title":"P. vivax Hypnozoite Relapse","subtitle":"Primary blood-stage + latent liver hypnozoite relapses & Primaquine","scenario_file":"scenarioVivax.xml","pop_size":200,"n_seeds":30,"measure_label":"Vivax Clinical Episodes (nUncomp)","max_rel_err":0.0,"ks_d":0.0,"ks_p":1.0,"wasserstein_w1":0.0,"mean_cpp":911.9,"mean_rust":911.9,"sd_cpp":29.802,"sd_rust":29.802,"surveys":[1,2,3,5,6,8,9,11,12,14,15,17,18,20,21,23,24,26,27,29,30,32,33,35,36,38,39,41,42,43,45,46,48,49,51,52,54,55,57,58,60,61,63,64,66,67,69,70,72,73,75,76,78,79,81],"cpp_fan":{"p5":[0.0,6.9,7.0,5.9,9.45,4.9,4.35,6.45,5.0,6.35,7.0,4.9,9.45,5.0,7.45,8.0,3.45,8.9,6.45,6.35,8.45,6.0,5.0,6.45,5.0,8.45,7.0,6.0,9.9,6.0,4.45,9.0,4.45,6.0,7.45,5.0,9.0,6.0,6.0,6.9,5.0,6.0,6.9,4.45,9.0,7.9,6.35,10.45,4.0,6.0,8.45,4.0,9.0,6.0,5.0],"p25":[0.0,11.0,9.25,9.0,12.0,7.0,8.5,8.5,8.0,9.25,9.25,8.0,11.0,7.0,9.0,9.25,8.0,12.0,10.0,9.25,11.0,7.0,8.0,9.0,8.0,11.0,10.25,9.0,12.0,7.0,8.0,12.25,7.0,8.0,9.25,6.25,11.0,9.0,8.25,11.25,7.25,8.0,9.25,8.0,10.25,11.0,9.25,13.0,6.25,9.0,11.0,6.25,13.0,8.0,8.0],"p50":[0.0,14.5,11.5,11.5,13.0,8.5,11.5,11.0,10.0,13.0,11.0,10.0,13.0,10.0,11.0,11.5,9.5,14.0,13.0,12.0,14.0,9.0,9.5,10.5,10.0,12.5,12.0,10.0,14.0,11.0,10.0,14.0,9.5,10.0,12.5,9.0,13.5,10.5,12.0,13.0,10.0,10.0,11.0,9.0,13.5,13.0,11.0,15.0,8.0,11.5,13.0,8.0,14.5,10.5,9.5],"p75":[1.0,16.0,14.0,14.0,17.0,12.0,14.0,13.0,11.75,14.75,12.75,12.75,16.0,12.75,12.75,14.0,12.0,15.0,15.0,13.0,15.75,11.0,12.75,12.0,11.75,14.75,14.75,11.75,16.0,13.0,12.0,16.0,11.75,13.0,14.75,11.75,17.75,13.0,13.0,16.0,11.0,12.0,13.0,10.0,16.75,15.0,14.0,17.0,11.0,13.75,14.0,10.0,17.0,13.0,11.75],"p95":[2.0,20.1,17.1,17.0,19.55,14.0,16.0,16.55,15.0,16.55,17.55,16.0,19.75,14.55,15.0,16.55,12.55,18.1,17.55,15.55,19.0,13.0,14.55,14.0,13.0,18.55,17.55,16.1,18.55,16.0,17.55,19.0,16.55,14.55,18.55,12.55,21.0,14.0,15.0,17.55,13.0,15.0,17.55,13.55,18.0,18.1,17.55,19.55,14.65,16.55,16.1,14.1,21.55,17.55,14.55]},"rust_fan":{"p5":[0.0,6.9,7.0,5.9,9.45,4.9,4.35,6.45,5.0,6.35,7.0,4.9,9.45,5.0,7.45,8.0,3.45,8.9,6.45,6.35,8.45,6.0,5.0,6.45,5.0,8.45,7.0,6.0,9.9,6.0,4.45,9.0,4.45,6.0,7.45,5.0,9.0,6.0,6.0,6.9,5.0,6.0,6.9,4.45,9.0,7.9,6.35,10.45,4.0,6.0,8.45,4.0,9.0,6.0,5.0],"p25":[0.0,11.0,9.25,9.0,12.0,7.0,8.5,8.5,8.0,9.25,9.25,8.0,11.0,7.0,9.0,9.25,8.0,12.0,10.0,9.25,11.0,7.0,8.0,9.0,8.0,11.0,10.25,9.0,12.0,7.0,8.0,12.25,7.0,8.0,9.25,6.25,11.0,9.0,8.25,11.25,7.25,8.0,9.25,8.0,10.25,11.0,9.25,13.0,6.25,9.0,11.0,6.25,13.0,8.0,8.0],"p50":[0.0,14.5,11.5,11.5,13.0,8.5,11.5,11.0,10.0,13.0,11.0,10.0,13.0,10.0,11.0,11.5,9.5,14.0,13.0,12.0,14.0,9.0,9.5,10.5,10.0,12.5,12.0,10.0,14.0,11.0,10.0,14.0,9.5,10.0,12.5,9.0,13.5,10.5,12.0,13.0,10.0,10.0,11.0,9.0,13.5,13.0,11.0,15.0,8.0,11.5,13.0,8.0,14.5,10.5,9.5],"p75":[1.0,16.0,14.0,14.0,17.0,12.0,14.0,13.0,11.75,14.75,12.75,12.75,16.0,12.75,12.75,14.0,12.0,15.0,15.0,13.0,15.75,11.0,12.75,12.0,11.75,14.75,14.75,11.75,16.0,13.0,12.0,16.0,11.75,13.0,14.75,11.75,17.75,13.0,13.0,16.0,11.0,12.0,13.0,10.0,16.75,15.0,14.0,17.0,11.0,13.75,14.0,10.0,17.0,13.0,11.75],"p95":[2.0,20.1,17.1,17.0,19.55,14.0,16.0,16.55,15.0,16.55,17.55,16.0,19.75,14.55,15.0,16.55,12.55,18.1,17.55,15.55,19.0,13.0,14.55,14.0,13.0,18.55,17.55,16.1,18.55,16.0,17.55,19.0,16.55,14.55,18.55,12.55,21.0,14.0,15.0,17.55,13.0,15.0,17.55,13.55,18.0,18.1,17.55,19.55,14.65,16.55,16.1,14.1,21.55,17.55,14.55]},"sample_spaghetti_rust":[[1.0,11.0,14.0,10.0,13.0,10.0,10.0,15.0,15.0,17.0,19.0,14.0,10.0,7.0,15.0,12.0,8.0,11.0,12.0,8.0,15.0,9.0,8.0,10.0,9.0,18.0,12.0,9.0,22.0,15.0,7.0,13.0,16.0,4.0,17.0,9.0,21.0,6.0,14.0,8.0,10.0,12.0,11.0,13.0,18.0,9.0,8.0,11.0,5.0,7.0,14.0,5.0,15.0,6.0,9.0],[0.0,16.0,11.0,14.0,10.0,7.0,11.0,13.0,9.0,14.0,6.0,7.0,14.0,10.0,9.0,15.0,9.0,14.0,7.0,16.0,16.0,9.0,9.0,12.0,13.0,10.0,19.0,10.0,15.0,13.0,10.0,11.0,4.0,12.0,8.0,9.0,14.0,10.0,12.0,16.0,4.0,10.0,10.0,6.0,16.0,15.0,12.0,13.0,8.0,14.0,11.0,4.0,13.0,8.0,9.0],[0.0,14.0,8.0,8.0,11.0,7.0,7.0,8.0,14.0,9.0,11.0,13.0,10.0,7.0,10.0,12.0,12.0,14.0,11.0,12.0,14.0,8.0,16.0,12.0,12.0,13.0,12.0,8.0,14.0,10.0,5.0,20.0,11.0,8.0,4.0,12.0,17.0,7.0,17.0,12.0,5.0,13.0,13.0,10.0,10.0,7.0,9.0,17.0,12.0,2.0,9.0,9.0,12.0,13.0,9.0],[1.0,15.0,14.0,13.0,14.0,4.0,11.0,17.0,7.0,9.0,17.0,11.0,11.0,9.0,12.0,8.0,12.0,12.0,10.0,16.0,10.0,14.0,9.0,10.0,8.0,11.0,12.0,8.0,9.0,13.0,3.0,15.0,8.0,10.0,9.0,11.0,13.0,12.0,8.0,14.0,8.0,8.0,11.0,12.0,13.0,13.0,16.0,16.0,3.0,10.0,14.0,4.0,9.0,10.0,11.0],[1.0,11.0,7.0,12.0,17.0,8.0,14.0,7.0,3.0,9.0,18.0,13.0,17.0,5.0,14.0,11.0,12.0,12.0,16.0,14.0,10.0,13.0,13.0,9.0,8.0,11.0,7.0,11.0,16.0,16.0,15.0,13.0,11.0,12.0,13.0,9.0,9.0,14.0,6.0,6.0,11.0,11.0,14.0,10.0,7.0,11.0,5.0,8.0,7.0,6.0,13.0,4.0,13.0,8.0,8.0],[0.0,10.0,8.0,7.0,17.0,14.0,14.0,12.0,15.0,12.0,14.0,10.0,12.0,10.0,9.0,11.0,4.0,16.0,16.0,12.0,14.0,7.0,8.0,11.0,9.0,13.0,16.0,15.0,13.0,6.0,5.0,9.0,9.0,11.0,17.0,6.0,10.0,10.0,13.0,14.0,13.0,9.0,9.0,10.0,9.0,15.0,12.0,17.0,12.0,17.0,12.0,12.0,19.0,9.0,5.0]],"totals_cpp":[895.0,863.0,891.0,876.0,886.0,900.0,897.0,925.0,939.0,939.0,899.0,892.0,914.0,957.0,916.0,961.0,897.0,931.0,884.0,962.0,937.0,893.0,939.0,892.0,896.0,928.0,884.0,911.0,872.0,981.0],"totals_rust":[895.0,863.0,891.0,876.0,886.0,900.0,897.0,925.0,939.0,939.0,899.0,892.0,914.0,957.0,916.0,961.0,897.0,931.0,884.0,962.0,937.0,893.0,939.0,892.0,896.0,928.0,884.0,911.0,872.0,981.0],"qq_cpp":[863.0,872.0,876.0,884.0,884.0,886.0,891.0,892.0,892.0,893.0,895.0,896.0,897.0,897.0,899.0,900.0,911.0,914.0,916.0,925.0,928.0,931.0,937.0,939.0,939.0,939.0,957.0,961.0,962.0,981.0],"qq_rust":[863.0,872.0,876.0,884.0,884.0,886.0,891.0,892.0,892.0,893.0,895.0,896.0,897.0,897.0,899.0,900.0,911.0,914.0,916.0,925.0,928.0,931.0,937.0,939.0,939.0,939.0,957.0,961.0,962.0,981.0]},{"id":"pev_mda","title":"PEV Vaccine + 3-Comp PPQ/DHA MDA","subtitle":"Pre-erythrocytic vaccination + mass drug administration PK/PD","scenario_file":"scenarioPEV.xml","pop_size":160,"n_seeds":30,"measure_label":"Patent Infections (nPatent)","max_rel_err":0.0,"ks_d":0.0,"ks_p":1.0,"wasserstein_w1":0.0,"mean_cpp":453.567,"mean_rust":453.567,"sd_cpp":59.821,"sd_rust":59.821,"surveys":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],"cpp_fan":{"p5":[21.45,18.9,17.9,16.45,13.0,15.45,17.0,15.35,15.45,16.0,9.0,12.45,12.9,11.9,9.25,7.45,7.45,3.9,10.0,8.45],"p25":[24.0,22.25,21.25,22.0,19.0,22.0,23.0,22.0,19.0,21.0,16.0,16.25,19.0,18.0,17.0,15.25,13.0,12.0,14.0,12.0],"p50":[27.0,27.5,25.5,24.0,24.0,28.0,26.0,27.5,22.0,24.0,22.5,22.0,22.5,21.0,20.5,19.5,16.5,17.0,17.0,16.5],"p75":[30.0,31.0,32.0,26.75,31.75,29.75,30.0,32.75,26.0,27.75,27.0,24.0,25.75,26.0,25.5,25.0,22.75,20.0,22.0,21.0],"p95":[37.1,35.55,35.55,32.0,35.55,38.0,35.0,37.0,36.1,32.0,33.55,31.55,31.55,28.55,31.1,31.1,29.1,30.1,27.2,25.65]},"rust_fan":{"p5":[21.45,18.9,17.9,16.45,13.0,15.45,17.0,15.35,15.45,16.0,9.0,12.45,12.9,11.9,9.25,7.45,7.45,3.9,10.0,8.45],"p25":[24.0,22.25,21.25,22.0,19.0,22.0,23.0,22.0,19.0,21.0,16.0,16.25,19.0,18.0,17.0,15.25,13.0,12.0,14.0,12.0],"p50":[27.0,27.5,25.5,24.0,24.0,28.0,26.0,27.5,22.0,24.0,22.5,22.0,22.5,21.0,20.5,19.5,16.5,17.0,17.0,16.5],"p75":[30.0,31.0,32.0,26.75,31.75,29.75,30.0,32.75,26.0,27.75,27.0,24.0,25.75,26.0,25.5,25.0,22.75,20.0,22.0,21.0],"p95":[37.1,35.55,35.55,32.0,35.55,38.0,35.0,37.0,36.1,32.0,33.55,31.55,31.55,28.55,31.1,31.1,29.1,30.1,27.2,25.65]},"sample_spaghetti_rust":[[30.0,22.0,21.0,22.0,23.0,27.0,30.0,22.0,21.0,16.0,28.0,24.0,20.0,20.0,19.0,16.0,15.0,18.0,19.0,14.0],[22.0,22.0,21.0,16.0,36.0,22.0,34.0,25.0,27.0,24.0,36.0,20.0,8.0,20.0,20.0,26.0,10.0,12.0,19.0,24.0],[34.0,32.0,36.0,33.0,31.0,28.0,24.0,35.0,19.0,16.0,9.0,20.0,23.0,21.0,19.0,21.0,11.0,6.0,20.0,11.0],[30.0,23.0,24.0,31.0,21.0,21.0,30.0,28.0,40.0,24.0,8.0,15.0,17.0,18.0,7.0,6.0,15.0,11.0,12.0,11.0],[36.0,36.0,26.0,32.0,34.0,29.0,35.0,40.0,21.0,22.0,23.0,22.0,34.0,27.0,28.0,39.0,34.0,37.0,29.0,21.0],[26.0,26.0,26.0,21.0,19.0,34.0,26.0,32.0,22.0,32.0,13.0,28.0,28.0,21.0,7.0,8.0,11.0,0.0,6.0,8.0]],"totals_cpp":[427.0,444.0,449.0,392.0,605.0,394.0,493.0,509.0,385.0,539.0,497.0,368.0,437.0,437.0,424.0,417.0,466.0,475.0,472.0,468.0,431.0,415.0,446.0,361.0,429.0,406.0,536.0,549.0,549.0,387.0],"totals_rust":[427.0,444.0,449.0,392.0,605.0,394.0,493.0,509.0,385.0,539.0,497.0,368.0,437.0,437.0,424.0,417.0,466.0,475.0,472.0,468.0,431.0,415.0,446.0,361.0,429.0,406.0,536.0,549.0,549.0,387.0],"qq_cpp":[361.0,368.0,385.0,387.0,392.0,394.0,406.0,415.0,417.0,424.0,427.0,429.0,431.0,437.0,437.0,444.0,446.0,449.0,466.0,468.0,472.0,475.0,493.0,497.0,509.0,536.0,539.0,549.0,549.0,605.0],"qq_rust":[361.0,368.0,385.0,387.0,392.0,394.0,406.0,415.0,417.0,424.0,427.0,429.0,431.0,437.0,437.0,444.0,446.0,449.0,466.0,468.0,472.0,475.0,493.0,497.0,509.0,536.0,539.0,549.0,549.0,605.0]}]}},"benchmarks":[{"stage":"legacy_baseline","label":"1. Legacy C++20 Release Baseline (-O3)","wall_time_ms":6241.08,"peak_rss_mb":17.41,"speedup":1.0,"notes":"Median of 3 Release runs across 5 scenarios (VecFullTest, 2ITNs, Molineaux, Vivax, EffectiveDrug); 66/66 cxxtest passed."},{"stage":"safe_rust","label":"2. Idiomatic Safe Rust (AoS)","wall_time_ms":5916.56,"peak_rss_mb":6.33,"speedup":1.05,"notes":"Median of 3 Release runs (--no-default-features AoS mode, multi-CGU, no LTO) across the 5-scenario workload."},{"stage":"soa_simd","label":"3. Safe Rust + SoA Scratch Buffers & Fat LTO","wall_time_ms":5188.0,"peak_rss_mb":5.78,"speedup":1.2,"notes":"Median of 3 release-lto runs (SoA transmission/kappa buffers, zero hot-loop heap allocs, lto=fat, codegen-units=1, panic=abort)."},{"stage":"pgo_lto","label":"4. Profile-Guided Optimization (PGO) + Fat LTO","wall_time_ms":4261.73,"peak_rss_mb":5.62,"speedup":1.46,"notes":"Profiled across 5 representative scenarios (-Cprofile-generate), merged via llvm-profdata, and recompiled with -Cprofile-use + Fat LTO + -Ctarget-cpu=native; verified 71/71 C++ parity (0.000e+00 max error)."}]}</script>
+  <script>
+  (() => {
+    const PAYLOAD = JSON.parse(document.getElementById('validation-payload').textContent);
+    const DATA = PAYLOAD.validation;
+    const BENCH = PAYLOAD.benchmarks;
+
+    // Header & KPI hydration
+    document.getElementById('hdr-timestamp').textContent =
+      `Schema v${DATA.schema_version} • Generated ${DATA.generated_at}`;
+    const hm = DATA.headline_metrics;
+    document.getElementById('kpi-runs').textContent =
+      `${hm.total_cpp_vs_rust_runs} / ${hm.total_cpp_vs_rust_runs}`;
+    document.getElementById('kpi-cells').textContent =
+      hm.total_survey_cells_compared.toLocaleString();
+    const totalSuites = hm.rust_test_suites + hm.rust_doctests + hm.python_pytest_tests;
+    document.getElementById('kpi-suites').textContent =
+      `0 unsafe • ${totalSuites} Suites`;
+
+    // Theme & Presentation Mode
+    const htmlEl = document.documentElement;
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      btnTheme.textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+    });
+
+    const slides = Array.from(document.querySelectorAll('.slide-section'));
+    const navBtns = Array.from(document.querySelectorAll('#top-nav .nav-btn'));
+    let curSlide = 0;
+    function setSlide(idx) {
+      curSlide = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active-slide', i === curSlide));
+      navBtns.forEach((b, i) => b.classList.toggle('active', i === curSlide));
+      document.getElementById('slide-counter').textContent = `Slide ${curSlide + 1} / ${slides.length}`;
+      if (!document.body.classList.contains('present-mode')) {
+        slides[curSlide].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+    document.getElementById('btn-present').addEventListener('click', () => {
+      document.body.classList.toggle('present-mode');
+      setSlide(curSlide);
+    });
+    document.getElementById('prev-slide').addEventListener('click', () => setSlide(curSlide - 1));
+    document.getElementById('next-slide').addEventListener('click', () => setSlide(curSlide + 1));
+    document.getElementById('exit-present').addEventListener('click', () => {
+      document.body.classList.remove('present-mode');
+    });
+    navBtns.forEach((b, i) => b.addEventListener('click', (e) => {
+      if (document.body.classList.contains('present-mode')) {
+        e.preventDefault();
+        setSlide(i);
+      } else {
+        navBtns.forEach((nb, j) => nb.classList.toggle('active', j === i));
+        curSlide = i;
+      }
+    }));
+    window.addEventListener('keydown', (e) => {
+      if (!document.body.classList.contains('present-mode')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') setSlide(curSlide + 1);
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') setSlide(curSlide - 1);
+      if (e.key === 'Escape') document.body.classList.remove('present-mode');
+    });
+
+    // Pyramid Tier Explorer
+    const tierDetails = [
+      {
+        title: 'Tier 1 — Deterministic Mathematical Primitives (om-rng, om-core)',
+        body: 'Verifies bit-identical ChaCha8 & Xoshiro256+ streams, all 7 DecayFunction families (max error 2.2e-16), piecewise/linear AgeGroupInterpolator splines, seasonal 2-harmonic Fourier log-EIR round-trips (error 1.1e-16), Viète depressed-cubic 3-compartment root solver, and 21-digit GSL Gauss–Kronrod GK15 adaptive quadrature.'
+      },
+      {
+        title: 'Tier 2 — Biological ODEs & Legacy C++ Golden Trajectories (om-pkpd, om-within-host)',
+        body: 'Verifies 13-drug C++ PkPdComplianceSuite concentrations & Weibull kill factors, genotype-specific IC50 shifts, Molineaux 86-day 50-variant clonal waves (MolineauxCirDens.txt), Penny 137-day circulating/sequestered oscillations (PennyCirDens.txt / PennySeqDens.txt), Empirical AR trajectories, and all 51 Schema v50 boxtests.'
+      },
+      {
+        title: 'Tier 3 — Component-Level Stochastic Distributions (N = 20,000–80,000 per test)',
+        body: 'Verifies one-sample Kolmogorov–Smirnov goodness-of-fit against exact GSL 2.8 CDFs across 50,000 draws each of Gaussian, Marsaglia–Tsang Gamma, Beta & LogNormal; Knuth Poisson & Bernoulli Pearson χ²; 68,000 RDT trials with 95% Wilson CIs; 4×200 = 800 Molineaux infections (180/180 C++ quantiles matched); and 20,000 P. vivax hypnozoite broods.'
+      },
+      {
+        title: 'Tier 4 — Multi-Seed Full-Model Ensembles (5 Archetypes × 30 Seeds = 150 Paired Runs)',
+        body: 'Executes 30 stochastic seeds per archetype on both legacy C++20 (build/openMalaria) and Safe Rust (om.run_batch): 3-Species Vector Dynamics, ITN Vector Control, Molineaux 50-Variant + CQ PK/PD, P. vivax Hypnozoite Relapse, and PEV Vaccine + 3-Comp PPQ/DHA MDA — 1,206,510 survey cells at 0.000e+00 max discrepancy, KS D = 0.000 (p = 1.000), W₁ = 0.000.'
+      }
+    ];
+    function renderTierDetail(idx) {
+      const d = tierDetails[idx];
+      document.getElementById('tier-detail').innerHTML =
+        `<div style="font-weight:800; margin-bottom:4px;">${d.title}</div><div style="color:var(--text-secondary);">${d.body}</div>`;
+    }
+    document.querySelectorAll('#pyramid-stack .tier-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pyramid-stack .tier-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTierDetail(Number(btn.dataset.tier));
+      });
+    });
+    renderTierDetail(3);
+
+    // ==================== SVG CHART HELPERS ====================
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function mapX(v, xmin, xmax, x0, w) { return x0 + ((v - xmin) / Math.max(xmax - xmin, 1e-12)) * w; }
+    function mapY(v, ymin, ymax, y0, h) {
+      const py = y0 + h - ((v - ymin) / Math.max(ymax - ymin, 1e-12)) * h;
+      return Math.min(Math.max(py, y0), y0 + h);
+    }
+    function poly(xs, ys, xmin, xmax, ymin, ymax, x0, y0, w, h) {
+      return xs.map((xv, i) => `${mapX(xv, xmin, xmax, x0, w).toFixed(2)},${mapY(ys[i], ymin, ymax, y0, h).toFixed(2)}`).join(' ');
+    }
+    function ribbon(xs, ylo, yhi, xmin, xmax, ymin, ymax, x0, y0, w, h) {
+      const top = xs.map((xv, i) => `${mapX(xv, xmin, xmax, x0, w).toFixed(2)},${mapY(yhi[i], ymin, ymax, y0, h).toFixed(2)}`);
+      const bot = xs.map((xv, i) => `${mapX(xv, xmin, xmax, x0, w).toFixed(2)},${mapY(ylo[i], ymin, ymax, y0, h).toFixed(2)}`).reverse();
+      return top.concat(bot).join(' ');
+    }
+    function axesSvg(W, H, x0, y0, w, h, xmin, xmax, ymin, ymax, xticks, yticks, xlabel, ylabel) {
+      let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="var(--chart-bg)" stroke="var(--border-strong)" stroke-width="1"/>`;
+      yticks.forEach(([yv, lbl]) => {
+        const py = mapY(yv, ymin, ymax, y0, h);
+        s += `<line x1="${x0}" y1="${py.toFixed(1)}" x2="${x0 + w}" y2="${py.toFixed(1)}" stroke="var(--chart-grid)" stroke-dasharray="3,3"/>`;
+        s += `<text x="${x0 - 7}" y="${(py + 4).toFixed(1)}" text-anchor="end" class="mono" font-size="10.5" fill="var(--text-muted)">${esc(lbl)}</text>`;
+      });
+      xticks.forEach(([xv, lbl]) => {
+        const px = mapX(xv, xmin, xmax, x0, w);
+        s += `<line x1="${px.toFixed(1)}" y1="${y0}" x2="${px.toFixed(1)}" y2="${y0 + h}" stroke="var(--chart-grid)" stroke-dasharray="3,3"/>`;
+        s += `<text x="${px.toFixed(1)}" y="${y0 + h + 15}" text-anchor="middle" class="mono" font-size="10.5" fill="var(--text-muted)">${esc(lbl)}</text>`;
+      });
+      if (xlabel) {
+        s += `<text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--text-secondary)">${esc(xlabel)}</text>`;
+      }
+      if (ylabel) {
+        const cx = 14, cy = y0 + h / 2;
+        s += `<text x="${cx}" y="${cy}" text-anchor="middle" transform="rotate(-90 ${cx} ${cy})" font-size="11.5" font-weight="600" fill="var(--text-secondary)">${esc(ylabel)}</text>`;
+      }
+      return s;
+    }
+
+    // ==================== SECTION 2 CHARTS ====================
+    const det = DATA.deterministic;
+
+    function renderIntra(mode) {
+      const W = 600, H = 265, x0 = 56, y0 = 14, w = 526, h = 212;
+      const mol = det.molineaux_golden;
+      const pen = det.penny_golden;
+      let inner = '';
+      if (mode === 'molineaux') {
+        document.getElementById('intra-err-badge').textContent = `Max Rel Err: ${mol.max_rel_err.toExponential(2)}`;
+        inner += axesSvg(W, H, x0, y0, w, h, 0, 85, -6.2, 5.5,
+          [[0,'0'],[20,'20'],[40,'40'],[60,'60'],[85,'85']],
+          [[-6,'-6'],[-3,'-3'],[0,'0'],[3,'3'],[5,'5']],
+          'Days Post Emergence', 'log₁₀ Density (/μL)');
+        inner += `<polyline points="${poly(mol.days, mol.cpp_log10, 0, 85, -6.2, 5.5, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="3"/>`;
+        inner += `<polyline points="${poly(mol.days, mol.rust_log10, 0, 85, -6.2, 5.5, x0, y0, w, h)}" fill="none" stroke="var(--rust-color)" stroke-width="2" stroke-dasharray="5,3"/>`;
+        document.getElementById('legend-intra').innerHTML =
+          `<span><i class="swatch" style="background:var(--cpp-color);"></i>C++ MolineauxCirDens.txt</span>
+           <span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust MolineauxModel</span>`;
+      } else if (mode === 'penny') {
+        const err = Math.max(pen.max_cir_rel_err, pen.max_seq_rel_err);
+        document.getElementById('intra-err-badge').textContent = `Max Rel Err: ${err.toExponential(2)}`;
+        inner += axesSvg(W, H, x0, y0, w, h, 15, 136, -5.2, 5.5,
+          [[15,'15'],[45,'45'],[75,'75'],[105,'105'],[136,'136']],
+          [[-5,'-5'],[-2,'-2'],[1,'1'],[3,'3'],[5,'5']],
+          'Simulation Day (Thresholds: 30939.1, 350.5, 315.2)', 'log₁₀ Density (/μL)');
+        inner += `<polyline points="${poly(pen.days, pen.cpp_seq_log10, 15, 136, -5.2, 5.5, x0, y0, w, h)}" fill="none" stroke="#93c5fd" stroke-width="2.4"/>`;
+        inner += `<polyline points="${poly(pen.days, pen.rust_seq_log10, 15, 136, -5.2, 5.5, x0, y0, w, h)}" fill="none" stroke="var(--violet)" stroke-width="1.6" stroke-dasharray="4,3"/>`;
+        inner += `<polyline points="${poly(pen.days, pen.cpp_cir_log10, 15, 136, -5.2, 5.5, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="2.6"/>`;
+        inner += `<polyline points="${poly(pen.days, pen.rust_cir_log10, 15, 136, -5.2, 5.5, x0, y0, w, h)}" fill="none" stroke="var(--rust-color)" stroke-width="1.8" stroke-dasharray="5,3"/>`;
+        document.getElementById('legend-intra').innerHTML =
+          `<span><i class="swatch" style="background:var(--cpp-color);"></i>C++ / Rust Circulating</span>
+           <span><i class="swatch" style="background:var(--violet);"></i>C++ / Rust Sequestered</span>`;
+      } else {
+        const diffMol = mol.days.map((_, i) => Math.log10(Math.max(Math.abs(mol.rust_log10[i] - mol.cpp_log10[i]), 1e-16)));
+        inner += axesSvg(W, H, x0, y0, w, h, 0, 85, -16.5, -4.0,
+          [[0,'0'],[20,'20'],[40,'40'],[60,'60'],[85,'85']],
+          [[-16,'1e-16'],[-12,'1e-12'],[-8,'1e-8'],[-5,'1e-5']],
+          'Days Post Emergence (6-sig-digit C++ Fixture Floor ≈ 1e-6)', 'log₁₀ |Δ log₁₀ Density|');
+        inner += `<polyline points="${poly(mol.days, diffMol, 0, 85, -16.5, -4.0, x0, y0, w, h)}" fill="none" stroke="var(--emerald)" stroke-width="2.2"/>`;
+        document.getElementById('legend-intra').innerHTML =
+          `<span><i class="swatch" style="background:var(--emerald);"></i>Pointwise Discrepancy Bounded by 6-Digit Text Fixture Rounding</span>`;
+      }
+      document.getElementById('chart-intra').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${inner}</svg>`;
+    }
+    document.querySelectorAll('#intra-tabs .ctrl-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#intra-tabs .ctrl-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderIntra(b.dataset.mode);
+      });
+    });
+    renderIntra('molineaux');
+
+    // Card 2B: PK/PD Tabs
+    const pkpdProfiles = det.pkpd.profiles;
+    const pkpdTabsEl = document.getElementById('pkpd-tabs');
+    pkpdProfiles.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ctrl-btn' + (idx === 3 ? ' active' : '');
+      btn.textContent = p.title.split(' (')[0] + (p.abbrev === 'PPQ3' ? ' (3-Comp)' : p.abbrev === 'PPQ2' ? ' (2-Comp)' : '');
+      btn.addEventListener('click', () => {
+        pkpdTabsEl.querySelectorAll('.ctrl-btn').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+        renderPkpd(idx);
+      });
+      pkpdTabsEl.appendChild(btn);
+    });
+    function renderPkpd(idx) {
+      const p = pkpdProfiles[idx];
+      const W = 600, H = 265;
+      const x1 = 54, y1 = 16, w1 = 224, h1 = 208;
+      const x2 = 352, y2 = 16, w2 = 228, h2 = 208;
+      const cmax = Math.max(...p.cpp_conc, 1e-6) * 1.15;
+      const smin = Math.min(...p.cpp_log10_survival, -1.0) * 1.08;
+      let s = axesSvg(W, H, x1, y1, w1, h1, 0, 5, 0, cmax,
+        [[0,'0'],[1,'1'],[2,'2'],[3,'3'],[5,'5']],
+        [[0,'0'],[cmax * 0.5, (cmax * 0.5).toPrecision(2)],[cmax, cmax.toPrecision(2)]],
+        'Day (Plasma Conc mg/L)', 'Conc (mg/L)');
+      s += `<polyline points="${poly(p.days, p.cpp_conc, 0, 5, 0, cmax, x1, y1, w1, h1)}" fill="none" stroke="var(--cpp-color)" stroke-width="3"/>`;
+      s += `<polyline points="${poly(p.days, p.rust_conc, 0, 5, 0, cmax, x1, y1, w1, h1)}" fill="none" stroke="var(--rust-color)" stroke-width="2" stroke-dasharray="5,3"/>`;
+
+      s += axesSvg(W, H, x2, y2, w2, h2, 0, 5, smin, 0.4,
+        [[0,'0'],[1,'1'],[2,'2'],[3,'3'],[5,'5']],
+        [[0,'0'],[smin * 0.5, (smin * 0.5).toFixed(1)],[smin, smin.toFixed(1)]],
+        'Day (Cumulative log₁₀ Survival)', '');
+      s += `<polyline points="${poly(p.days, p.cpp_log10_survival, 0, 5, smin, 0.4, x2, y2, w2, h2)}" fill="none" stroke="var(--cpp-color)" stroke-width="3"/>`;
+      s += `<polyline points="${poly(p.days, p.rust_log10_survival, 0, 5, smin, 0.4, x2, y2, w2, h2)}" fill="none" stroke="var(--rust-color)" stroke-width="2" stroke-dasharray="5,3"/>`;
+      document.getElementById('chart-pkpd').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+      document.getElementById('pkpd-readout').textContent =
+        `${p.title} • Day 3 Conc: ${p.rust_conc[3].toExponential(4)}`;
+    }
+    renderPkpd(3);
+
+    // Card 2C: Kernels
+    function renderKernels(kmode) {
+      const W = 600, H = 265, x0 = 56, y0 = 14, w = 524, h = 212;
+      let s = '';
+      if (kmode === 'decay') {
+        document.getElementById('kernel-err-badge').textContent = `Max Abs Err: ${det.max_decay_abs_err.toExponential(2)}`;
+        s += axesSvg(W, H, x0, y0, w, h, 0, 5, 0, 1.05,
+          [[0,'0y'],[1,'1y'],[2,'2y (L)'],[3,'3y'],[5,'5y']],
+          [[0,'0.0'],[0.5,'0.5'],[1.0,'1.0']],
+          'Elapsed Time (Years, Half-Life / L = 2y)', 'Efficacy f(t)');
+        const cols = ['#2563eb','#059669','#7c3aed','#ea580c','#dc2626','#0891b2','#64748b'];
+        det.decay_series.forEach((ds, i) => {
+          s += `<polyline points="${poly(det.decay_years, ds.rust, 0, 5, 0, 1.05, x0, y0, w, h)}" fill="none" stroke="${cols[i % cols.length]}" stroke-width="2.3"/>`;
+        });
+        document.getElementById('legend-kernels').innerHTML = det.decay_series.map((ds, i) =>
+          `<span><i class="swatch" style="background:${cols[i % cols.length]};"></i>${esc(ds.name)}</span>`).join('');
+      } else if (kmode === 'fourier') {
+        const f = det.fourier;
+        const ymax = Math.max(...f.seasonal_eir) * 1.1;
+        document.getElementById('kernel-err-badge').textContent = `DFT↔IDFT Err: ${f.roundtrip_abs_err.toExponential(2)}`;
+        s += axesSvg(W, H, x0, y0, w, h, 0, 364, 0, ymax,
+          [[0,'Day 0'],[91,'91'],[182,'182'],[273,'273'],[364,'364']],
+          [[0,'0'],[ymax * 0.5, (ymax * 0.5).toFixed(2)],[ymax, ymax.toFixed(2)]],
+          'Day of Year (365-Day Periodic Seasonal EIR)', 'EIR(t)');
+        s += `<polyline points="${poly(f.days, f.seasonal_eir, 0, 364, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--emerald)" stroke-width="2.8"/>`;
+        document.getElementById('legend-kernels').innerHTML =
+          `<span><i class="swatch" style="background:var(--emerald);"></i>Recovered Fourier Coeffs: [${f.recovered_coeffs.map(v => v.toFixed(2)).join(', ')}]</span>`;
+      } else if (kmode === 'age') {
+        const ag = det.age_interp;
+        document.getElementById('kernel-err-badge').textContent = 'Exact Knot Monotonicity';
+        s += axesSvg(W, H, x0, y0, w, h, 0, 35, 0, 1.08,
+          [[0,'0y'],[5,'5y'],[15,'15y'],[25,'25y'],[35,'35y']],
+          [[0,'0.0'],[0.5,'0.5'],[1.0,'1.0']],
+          'Host Age (Years)', 'Relative Mosquito Availability');
+        s += `<polyline points="${poly(ag.ages_years, ag.piecewise, 0, 35, 0, 1.08, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="2.4"/>`;
+        s += `<polyline points="${poly(ag.ages_years, ag.linear, 0, 35, 0, 1.08, x0, y0, w, h)}" fill="none" stroke="var(--rust-color)" stroke-width="2.4"/>`;
+        document.getElementById('legend-kernels').innerHTML =
+          `<span><i class="swatch" style="background:var(--cpp-color);"></i>Piecewise Constant</span>
+           <span><i class="swatch" style="background:var(--rust-color);"></i>Linear Age Midpoint Spline</span>`;
+      } else {
+        const doses = det.pkpd.genotype_doses_mg.map((d) => Math.log10(d));
+        const dmin = doses[0], dmax = doses[doses.length - 1];
+        document.getElementById('kernel-err-badge').textContent = 'IC₅₀ Shift Monotonic';
+        s += axesSvg(W, H, x0, y0, w, h, dmin, dmax, 0, 1.05,
+          [[Math.log10(5),'5mg'],[Math.log10(50),'50mg'],[Math.log10(250),'250mg'],[Math.log10(2000),'2000mg']],
+          [[0,'0.0'],[0.5,'0.5'],[1.0,'1.0']],
+          'Administered Drug Dose (mg, log₁₀ scale)', '24h Parasite Survival Factor');
+        s += `<polyline points="${poly(doses, det.pkpd.genotype_sensitive_survival, dmin, dmax, 0, 1.05, x0, y0, w, h)}" fill="none" stroke="var(--emerald)" stroke-width="2.8"/>`;
+        s += `<polyline points="${poly(doses, det.pkpd.genotype_resistant_survival, dmin, dmax, 0, 1.05, x0, y0, w, h)}" fill="none" stroke="#dc2626" stroke-width="2.8"/>`;
+        document.getElementById('legend-kernels').innerHTML =
+          `<span><i class="swatch" style="background:var(--emerald);"></i>Sensitive Wild-Type Genotype</span>
+           <span><i class="swatch" style="background:#dc2626;"></i>Resistant Mutant Genotype (Shifted IC₅₀)</span>`;
+      }
+      document.getElementById('chart-kernels').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+    document.querySelectorAll('#kernel-tabs .ctrl-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#kernel-tabs .ctrl-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderKernels(b.dataset.kmode);
+      });
+    });
+    renderKernels('decay');
+
+    // Card 2D: Continuous ctsout
+    function renderCts(cmode) {
+      const cts = det.continuous_ctsout;
+      document.getElementById('cts-err-badge').textContent =
+        `${cts.num_columns_verified} Cols • Max Rel Err: ${cts.max_rel_err.toExponential(2)}`;
+      const mapSpec = {
+        eir: [cts.simulated_eir_cpp, cts.simulated_eir_rust, 'Simulated EIR (ibp / step)'],
+        kappa: [cts.infectiousness_cpp, cts.infectiousness_rust, 'Human Infectiousness κ'],
+        immy: [cts.immunity_y_cpp, cts.immunity_y_rust, 'Mean Cumulative Immunity Y'],
+        trans: [cts.transmitting_humans_cpp, cts.transmitting_humans_rust, 'Num Transmitting Humans']
+      };
+      const [yc, yr, ylab] = mapSpec[cmode];
+      const W = 600, H = 265, x0 = 58, y0 = 14, w = 522, h = 212;
+      const xmin = cts.timestep[0], xmax = cts.timestep[cts.timestep.length - 1];
+      const ymax = Math.max(...yc, 1e-4) * 1.12;
+      let s = axesSvg(W, H, x0, y0, w, h, xmin, xmax, 0, ymax,
+        [[xmin, String(xmin)],[0,'0 (Main)'],[730,'730'],[xmax, String(xmax)]],
+        [[0,'0'],[ymax * 0.5, (ymax * 0.5).toPrecision(3)],[ymax, ymax.toPrecision(3)]],
+        '5-Day Simulation Timestep', ylab);
+      s += `<polyline points="${poly(cts.timestep, yc, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="2.6"/>`;
+      s += `<polyline points="${poly(cts.timestep, yr, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--rust-color)" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+      document.getElementById('chart-cts').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+    document.querySelectorAll('#cts-tabs .ctrl-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#cts-tabs .ctrl-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderCts(b.dataset.cmode);
+      });
+    });
+    renderCts('eir');
+
+    // ==================== SECTION 3 CHARTS ====================
+    const sc = DATA.stochastic_components;
+    const varTabs = document.getElementById('var-tabs');
+    const allVarItems = sc.variates.map((v, i) => ({ type: 'cont', idx: i, title: v.label.split(' (')[0] }))
+      .concat([{ type: 'poisson', idx: 0, title: 'Poisson (λ=6.5)' }]);
+    allVarItems.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ctrl-btn' + (idx === 1 ? ' active' : '');
+      btn.textContent = item.title;
+      btn.addEventListener('click', () => {
+        varTabs.querySelectorAll('.ctrl-btn').forEach((x) => x.classList.remove('active'));
+        btn.classList.add('active');
+        renderVariate(item);
+      });
+      varTabs.appendChild(btn);
+    });
+
+    function renderVariate(item) {
+      const W = 600, H = 265;
+      const x1 = 52, y1 = 16, w1 = 232, h1 = 208;
+      const x2 = 348, y2 = 16, w2 = 232, h2 = 208;
+      let s = '';
+      if (item.type === 'cont') {
+        const v = sc.variates[item.idx];
+        document.getElementById('var-ks-badge').textContent = `KS D = ${v.ks_d.toFixed(4)} (p = ${v.ks_p.toFixed(3)})`;
+        const xmin = v.grid_x[0], xmax = v.grid_x[v.grid_x.length - 1];
+        const ymax = Math.max(...v.hist_density, ...v.theo_pdf) * 1.14;
+        s += axesSvg(W, H, x1, y1, w1, h1, xmin, xmax, 0, ymax,
+          [[xmin, xmin.toFixed(1)],[(xmin + xmax) / 2, ((xmin + xmax) / 2).toFixed(1)],[xmax, xmax.toFixed(1)]],
+          [[0,'0'],[ymax * 0.5, (ymax * 0.5).toFixed(2)],[ymax, ymax.toFixed(2)]],
+          'Sample Value (Histogram vs PDF)', 'Density');
+        const bw = w1 / v.hist_centers.length;
+        v.hist_centers.forEach((cx, i) => {
+          const px = mapX(cx, xmin, xmax, x1, w1) - bw * 0.44;
+          const py = mapY(v.hist_density[i], 0, ymax, y1, h1);
+          s += `<rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${(bw * 0.88).toFixed(2)}" height="${(y1 + h1 - py).toFixed(2)}" fill="#93c5fd" opacity="0.72"/>`;
+        });
+        s += `<polyline points="${poly(v.hist_centers, v.theo_pdf, xmin, xmax, 0, ymax, x1, y1, w1, h1)}" fill="none" stroke="var(--cpp-color)" stroke-width="2.6"/>`;
+
+        s += axesSvg(W, H, x2, y2, w2, h2, xmin, xmax, 0, 1.02,
+          [[xmin, xmin.toFixed(1)],[(xmin + xmax) / 2, ((xmin + xmax) / 2).toFixed(1)],[xmax, xmax.toFixed(1)]],
+          [[0,'0.0'],[0.5,'0.5'],[1.0,'1.0']],
+          'Sample Value (ECDF vs GSL CDF)', '');
+        s += `<polyline points="${poly(v.grid_x, v.theo_cdf, xmin, xmax, 0, 1.02, x2, y2, w2, h2)}" fill="none" stroke="var(--cpp-color)" stroke-width="3"/>`;
+        s += `<polyline points="${poly(v.grid_x, v.emp_cdf, xmin, xmax, 0, 1.02, x2, y2, w2, h2)}" fill="none" stroke="var(--rust-color)" stroke-width="2" stroke-dasharray="5,3"/>`;
+        document.getElementById('var-stats-line').innerHTML =
+          `<span><strong>${esc(v.label)}</strong> (N=50,000)</span>
+           <span class="mono">Empirical μ=${v.mean_emp} (Theo ${v.mean_theo}) • σ=${v.std_emp} (Theo ${v.std_theo})</span>`;
+      } else {
+        const p = sc.poisson;
+        document.getElementById('var-ks-badge').textContent = `Pearson χ²₁₄ = ${p.chi2_15bins.toFixed(2)} PASS`;
+        const ymax = Math.max(...p.emp_pmf, ...p.theo_pmf) * 1.15;
+        s += axesSvg(W, H, 58, 16, 520, 208, -0.5, 18.5, 0, ymax,
+          [[0,'0'],[4,'4'],[8,'8'],[12,'12'],[16,'16']],
+          [[0,'0'],[ymax * 0.5, (ymax * 0.5).toFixed(2)],[ymax, ymax.toFixed(2)]],
+          'Discrete Count k (N = 50,000 Knuth Poisson Draws)', 'PMF P(X = k)');
+        p.k.forEach((kv, i) => {
+          const cx = mapX(kv, -0.5, 18.5, 58, 520);
+          const pyE = mapY(p.emp_pmf[i], 0, ymax, 16, 208);
+          const pyT = mapY(p.theo_pmf[i], 0, ymax, 16, 208);
+          s += `<rect x="${(cx - 9).toFixed(1)}" y="${pyE.toFixed(1)}" width="8" height="${(224 - pyE).toFixed(1)}" fill="var(--rust-color)" opacity="0.85"/>`;
+          s += `<rect x="${(cx + 1).toFixed(1)}" y="${pyT.toFixed(1)}" width="8" height="${(224 - pyT).toFixed(1)}" fill="var(--cpp-color)" opacity="0.85"/>`;
+        });
+        document.getElementById('var-stats-line').innerHTML =
+          `<span><i class="swatch" style="background:var(--rust-color);"></i>Safe Rust Empirical PMF</span>
+           <span><i class="swatch" style="background:var(--cpp-color);"></i>Exact e⁻⁶·⁵ 6.5ᵏ / k!</span>`;
+      }
+      document.getElementById('chart-variates').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+    renderVariate(allVarItems[1]);
+
+    // Card 3B: RDT Calibration
+    (() => {
+      const rdt = sc.rdt_calibration;
+      const W = 600, H = 285, x0 = 56, y0 = 16, w = 524, h = 228;
+      const xmax = Math.log10(3001);
+      const xs = rdt.densities.map((d) => Math.log10(d + 1));
+      let s = axesSvg(W, H, x0, y0, w, h, 0, xmax, 0, 1.04,
+        [[0,'0'],[Math.log10(11),'10'],[Math.log10(51),'50 (d₅₀)'],[Math.log10(501),'500'],[xmax,'3000']],
+        [[0,'0.0'],[0.25,'0.25'],[0.5,'0.50'],[0.75,'0.75'],[1.0,'1.00']],
+        'Parasite Density (/μL, log₁₀(d + 1) scale)', 'Positivity P(+)');
+      s += `<polyline points="${poly(xs, rdt.theo_pos, 0, xmax, 0, 1.04, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="2.8"/>`;
+      xs.forEach((xv, i) => {
+        const cx = mapX(xv, 0, xmax, x0, w);
+        const cy = mapY(rdt.emp_pos[i], 0, 1.04, y0, h);
+        const ylo = mapY(rdt.ci95_lo[i], 0, 1.04, y0, h);
+        const yhi = mapY(rdt.ci95_hi[i], 0, 1.04, y0, h);
+        s += `<line x1="${cx.toFixed(1)}" y1="${yhi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${ylo.toFixed(1)}" stroke="var(--rust-color)" stroke-width="2"/>`;
+        s += `<line x1="${(cx - 4).toFixed(1)}" y1="${yhi.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${yhi.toFixed(1)}" stroke="var(--rust-color)" stroke-width="1.8"/>`;
+        s += `<line x1="${(cx - 4).toFixed(1)}" y1="${ylo.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${ylo.toFixed(1)}" stroke="var(--rust-color)" stroke-width="1.8"/>`;
+        s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="var(--rust-color)"/>`;
+      });
+      document.getElementById('chart-rdt').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    })();
+
+    // Card 3C: Molineaux 200-Infection Quantile Boxplots
+    function renderMolQ(key) {
+      const rows = sc.molineaux_200[key];
+      const names = Object.keys(rows);
+      const W = 600, H = 285;
+      let s = '';
+      names.forEach((mname, i) => {
+        const cq = rows[mname].cpp;
+        const rq = rows[mname].rust;
+        const lo = Math.min(cq[0], rq[0]);
+        const hi = Math.max(cq[4], rq[4]);
+        const span = Math.max(hi - lo, 1e-9);
+        const ry = 10 + i * 30;
+        const mX = (v) => 136 + ((v - lo) / span) * 350;
+        const cp = cq.map(mX), rp = rq.map(mX);
+        s += `<rect x="8" y="${ry}" width="584" height="26" rx="5" fill="${i % 2 === 0 ? 'var(--bg-subtle)' : 'transparent'}"/>`;
+        s += `<text x="16" y="${ry + 17}" class="mono" font-size="11" font-weight="600" fill="var(--text-primary)">${esc(mname)}</text>`;
+        // C++ top box
+        s += `<line x1="${cp[0].toFixed(1)}" y1="${ry + 8}" x2="${cp[4].toFixed(1)}" y2="${ry + 8}" stroke="var(--cpp-color)" stroke-width="1.6"/>`;
+        s += `<rect x="${cp[1].toFixed(1)}" y="${ry + 4}" width="${Math.max(cp[3] - cp[1], 2).toFixed(1)}" height="8" rx="2" fill="var(--cpp-soft)" stroke="var(--cpp-color)" stroke-width="1.3"/>`;
+        s += `<line x1="${cp[2].toFixed(1)}" y1="${ry + 3}" x2="${cp[2].toFixed(1)}" y2="${ry + 13}" stroke="var(--cpp-color)" stroke-width="2.4"/>`;
+        // Rust bottom box
+        s += `<line x1="${rp[0].toFixed(1)}" y1="${ry + 19}" x2="${rp[4].toFixed(1)}" y2="${ry + 19}" stroke="var(--emerald)" stroke-width="1.6"/>`;
+        s += `<rect x="${rp[1].toFixed(1)}" y="${ry + 15}" width="${Math.max(rp[3] - rp[1], 2).toFixed(1)}" height="8" rx="2" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.3"/>`;
+        s += `<line x1="${rp[2].toFixed(1)}" y1="${ry + 14}" x2="${rp[2].toFixed(1)}" y2="${ry + 24}" stroke="var(--emerald)" stroke-width="2.4"/>`;
+        s += `<text x="584" y="${ry + 17}" text-anchor="end" class="mono" font-size="10.5" fill="var(--text-muted)">P50: ${rq[2]}</text>`;
+      });
+      document.getElementById('chart-molq').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+    document.querySelectorAll('#molq-tabs .ctrl-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#molq-tabs .ctrl-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderMolQ(b.dataset.mq);
+      });
+    });
+    renderMolQ('MolineauxStatsPairwise');
+
+    // Card 3D: Decay Heterogeneity & P. vivax Relapse
+    function renderHetViv(mode) {
+      const W = 600, H = 265, x0 = 56, y0 = 14, w = 524, h = 212;
+      let s = '';
+      if (mode === 'het') {
+        const het = sc.decay_heterogeneity;
+        document.getElementById('hetviv-badge').textContent = 'Jensen E[f(t·H)] > f(t) Verified';
+        s += axesSvg(W, H, x0, y0, w, h, 0, 6, 0, 1.05,
+          [[0,'0y'],[2,'2y (L)'],[4,'4y'],[6,'6y']],
+          [[0,'0.0'],[0.5,'0.5'],[1.0,'1.0']],
+          'Elapsed Years (10,000 Hosts, Log-Normal Rate Heterogeneity CV = 0.45)', 'Retained Efficacy');
+        s += `<polygon points="${ribbon(het.years, het.p10, het.p90, 0, 6, 0, 1.05, x0, y0, w, h)}" fill="#fde68a" opacity="0.45"/>`;
+        s += `<polygon points="${ribbon(het.years, het.p25, het.p75, 0, 6, 0, 1.05, x0, y0, w, h)}" fill="#f59e0b" opacity="0.4"/>`;
+        s += `<polyline points="${poly(het.years, het.homogeneous, 0, 6, 0, 1.05, x0, y0, w, h)}" fill="none" stroke="var(--text-muted)" stroke-width="2.3" stroke-dasharray="5,3"/>`;
+        s += `<polyline points="${poly(het.years, het.cohort_mean, 0, 6, 0, 1.05, x0, y0, w, h)}" fill="none" stroke="#d97706" stroke-width="2.8"/>`;
+        document.getElementById('legend-hetviv').innerHTML =
+          `<span><i class="swatch" style="background:#d97706;"></i>Heterogeneous Cohort Mean</span>
+           <span><i class="swatch" style="background:var(--text-muted);"></i>Homogeneous Decay</span>
+           <span><i class="swatch" style="background:#fde68a; height:8px;"></i>P10–P90 &amp; IQR</span>`;
+      } else if (mode === 'vivax_delay') {
+        const viv = sc.vivax_relapse;
+        document.getElementById('hetviv-badge').textContent =
+          `Median Delay: ${viv.delay_median_days}d (IQR ${viv.delay_iqr_days[0]}–${viv.delay_iqr_days[1]}d)`;
+        const ymax = Math.max(...viv.delay_density) * 1.15;
+        s += axesSvg(W, H, x0, y0, w, h, 0, 320, 0, ymax,
+          [[0,'0d'],[80,'80d'],[160,'160d'],[240,'240d'],[320,'320d']],
+          [[0,'0'],[ymax * 0.5, (ymax * 0.5).toFixed(3)],[ymax, ymax.toFixed(3)]],
+          `Dormant Liver Hypnozoite Relapse Delay (${viv.total_relapses_sampled.toLocaleString()} Relapses)`, 'Density');
+        const bw = w / viv.delay_centers_days.length;
+        viv.delay_centers_days.forEach((cx, i) => {
+          const px = mapX(cx, 0, 320, x0, w) - bw * 0.44;
+          const py = mapY(viv.delay_density[i], 0, ymax, y0, h);
+          s += `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${(bw * 0.88).toFixed(1)}" height="${(y0 + h - py).toFixed(1)}" fill="var(--violet)" opacity="0.82"/>`;
+        });
+        document.getElementById('legend-hetviv').innerHTML =
+          `<span><i class="swatch" style="background:var(--violet);"></i>Sampled Relapse Emergence Latency (scenarioVivax.xml)</span>`;
+      } else {
+        const viv = sc.vivax_relapse;
+        const kmax = viv.brood_k[viv.brood_k.length - 1];
+        const ymax = Math.max(...viv.brood_pmf) * 1.15;
+        s += axesSvg(W, H, x0, y0, w, h, -0.5, kmax + 0.5, 0, ymax,
+          [[0,'0'],[3,'3'],[6,'6'],[9,'9'],[kmax, String(kmax)]],
+          [[0,'0'],[ymax * 0.5, (ymax * 0.5).toFixed(2)],[ymax, ymax.toFixed(2)]],
+          'Hypnozoites Activated per Primary Bite (N = 20,000 Broods)', 'Empirical PMF');
+        const bw = Math.min(28, (w / viv.brood_k.length) * 0.72);
+        viv.brood_k.forEach((kv, i) => {
+          const px = mapX(kv, -0.5, kmax + 0.5, x0, w) - bw / 2;
+          const py = mapY(viv.brood_pmf[i], 0, ymax, y0, h);
+          s += `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 + h - py).toFixed(1)}" fill="var(--emerald)" opacity="0.85"/>`;
+        });
+        document.getElementById('legend-hetviv').innerHTML =
+          `<span><i class="swatch" style="background:var(--emerald);"></i>Discrete Hypnozoite Brood Count Distribution</span>`;
+      }
+      document.getElementById('chart-hetviv').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    }
+    document.querySelectorAll('#hetviv-tabs .ctrl-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#hetviv-tabs .ctrl-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderHetViv(b.dataset.hv);
+      });
+    });
+    renderHetViv('het');
+
+    // ==================== SECTION 4: MULTI-SEED ENSEMBLES ====================
+    const archs = DATA.multiseed_ensembles.archetypes;
+    let curArch = 0;
+    const ensTabs = document.getElementById('ens-tabs');
+    const ensTbody = document.getElementById('ens-tbody');
+
+    archs.forEach((a, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ctrl-btn' + (idx === 0 ? ' active' : '');
+      btn.textContent = `${idx + 1}. ${a.title}`;
+      btn.addEventListener('click', () => selectArch(idx));
+      ensTabs.appendChild(btn);
+
+      const tr = document.createElement('tr');
+      tr.className = 'clickable-row';
+      tr.innerHTML = `
+        <td><strong>${esc(a.title)}</strong></td>
+        <td class="mono">${esc(a.scenario_file)}</td>
+        <td class="mono">n=${a.pop_size} × ${a.n_seeds}</td>
+        <td>${esc(a.measure_label)}</td>
+        <td class="mono" style="color:var(--cpp-color);">${a.mean_cpp.toFixed(2)} ± ${a.sd_cpp.toFixed(2)}</td>
+        <td class="mono" style="color:var(--emerald);">${a.mean_rust.toFixed(2)} ± ${a.sd_rust.toFixed(2)}</td>
+        <td class="mono"><span class="badge badge-pass">${a.max_rel_err.toExponential(2)}</span></td>
+        <td class="mono">${a.ks_d.toFixed(3)} (${a.ks_p.toFixed(2)})</td>
+        <td class="mono">${a.wasserstein_w1.toExponential(2)}</td>`;
+      tr.addEventListener('click', () => selectArch(idx));
+      ensTbody.appendChild(tr);
+    });
+
+    function selectArch(idx) {
+      curArch = idx;
+      ensTabs.querySelectorAll('.ctrl-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      renderEnsemble();
+    }
+    document.getElementById('chk-spaghetti').addEventListener('change', renderEnsemble);
+
+    function renderEnsemble() {
+      const a = archs[curArch];
+      const showSpag = document.getElementById('chk-spaghetti').checked;
+      document.getElementById('ens-fan-title').textContent = `${a.title} — 30-Seed Fan`;
+      document.getElementById('ens-fan-sub').textContent = `${a.subtitle} (${a.measure_label})`;
+      document.getElementById('ens-err-badge').textContent = `Max Rel Err: ${a.max_rel_err.toExponential(2)}`;
+      document.getElementById('ens-ks-badge').textContent = `KS D = ${a.ks_d.toFixed(3)} (p = ${a.ks_p.toFixed(2)})`;
+      document.getElementById('ens-w1-badge').textContent = `W₁ = ${a.wasserstein_w1.toExponential(2)}`;
+
+      // 1. Fan Chart
+      const W1 = 520, H1 = 270, x0 = 52, y0 = 14, w = 452, h = 214;
+      const xs = a.surveys;
+      const xmin = xs[0], xmax = xs[xs.length - 1];
+      const ymax = Math.max(...a.cpp_fan.p95, 1) * 1.12;
+      let sf = axesSvg(W1, H1, x0, y0, w, h, xmin, xmax, 0, ymax,
+        [[xmin, String(xmin)],[Math.round((xmin + xmax) / 2), String(Math.round((xmin + xmax) / 2))],[xmax, String(xmax)]],
+        [[0,'0'],[ymax * 0.5, Math.round(ymax * 0.5).toString()],[ymax, Math.round(ymax).toString()]],
+        'Survey Index', a.measure_label.split(' (')[0]);
+      sf += `<polygon points="${ribbon(xs, a.rust_fan.p5, a.rust_fan.p95, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="#dbeafe" opacity="0.65"/>`;
+      sf += `<polygon points="${ribbon(xs, a.rust_fan.p25, a.rust_fan.p75, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="#93c5fd" opacity="0.55"/>`;
+      if (showSpag) {
+        a.sample_spaghetti_rust.forEach((sp) => {
+          sf += `<polyline points="${poly(xs, sp, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.55"/>`;
+        });
+      }
+      sf += `<polyline points="${poly(xs, a.cpp_fan.p95, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="1.3" opacity="0.75"/>`;
+      sf += `<polyline points="${poly(xs, a.rust_fan.p95, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--emerald)" stroke-width="1.3" stroke-dasharray="4,3"/>`;
+      sf += `<polyline points="${poly(xs, a.cpp_fan.p50, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--cpp-color)" stroke-width="3"/>`;
+      sf += `<polyline points="${poly(xs, a.rust_fan.p50, xmin, xmax, 0, ymax, x0, y0, w, h)}" fill="none" stroke="var(--rust-color)" stroke-width="2" stroke-dasharray="5,3"/>`;
+      document.getElementById('chart-ens-fan').innerHTML = `<svg viewBox="0 0 ${W1} ${H1}">${sf}</svg>`;
+
+      // 2. ECDF Chart
+      const W2 = 360, H2 = 270, ex0 = 48, ey0 = 14, ew = 294, eh = 214;
+      const scpp = a.qq_cpp, srust = a.qq_rust;
+      const tmin = Math.min(scpp[0], srust[0]) * 0.96;
+      const tmax = Math.max(scpp[scpp.length - 1], srust[srust.length - 1]) * 1.04;
+      let se = axesSvg(W2, H2, ex0, ey0, ew, eh, tmin, tmax, 0, 1.03,
+        [[tmin, Math.round(tmin).toString()],[(tmin + tmax) / 2, Math.round((tmin + tmax) / 2).toString()],[tmax, Math.round(tmax).toString()]],
+        [[0,'0.0'],[0.5,'0.5'],[1.0,'1.0']],
+        'Cumulative Survey Total Across Run', 'ECDF Fₙ(x)');
+      function stepPts(arr) {
+        const pts = [`${mapX(arr[0], tmin, tmax, ex0, ew).toFixed(1)},${mapY(0, 0, 1.03, ey0, eh).toFixed(1)}`];
+        arr.forEach((v, i) => {
+          const px = mapX(v, tmin, tmax, ex0, ew).toFixed(1);
+          const pyPrev = mapY(i / arr.length, 0, 1.03, ey0, eh).toFixed(1);
+          const pyNext = mapY((i + 1) / arr.length, 0, 1.03, ey0, eh).toFixed(1);
+          pts.push(`${px},${pyPrev}`, `${px},${pyNext}`);
+        });
+        return pts.join(' ');
+      }
+      se += `<polyline points="${stepPts(scpp)}" fill="none" stroke="var(--cpp-color)" stroke-width="2.8"/>`;
+      se += `<polyline points="${stepPts(srust)}" fill="none" stroke="var(--rust-color)" stroke-width="2" stroke-dasharray="5,3"/>`;
+      document.getElementById('chart-ens-ecdf').innerHTML = `<svg viewBox="0 0 ${W2} ${H2}">${se}</svg>`;
+
+      // 3. Q-Q & Seed-by-Seed Scatter
+      let sq = axesSvg(W2, H2, ex0, ey0, ew, eh, tmin, tmax, tmin, tmax,
+        [[tmin, Math.round(tmin).toString()],[tmax, Math.round(tmax).toString()]],
+        [[tmin, Math.round(tmin).toString()],[tmax, Math.round(tmax).toString()]],
+        'C++20 Cumulative Outcome', 'Safe Rust Outcome');
+      sq += `<polyline points="${poly([tmin, tmax], [tmin, tmax], tmin, tmax, tmin, tmax, ex0, ey0, ew, eh)}" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5,4"/>`;
+      a.totals_cpp.forEach((cv, i) => {
+        const rv = a.totals_rust[i];
+        const px = mapX(cv, tmin, tmax, ex0, ew);
+        const py = mapY(rv, tmin, tmax, ey0, eh);
+        sq += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.2" fill="var(--emerald)" stroke="#fff" stroke-width="1"/>`;
+      });
+      document.getElementById('chart-ens-qq').innerHTML = `<svg viewBox="0 0 ${W2} ${H2}">${sq}</svg>`;
+    }
+    renderEnsemble();
+
+    // ==================== SECTION 5: PERFORMANCE BAR CHART ====================
+    (() => {
+      const W = 600, H = 220;
+      const maxMs = Math.max(...BENCH.map((b) => b.wall_time_ms));
+      const cols = ['#64748b', '#3b82f6', '#0ea5e9', '#059669'];
+      let s = '';
+      BENCH.forEach((b, i) => {
+        const y = 16 + i * 50;
+        const bw = (b.wall_time_ms / maxMs) * 260;
+        s += `<text x="10" y="${y + 16}" font-size="12" font-weight="700" fill="var(--text-primary)">${esc(b.label)}</text>`;
+        s += `<text x="10" y="${y + 32}" class="mono" font-size="11" fill="var(--text-muted)">Peak RSS: ${b.peak_rss_mb.toFixed(2)} MB</text>`;
+        s += `<rect x="260" y="${y + 6}" width="265" height="24" rx="6" fill="var(--bg-subtle)"/>`;
+        s += `<rect x="260" y="${y + 6}" width="${bw.toFixed(1)}" height="24" rx="6" fill="${cols[i]}"/>`;
+        s += `<text x="534" y="${y + 22}" class="mono" font-size="11.5" font-weight="700" fill="var(--text-primary)">${b.wall_time_ms.toFixed(0)}ms (${b.speedup.toFixed(2)}×)</text>`;
+      });
+      document.getElementById('chart-perf').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    })();
+  })();
+  </script>
+</body>
+</html>

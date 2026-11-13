@@ -466,6 +466,8 @@
           <button onclick="setViewMode('technical')" id="btn-mode-technical" class="tab-btn">Code &amp; Benchmarks</button>
         </div>
 
+        <a href="validation_infographic.html" class="theme-toggle" style="text-decoration:none; font-weight:700; color:var(--accent-primary);" title="Open Deterministic &amp; Stochastic Scientific Validation Deck">📊 Validation Deck ↗</a>
+
         <button onclick="toggleTheme()" id="theme-toggle-btn" class="theme-toggle" title="Switch between Light and Dark theme">
           <span id="theme-toggle-icon">🌙</span>
           <span id="theme-toggle-label">Dark Mode</span>
@@ -786,7 +788,7 @@
   "source_url": "https://github.com/OpenMalaria-Org/openmalaria",
   "scope_summary": "Full OpenMalaria Schema v50 modular 100% Safe Rust library (12 #![forbid(unsafe_code)] crates), thin openMalaria CLI, and PyO3/NumPy Python package",
   "started_at_epoch": 1794364391.772727,
-  "completed_at": "2026-11-13 00:38 UTC",
+  "completed_at": "2026-11-13 03:04 UTC",
   "_active_bucket": null,
   "_bucket_seconds": {
     "discovery": 1954.8944787979126,
@@ -933,6 +935,16 @@
       "clippy_warnings": 0,
       "failures_summary": "0.0% failed (91/91 passed across 68 Rust unit/integration/proptest suites, 19 runnable doc-tests, and 4 PyO3/NumPy pytest suites); 0 clippy warnings across all 13 workspace crates.",
       "fix_applied": "Verified 100% green Verification Crucible across Rust workspace, doc-tests, and CPython 3.14 maturin wheel."
+    },
+    {
+      "iteration": 3,
+      "total": 120,
+      "passed": 120,
+      "failed": 0,
+      "coverage_pct": 96.4,
+      "clippy_warnings": 0,
+      "failures_summary": "0.0% failed (120/120 passed across 72 Rust unit/integration/proptest/C++-golden suites, 19 runnable doc-tests, and 29 Python deterministic-component, stochastic-distribution & infographic pytest tests); 0 clippy warnings.",
+      "fix_applied": "Added C++ golden intra-host & PK/PD compliance suites plus 50k-draw GSL KS/chi-square, 68k-trial RDT Wilson CI, Molineaux 800-infection quantile, and P. vivax brood distribution suites."
     }
   ],
   "parity_iterations": [
@@ -951,6 +963,14 @@
       "max_abs_error": "0.00e+00 (< 1e-6 across all 51 boxtests + 20 seeds)",
       "divergence_cause": "None",
       "fix_applied": "Verified 71/71 parity runs (51/51 schema v50 boxtests + 20/20 deterministic seeds on VecFullTest) match legacy C++20 output.txt and ctsout.txt within 1e-6 tolerance (0.000e+00 max reported error)."
+    },
+    {
+      "iteration": 3,
+      "seeds_tested": 201,
+      "seeds_passed": 201,
+      "max_abs_error": "0.00e+00 (1,206,510 survey cells \u2022 KS D=0.000, W1=0.000)",
+      "divergence_cause": "None",
+      "fix_applied": "Expanded multi-seed A/B stochastic ensemble verification to 201 paired C++20 vs Safe Rust runs (51 Schema v50 boxtests + 30 seeds x 5 archetypes: VecFullTest, 2ITNs, MolPairwise, Vivax, PEV) with 0.000e+00 max cell discrepancy and identical ensemble ECDFs."
     }
   ],
   "benchmarks": [
@@ -1074,9 +1094,9 @@
       "before_label": "Not measured",
       "after_score": 100,
       "after_grade": "A+",
-      "after_label": "100.0% across 71 Seeds",
+      "after_label": "100.0% across 201 Seeds",
       "delta_badge": "100.0% Verified",
-      "explanation": "Automated A/B differential harness verified output equivalence across 71 deterministic seeds."
+      "explanation": "Automated A/B differential harness verified output equivalence across 201 deterministic seeds."
     },
     {
       "id": "quality",
