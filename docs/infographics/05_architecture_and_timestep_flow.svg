@@ -38,38 +38,28 @@
   <g filter="url(#cardShadow)">
     <rect x="36" y="114" width="1528" height="84" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
     <text x="58" y="138" class="sans" font-size="12" font-weight="800" fill="#ea580c">SIMULATION LIFECYCLE PHASES (engine.rs)</text>
-
     <rect x="58" y="148" width="290" height="38" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
     <text x="203" y="171" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#1e40af">1. from_scenario() Init</text>
-
     <text x="361" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="800" fill="#64748b">→</text>
-
     <rect x="374" y="148" width="330" height="38" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4"/>
-    <text x="539" y="171" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#9a3412">2. run_warmup() [max(maxAge,55y)]</text>
-
+    <text x="539" y="171" text-anchor="middle" class="mono" font-size="11.5" font-weight="800" fill="#9a3412">2. run_warmup() [max(maxAge,55y)]</text>
     <text x="717" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="800" fill="#64748b">→</text>
-
     <rect x="730" y="148" width="300" height="38" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.4"/>
     <text x="880" y="171" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#5b21b6">3. calibrate_eir() [initIterate]</text>
-
     <text x="1043" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="800" fill="#64748b">→</text>
-
     <rect x="1056" y="148" width="486" height="38" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
     <text x="1299" y="171" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#065f46">4. begin_main_phase() → run_main_phase() → finish()</text>
   </g>
 
-  <!-- Left Column: Object Ownership Tree (SimulationEngine -> Population -> Human) -->
+  <!-- Left Column: Object Ownership Tree -->
   <g filter="url(#cardShadow)">
     <rect x="36" y="214" width="742" height="632" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
     <text x="58" y="246" class="sans" font-size="17" font-weight="800" fill="#0f172a">Instance-Owned Object Hierarchy (om-sim)</text>
     <text x="58" y="266" class="sans" font-size="12" fill="#64748b">Replaces 15+ C++ static singletons &amp; raw virtual pointers with concrete value-owned structs</text>
-
-    <!-- SimulationEngine outer box -->
     <rect x="58" y="280" width="698" height="548" rx="11" fill="#f8fafc" stroke="#2563eb" stroke-width="1.8"/>
     <rect x="58" y="280" width="698" height="32" rx="9" fill="#2563eb"/>
     <text x="74" y="301" class="mono" font-size="13" font-weight="700" fill="#ffffff">SimulationEngine (crates/om-sim/src/engine.rs)</text>
 
-    <!-- Engine Subsystems 2x3 mini-cards -->
     <rect x="72" y="324" width="218" height="54" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
     <text x="84" y="344" class="mono" font-size="11" font-weight="700" fill="#0f172a">SimClock + MasterRng</text>
     <text x="84" y="364" class="sans" font-size="10.5" fill="#475569">ts0/ts1, interv_time, ChaCha/Xoshiro</text>
@@ -94,10 +84,8 @@
     <text x="536" y="408" class="mono" font-size="11" font-weight="700" fill="#065f46">SoA + Host Scratch</text>
     <text x="536" y="428" class="sans" font-size="10.5" fill="#065f46">Zero hot-loop heap allocations</text>
 
-    <!-- Population & Human nested box -->
     <rect x="72" y="454" width="670" height="364" rx="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
     <text x="88" y="476" class="mono" font-size="12" font-weight="700" fill="#1e40af">population: Population → humans: Vec&lt;Human&gt; (Ordered Oldest [0] → Newborns [N-1])</text>
-
     <rect x="76" y="488" width="662" height="324" rx="8" fill="#f8fafc" stroke="#ea580c" stroke-width="1.5"/>
     <text x="90" y="512" class="mono" font-size="12" font-weight="800" fill="#9a3412">Human (crates/om-sim/src/human.rs) — Value-Owned Per-Individual State</text>
     
@@ -133,7 +121,7 @@
         
   </g>
 
-  <!-- Right Column: 11-Step Timestep Execution Pipeline -->
+  <!-- Right Column: 11-Step Pipeline -->
   <g filter="url(#cardShadow)">
     <rect x="798" y="214" width="766" height="632" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
     <text x="818" y="246" class="sans" font-size="17" font-weight="800" fill="#0f172a">11-Step Timestep Loop — SimulationEngine::step_once()</text>

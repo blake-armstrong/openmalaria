@@ -92,3 +92,43 @@ def test_interactive_html_infographics_valid() -> None:
     assert embedded["validation"]["headline_metrics"]["total_cpp_vs_rust_runs"] == 201
     assert len(embedded["benchmarks"]) == 4
     assert "OpenMalaria" in mig_html
+
+
+def test_interactive_flow_diagram_geometry_and_edges() -> None:
+    arch_html = (REPO_ROOT / "architecture_infographic.html").read_text(encoding="utf-8")
+    # Split into the 4 graph definitions (`timestep:`, `human:`, `lifecycle:`, `objects:`)
+    graph_keys = ["timestep", "human", "lifecycle", "objects"]
+    for idx, gkey in enumerate(graph_keys):
+        start = arch_html.index(f"      {gkey}: {{")
+        end = (
+            arch_html.index(f"      {graph_keys[idx + 1]}: {{")
+            if idx + 1 < len(graph_keys)
+            else arch_html.index("// ==================== STATE & DOM ELEMENTS")
+        )
+        block = arch_html[start:end]
+        nodes = re.findall(
+            r"id:\s*'([^']+)',\s*shape:\s*'[^']+',\s*x:\s*(\d+),\s*y:\s*(\d+),\s*w:\s*(\d+),\s*h:\s*(\d+)",
+            block,
+        )
+        assert len(nodes) >= 8, f"Expected >= 8 nodes in {gkey}"
+        parsed = [(nid, int(x), int(y), int(w), int(h)) for nid, x, y, w, h in nodes]
+        node_ids = {nid for nid, *_ in parsed}
+
+        # Verify zero pairwise bounding-box overlaps (including badge headroom)
+        for i in range(len(parsed)):
+            id1, x1, y1, w1, h1 = parsed[i]
+            for j in range(i + 1, len(parsed)):
+                id2, x2, y2, w2, h2 = parsed[j]
+                overlap_x = abs(x1 - x2) < (w1 + w2) / 2.0 + 4.0
+                overlap_y = abs(y1 - y2) < (h1 + h2) / 2.0 + 4.0
+                assert not (overlap_x and overlap_y), (
+                    f"Node bounding-box overlap in {gkey}: {id1} vs {id2}"
+                )
+
+        # Verify every edge endpoint exists
+        edges = re.findall(r"\{\s*from:\s*'([^']+)',\s*to:\s*'([^']+)'", block)
+        assert len(edges) >= 8
+        for src, dst in edges:
+            assert src in node_ids, f"Missing edge source {src} in {gkey}"
+            assert dst in node_ids, f"Missing edge target {dst} in {gkey}"
+
