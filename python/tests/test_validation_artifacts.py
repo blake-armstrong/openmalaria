@@ -63,6 +63,7 @@ def test_widescreen_svg_slides_well_formed() -> None:
         "02_deterministic_component_parity.svg",
         "03_stochastic_component_distributions.svg",
         "04_multiseed_ensemble_equivalence.svg",
+        "05_architecture_and_timestep_flow.svg",
     ]
     for name in expected:
         p = svg_dir / name
@@ -74,8 +75,12 @@ def test_widescreen_svg_slides_well_formed() -> None:
 
 
 def test_interactive_html_infographics_valid() -> None:
+    arch_html = (REPO_ROOT / "architecture_infographic.html").read_text(encoding="utf-8")
     val_html = (REPO_ROOT / "validation_infographic.html").read_text(encoding="utf-8")
     mig_html = (REPO_ROOT / "migration_infographic.html").read_text(encoding="utf-8")
+    assert "SimulationEngine::step_once" in arch_html
+    assert "validation_infographic.html" in arch_html
+    assert "architecture_infographic.html" in val_html
     assert "migration_infographic.html" in val_html
     m = re.search(
         r'<script id="validation-payload" type="application/json">(.*?)</script>',
