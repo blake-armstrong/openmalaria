@@ -148,20 +148,12 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
         iterate = transmission_model->init_iterate();
     }
 
-    /** Main phase:
-     * This procedure starts with the current state of the simulation 
-     * It continues updating assuming:
-     * (i)         the default (exponential) demographic model
-     * (ii)        the entomological input defined by the EIRs in intEIR()
-     * (iii)       the intervention packages defined in Intervention()
-     * (iv)        the survey times defined in Survey() */
-    // reset endTime and estEndTime to their exact value after initIterate()
     est_end_time = end_time = end_time + (clock.end_date() - clock.start_date()) + clock.one_ts();
     clock.start_intervention_period();
     new_infections.pre_main_sim_init();
     infant_mortality.pre_main_sim_init();
     population_model->reset_recent_births();
-    transmission_model->summarize(recorder); // Only to reset TransmissionModel::inoculationsPerAgeGroup
+    transmission_model->summarize(recorder);
     mon::init_main_sim(parts().surveys, recorder);
 
     if (checkpointing.enabled) {

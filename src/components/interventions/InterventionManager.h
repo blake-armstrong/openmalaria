@@ -104,8 +104,7 @@ public:
 private:
     // Map of textual identifiers to numeric identifiers for components
     std::map<std::string, ComponentId> identifier_map;
-    // All human intervention components, indexed by a number. This list is used
-    // during initialisation and thereafter only for memory management.
+    // All human intervention components, indexed by a number.
     std::vector<std::unique_ptr<HumanInterventionComponent>> human_components;
     // For each RemoveAtCode (excluding NUM), a list of all sub-population
     // identifiers for which the option is enabled.

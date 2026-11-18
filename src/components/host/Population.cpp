@@ -78,9 +78,7 @@ void Population::create_initial_humans() {
         }
     }
 
-    // Vector setup dependant on human population structure (we *want* to
-    // include all humans, whether they'll survive to vector init phase or not).
-    assert(clock().now() == Sim::zero()); // assumed below
+    assert(clock().now() == Sim::zero());
 }
 
 void Population::update() {

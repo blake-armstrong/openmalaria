@@ -373,7 +373,6 @@ std::vector<const config::HealthSystem*> InterventionManager::init(const config:
     if (interventions.imported_infections.has_value()) {
         imported_infections.init(*interventions.imported_infections, clock);
     }
-    // Must come after vaccines are initialised:
     if (interventions.insert_r0_case) {
         throw util::XmlScenarioError("R_0 code is disabled to reduce "
                                      "maintenance. If you need it, either use an old OpenMalaria "

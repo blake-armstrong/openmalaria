@@ -99,7 +99,6 @@ public:
     SimTime t_last_treatment = Sim::never();
 
 protected:
-    /// Constructor.
     ClinicalModel(const CurrentHealthSystem& health_system, mon::Recorder& monitoring);
 
     const ClinicalParams& params() const { return current_health_system->params(); }

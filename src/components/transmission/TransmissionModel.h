@@ -194,9 +194,7 @@ public:
      *
      * Vector:
      * During vector initialisation phase, EIR is forced based on the EIR given
-     * in the XML file as a Fourier Series. After endVectorInitPeriod() is called
-     * the simulation switches to using dynamic EIR. advanceStep _must_ be
-     * called before this function in order to return the correct value.
+     * in the XML file as a Fourier Series.
      *
      * @param human A reference to the human who's EIR is being calculated.
      *    The human's "per host transmission" potentially needs updating.
