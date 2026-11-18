@@ -56,7 +56,7 @@ public:
     /** Reset the number of recent births to 0 */
     inline void reset_recent_births();
 
-    const interventions::InterventionManager& interventions() const { return *human_params.interventions; }
+    const interventions::InterventionManager& interventions() const;
 
     const Clock& clock() const { return *human_params.clock; }
 

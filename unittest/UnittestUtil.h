@@ -45,6 +45,7 @@
 #include "components/within_host/Genotypes.h"
 #include "components/within_host/Diagnostic.h"
 #include "components/interventions/InterventionManager.h"
+#include "components/model_parts.h"
 #include "core/monitoring/recorder.h"
 #include "monitoring/init.h"
 
@@ -192,19 +193,20 @@ inline config::pkpd::Drug drug(const char* abbrev, PK3C pk, PD pd) {
 
 namespace unittest_options {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables,bugprone-throwing-static-initialization)
-util::CommandLineOptions command_line;
-mon::Surveys surveys;
+ModelParts model;
+util::CommandLineOptions& command_line = model.command_line;
+mon::Surveys& surveys = model.surveys;
 mon::Recorder recorder;
-util::ModelOptionFlags model_options;
-WithinHost::WithinHostModel within_host_model;
-Clinical::ClinicalParams clinical;
+util::ModelOptionFlags& model_options = model.options;
+WithinHost::WithinHostModel& within_host_model = model.within_host;
+Clinical::ClinicalParams& clinical = model.clinical;
 Clock clock;
 Clinical::CurrentHealthSystem current_health_system{clinical, clock};
-WithinHost::GenotypeRegistry genotypes;
-WithinHost::DiagnosticRegistry diagnostics;
-Transmission::PerHostParams per_host_params;
-interventions::InterventionManager intervention_manager;
-Host::InfectionIncidenceParams infection_incidence;
+WithinHost::GenotypeRegistry& genotypes = model.genotypes;
+WithinHost::DiagnosticRegistry& diagnostics = model.diagnostics;
+Transmission::PerHostParams& per_host_params = model.per_host_params;
+interventions::InterventionManager& intervention_manager = model.interventions;
+Host::InfectionIncidenceParams& infection_incidence = model.infection_incidence;
 // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables,bugprone-throwing-static-initialization)
 }
 
@@ -404,13 +406,8 @@ public:
         unittest_options::within_host_model.falciparum.diagnostics = &unittest_options::diagnostics;
         return std::make_unique<Host::Human>(
             dateOfBirth,
-            Host::HumanParams{.per_host = &unittest_options::per_host_params,
-                              .infection_incidence = &unittest_options::infection_incidence,
-                              .options = &unittest_options::model_options,
-                              .within_host = &unittest_options::within_host_model,
-                              .clinical = &unittest_options::current_health_system,
-                              .interventions = &unittest_options::intervention_manager,
-                              .surveys = &unittest_options::surveys,
+            Host::HumanParams{.model = &unittest_options::model,
+                              .health_system = &unittest_options::current_health_system,
                               .recorder = &unittest_options::recorder,
                               .clock = &clock()},
             master_rngs.population);

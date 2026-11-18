@@ -24,6 +24,7 @@
 #include "core/monitoring/cts_columns.h"
 
 #include "components/host/Human.h"
+#include "components/model_parts.h"
 #include "components/clinical/NeonatalMortality.h"
 #include "components/within_host/WHInterface.h"
 #include "components/within_host/Genotypes.h"
@@ -55,6 +56,10 @@ constexpr std::array<double, 5> CtsDemogAgeGroups = {1.0, 5.0, 10.0, 15.0, 25.0}
 Population::Population(size_t size, const AgeStructure& age_structure, Host::HumanParams human_params,
                        util::MasterRng& rng)
     : age_structure(&age_structure), human_params(human_params), rng(&rng), size(size) {}
+
+const interventions::InterventionManager& Population::interventions() const {
+    return human_params.model->interventions;
+}
 
 void Population::create_initial_humans() {
     /* We create a whole population here, regardless of whether humans can

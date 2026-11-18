@@ -70,17 +70,10 @@ Simulation::Simulation(std::shared_ptr<const Model> model, uint64_t seed)
     const ModelParts& m = parts();
     cts_columns.add_column("new infections",
                            [this](mon::CtsValues& row) { row.emplace_back(new_infections.take_count()); });
-    population_model = std::make_unique<Population>(m.population_size, m.age_structure,
-                                                    Host::HumanParams{.per_host = &m.per_host_params,
-                                                                      .infection_incidence = &m.infection_incidence,
-                                                                      .options = &m.options,
-                                                                      .within_host = &m.within_host,
-                                                                      .clinical = &current_health_system,
-                                                                      .interventions = &m.interventions,
-                                                                      .surveys = &m.surveys,
-                                                                      .recorder = &recorder,
-                                                                      .clock = &clock},
-                                                    master_rngs.population);
+    population_model = std::make_unique<Population>(
+        m.population_size, m.age_structure,
+        Host::HumanParams{.model = &m, .health_system = &current_health_system, .recorder = &recorder, .clock = &clock},
+        master_rngs.population);
     transmission_model =
         Transmission::create_transmission_model(m, clock, false, master_rngs.transmission, cts_columns);
 

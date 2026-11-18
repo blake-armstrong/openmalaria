@@ -31,6 +31,7 @@
 #include <map>
 
 namespace OM {
+struct ModelParts;
 namespace Clinical {
 class ClinicalModel;
 class InfantMortality;
@@ -55,13 +56,8 @@ namespace Host {
 class NeonatalMortality;
 
 struct HumanParams {
-    const Transmission::PerHostParams* per_host = nullptr;
-    const InfectionIncidenceParams* infection_incidence = nullptr;
-    const util::ModelOptionFlags* options = nullptr;
-    const WithinHost::WithinHostModel* within_host = nullptr;
-    const Clinical::CurrentHealthSystem* clinical = nullptr;
-    const interventions::InterventionManager* interventions = nullptr;
-    const mon::Surveys* surveys = nullptr;
+    const ModelParts* model = nullptr;
+    const Clinical::CurrentHealthSystem* health_system = nullptr;
     mon::Recorder* recorder = nullptr;
     const Clock* clock = nullptr;
 };

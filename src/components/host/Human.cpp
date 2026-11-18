@@ -34,6 +34,7 @@
 #include "components/interventions/InterventionManager.h"
 #include "core/monitoring/recorder.h"
 #include "core/monitoring/surveys.h"
+#include "components/model_parts.h"
 
 namespace OM::Host {
 using namespace OM::util;
@@ -107,17 +108,18 @@ HumanHet het_sample(util::LocalRng& rng, const util::ModelOptionFlags& options) 
 }
 
 Human::Human(SimTime date_of_birth, const HumanParams& params, util::MasterRng& rng)
-    : inf_incidence(params.infection_incidence->create()), host_rng(rng), clinical_rng(rng), intervention_rng(rng),
-      monitoring_rng(rng), dob(date_of_birth), intervention_manager(params.interventions),
-      survey_config(params.surveys), recorder_state(params.recorder), sim_clock(params.clock) {
+    : inf_incidence(params.model->infection_incidence.create()), host_rng(rng), clinical_rng(rng),
+      intervention_rng(rng), monitoring_rng(rng), dob(date_of_birth),
+      intervention_manager(&params.model->interventions), survey_config(&params.model->surveys),
+      recorder_state(params.recorder), sim_clock(params.clock) {
     // Initial humans are created at time 0 and may have date_of_birth in past. Otherwise date_of_birth must be now.
     assert(date_of_birth == clock().now_or_ts1() || (clock().now() == Sim::zero() && date_of_birth < clock().now()));
 
-    const HumanHet het = het_sample(host_rng, *params.options);
-    within_host_model = params.within_host->create(host_rng, het.comorbidity_factor);
+    const HumanHet het = het_sample(host_rng, params.model->options);
+    within_host_model = params.model->within_host.create(host_rng, het.comorbidity_factor);
     const double ii_factor = inf_incidence->get_availability_factor(host_rng, 1.0);
-    per_host_transmission.initialise(*params.per_host, host_rng, het.availability_factor * ii_factor);
-    clinical_model = params.clinical->create_model(het.treatment_seeking_factor, *params.recorder);
+    per_host_transmission.initialise(params.model->per_host_params, host_rng, het.availability_factor * ii_factor);
+    clinical_model = params.health_system->create_model(het.treatment_seeking_factor, *params.recorder);
 }
 
 const Clinical::HealthSystemParams& Human::health_system() const { return clinical_model->health_system(); }
