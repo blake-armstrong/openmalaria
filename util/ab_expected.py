@@ -360,6 +360,7 @@ H1A_FEWER_OR_MORE = {
                                                 "species and effect built from it",
     "interventions/print_non_human_hosts": "as nhh_resting_killing_effect",
     "pathogenesis/pyrogen_nmf_checkpoint": "as nhh_resting_killing_effect",
+    "transmission/nhh_checkpoint": "as nhh_resting_killing_effect",
     "units/change_hs_late_date": "the changeHS is never deployed: the base never parsed its durations, the loader "
                                  "warns about them",
     "clinical/io_changehs_sample_interpolations_late": "as change_hs_late_date",

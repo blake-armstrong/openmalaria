@@ -409,6 +409,17 @@ def second_entomology_species(s):
     return s[:j] + block + s[j:]
 
 
+def vector_element_in_non_vector(source, start, end):
+    t = read(source)
+    i = t.index(start)
+    element = t[i:t.index(end, i) + len(end)]
+    return lambda s: rep_first(s, "<human>", element + "<human>")
+
+
+NHH = "scenarioNonHumanHosts.xml"
+NHH_FUNESTUS = ('<anopheles mosquito="funestus">\n                <availabilityReduction initial="1.0"/>', "</anopheles>")
+
+
 def second_species(s):
     s = second_entomology_species(s)
     i = s.index('<anophelesParams mosquito="gambiae_ss"')
@@ -698,6 +709,10 @@ def condition_deploy_before_first_survey(s):
     return rep(s, '<deploy coverage="0.8" time="19t" repeatStep="1y" repeatEnd="20.027y"/>',
                '<deploy coverage="0.8" time="0t"/>\n'
                '          <deploy coverage="0.8" time="19t" repeatStep="1y" repeatEnd="20.027y"/>')
+
+
+def condition_on_patent_infections(s):
+    return rep(s, 'measure="nTreatments1" minValue="80"', 'measure="totalPatentInf" minValue="1"')
 
 
 def nhh_modification_effect(intervention, old, new):
@@ -1142,6 +1157,26 @@ GROUPS = {
                 vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS - 1)),
         Variant("vector_change_eir_two_species", VECTOR_FORCED,
                 lambda s: vector_change_eir(VECTOR_CHANGE_EIR_REQUIRED_DAYS)(second_daily_species(s))),
+        Variant("vector_pop_checkpoint", VEC_MONTHLY, args=["--checkpoint"], runs=2),
+        Variant("trap_checkpoint", TRAP, args=["--checkpoint"], runs=2),
+        Variant("nhh_checkpoint", NHH, args=["--checkpoint"], runs=2),
+        Variant("vector_pop_non_vector", "scenario5.xml",
+                vector_element_in_non_vector(VEC_MONTHLY, "<vectorPop>", "</vectorPop>")),
+        Variant("trap_non_vector", "scenario5.xml",
+                vector_element_in_non_vector(TRAP, "<vectorTrap>", "</vectorTrap>")),
+        Variant("nhh_modification_non_vector", "scenario5.xml",
+                vector_element_in_non_vector(NHH, "<nonHumanHostsModifications>", "</nonHumanHostsModifications>")),
+        Variant("add_nhh_non_vector", "scenario5.xml",
+                vector_element_in_non_vector(NHH, "<addNonHumanHosts>", "</addNonHumanHosts>")),
+        Variant("nhh_modification_species_missing", NHH, lambda s: drop_element(s, *NHH_FUNESTUS)),
+        Variant("nhh_modification_unknown_species", NHH,
+                lambda s: rep_first(s, NHH_FUNESTUS[0], NHH_FUNESTUS[0].replace("funestus", "nosuch"))),
+        Variant("nhh_modification_effect_above_one", NHH,
+                nhh_modification_effect("fecundityReduction", '<preprandialKillingEffect initial="0.0"/>',
+                                        '<preprandialKillingEffect initial="1.5"/>')),
+        Variant("add_nhh_species_missing", NHH,
+                lambda s: drop_element(s, '<anopheles mosquito="funestus">\n                    <mosqRelativeAvailabilityHuman',
+                                       "</anopheles>")),
     ],
     "host": [
         *(Variant(f"het_workaround_{o.lower()}", "scenario5.xml", model_option(o))
@@ -1397,6 +1432,10 @@ GROUPS = {
         Variant("condition_max_value", TMSAT, lambda s: rep(s, 'minValue="80"', 'maxValue="80"')),
         Variant("condition_initial_state_false", TMSAT,
                 lambda s: rep(condition_deploy_before_first_survey(s), 'initialState="true"', 'initialState="false"')),
+        Variant("condition_patent_reported", TMSAT, condition_on_patent_infections),
+        Variant("condition_patent_unreported", TMSAT,
+                lambda s: rep(condition_on_patent_infections(s), '<option name="totalPatentInf" value="true"/>',
+                              '<option name="totalPatentInf" value="false"/>')),
     ],
     "falciparum-init": [
         Variant("molineaux_no_weight", "scenarioMolineaux.xml", lambda s: drop_element(s, "<weight ", "</weight>")),
