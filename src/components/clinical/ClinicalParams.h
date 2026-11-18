@@ -41,12 +41,14 @@
 #include <vector>
 
 namespace OM {
+struct ModelParts;
 namespace config {
 struct Clinical;
 struct DecisionTree5Day;
 struct EventScheduler;
 struct HealthSystem;
 struct ImmediateOutcomes;
+struct Scenario;
 }
 namespace WithinHost {
 class DiagnosticRegistry;
@@ -161,15 +163,6 @@ struct EventSchedulerParams {
     util::AgeGroupInterpolator mf_need_antibiotic;
 };
 
-struct ClinicalSetup {
-    const OM::Parameters* parameters = nullptr;
-    const util::ModelOptionFlags* options = nullptr;
-    const util::CommandLineOptions* command_line = nullptr;
-    const WithinHost::DiagnosticRegistry* diagnostics = nullptr;
-    const config::Clinical* clinical = nullptr;
-    const TimeSettings* clock = nullptr;
-};
-
 struct HealthSystemParams {
     /// Age-specific hospital case fatality "rates"
     util::AgeGroupInterpolator case_fatality_rate;
@@ -188,7 +181,7 @@ struct ClinicalParams {
     enum class Kind : std::uint8_t { DecisionTree5Day, ImmediateOutcomes, EventScheduler };
 
     ClinicalParams() = default;
-    explicit ClinicalParams(const ClinicalSetup& setup);
+    ClinicalParams(const config::Clinical& clinical, const ModelParts& model);
 
     void add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                            WithinHost::WithinHostModel& within_host,
@@ -246,7 +239,7 @@ private:
 
 std::string_view model_name(const util::ModelOptionFlags& options, const config::HealthSystem& initial_health_system);
 
-using ClinicalModelRegistry = Registry<ClinicalParams>;
+using ClinicalModelRegistry = Registry<ClinicalParams, const ModelParts&>;
 
 void register_clinical_models(ClinicalModelRegistry& registry);
 

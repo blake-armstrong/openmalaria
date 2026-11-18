@@ -92,21 +92,14 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
     p.per_host_params = Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology,
                                                            population_size, p.options, p.time_settings, p.command_line);
     p.infection_incidence = Host::InfectionIncidenceParams(p.parameters, p.options, p.time_settings);
-    const config::Clinical& clinical_config = scenario.clinical;
     p.within_host =
         std::move(*p.registries.within_host.create(WithinHost::model_names(p.options).within_host, scenario, p));
     const config::HealthSystem& initial_health_system = scenario.health_system;
-    const Clinical::ClinicalSetup clinical_setup{.parameters = &p.parameters,
-                                                 .options = &p.options,
-                                                 .command_line = &p.command_line,
-                                                 .diagnostics = &p.diagnostics,
-                                                 .clinical = &clinical_config,
-                                                 .clock = &p.time_settings};
-    p.clinical = std::move(
-        *p.registries.clinical.create(Clinical::model_name(p.options, initial_health_system), clinical_setup));
+    p.clinical =
+        std::move(*p.registries.clinical.create(Clinical::model_name(p.options, initial_health_system), scenario, p));
     p.decision_trees = Clinical::DecisionTreeLibrary(p.diagnostics, p.within_host.common.pk_pd,
                                                      p.clinical.health_system_memory, p.interventions, p.time_settings);
-    p.neonatal_diagnostic = &Host::neonatal_diagnostic(clinical_config, p.diagnostics);
+    p.neonatal_diagnostic = &Host::neonatal_diagnostic(scenario.clinical, p.diagnostics);
     p.age_structure = AgeStructure(demography, p.time_settings);
 
     {

@@ -121,7 +121,7 @@ TEST_CASE("unknown pathogenesis and clinical model names list the registered mod
         registries.pathogenesis.create("nope", config::Scenario{}, ModelParts{}),
         ContainsSubstring(R"(unknown pathogenesis model "nope"; registered: pyrogen, mueller, predetermined)"));
     CHECK_THROWS_WITH(
-        registries.clinical.create("nope", Clinical::ClinicalSetup{}),
+        registries.clinical.create("nope", config::Scenario{}, ModelParts{}),
         ContainsSubstring(
             R"(unknown clinical model "nope"; registered: decision_tree_5day, immediate_outcomes, event_scheduler)"));
 }

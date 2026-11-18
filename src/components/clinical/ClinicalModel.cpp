@@ -21,7 +21,9 @@
  */
 
 #include "components/clinical/ClinicalModel.h"
+#include "components/model_parts.h"
 #include "core/config/health_system.h"
+#include "core/config/scenario.h"
 
 #include <algorithm>
 
@@ -47,35 +49,35 @@ namespace OM::Clinical {
 
 // -----  simulation-wide parameters  -----
 
-ClinicalParams::ClinicalParams(const ClinicalSetup& setup)
-    : indirect_mort_bugfix(setup.options->option(util::IndirectMortalityFix)),
-      health_system_memory_fix(setup.options->option(util::HealthSystemMemoryFix)),
-      vivax_simple_model(setup.options->option(util::VivaxSimpleModel)), diagnostics(setup.diagnostics),
-      health_system_memory(setup.clock->to_steps(setup.clinical->health_system_memory)),
-      odds_ratio_threshold(exp((*setup.parameters)[Parameter::LogOddsRatioCfCommunity])),
-      non_malaria_infant_mortality((*setup.parameters)[Parameter::NonMalariaInfantMortality]) {}
+ClinicalParams::ClinicalParams(const config::Clinical& clinical, const ModelParts& model)
+    : indirect_mort_bugfix(model.options.option(util::IndirectMortalityFix)),
+      health_system_memory_fix(model.options.option(util::HealthSystemMemoryFix)),
+      vivax_simple_model(model.options.option(util::VivaxSimpleModel)), diagnostics(&model.diagnostics),
+      health_system_memory(model.time_settings.to_steps(clinical.health_system_memory)),
+      odds_ratio_threshold(exp(model.parameters[Parameter::LogOddsRatioCfCommunity])),
+      non_malaria_infant_mortality(model.parameters[Parameter::NonMalariaInfantMortality]) {}
 
 namespace {
 
-std::unique_ptr<ClinicalParams> make_decision_tree_5day(const ClinicalSetup& setup) {
-    auto params = std::make_unique<ClinicalParams>(setup);
+std::unique_ptr<ClinicalParams> make_decision_tree_5day(const config::Scenario& scenario, const ModelParts& model) {
+    auto params = std::make_unique<ClinicalParams>(scenario.clinical, model);
     params->kind = ClinicalParams::Kind::DecisionTree5Day;
-    params->cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
+    params->cfr_pf_use_hospital = model.options.option(util::CfrPfUseHospital);
     return params;
 }
 
-std::unique_ptr<ClinicalParams> make_immediate_outcomes(const ClinicalSetup& setup) {
-    auto params = std::make_unique<ClinicalParams>(setup);
+std::unique_ptr<ClinicalParams> make_immediate_outcomes(const config::Scenario& scenario, const ModelParts& model) {
+    auto params = std::make_unique<ClinicalParams>(scenario.clinical, model);
     params->kind = ClinicalParams::Kind::ImmediateOutcomes;
-    params->cfr_pf_use_hospital = setup.options->option(util::CfrPfUseHospital);
+    params->cfr_pf_use_hospital = model.options.option(util::CfrPfUseHospital);
     return params;
 }
 
-std::unique_ptr<ClinicalParams> make_event_scheduler(const ClinicalSetup& setup) {
-    auto params = std::make_unique<ClinicalParams>(setup);
+std::unique_ptr<ClinicalParams> make_event_scheduler(const config::Scenario& scenario, const ModelParts& model) {
+    auto params = std::make_unique<ClinicalParams>(scenario.clinical, model);
     params->kind = ClinicalParams::Kind::EventScheduler;
-    params->event_scheduler =
-        EventSchedulerParams(*setup.parameters, *setup.options, *setup.clinical, *setup.clock, *setup.command_line);
+    params->event_scheduler = EventSchedulerParams(model.parameters, model.options, scenario.clinical,
+                                                   model.time_settings, model.command_line);
     return params;
 }
 
@@ -92,9 +94,9 @@ std::string_view model_name(const util::ModelOptionFlags& options, const config:
 }
 
 void register_clinical_models(ClinicalModelRegistry& registry) {
-    registry.add<ClinicalSetup>("decision_tree_5day", make_decision_tree_5day);
-    registry.add<ClinicalSetup>("immediate_outcomes", make_immediate_outcomes);
-    registry.add<ClinicalSetup>("event_scheduler", make_event_scheduler);
+    registry.add<config::Scenario>("decision_tree_5day", make_decision_tree_5day);
+    registry.add<config::Scenario>("immediate_outcomes", make_immediate_outcomes);
+    registry.add<config::Scenario>("event_scheduler", make_event_scheduler);
 }
 
 void ClinicalParams::add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
