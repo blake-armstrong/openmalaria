@@ -125,8 +125,7 @@ void AnophelesModel::initialise(size_t species, MosquitoParams mosq_params, cons
     uninfected_v[Sim::zero()] = std::numeric_limits<double>::quiet_NaN(); // index not used
 }
 
-void AnophelesModel::init_availability(size_t species, const std::vector<NhhParams>& nhhs, int population_size,
-                                       PerHostParams& per_host) {
+AvailabilityRates availability_rates(const MosquitoParams& mosq, const std::vector<NhhParams>& nhhs) {
     // A: Host seeking
     // Proportion of host-seeking parous mosquitoes (those who have laid eggs)
     // which laid eggs that day:
@@ -199,10 +198,18 @@ void AnophelesModel::init_availability(size_t species, const std::vector<NhhPara
         p_ah = (a0 * pf * chi1) / sum_uvw;
     }
 
-    // -----  Calculate availability rate of hosts (α_i) and non-human population data  -----
-    per_host.set_ento_availability_factor(species, (p_a1 / population_size) * avail_factor);
+    return {.init_p_a = init_p_a, .avail_factor = avail_factor, .p_a1 = p_a1, .p_ah = p_ah};
+}
 
-    init_avail = (p_a1 / population_size) * avail_factor;
+double AvailabilityRates::human_factor(int population_size) const { return (p_a1 / population_size) * avail_factor; }
+
+void AnophelesModel::init_availability(const std::vector<NhhParams>& nhhs, const AvailabilityRates& rates,
+                                       int population_size) {
+    const double init_p_a = rates.init_p_a;
+    const double avail_factor = rates.avail_factor;
+    const double p_a1 = rates.p_a1;
+    const double p_ah = rates.p_ah;
+    init_avail = rates.human_factor(population_size);
 
     nhh_avail = 0.0;
     nhh_sigma_df = 0.0;

@@ -88,11 +88,8 @@ class PerHostParams {
 public:
     PerHostParams() = default;
     PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
-                  const util::CommandLineOptions& command_line);
-
-    void add_species(const config::Mosq& mosq, const util::ModelOptionFlags& options) {
-        species.emplace_back(mosq, options);
-    }
+                  const util::CommandLineOptions& command_line, std::vector<PerHostAnophParams> species,
+                  std::map<std::string, size_t> species_index);
 
     /// Get the number of vector species
     size_t num_species() const { return species.size(); }
@@ -100,18 +97,7 @@ public:
     /// Get parameters for the given vector species
     const PerHostAnophParams& get(size_t index) const { return species[index]; }
 
-    /** entoAvailability is calculated externally, then set after other
-     * parameters have been initialised.
-     * 
-     * This function doesn't need to exist, but helps make this fact obvious.
-     * 
-     * It should be called exactly once.
-      */
-    void set_ento_availability_factor(size_t index, double ento_availability) {
-        species[index].ento_availability_factor = ento_availability;
-    }
-
-    void calc_availability_percentiles();
+    const std::map<std::string, size_t>& species_index() const { return species_indices; }
 
     double ento_availability_percentile(int p) const;
 
@@ -124,6 +110,7 @@ public:
 private:
     AgeGroupInterpolator rel_avail_age;
     std::vector<PerHostAnophParams> species;
+    std::map<std::string, size_t> species_indices;
     std::vector<double> ento_availability_percentiles;
 };
 

@@ -107,8 +107,13 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                         drug_count(within_host_config), genotypes.count(),
                         diagnostics.monitoring_diagnostic().allows_false_positives());
 
-    // Init models used by humans
-    per_host_params = Transmission::PerHostParams(scenario.availability_to_mosquitoes, clock, command_line);
+    if (demography.pop_size < 1)
+        throw util::XmlScenarioError("demography.popSize must be at least 1");
+    const auto pop_size = static_cast<size_t>(demography.pop_size);
+
+    per_host_params =
+        Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology, static_cast<int>(pop_size),
+                                           model_options, clock, command_line);
     infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
     cts_columns.add_column("new infections",
                            [this](mon::CtsValues& row) { row.emplace_back(new_infections.take_count()); });
@@ -145,15 +150,6 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     infant_mortality = Clinical::InfantMortality(clinical.non_malaria_infant_mortality, clock);
     neonatal_mortality = Host::NeonatalMortality(clinical_config, diagnostics, clock);
     age_structure = AgeStructure(demography, clock);
-
-    // 3) elements depending on other elements; dependencies on (1) are not mentioned:
-    // Transmission model initialisation depends on Transmission::PerHost and
-    // genotypes (both from Human, from Population::init()) and
-    // monitoring age groups (from Surveys.init()):
-    // Note: PerHost dependency can be postponed; it is only used to set adultAge
-    if (demography.pop_size < 1)
-        throw util::XmlScenarioError("demography.popSize must be at least 1");
-    const auto pop_size = static_cast<size_t>(demography.pop_size);
 
     population_model = std::make_unique<Population>(pop_size, age_structure,
                                                     Host::HumanParams{.per_host = &per_host_params,
@@ -244,18 +240,12 @@ void Simulation::resume(const std::string& checkpoint_file) {
                     infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
                     *transmission_model, intervention_manager);
     mon::update_survey_numbers(surveys, recorder);
-
-    /** Calculate ento availability percentiles **/
-    per_host_params.calc_availability_percentiles();
 }
 
 void Simulation::start_new(const CheckpointOptions& checkpointing) {
     begin_reports(false);
     population_model->create_initial_humans();
     transmission_model->init2(population_model->humans);
-
-    /** Calculate ento availability percentiles **/
-    per_host_params.calc_availability_percentiles();
 
     /** Warm-up phase: 
      * Run the simulation using the equilibrium inoculation rates over one

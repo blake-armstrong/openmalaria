@@ -152,6 +152,17 @@ struct NhhParams {
     std::string name;
 };
 
+struct AvailabilityRates {
+    double init_p_a;
+    double avail_factor;
+    double p_a1;
+    double p_ah;
+
+    double human_factor(int population_size) const;
+};
+
+AvailabilityRates availability_rates(const MosquitoParams& mosq, const std::vector<NhhParams>& nhhs);
+
 struct Nhh {
     double avail_i{};
     double p_b_i{};
@@ -225,8 +236,7 @@ public:
      * @param nonHumanHostPopulations Size of each non-human population
      * @param populationSize Size of the human population (assumed constant)
      */
-    void init_availability(size_t species, const std::vector<NhhParams>& nhhs, int population_size,
-                           PerHostParams& per_host);
+    void init_availability(const std::vector<NhhParams>& nhhs, const AvailabilityRates& rates, int population_size);
 
     void init_eir(const std::vector<double>& init_eir365, std::vector<double> fs_coeffic_init,
                   double eir_rotate_angle_init, double prop_infectious, double prop_infected, bool print_annual_eir);

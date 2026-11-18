@@ -33,7 +33,7 @@ namespace OM::Transmission {
 
 namespace {
 
-std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setup, PerHostParams& per_host_params,
+std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setup, const PerHostParams& per_host_params,
                                                    util::MasterRng& /*transmission_rng*/, mon::CtsColumns& continuous) {
     const util::ModelOptionFlags& options = *setup.options;
     if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
@@ -44,12 +44,40 @@ std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setu
                                    options.option(util::VaccineGenotype), clock, continuous);
 }
 
-std::unique_ptr<TransmissionModel> make_vector(const TransmissionSetup& setup, PerHostParams& per_host_params,
+std::unique_ptr<TransmissionModel> make_vector(const TransmissionSetup& setup, const PerHostParams& per_host_params,
                                                util::MasterRng& transmission_rng, mon::CtsColumns& continuous) {
     return create_vector_model(*setup.entomology, setup.population_size, per_host_params, transmission_rng,
                                *setup.genotypes, *setup.options, *setup.clock, *setup.command_line, continuous);
 }
 
+}
+
+std::vector<config::AnophelesParams> sorted_anopheles(const config::Vector& vector) {
+    std::vector<config::AnophelesParams> anopheles = vector.anopheles;
+    if (anopheles.empty())
+        throw util::XmlScenarioError("Can't use Vector model without data for at least one anopheles species!");
+    if (std::ranges::any_of(
+            anopheles, [](const config::AnophelesParams& anoph) { return !anoph.seasonality.annual_eir.has_value(); }))
+        throw util::XmlScenarioError("entomology.anopheles.seasonality.annualEIR is required at the moment");
+    std::ranges::sort(anopheles, anopheles_compare);
+    return anopheles;
+}
+
+PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to_mosquitoes,
+                                   const config::Entomology& entomology, int population_size,
+                                   const util::ModelOptionFlags& options, const Clock& clock,
+                                   const util::CommandLineOptions& command_line) {
+    std::vector<PerHostAnophParams> species;
+    std::map<std::string, size_t> species_index;
+    if (const auto* vector = std::get_if<config::Vector>(&entomology.data)) {
+        for (const config::AnophelesParams& anoph : sorted_anopheles(*vector)) {
+            species_index[anoph.mosquito] = species.size();
+            PerHostAnophParams& params = species.emplace_back(anoph.mosq, options);
+            params.ento_availability_factor =
+                Anopheles::availability_rates(mosquito_params(anoph), nhh_params(anoph)).human_factor(population_size);
+        }
+    }
+    return {availability_to_mosquitoes, clock, command_line, std::move(species), std::move(species_index)};
 }
 
 std::string_view model_name(const config::Entomology& entomology) {
@@ -66,7 +94,7 @@ void register_transmission_models(TransmissionModelRegistry& registry) {
 
 std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionModelRegistry& registry,
                                                              const TransmissionSetup& setup,
-                                                             PerHostParams& per_host_params,
+                                                             const PerHostParams& per_host_params,
                                                              util::MasterRng& transmission_rng,
                                                              mon::CtsColumns& continuous) {
     const config::Entomology& entomology = *setup.entomology;

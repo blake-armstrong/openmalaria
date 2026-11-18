@@ -73,9 +73,52 @@ inline bool anopheles_compare(const config::AnophelesParams& a1, const config::A
             a2.seasonality.annual_eir.value()); // NOLINT(bugprone-unchecked-optional-access)
 }
 
+std::vector<config::AnophelesParams> sorted_anopheles(const config::Vector& vector);
+
+inline Anopheles::MosquitoParams mosquito_params(const config::AnophelesParams& anoph) {
+    const config::Mosq& mosq = anoph.mosq;
+
+    Anopheles::MosquitoParams mosq_params;
+    mosq_params.name = anoph.mosquito;
+    mosq_params.laid_eggs_same_day_proportion = mosq.laid_eggs_same_day_proportion;
+    mosq_params.survival_feeding_cycle_probability = mosq.survival_feeding_cycle_probability;
+    mosq_params.human_blood_index = mosq.human_blood_index;
+    mosq_params.prob_biting = mosq.prob_biting.mean;
+    mosq_params.prob_find_rest_site = mosq.prob_find_rest_site.mean;
+    mosq_params.prob_resting = mosq.prob_resting.mean;
+    mosq_params.prob_ovipositing = mosq.prob_ovipositing;
+    mosq_params.seeking_duration = mosq.seeking_duration;
+    mosq_params.prob_mosq_survival_ovipositing = mosq.prob_ovipositing;
+    mosq_params.rest_duration = Sim::from_days(mosq.rest_duration);
+    mosq_params.eip_duration = Sim::from_days(mosq.extrinsic_incubation_period);
+    mosq_params.min_infected_threshold = mosq.min_infected_threshold;
+
+    if (Sim::one_day() > mosq_params.rest_duration || mosq_params.rest_duration * 2 >= mosq_params.eip_duration) {
+        // TODO: limit was EIPDuration >= mosqRestDuration >= 1
+        // but in usage of ftauArray this wasn't enough. Check why.
+        throw util::XmlScenarioError("Code expects EIPDuration > 2*mosqRestDuration >= 2");
+    }
+    return mosq_params;
+}
+
+inline std::vector<Anopheles::NhhParams> nhh_params(const config::AnophelesParams& anoph) {
+    std::vector<Anopheles::NhhParams> nhhs;
+    for (const config::NonHumanHost& host : anoph.non_human_hosts) {
+        Anopheles::NhhParams nhh;
+        nhh.mosq_relative_ento_availability = host.mosq_relative_ento_availability;
+        nhh.mosq_prob_biting = host.mosq_prob_biting;
+        nhh.mosq_prob_find_rest_site = host.mosq_prob_find_rest_site;
+        nhh.mosq_prob_resting = host.mosq_prob_resting;
+        nhh.host_fecundity_factor = host.host_fecundity_factor.value_or(1.0);
+        nhh.name = host.name;
+        nhhs.push_back(nhh);
+    }
+    return nhhs;
+}
+
 inline std::unique_ptr<Anopheles::AnophelesModel>
 create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vector<double>& initialisation_eir,
-                       int population_size, int intervention_mode, PerHostParams& per_host_params,
+                       int population_size, int intervention_mode, const PerHostParams& per_host_params,
                        const WithinHost::GenotypeRegistry& genotypes, const util::ModelOptionFlags& options,
                        const Clock& clock, const util::CommandLineOptions& command_line) {
     std::unique_ptr<Anopheles::AnophelesModel> anoph_model;
@@ -238,41 +281,8 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vect
             init_eir365[d] *= 1.0 / static_cast<double>(n_days[d]);
     }
 
-    // -----  Set model variables  -----
-    const config::Mosq& mosq = anoph.mosq;
-
-    Anopheles::MosquitoParams mosq_params;
-    mosq_params.name = anoph.mosquito;
-    mosq_params.laid_eggs_same_day_proportion = mosq.laid_eggs_same_day_proportion;
-    mosq_params.survival_feeding_cycle_probability = mosq.survival_feeding_cycle_probability;
-    mosq_params.human_blood_index = mosq.human_blood_index;
-    mosq_params.prob_biting = mosq.prob_biting.mean;
-    mosq_params.prob_find_rest_site = mosq.prob_find_rest_site.mean;
-    mosq_params.prob_resting = mosq.prob_resting.mean;
-    mosq_params.prob_ovipositing = mosq.prob_ovipositing;
-    mosq_params.seeking_duration = mosq.seeking_duration;
-    mosq_params.prob_mosq_survival_ovipositing = mosq.prob_ovipositing;
-    mosq_params.rest_duration = Sim::from_days(mosq.rest_duration);
-    mosq_params.eip_duration = Sim::from_days(mosq.extrinsic_incubation_period);
-    mosq_params.min_infected_threshold = mosq.min_infected_threshold;
-
-    if (Sim::one_day() > mosq_params.rest_duration || mosq_params.rest_duration * 2 >= mosq_params.eip_duration) {
-        // TODO: limit was EIPDuration >= mosqRestDuration >= 1
-        // but in usage of ftauArray this wasn't enough. Check why.
-        throw util::XmlScenarioError("Code expects EIPDuration > 2*mosqRestDuration >= 2");
-    }
-
-    std::vector<Anopheles::NhhParams> nhhs;
-    for (const config::NonHumanHost& host : anoph.non_human_hosts) {
-        Anopheles::NhhParams nhh;
-        nhh.mosq_relative_ento_availability = host.mosq_relative_ento_availability;
-        nhh.mosq_prob_biting = host.mosq_prob_biting;
-        nhh.mosq_prob_find_rest_site = host.mosq_prob_find_rest_site;
-        nhh.mosq_prob_resting = host.mosq_prob_resting;
-        nhh.host_fecundity_factor = host.host_fecundity_factor.value_or(1.0);
-        nhh.name = host.name;
-        nhhs.push_back(nhh);
-    }
+    const Anopheles::MosquitoParams mosq_params = mosquito_params(anoph);
+    const std::vector<Anopheles::NhhParams> nhhs = nhh_params(anoph);
 
     // Initial estimate of the proportion of mosquitoes which are infectious, s: S_v(t) = s*N_v(t). Used as a starting value and then fit.
     const double prop_infectious = 0.021;
@@ -280,7 +290,7 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vect
     const double prop_infected = 0.078;
 
     anoph_model->initialise(i, mosq_params, per_host_params, genotypes);
-    anoph_model->init_availability(i, nhhs, population_size, per_host_params);
+    anoph_model->init_availability(nhhs, Anopheles::availability_rates(mosq_params, nhhs), population_size);
     anoph_model->init_eir(init_eir365, fs_coeffic, eir_rotate_angle, prop_infectious, prop_infected,
                           command_line.option(util::CommandLine::PrintAnnualEir));
 
@@ -291,11 +301,12 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vect
 }
 
 inline std::unique_ptr<VectorModel>
-create_vector_model(const config::Entomology& ento_data, int population_size, PerHostParams& per_host_params,
+create_vector_model(const config::Entomology& ento_data, int population_size, const PerHostParams& per_host_params,
                     util::MasterRng& transmission_rng, const WithinHost::GenotypeRegistry& genotypes,
                     const util::ModelOptionFlags& options, const Clock& clock,
                     const util::CommandLineOptions& command_line, mon::CtsColumns& continuous) {
-    std::vector<config::AnophelesParams> anopheles_list = std::get<config::Vector>(ento_data.data).anopheles;
+    const std::vector<config::AnophelesParams> anopheles_list =
+        sorted_anopheles(std::get<config::Vector>(ento_data.data));
 
     const int intervention_mode = read_mode(ento_data.mode);
 
@@ -304,25 +315,9 @@ create_vector_model(const config::Entomology& ento_data, int population_size, Pe
 
     std::vector<std::unique_ptr<Anopheles::AnophelesModel>> species;
     std::vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators;
-    std::map<std::string, size_t> species_index;
 
-    const size_t num_species = anopheles_list.size();
-
-    if (num_species < 1)
-        throw util::XmlScenarioError("Can't use Vector model without data for at least one anopheles species!");
-
-    if (std::ranges::any_of(anopheles_list, [](const config::AnophelesParams& anoph) {
-            return !anoph.seasonality.annual_eir.has_value();
-        }))
-        throw util::XmlScenarioError("entomology.anopheles.seasonality.annualEIR is required at the moment");
-
-    // Sort Anopheles by Decreasing EIR
-    std::ranges::sort(anopheles_list, anopheles_compare);
-
-    for (size_t i = 0; i < num_species; ++i) {
+    for (size_t i = 0; i < anopheles_list.size(); ++i) {
         const auto& anoph = anopheles_list[i];
-
-        per_host_params.add_species(anoph.mosq, options);
 
         std::unique_ptr<Anopheles::AnophelesModel> anoph_model =
             create_anopheles_model(i, anoph, initialisation_eir, population_size, intervention_mode, per_host_params,
@@ -333,7 +328,6 @@ create_vector_model(const config::Entomology& ento_data, int population_size, Pe
         else
             estimator = std::make_unique<Anopheles::EmergenceRateAdaptiveFitter>(*anoph_model);
 
-        species_index[anoph_model->mosq.name] = i;
         species.push_back(std::move(anoph_model));
         emergence_rate_estimators.push_back(std::move(estimator));
     }
@@ -345,10 +339,10 @@ create_vector_model(const config::Entomology& ento_data, int population_size, Pe
         // speciesIndex.clear();
     }
 
-    return std::make_unique<VectorModel>(initialisation_eir, intervention_mode, std::move(species),
-                                         std::move(emergence_rate_estimators), species_index, population_size,
-                                         transmission_rng, genotypes.count(), per_host_params.adult_age(clock),
-                                         options.option(util::VaccineGenotype), clock, continuous);
+    return std::make_unique<VectorModel>(
+        initialisation_eir, intervention_mode, std::move(species), std::move(emergence_rate_estimators),
+        per_host_params.species_index(), population_size, transmission_rng, genotypes.count(),
+        per_host_params.adult_age(clock), options.option(util::VaccineGenotype), clock, continuous);
 }
 
 struct TransmissionSetup {
@@ -360,7 +354,12 @@ struct TransmissionSetup {
     const util::CommandLineOptions* command_line = nullptr;
 };
 
-using TransmissionModelRegistry = Registry<TransmissionModel, PerHostParams&, util::MasterRng&, mon::CtsColumns&>;
+using TransmissionModelRegistry = Registry<TransmissionModel, const PerHostParams&, util::MasterRng&, mon::CtsColumns&>;
+
+PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to_mosquitoes,
+                                   const config::Entomology& entomology, int population_size,
+                                   const util::ModelOptionFlags& options, const Clock& clock,
+                                   const util::CommandLineOptions& command_line);
 
 std::string_view model_name(const config::Entomology& entomology);
 
@@ -368,7 +367,7 @@ void register_transmission_models(TransmissionModelRegistry& registry);
 
 std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionModelRegistry& registry,
                                                              const TransmissionSetup& setup,
-                                                             PerHostParams& per_host_params,
+                                                             const PerHostParams& per_host_params,
                                                              util::MasterRng& transmission_rng,
                                                              mon::CtsColumns& continuous);
 } // namespace OM::Transmission
