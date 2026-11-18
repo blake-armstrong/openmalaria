@@ -34,6 +34,7 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <span>
@@ -56,17 +57,28 @@ std::vector<std::vector<char*>> split_runs(std::span<char*> args) {
     return runs;
 }
 
-struct LoadedRun {
+struct RunSpec {
     OM::util::CommandLineOptions command_line;
-    OM::config::Scenario scenario;
+    std::shared_ptr<const OM::Model> model;
 };
 
-LoadedRun load(const std::vector<char*>& args) {
-    OM::util::CommandLineOptions command_line = OM::util::CommandLine::parse(args);
-    OM::config::Scenario scenario = OM::io::xml::load_scenario(
-        command_line.scenario_path(),
-        {.deprecation_warnings = command_line.option(OM::util::CommandLine::DeprecationWarnings)});
-    return {.command_line = std::move(command_line), .scenario = std::move(scenario)};
+std::vector<RunSpec> load_runs(const std::vector<std::vector<char*>>& runs) {
+    std::map<std::string, std::shared_ptr<const OM::Model>> models;
+    std::vector<RunSpec> specs;
+    specs.reserve(runs.size());
+    for (const std::vector<char*>& args : runs) {
+        OM::util::CommandLineOptions command_line = OM::util::CommandLine::parse(args);
+        std::shared_ptr<const OM::Model>& model = models[command_line.scenario_path()];
+        if (!model) {
+            model = std::make_shared<const OM::Model>(
+                OM::io::xml::load_scenario(
+                    command_line.scenario_path(),
+                    {.deprecation_warnings = command_line.option(OM::util::CommandLine::DeprecationWarnings)}),
+                command_line);
+        }
+        specs.push_back({.command_line = std::move(command_line), .model = model});
+    }
+    return specs;
 }
 
 OM::mon::SurveyFileReporter survey_reporter(const OM::util::CommandLineOptions& command_line) {
@@ -76,9 +88,8 @@ OM::mon::SurveyFileReporter survey_reporter(const OM::util::CommandLineOptions& 
 }
 
 struct Run {
-    explicit Run(LoadedRun loaded)
-        : surveys(survey_reporter(loaded.command_line)), ctsout(loaded.command_line.ctsout_name()),
-          simulation(std::make_shared<const OM::Model>(loaded.scenario, std::move(loaded.command_line))) {
+    explicit Run(const RunSpec& spec)
+        : surveys(survey_reporter(spec.command_line)), ctsout(spec.command_line.ctsout_name()), simulation(spec.model) {
         simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
     }
@@ -88,9 +99,7 @@ struct Run {
     OM::Simulation simulation;
 };
 
-std::unique_ptr<Run> make_run(LoadedRun loaded) { return std::make_unique<Run>(std::move(loaded)); }
-
-std::unique_ptr<Run> make_run(const std::vector<char*>& args) { return make_run(load(args)); }
+void run_one(const RunSpec& spec) { Run(spec).simulation.run(OM::CheckpointOptions{}); }
 
 void rethrow_first(const std::vector<std::exception_ptr>& errors) {
     for (const std::exception_ptr& error : errors) {
@@ -98,8 +107,6 @@ void rethrow_first(const std::vector<std::exception_ptr>& errors) {
             std::rethrow_exception(error);
     }
 }
-
-void run_one(const std::vector<char*>& args) { make_run(args)->simulation.run(OM::CheckpointOptions{}); }
 
 class Turns {
 public:
@@ -140,7 +147,7 @@ private:
     size_t turn = 0;
 };
 
-void run_interleaved(const std::vector<std::vector<char*>>& runs) {
+void run_interleaved(const std::vector<RunSpec>& runs) {
     Turns turns(runs.size());
     std::vector<std::exception_ptr> errors(runs.size());
     std::vector<std::thread> threads;
@@ -149,7 +156,7 @@ void run_interleaved(const std::vector<std::vector<char*>>& runs) {
         threads.emplace_back([&, index] {
             turns.wait(index);
             try {
-                std::unique_ptr<Run> run = make_run(runs[index]);
+                auto run = std::make_unique<Run>(runs[index]);
                 run->simulation.set_step_hook([&] { turns.pass(index); });
                 run->simulation.run(OM::CheckpointOptions{});
             } catch (...) {
@@ -163,21 +170,16 @@ void run_interleaved(const std::vector<std::vector<char*>>& runs) {
     rethrow_first(errors);
 }
 
-void run_parallel(const std::vector<std::vector<char*>>& runs, size_t thread_count) {
-    std::vector<LoadedRun> loaded;
-    loaded.reserve(runs.size());
-    for (const std::vector<char*>& run_args : runs)
-        loaded.push_back(load(run_args));
-
+void run_parallel(const std::vector<RunSpec>& runs, size_t thread_count) {
     std::atomic<size_t> next = 0;
-    std::vector<std::exception_ptr> errors(loaded.size());
+    std::vector<std::exception_ptr> errors(runs.size());
     std::vector<std::thread> threads;
     threads.reserve(thread_count);
-    for (size_t thread = 0; thread < std::min(thread_count, loaded.size()); ++thread) {
+    for (size_t thread = 0; thread < std::min(thread_count, runs.size()); ++thread) {
         threads.emplace_back([&] {
-            for (size_t index = next++; index < loaded.size(); index = next++) {
+            for (size_t index = next++; index < runs.size(); index = next++) {
                 try {
-                    make_run(std::move(loaded[index]))->simulation.run(OM::CheckpointOptions{});
+                    run_one(runs[index]);
                 } catch (...) {
                     errors[index] = std::current_exception();
                 }
@@ -205,14 +207,14 @@ int main(int argc, char* argv[]) {
             args[2] = args[0];
             args = args.subspan(2);
         }
-        const std::vector<std::vector<char*>> runs = split_runs(args);
+        const std::vector<RunSpec> runs = load_runs(split_runs(args));
         if (mode == "--interleave")
             run_interleaved(runs);
         else if (thread_count > 0)
             run_parallel(runs, thread_count);
         else {
-            for (const std::vector<char*>& run_args : runs)
-                run_one(run_args);
+            for (const RunSpec& spec : runs)
+                run_one(spec);
         }
     } catch (const OM::util::BaseException& e) {
         std::cerr << "Error: " << e.message() << '\n';

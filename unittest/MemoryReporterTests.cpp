@@ -101,9 +101,19 @@ public:
 
     void run(const std::string& scenario, const std::vector<mon::Reporter*>& reporters,
              const CheckpointOptions& checkpointing = {}) const {
+        run(model(scenario), reporters, checkpointing);
+    }
+
+    std::shared_ptr<const Model> model(const std::string& scenario) const {
         const config::Scenario& config = small_scenario(scenario);
         const WorkingDirectory cwd(dir.path());
-        Simulation simulation(std::make_shared<const Model>(config, command_line(scenario)));
+        return std::make_shared<const Model>(config, command_line(scenario));
+    }
+
+    void run(const std::shared_ptr<const Model>& model, const std::vector<mon::Reporter*>& reporters,
+             const CheckpointOptions& checkpointing = {}, std::optional<uint64_t> seed = {}) const {
+        const WorkingDirectory cwd(dir.path());
+        Simulation simulation(model, seed.value_or(model->seed()));
         for (mon::Reporter* reporter : reporters)
             simulation.add_reporter(*reporter);
         simulation.run(checkpointing);
@@ -330,4 +340,37 @@ TEST_CASE("the memory reporter's tables survive a checkpoint stop and resume",
     REQUIRE(stopped.ctsout().size() > 0);
     check_same(resumed.surveys(), uninterrupted.surveys());
     check_same(resumed.ctsout(), uninterrupted.ctsout());
+}
+
+TEST_CASE("simulations share one Model and differ only by their seed", "[simulation][scenario]") {
+    const std::string scenario = GENERATE("SimpleMPDTest", "Cohort");
+    CAPTURE(scenario);
+    const ScenarioDir dir;
+    const std::shared_ptr<const Model> model = dir.model(scenario);
+
+    mon::MemoryReporter own_model;
+    dir.run(scenario, {&own_model});
+    mon::MemoryReporter first;
+    dir.run(model, {&first});
+    mon::MemoryReporter second;
+    dir.run(model, {&second});
+    mon::MemoryReporter scenario_seed;
+    dir.run(model, {&scenario_seed}, {}, model->seed());
+    mon::MemoryReporter other_seed;
+    dir.run(model, {&other_seed}, {}, model->seed() + 1);
+
+    REQUIRE(first.surveys().size() > 0);
+    check_same(first.surveys(), own_model.surveys());
+    check_same(first.ctsout(), own_model.ctsout());
+    check_same(second.surveys(), first.surveys());
+    check_same(second.ctsout(), first.ctsout());
+    check_same(scenario_seed.surveys(), first.surveys());
+    CHECK(other_seed.surveys().value != first.surveys().value);
+}
+
+TEST_CASE("the Model raises the transmission model's input errors", "[simulation][scenario]") {
+    config::Scenario config = small_scenario("1");
+    auto& non_vector = std::get<config::NonVector>(config.entomology.data);
+    non_vector.eir_daily.resize(10);
+    CHECK_THROWS_AS(Model(config, command_line("1")), util::XmlScenarioError);
 }

@@ -2,12 +2,14 @@
 """G-two-sims: run several scenarios in one process and check that each gives output.txt
 and ctsout.txt byte-identical to test/expected/, i.e. to a run of its own.
 
-The driver (openMalaria-two-sims) runs one Simulation per group of command-line arguments:
-by default in order, each constructed after the previous one is destroyed; with --interleave
-all alive together, taking turns one time step at a time; with --parallel N on N threads at
-once (the scenarios are parsed first, one at a time, then each thread constructs and runs the
-next simulation not yet taken). The run happens in a fresh temporary directory, which is
-removed afterwards unless the check fails or --keep is given.
+The driver (openMalaria-two-sims) first builds one Model per distinct scenario, from the
+options of the scenario's first group of command-line arguments, then runs one Simulation of
+that Model per group: by default in order, each constructed after the previous one is
+destroyed; with --interleave all alive together, taking turns one time step at a time; with
+--parallel N on N threads at once, each thread constructing and running the next simulation
+not yet taken. A scenario named more than once is so run from one shared Model. The run happens
+in a fresh temporary directory, which is removed afterwards unless the check fails or --keep is
+given.
 """
 import argparse
 import filecmp
