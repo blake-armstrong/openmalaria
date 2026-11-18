@@ -25,6 +25,7 @@
 #include "components/within_host/Diagnostic.h"
 #include "components/within_host/Genotypes.h"
 #include "components/clinical/pathogenesis/PathogenesisModel.h"
+#include "core/monitoring/surveys.h"
 #include "core/util/errors.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/AgeGroupInterpolation.h"
@@ -40,7 +41,7 @@ namespace OM::WithinHost {
 // -----  Initialization  -----
 
 CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::HumanWeight>& weight,
-                                               const CommonInfectionModel& infection, const mon::Recorder& monitoring,
+                                               const CommonInfectionModel& infection, const mon::Surveys& surveys,
                                                const Clock& clock, const util::CommandLineOptions& command_line)
     : infection(infection) {
     assert(clock.one_ts() == Sim::from_days(1) || clock.one_ts() == Sim::from_days(5));
@@ -53,8 +54,8 @@ CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::Human
     // hetWeightMult must be large enough that birth weight is at least 0.5 kg:
     min_het_mass_mult = 0.5 / mass_by_age.eval(0.0);
 
-    report_infected_or_patent_infected =
-        mon::is_used(monitoring, mon::measure("totalInfs")) || mon::is_used(monitoring, mon::measure("totalPatentInf"));
+    report_infected_or_patent_infected = mon::measure_reported(surveys, mon::measure("totalInfs")) ||
+                                         mon::measure_reported(surveys, mon::measure("totalPatentInf"));
 }
 
 CommonWithinHost::CommonWithinHost(const FalciparumParams& params, const Pathogenesis::PathogenesisParams& pathogenesis,

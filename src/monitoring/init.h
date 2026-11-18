@@ -39,13 +39,12 @@ class CommandLineOptions;
 
 namespace OM::mon {
 
-struct Recorder;
 struct Surveys;
 
 SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const Clock& clock,
                           const util::CommandLineOptions& command_line);
-void init_reporting(Surveys& surveys, Recorder& recorder, const config::SurveyOptions& survey_options, size_t n_species,
-                    size_t n_drugs, size_t n_genotypes, bool diagnostic_allows_false_positives);
+void init_reporting(Surveys& surveys, const config::SurveyOptions& survey_options, size_t n_species, size_t n_drugs,
+                    size_t n_genotypes, bool diagnostic_allows_false_positives);
 void init_cohorts(Surveys& surveys, const config::Monitoring& monitoring,
                   const std::function<size_t(const std::string&)>& component_index);
 

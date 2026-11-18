@@ -23,6 +23,8 @@
 #include "core/monitoring/surveys.h"
 #include "core/util/errors.h"
 
+#include <algorithm>
+
 namespace OM::mon {
 
 size_t add_condition(Surveys& surveys, const std::string& measure_name, double min_value, double max_value,
@@ -39,11 +41,19 @@ size_t add_condition(Surveys& surveys, const std::string& measure_name, double m
     return surveys.conditions.size() - 1;
 }
 
-void add_condition_stores(Recorder& recorder, const Surveys& surveys) {
+bool measure_reported(const Surveys& surveys, Measure measure) {
+    return std::ranges::any_of(surveys.reported_measures,
+                               [measure](const OutMeasure& om) { return om.measure == measure; });
+}
+
+Recorder make_recorder(const Surveys& surveys) {
+    Recorder recorder;
+    init_stores(recorder, surveys.reported_measures, surveys.store_dims);
     for (const Condition& condition : surveys.conditions) {
         ensure_condition_store(recorder, condition.output);
         recorder.condition_values.push_back(condition.initial_state);
     }
+    return recorder;
 }
 
 void update_age_group(const Surveys& surveys, size_t& index, SimTime age) {

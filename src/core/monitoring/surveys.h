@@ -56,11 +56,14 @@ struct Surveys {
     std::vector<uint32_t> cohort_sub_pop_numbers;
     std::map<size_t, uint32_t> cohort_sub_pop_ids;
     std::vector<Condition> conditions;
+    std::vector<OutMeasure> reported_measures;
+    StoreDims store_dims;
 };
 
 size_t add_condition(Surveys& surveys, const std::string& measure_name, double min_value, double max_value,
                      bool initial_state);
-void add_condition_stores(Recorder& recorder, const Surveys& surveys);
+bool measure_reported(const Surveys& surveys, Measure measure);
+Recorder make_recorder(const Surveys& surveys);
 void update_age_group(const Surveys& surveys, size_t& index, SimTime age);
 uint32_t update_cohort_set(const Surveys& surveys, uint32_t old, size_t sub_pop, bool is_member);
 

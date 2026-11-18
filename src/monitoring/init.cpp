@@ -53,8 +53,8 @@ void init_age_groups(Surveys& surveys, const config::MonitoringAgeGroups& age_gr
 
 } // namespace
 
-void init_reporting(Surveys& surveys, Recorder& recorder, const config::SurveyOptions& survey_options, size_t n_species,
-                    size_t n_drugs, size_t n_genotypes, bool diagnostic_allows_false_positives) {
+void init_reporting(Surveys& surveys, const config::SurveyOptions& survey_options, size_t n_species, size_t n_drugs,
+                    size_t n_genotypes, bool diagnostic_allows_false_positives) {
     surveys.report_imr = -1;
     std::vector<OutMeasure> reported_measures;
     reported_measures.reserve(survey_options.options.size());
@@ -110,13 +110,13 @@ void init_reporting(Surveys& surveys, Recorder& recorder, const config::SurveyOp
     }
     std::ranges::sort(reported_measures,
                       [](const OutMeasure& lhs, const OutMeasure& rhs) { return lhs.out_id < rhs.out_id; });
-    init_stores(recorder, reported_measures,
-                StoreDims{.n_surveys = surveys.n_surveys,
-                          .n_ages = surveys.age_group_upper_bound.size(),
-                          .n_cohorts = surveys.n_cohorts,
-                          .n_species = n_species,
-                          .n_genotypes = n_genotypes,
-                          .n_drugs = n_drugs});
+    surveys.reported_measures = std::move(reported_measures);
+    surveys.store_dims = StoreDims{.n_surveys = surveys.n_surveys,
+                                   .n_ages = surveys.age_group_upper_bound.size(),
+                                   .n_cohorts = surveys.n_cohorts,
+                                   .n_species = n_species,
+                                   .n_genotypes = n_genotypes,
+                                   .n_drugs = n_drugs};
 }
 
 SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const Clock& clock,

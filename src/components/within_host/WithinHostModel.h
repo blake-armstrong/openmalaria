@@ -58,7 +58,7 @@ struct WithinHostSetup {
     const util::CommandLineOptions* command_line = nullptr;
     const GenotypeRegistry* genotypes = nullptr;
     const DiagnosticRegistry* diagnostics = nullptr;
-    const mon::Recorder* recorder = nullptr;
+    const mon::Surveys* surveys = nullptr;
     const config::WithinHost* within_host = nullptr;
     const std::optional<config::ModelParameters>* model_parameters = nullptr;
     const config::Clinical* clinical = nullptr;

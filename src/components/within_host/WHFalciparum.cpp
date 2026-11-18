@@ -32,7 +32,7 @@
 #include "components/within_host/Treatments.h"
 #include "components/within_host/Genotypes.h"
 #include "components/host/Human.h"
-#include "core/monitoring/recorder.h"
+#include "core/monitoring/surveys.h"
 #include "core/util/random.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
@@ -47,7 +47,7 @@ using namespace OM::util;
 
 FalciparumParams::FalciparumParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                                    const GenotypeRegistry& genotypes, const DiagnosticRegistry& diagnostics,
-                                   const mon::Recorder& monitoring, const Clock& clock)
+                                   const mon::Surveys& surveys, const Clock& clock)
     : sigma_i(sqrt(parameters[Parameter::SigmaISq])), imm_penalty_22(1 - exp(parameters[Parameter::ImmunityPenalty])),
       imm_effector_remain(exp(-parameters[Parameter::ImmuneEffectorDecay])),
       asex_imm_remain(exp(-parameters[Parameter::AsexualImmunityDecay])),
@@ -55,9 +55,9 @@ FalciparumParams::FalciparumParams(const OM::Parameters& parameters, const util:
       inv_cumulative_h_star(1.0 / parameters[Parameter::CumulativeHStar]),
       alpha_m(1.0 - exp(-parameters[Parameter::NegLogOneMinusAlphaM])), decay_m(parameters[Parameter::DecayM]),
       y_lag_len(clock.in_steps(Sim::from_days(20)) + 1),
-      report_infections_by_genotype(mon::is_used(monitoring, mon::measure("nInfectByGenotype")) ||
-                                    mon::is_used(monitoring, mon::measure("nPatentByGenotype")) ||
-                                    mon::is_used(monitoring, mon::measure("logDensByGenotype"))),
+      report_infections_by_genotype(mon::measure_reported(surveys, mon::measure("nInfectByGenotype")) ||
+                                    mon::measure_reported(surveys, mon::measure("nPatentByGenotype")) ||
+                                    mon::measure_reported(surveys, mon::measure("logDensByGenotype"))),
       vaccine_genotype(options.option(util::VaccineGenotype)), genotypes(&genotypes), diagnostics(&diagnostics) {}
 
 // -----  Non-static  -----

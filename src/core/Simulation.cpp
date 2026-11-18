@@ -103,7 +103,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
 
     // 5) elements depending on only elements initialised in (4).
     const config::WithinHost& within_host_config = scenario.within_host;
-    mon::init_reporting(surveys, recorder, monitoring_config.survey_options, species_count(entomology),
+    mon::init_reporting(surveys, monitoring_config.survey_options, species_count(entomology),
                         drug_count(within_host_config), genotypes.count(),
                         diagnostics.monitoring_diagnostic().allows_false_positives());
 
@@ -127,7 +127,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                            .command_line = &command_line,
                                            .genotypes = &genotypes,
                                            .diagnostics = &diagnostics,
-                                           .recorder = &recorder,
+                                           .surveys = &surveys,
                                            .within_host = &within_host_config,
                                            .model_parameters = &model_setup.parameters,
                                            .clinical = &clinical_config,
@@ -181,7 +181,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     const std::vector<const config::HealthSystem*> health_system_changes =
         intervention_manager.init(interventions, registries.human_components, per_host_params, diagnostics, genotypes,
                                   within_host_model, decision_trees, model_options, command_line, clock, surveys);
-    mon::add_condition_stores(recorder, surveys);
+    recorder = mon::make_recorder(surveys);
     if (auto* vector_model = dynamic_cast<Transmission::VectorModel*>(transmission_model.get()))
         vector_model->apply_interventions(intervention_manager.vector_interventions_to_apply());
     clinical.add_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,

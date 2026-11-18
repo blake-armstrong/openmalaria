@@ -29,7 +29,7 @@
 #include "components/pkpd/PkPdParams.h"
 #include "core/config/health_system.h"
 #include "core/config/within_host.h"
-#include "core/monitoring/recorder.h"
+#include "core/monitoring/surveys.h"
 #include "core/util/errors.h"
 
 #include <cassert>
@@ -46,11 +46,11 @@ SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parame
     return clock.to_steps(model_parameters ? model_parameters->latent_p : WithoutParameters);
 }
 
-bool any_patent_infected_measure_used(const mon::Recorder& monitoring) {
-    return mon::is_used(monitoring, mon::measure("totalPatentInf")) ||
-           mon::is_used(monitoring, mon::measure("totalPatentInf_Imported")) ||
-           mon::is_used(monitoring, mon::measure("totalPatentInf_Introduced")) ||
-           mon::is_used(monitoring, mon::measure("totalPatentInf_Indigenous"));
+bool any_patent_infected_measure_used(const mon::Surveys& surveys) {
+    return mon::measure_reported(surveys, mon::measure("totalPatentInf")) ||
+           mon::measure_reported(surveys, mon::measure("totalPatentInf_Imported")) ||
+           mon::measure_reported(surveys, mon::measure("totalPatentInf_Introduced")) ||
+           mon::measure_reported(surveys, mon::measure("totalPatentInf_Indigenous"));
 }
 
 Pathogenesis::PathogenesisSetup pathogenesis_setup(const WithinHostSetup& setup) {
@@ -64,7 +64,7 @@ Pathogenesis::PathogenesisSetup pathogenesis_setup(const WithinHostSetup& setup)
 void set_falciparum_params(WithinHostModel& model, const WithinHostSetup& setup,
                            const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
     model.falciparum = FalciparumParams(*setup.parameters, *setup.options, *setup.genotypes, *setup.diagnostics,
-                                        *setup.recorder, *setup.clock);
+                                        *setup.surveys, *setup.clock);
     model.pathogenesis = std::move(*pathogenesis.create(setup.pathogenesis, pathogenesis_setup(setup)));
     model.falciparum.latent_p = read_latent_p(*setup.model_parameters, *setup.clock);
 }
@@ -88,7 +88,7 @@ std::unique_ptr<WithinHostModel> make_descriptive(const WithinHostSetup& setup,
     model->kind = WithinHostModel::Kind::Descriptive;
     model->descriptive.infection =
         DescriptiveInfectionParams(*setup.parameters, *setup.options, *setup.command_line, *setup.clock);
-    model->descriptive.report_patent_infected = any_patent_infected_measure_used(*setup.recorder);
+    model->descriptive.report_patent_infected = any_patent_infected_measure_used(*setup.surveys);
     return model;
 }
 
@@ -98,7 +98,7 @@ std::unique_ptr<WithinHostModel> make_common(const WithinHostSetup& setup, const
     set_falciparum_params(*model, setup, pathogenesis);
     model->kind = WithinHostModel::Kind::Common;
     model->common = CommonWithinHostParams(setup.within_host->weight, *infections.create(setup.infection, setup),
-                                           *setup.recorder, *setup.clock, *setup.command_line);
+                                           *setup.surveys, *setup.clock, *setup.command_line);
     model->common.pk_pd = pk_pd::PkPdParams(setup.within_host->pharmacology, *setup.genotypes, *setup.command_line);
     return model;
 }
