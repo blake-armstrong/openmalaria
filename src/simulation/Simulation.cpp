@@ -20,7 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "core/Simulation.h"
+#include "simulation/Simulation.h"
 
 #include "core/Parameters.h"
 #include "io/checkpoint/checkpoint.h"

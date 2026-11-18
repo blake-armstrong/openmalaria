@@ -26,7 +26,7 @@
 #include "core/util/CommandLine.h"
 #include "core/util/logging.h"
 
-#include "core/Simulation.h"
+#include "simulation/Simulation.h"
 #include "io/xml/scenario.h"
 #include "monitoring/file_reporters.h"
 

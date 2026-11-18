@@ -2,7 +2,8 @@
 """Check every #include in src/ and apps/ against the dependency rule.
 
 The rule is PLAN § Target layering: components and monitoring use core only,
-io uses core and components, only src/io/xml sees the generated schema/
+io uses core and components, simulation uses core, components, monitoring and
+io/checkpoint, only src/io/xml sees the generated schema/
 headers, Xerces-C and XSD, and apps/ uses the public API (include/openmalaria/)
 only. Edges that break it today are listed in util/layers_allowlist.txt, one
 "includer -> include" per line, as --list prints them. Exit 1 if an include
@@ -24,6 +25,7 @@ LAYERS = [
     ("src/core/", "core"),
     ("src/components/", "components"),
     ("src/monitoring/", "monitoring"),
+    ("src/simulation/", "simulation"),
     ("src/io/xml/", "io_xml"),
     ("src/io/checkpoint/", "io_checkpoint"),
     ("apps/", "apps"),
@@ -34,6 +36,7 @@ ALLOWED = {
     "core": {"core"},
     "components": {"core", "components"},
     "monitoring": {"core", "monitoring"},
+    "simulation": {"core", "components", "monitoring", "io_checkpoint", "simulation"},
     "io_xml": {"core", "components", "io_xml", "schema"},
     "io_checkpoint": {"core", "components", "io_checkpoint"},
     "apps": {"public", "apps"},

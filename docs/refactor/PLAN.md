@@ -704,7 +704,7 @@ apps/cli/              CLI (public API only)
 bindings/python/       nanobind module + openmalaria.app   (name to be confirmed, see J)
 .claude/skills/        cpp-style, cpp-lint, rename-module
 ```
-Dependency rule: `components` → `core`. `monitoring` → `core`. `simulation` → `core`, `components` and `monitoring` (R1: `Simulation` composes every component, so it cannot live in core; H1c1 moves it). `io` → `core`, `components` and `schema`. CLI and Python → the public API only.
+Dependency rule: `components` → `core`. `monitoring` → `core`. `simulation` → `core`, `components`, `monitoring` and `io/checkpoint` (R1: `Simulation` composes every component, so it cannot live in core; moved by H1c1c, which added `io/checkpoint` because the run writes its own checkpoint). `io` → `core`, `components` and `schema`. CLI and Python → the public API only.
 Third-party libraries follow the same rule (§ Modernisation policy): only `io/xml` sees Xerces-C and `scnXml`; CLI11 only in `apps/cli`; nanobind only in `bindings/python`; spdlog, Eigen and Boost.Math stay inside `src/`; TBB only in the platform and batch code. No public header includes any of them.
 
 ## Modernisation policy

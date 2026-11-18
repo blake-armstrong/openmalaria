@@ -116,7 +116,7 @@ set (OM_COMPONENTS_CPP
 )
 
 set (OM_SIMULATION_CPP
-  core/Simulation.cpp
+  simulation/Simulation.cpp
   io/checkpoint/checkpoint.cpp
 )
 
@@ -141,6 +141,7 @@ set (OM_IO_XML_CPP
 file (GLOB_RECURSE OM_CORE_H "${CMAKE_CURRENT_SOURCE_DIR}/core/*.h")
 file (GLOB_RECURSE OM_COMPONENTS_H "${CMAKE_CURRENT_SOURCE_DIR}/components/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/monitoring/*.h")
 file (GLOB_RECURSE OM_IO_CHECKPOINT_H "${CMAKE_CURRENT_SOURCE_DIR}/io/checkpoint/*.h")
+file (GLOB_RECURSE OM_SIMULATION_H "${CMAKE_CURRENT_SOURCE_DIR}/simulation/*.h")
 file (GLOB_RECURSE OM_IO_XML_H "${CMAKE_CURRENT_SOURCE_DIR}/io/xml/*.h")
 
 set (SPDLOG_USE_STD_FORMAT ON)
@@ -174,7 +175,7 @@ add_library (om_components ${OM_COMPONENTS_CPP} ${OM_COMPONENTS_H})
 target_include_directories (om_components SYSTEM PRIVATE ${Z_INCLUDE_DIRS})
 target_link_libraries (om_components PUBLIC om_core PRIVATE contrib om_eigen)
 
-add_library (om_simulation ${OM_SIMULATION_CPP} ${OM_IO_CHECKPOINT_H})
+add_library (om_simulation ${OM_SIMULATION_CPP} ${OM_SIMULATION_H} ${OM_IO_CHECKPOINT_H})
 target_include_directories (om_simulation SYSTEM PRIVATE ${Z_INCLUDE_DIRS})
 target_link_libraries (om_simulation PUBLIC om_components PRIVATE contrib)
 

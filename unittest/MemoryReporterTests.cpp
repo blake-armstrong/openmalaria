@@ -20,7 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "core/Simulation.h"
+#include "simulation/Simulation.h"
 #include "core/monitoring/OutMeasures.h"
 #include "core/util/CommandLine.h"
 #include "core/util/errors.h"
