@@ -87,10 +87,10 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
     if (demography.pop_size < 1)
         throw util::XmlScenarioError("demography.popSize must be at least 1");
     p.population_size = static_cast<size_t>(demography.pop_size);
-    const int population_size = demography.pop_size;
 
-    p.per_host_params = Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology,
-                                                           population_size, p.options, p.time_settings, p.command_line);
+    p.per_host_params =
+        Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology, demography.pop_size,
+                                           p.options, p.time_settings, p.command_line);
     p.infection_incidence = Host::InfectionIncidenceParams(p.parameters, p.options, p.time_settings);
     p.within_host =
         std::move(*p.registries.within_host.create(WithinHost::model_names(p.options).within_host, scenario, p));
@@ -107,15 +107,7 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
         util::MasterRngs rngs(p.seed);
         mon::CtsColumns columns;
         const std::unique_ptr<Transmission::TransmissionModel> transmission = Transmission::create_transmission_model(
-            p.registries.transmission,
-            Transmission::TransmissionSetup{.entomology = &p.entomology,
-                                            .population_size = population_size,
-                                            .genotypes = &p.genotypes,
-                                            .options = &p.options,
-                                            .clock = &clock,
-                                            .print_annual_eir =
-                                                p.command_line.option(util::CommandLine::PrintAnnualEir)},
-            p.per_host_params, rngs.transmission, columns);
+            p, clock, p.command_line.option(util::CommandLine::PrintAnnualEir), rngs.transmission, columns);
         p.annual_eir = transmission->annual_eir;
         if (p.command_line.option(util::CommandLine::PrintAnnualEir))
             logging::info("Total annual EIR: {:g}", p.annual_eir);

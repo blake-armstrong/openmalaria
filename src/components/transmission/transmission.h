@@ -40,6 +40,10 @@
 #include <variant>
 #include <vector>
 
+namespace OM {
+struct ModelParts;
+}
+
 namespace OM::Transmission {
 using namespace OM::util;
 
@@ -345,16 +349,8 @@ inline std::unique_ptr<VectorModel> create_vector_model(const config::Entomology
         per_host_params.adult_age(clock), options.option(util::VaccineGenotype), clock, continuous);
 }
 
-struct TransmissionSetup {
-    const config::Entomology* entomology = nullptr;
-    int population_size = 0;
-    const WithinHost::GenotypeRegistry* genotypes = nullptr;
-    const util::ModelOptionFlags* options = nullptr;
-    const Clock* clock = nullptr;
-    bool print_annual_eir = false;
-};
-
-using TransmissionModelRegistry = Registry<TransmissionModel, const PerHostParams&, util::MasterRng&, mon::CtsColumns&>;
+using TransmissionModelRegistry =
+    Registry<TransmissionModel, const ModelParts&, const Clock&, bool, util::MasterRng&, mon::CtsColumns&>;
 
 PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to_mosquitoes,
                                    const config::Entomology& entomology, int population_size,
@@ -365,10 +361,8 @@ std::string_view model_name(const config::Entomology& entomology);
 
 void register_transmission_models(TransmissionModelRegistry& registry);
 
-std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionModelRegistry& registry,
-                                                             const TransmissionSetup& setup,
-                                                             const PerHostParams& per_host_params,
-                                                             util::MasterRng& transmission_rng,
+std::unique_ptr<TransmissionModel> create_transmission_model(const ModelParts& model, const Clock& clock,
+                                                             bool print_annual_eir, util::MasterRng& transmission_rng,
                                                              mon::CtsColumns& continuous);
 } // namespace OM::Transmission
 

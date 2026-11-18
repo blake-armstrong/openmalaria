@@ -19,8 +19,8 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
+#include "components/model_parts.h"
 #include "components/registries.h"
-#include "components/transmission/PerHost.h"
 #include "core/config/entomology.h"
 #include "core/util/random.h"
 #include "core/monitoring/cts_columns.h"
@@ -72,12 +72,13 @@ TEST_CASE("the entomology data chooses the transmission model name", "[registry]
 
 TEST_CASE("an unknown transmission model name lists the registered models", "[registry][transmission]") {
     const ComponentRegistries registries = default_registries();
-    Transmission::PerHostParams per_host_params;
+    const ModelParts model;
+    const Clock clock;
     util::MasterRng transmission_rng(0, 1);
     mon::CtsColumns continuous;
-    CHECK_THROWS_WITH(registries.transmission.create("nope", Transmission::TransmissionSetup{}, per_host_params,
-                                                     transmission_rng, continuous),
-                      ContainsSubstring(R"(unknown transmission model "nope"; registered: non_vector, vector)"));
+    CHECK_THROWS_WITH(
+        registries.transmission.create("nope", config::Entomology{}, model, clock, false, transmission_rng, continuous),
+        ContainsSubstring(R"(unknown transmission model "nope"; registered: non_vector, vector)"));
 }
 
 }

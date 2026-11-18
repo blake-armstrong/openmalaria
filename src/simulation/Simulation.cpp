@@ -81,14 +81,8 @@ Simulation::Simulation(std::shared_ptr<const Model> model, uint64_t seed)
                                                                       .recorder = &recorder,
                                                                       .clock = &clock},
                                                     master_rngs.population);
-    transmission_model = Transmission::create_transmission_model(
-        m.registries.transmission,
-        Transmission::TransmissionSetup{.entomology = &m.entomology,
-                                        .population_size = static_cast<int>(m.population_size),
-                                        .genotypes = &m.genotypes,
-                                        .options = &m.options,
-                                        .clock = &clock},
-        m.per_host_params, master_rngs.transmission, cts_columns);
+    transmission_model =
+        Transmission::create_transmission_model(m, clock, false, master_rngs.transmission, cts_columns);
 
     register_continuous_population_callbacks(cts_columns, *population_model, m.diagnostics);
     transmission_model->register_population_columns(cts_columns, population_model->humans);

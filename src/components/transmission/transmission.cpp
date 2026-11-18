@@ -20,6 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 #include "components/transmission/transmission.h"
+
+#include "components/model_parts.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 #include "core/util/vectors.h"
@@ -33,21 +35,22 @@ namespace OM::Transmission {
 
 namespace {
 
-std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setup, const PerHostParams& per_host_params,
+std::unique_ptr<TransmissionModel> make_non_vector(const config::Entomology& entomology, const ModelParts& model,
+                                                   const Clock& clock, bool /*print_annual_eir*/,
                                                    util::MasterRng& /*transmission_rng*/, mon::CtsColumns& continuous) {
-    const util::ModelOptionFlags& options = *setup.options;
+    const util::ModelOptionFlags& options = model.options;
     if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
         throw util::XmlScenarioError(
             "VECTOR_*_MODEL is only compatible with the vector model (and non-vector data is present).");
-    const Clock& clock = *setup.clock;
-    return create_non_vector_model(*setup.entomology, setup.genotypes->count(), per_host_params.adult_age(clock),
+    return create_non_vector_model(entomology, model.genotypes.count(), model.per_host_params.adult_age(clock),
                                    options.option(util::VaccineGenotype), clock, continuous);
 }
 
-std::unique_ptr<TransmissionModel> make_vector(const TransmissionSetup& setup, const PerHostParams& per_host_params,
+std::unique_ptr<TransmissionModel> make_vector(const config::Entomology& entomology, const ModelParts& model,
+                                               const Clock& clock, bool print_annual_eir,
                                                util::MasterRng& transmission_rng, mon::CtsColumns& continuous) {
-    return create_vector_model(*setup.entomology, setup.population_size, per_host_params, transmission_rng,
-                               *setup.genotypes, *setup.options, *setup.clock, setup.print_annual_eir, continuous);
+    return create_vector_model(entomology, static_cast<int>(model.population_size), model.per_host_params,
+                               transmission_rng, model.genotypes, model.options, clock, print_annual_eir, continuous);
 }
 
 }
@@ -88,25 +91,23 @@ std::string_view model_name(const config::Entomology& entomology) {
 }
 
 void register_transmission_models(TransmissionModelRegistry& registry) {
-    registry.add<TransmissionSetup>("non_vector", make_non_vector);
-    registry.add<TransmissionSetup>("vector", make_vector);
+    registry.add<config::Entomology>("non_vector", make_non_vector);
+    registry.add<config::Entomology>("vector", make_vector);
 }
 
-std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionModelRegistry& registry,
-                                                             const TransmissionSetup& setup,
-                                                             const PerHostParams& per_host_params,
-                                                             util::MasterRng& transmission_rng,
+std::unique_ptr<TransmissionModel> create_transmission_model(const ModelParts& model, const Clock& clock,
+                                                             bool print_annual_eir, util::MasterRng& transmission_rng,
                                                              mon::CtsColumns& continuous) {
-    const config::Entomology& entomology = *setup.entomology;
-    std::unique_ptr<TransmissionModel> model =
-        registry.create(model_name(entomology), setup, per_host_params, transmission_rng, continuous);
+    const config::Entomology& entomology = model.entomology;
+    std::unique_ptr<TransmissionModel> transmission = model.registries.transmission.create(
+        model_name(entomology), entomology, model, clock, print_annual_eir, transmission_rng, continuous);
 
     if (entomology.scaled_annual_eir.has_value()) {
-        model->scale_eir(*entomology.scaled_annual_eir / model->annual_eir);
-        assert(util::vectors::approx_equal(model->annual_eir, *entomology.scaled_annual_eir));
+        transmission->scale_eir(*entomology.scaled_annual_eir / transmission->annual_eir);
+        assert(util::vectors::approx_equal(transmission->annual_eir, *entomology.scaled_annual_eir));
     }
 
-    return model;
+    return transmission;
 }
 
 }
