@@ -36,7 +36,7 @@ using namespace OM::util;
 // -----  simulation-wide parameters  -----
 
 EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                           const config::Clinical& clinical, const Clock& clock,
+                                           const config::Clinical& clinical, const TimeSettings& clock,
                                            const util::CommandLineOptions& command_line) {
     if (clock.one_ts() != Sim::one_day())
         throw util::XmlScenarioError("ClinicalEventScheduler is only designed for a 1-day time step.");
@@ -66,7 +66,7 @@ EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, con
 
 EventSchedulerHealthSystem EventSchedulerParams::parameters(const config::EventScheduler& es_data,
                                                             util::AgeGroupInterpolator& case_fatality_rate,
-                                                            const Clock& clock,
+                                                            const TimeSettings& clock,
                                                             const util::CommandLineOptions& command_line) const {
     const config::ClinicalOutcomes& co_data = es_data.clinical_outcomes;
     EventSchedulerHealthSystem out;

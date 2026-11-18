@@ -30,7 +30,7 @@ namespace OM::WithinHost {
 // ———  TreatmentRegistry  ———
 
 TreatmentId TreatmentRegistry::add(const config::TreatmentOption& desc,
-                                   const interventions::InterventionManager& interventions, const Clock& clock) {
+                                   const interventions::InterventionManager& interventions, const TimeSettings& clock) {
     Treatments treatment(desc, interventions, clock);
     TreatmentId id(treatments.size());
     treatments.push_back(std::move(treatment));
@@ -49,7 +49,7 @@ Treatments::Stages stage_from_string(const std::string& str) {
     throw util::FormatError(std::string("stage must be liver, blood or both, not ").append(str));
 }
 Treatments::Treatments(const config::TreatmentOption& elt, const interventions::InterventionManager& interventions,
-                       const Clock& clock)
+                       const TimeSettings& clock)
     : TriggeredDeployments(elt.deploy, interventions, clock), time_liver(Sim::zero()), time_blood(Sim::zero()) {
     for (const auto& it : elt.clear_infections) {
         try {

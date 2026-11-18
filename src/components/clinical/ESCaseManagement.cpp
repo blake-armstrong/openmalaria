@@ -37,7 +37,8 @@ using namespace OM::util;
 
 EventSchedulerHealthSystem EventSchedulerParams::health_system(const config::EventScheduler& es_data,
                                                                util::AgeGroupInterpolator& case_fatality_rate,
-                                                               DecisionTreeLibrary& decision_trees, const Clock& clock,
+                                                               DecisionTreeLibrary& decision_trees,
+                                                               const TimeSettings& clock,
                                                                const util::CommandLineOptions& command_line) const {
     const CMDecisionTree& uncomplicated = decision_trees.create(es_data.uncomplicated, true);
     const CMDecisionTree& complicated = decision_trees.create(es_data.complicated, false);

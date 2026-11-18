@@ -45,7 +45,7 @@ PerHostAnophParams::PerHostAnophParams(const config::Mosq& mosq, const util::Mod
     prob_mosq_survival_resting.set_params(mosq.prob_resting);
 }
 
-PerHostParams::PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const Clock& clock,
+PerHostParams::PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const TimeSettings& clock,
                              const util::CommandLineOptions& command_line, std::vector<PerHostAnophParams> species,
                              std::map<std::string, size_t> species_index)
     : species(std::move(species)), species_indices(std::move(species_index)) {

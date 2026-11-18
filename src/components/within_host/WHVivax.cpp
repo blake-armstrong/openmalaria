@@ -70,7 +70,7 @@ SimTime HypnozoiteReleaseDistribution::sample_release_delay(LocalRng& rng, const
 
 // ———  parameters  ———
 
-VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const Clock& clock)
+VivaxParams::VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const TimeSettings& clock)
     : latent_p(latent_p) {
     if (!vivax)
         throw util::XmlScenarioError("no vivax model description in scenario XML");

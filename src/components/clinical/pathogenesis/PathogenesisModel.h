@@ -59,7 +59,7 @@ struct MuellerParams {
     double density_exponent_32 = 0.0;
 
     MuellerParams() = default;
-    MuellerParams(const OM::Parameters& parameters, const Clock& clock);
+    MuellerParams(const OM::Parameters& parameters, const TimeSettings& clock);
 };
 
 struct PyrogenParams {
@@ -74,14 +74,14 @@ struct PyrogenParams {
     double ystar1_26 = 0.0;
 
     PyrogenParams() = default;
-    PyrogenParams(const OM::Parameters& parameters, const Clock& clock);
+    PyrogenParams(const OM::Parameters& parameters, const TimeSettings& clock);
 };
 
 struct PathogenesisSetup {
     const OM::Parameters* parameters = nullptr;
     const util::ModelOptionFlags* options = nullptr;
     const config::Clinical* clinical = nullptr;
-    const Clock* clock = nullptr;
+    const TimeSettings* clock = nullptr;
     const util::CommandLineOptions* command_line = nullptr;
 };
 

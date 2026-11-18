@@ -82,7 +82,7 @@ WithinHost::TreatmentId get_health_system_treatment_by_name(const config::Treatm
                                                             const std::string& drug,
                                                             WithinHost::WithinHostModel& within_host,
                                                             const interventions::InterventionManager& interventions,
-                                                            const Clock& clock) {
+                                                            const TimeSettings& clock) {
     const std::optional<config::TreatmentOption>& elt = get_health_system_treatment_optional(treat_acts, drug);
     if (!elt.has_value())
         throw util::XmlScenarioError(
@@ -95,7 +95,7 @@ WithinHost::TreatmentId get_health_system_treatment_by_name(const config::Treatm
 void ClinicalParams::set_immediate_outcomes(HealthSystemParams& out, const config::ImmediateOutcomes& hs_description,
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions,
-                                            const Clock& clock) const {
+                                            const TimeSettings& clock) const {
     const std::string &first_line = hs_description.drug_regimen.first_line,
                       &second_line = hs_description.drug_regimen.second_line,
                       &inpatient = hs_description.drug_regimen.inpatient;

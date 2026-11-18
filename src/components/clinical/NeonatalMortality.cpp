@@ -47,7 +47,7 @@ const double Y = PBirthPrim * GEst;
 const double Z = -1.0 / CritPrev2025;
 
 NeonatalMortality::NeonatalMortality(const config::Clinical& clinical,
-                                     const WithinHost::DiagnosticRegistry& diagnostics, const Clock& clock) {
+                                     const WithinHost::DiagnosticRegistry& diagnostics, const TimeSettings& clock) {
     const SimTime five_months = Sim::from_days(5 * 30);
     prev_by_gestational_age.assign(clock.in_steps(five_months), 0.0);
 

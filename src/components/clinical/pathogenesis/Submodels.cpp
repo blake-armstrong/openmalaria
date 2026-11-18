@@ -31,7 +31,7 @@ namespace OM::WithinHost::Pathogenesis {
 
 // ———  Müller presentation model  ———
 
-MuellerParams::MuellerParams(const OM::Parameters& parameters, const Clock& clock)
+MuellerParams::MuellerParams(const OM::Parameters& parameters, const TimeSettings& clock)
     : rate_multiplier_31(parameters[Parameter::MuellerRateMultiplier] * clock.years_per_step()),
       density_exponent_32(parameters[Parameter::MuellerDensityExponent]) {}
 
@@ -48,14 +48,14 @@ constexpr size_t NumCategories = 11;
 
 namespace {
 
-double pyrogen_b(const OM::Parameters& parameters, const Clock& clock) {
+double pyrogen_b(const OM::Parameters& parameters, const TimeSettings& clock) {
     const double delt = 1.0 / static_cast<double>(NumCategories);
     const double smu_y =
         -log(0.5) / (static_cast<double>(clock.steps_per_year()) * parameters[Parameter::YStarHalfLife]);
     return -smu_y * delt;
 }
 
-double pyrogen_a(const OM::Parameters& parameters, const Clock& clock) {
+double pyrogen_a(const OM::Parameters& parameters, const TimeSettings& clock) {
     const double delt = 1.0 / static_cast<double>(NumCategories);
     //alpha: factor determining increase in pyrogenic threshold
     const double alpha14 = parameters[Parameter::Alpha];
@@ -64,7 +64,7 @@ double pyrogen_a(const OM::Parameters& parameters, const Clock& clock) {
 
 }
 
-PyrogenParams::PyrogenParams(const OM::Parameters& parameters, const Clock& clock)
+PyrogenParams::PyrogenParams(const OM::Parameters& parameters, const TimeSettings& clock)
     : init_pyro_thres(parameters[Parameter::YStar0]), b(pyrogen_b(parameters, clock)),
       ystar2_13(parameters[Parameter::YStarSq]), a(pyrogen_a(parameters, clock)),
       ystar1_26(parameters[Parameter::YStar1]) {}

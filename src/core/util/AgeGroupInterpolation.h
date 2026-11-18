@@ -26,7 +26,7 @@
 #include "core/Global.h"
 
 namespace OM {
-class Clock;
+class TimeSettings;
 namespace config {
 struct AgeGroupValues;
 }
@@ -46,7 +46,7 @@ struct AgeGroupInterpolation {
 protected:
     /** Sample interpolator between 0 and max age, outputting to a csv file
      * called name.csv. */
-    void output_samples(const std::string& name, const Clock& clock, const CommandLineOptions& command_line);
+    void output_samples(const std::string& name, const TimeSettings& clock, const CommandLineOptions& command_line);
 };
 
 /** A class representing deterministic interpolation of data collected
@@ -69,7 +69,7 @@ struct AgeGroupInterpolator {
      * @param age_groups per-age-group values
      * @param elt_name Name of the XML element (for reasonable error reporting)
      */
-    void set(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+    void set(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock,
              const CommandLineOptions& command_line);
 
     /** Set back to initial state. */

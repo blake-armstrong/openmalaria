@@ -76,6 +76,9 @@ private:
 
 class Clock : public TimeSettings {
 public:
+    Clock() = default;
+    explicit Clock(const TimeSettings& settings) : TimeSettings(settings) {}
+
     /** Time at the beginning of a time step update.
      *
      * This is what is mostly used during an update. It is never negative and

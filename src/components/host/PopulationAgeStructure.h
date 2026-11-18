@@ -31,7 +31,7 @@ namespace OM {
 class AgeStructure {
 public:
     AgeStructure() = default;
-    AgeStructure(const config::Demography& demography, const Clock& clock);
+    AgeStructure(const config::Demography& demography, const TimeSettings& clock);
 
     size_t max_steps_per_life() const { return cum_age_prop.size(); }
 

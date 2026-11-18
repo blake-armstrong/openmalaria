@@ -42,7 +42,7 @@ namespace OM::WithinHost {
 
 CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::HumanWeight>& weight,
                                                const CommonInfectionModel& infection, const mon::Surveys& surveys,
-                                               const Clock& clock, const util::CommandLineOptions& command_line)
+                                               const TimeSettings& clock, const util::CommandLineOptions& command_line)
     : infection(infection) {
     assert(clock.one_ts() == Sim::from_days(1) || clock.one_ts() == Sim::from_days(5));
     if (!weight) {

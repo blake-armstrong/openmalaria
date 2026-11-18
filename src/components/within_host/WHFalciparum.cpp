@@ -47,7 +47,7 @@ using namespace OM::util;
 
 FalciparumParams::FalciparumParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                                    const GenotypeRegistry& genotypes, const DiagnosticRegistry& diagnostics,
-                                   const mon::Surveys& surveys, const Clock& clock)
+                                   const mon::Surveys& surveys, const TimeSettings& clock)
     : sigma_i(sqrt(parameters[Parameter::SigmaISq])), imm_penalty_22(1 - exp(parameters[Parameter::ImmunityPenalty])),
       imm_effector_remain(exp(-parameters[Parameter::ImmuneEffectorDecay])),
       asex_imm_remain(exp(-parameters[Parameter::AsexualImmunityDecay])),

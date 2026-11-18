@@ -85,7 +85,7 @@ struct VivaxParams {
     double p_het_no_pq = std::numeric_limits<double>::signaling_NaN();
 
     VivaxParams() = default;
-    VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const Clock& clock);
+    VivaxParams(const std::optional<config::Vivax>& vivax, SimTime latent_p, const TimeSettings& clock);
 
     VivaxHealthSystemParams add_health_system(const config::LiverStageDrug* elt);
 

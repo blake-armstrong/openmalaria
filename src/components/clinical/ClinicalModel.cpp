@@ -99,8 +99,8 @@ void register_clinical_models(ClinicalModelRegistry& registry) {
 
 void ClinicalParams::add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                                        WithinHost::WithinHostModel& within_host,
-                                       const interventions::InterventionManager& interventions, const Clock& clock,
-                                       const util::CommandLineOptions& command_line) {
+                                       const interventions::InterventionManager& interventions,
+                                       const TimeSettings& clock, const util::CommandLineOptions& command_line) {
     HealthSystemParams out;
     out.case_fatality_rate.set(health_system.cfr, "CFR", clock, command_line);
     out.p_sequelae_inpatient.set(health_system.p_sequelae_inpatient, "pSequelaeInpatient", clock, command_line);
@@ -211,7 +211,7 @@ void ClinicalModel::checkpoint(std::ostream& stream) {
 
 // ——— infant mortality ———
 
-InfantMortality::InfantMortality(double non_malaria_mortality, const Clock& clock)
+InfantMortality::InfantMortality(double non_malaria_mortality, const TimeSettings& clock)
     : infant_deaths(clock.steps_per_year()), infant_intervals_at_risk(clock.steps_per_year()),
       non_malaria_mortality(non_malaria_mortality) {}
 

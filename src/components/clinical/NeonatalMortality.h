@@ -47,7 +47,7 @@ class NeonatalMortality {
 public:
     NeonatalMortality() = default;
     NeonatalMortality(const config::Clinical& clinical, const WithinHost::DiagnosticRegistry& diagnostics,
-                      const Clock& clock);
+                      const TimeSettings& clock);
 
     void checkpoint(std::istream& stream);
     void checkpoint(std::ostream& stream);

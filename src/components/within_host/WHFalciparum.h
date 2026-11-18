@@ -90,7 +90,7 @@ struct FalciparumParams {
     FalciparumParams() = default;
     FalciparumParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
                      const GenotypeRegistry& genotypes, const DiagnosticRegistry& diagnostics,
-                     const mon::Surveys& surveys, const Clock& clock);
+                     const mon::Surveys& surveys, const TimeSettings& clock);
 };
 
 /**

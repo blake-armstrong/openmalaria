@@ -41,7 +41,7 @@ namespace OM::WithinHost {
 
 namespace {
 
-SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parameters, const Clock& clock) {
+SimTime read_latent_p(const std::optional<config::ModelParameters>& model_parameters, const TimeSettings& clock) {
     constexpr config::Duration WithoutParameters{.value = 15.0, .unit = config::DurationUnit::Days};
     return clock.to_steps(model_parameters ? model_parameters->latent_p : WithoutParameters);
 }

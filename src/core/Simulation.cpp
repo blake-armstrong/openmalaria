@@ -90,7 +90,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
 
     // 2) elements depending on only elements initialised in (1):
     clock.init(monitoring_config, model.interval, demography);
-    clock.set_end_date(mon::read_survey_dates(surveys, monitoring_config, clock, command_line));
+    const TimeSettings& settings = clock;
+    clock.set_end_date(mon::read_survey_dates(surveys, monitoring_config, settings, command_line));
 
     // 3) elements depending on only elements initialised in (2).
     parameters = Parameters(model.preset_parameters, model_setup.parameters);
@@ -113,8 +114,8 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
 
     per_host_params =
         Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology, static_cast<int>(pop_size),
-                                           model_options, clock, command_line);
-    infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, clock);
+                                           model_options, settings, command_line);
+    infection_incidence = Host::InfectionIncidenceParams(parameters, model_options, settings);
     cts_columns.add_column("new infections",
                            [this](mon::CtsValues& row) { row.emplace_back(new_infections.take_count()); });
     const config::Clinical& clinical_config = scenario.clinical;
@@ -131,7 +132,7 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                            .within_host = &within_host_config,
                                            .model_parameters = &model_setup.parameters,
                                            .clinical = &clinical_config,
-                                           .clock = &clock,
+                                           .clock = &settings,
                                            .infection = within_host_names.infection,
                                            .pathogenesis = WithinHost::Pathogenesis::model_name(model_options),
                                        },
@@ -142,14 +143,14 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
                                                  .command_line = &command_line,
                                                  .diagnostics = &diagnostics,
                                                  .clinical = &clinical_config,
-                                                 .clock = &clock};
+                                                 .clock = &settings};
     clinical = std::move(
         *registries.clinical.create(Clinical::model_name(model_options, initial_health_system), clinical_setup));
     decision_trees = Clinical::DecisionTreeLibrary(diagnostics, within_host_model.common.pk_pd,
-                                                   clinical.health_system_memory, intervention_manager, clock);
-    infant_mortality = Clinical::InfantMortality(clinical.non_malaria_infant_mortality, clock);
-    neonatal_mortality = Host::NeonatalMortality(clinical_config, diagnostics, clock);
-    age_structure = AgeStructure(demography, clock);
+                                                   clinical.health_system_memory, intervention_manager, settings);
+    infant_mortality = Clinical::InfantMortality(clinical.non_malaria_infant_mortality, settings);
+    neonatal_mortality = Host::NeonatalMortality(clinical_config, diagnostics, settings);
+    age_structure = AgeStructure(demography, settings);
 
     population_model = std::make_unique<Population>(pop_size, age_structure,
                                                     Host::HumanParams{.per_host = &per_host_params,
@@ -180,14 +181,14 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     const config::Interventions& interventions = scenario.interventions;
     const std::vector<const config::HealthSystem*> health_system_changes =
         intervention_manager.init(interventions, registries.human_components, per_host_params, diagnostics, genotypes,
-                                  within_host_model, decision_trees, model_options, command_line, clock, surveys);
+                                  within_host_model, decision_trees, model_options, command_line, settings, surveys);
     recorder = mon::make_recorder(surveys);
     if (auto* vector_model = dynamic_cast<Transmission::VectorModel*>(transmission_model.get()))
         vector_model->apply_interventions(intervention_manager.vector_interventions_to_apply());
-    clinical.add_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
+    clinical.add_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, settings,
                                command_line);
     for (const config::HealthSystem* change : health_system_changes)
-        clinical.add_health_system(*change, decision_trees, within_host_model, intervention_manager, clock,
+        clinical.add_health_system(*change, decision_trees, within_host_model, intervention_manager, settings,
                                    command_line);
     mon::init_cohorts(surveys, monitoring_config,
                       [this](const std::string& name) { return intervention_manager.get_component_id(name).id; });

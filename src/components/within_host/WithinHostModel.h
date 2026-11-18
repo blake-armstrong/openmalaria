@@ -62,7 +62,7 @@ struct WithinHostSetup {
     const config::WithinHost* within_host = nullptr;
     const std::optional<config::ModelParameters>* model_parameters = nullptr;
     const config::Clinical* clinical = nullptr;
-    const Clock* clock = nullptr;
+    const TimeSettings* clock = nullptr;
     std::string_view infection;
     std::string_view pathogenesis;
 };

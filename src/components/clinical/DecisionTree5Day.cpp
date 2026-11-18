@@ -37,7 +37,7 @@ void ClinicalParams::set_decision_tree_5day(HealthSystemParams& out, const confi
                                             DecisionTreeLibrary& decision_trees,
                                             WithinHost::WithinHostModel& within_host,
                                             const interventions::InterventionManager& interventions,
-                                            const Clock& clock) const {
+                                            const TimeSettings& clock) const {
     const double access_uc_official1 = hs_description.p_seek_official_care_uncomplicated1;
     const double access_uc_official2 = hs_description.p_seek_official_care_uncomplicated2;
     // Note: this asymmetry is historical, and probably matters little:

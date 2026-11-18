@@ -38,7 +38,7 @@ struct DemographyFit {
     explicit DemographyFit(const config::Demography& demography);
 
     double set_demo_parameters(double param1, double param2);
-    void calc_cum_age_prop(std::vector<double>& cum_age_prop, const Clock& clock) const;
+    void calc_cum_age_prop(std::vector<double>& cum_age_prop, const TimeSettings& clock) const;
 
     std::vector<double> age_group_bounds;
     std::vector<double> age_group_percent;
@@ -168,7 +168,7 @@ double DemographyFit::set_demo_parameters(double param1, double param2) {
     return result;
 }
 
-void DemographyFit::calc_cum_age_prop(std::vector<double>& cum_age_prop, const Clock& clock) const {
+void DemographyFit::calc_cum_age_prop(std::vector<double>& cum_age_prop, const TimeSettings& clock) const {
     cum_age_prop[0] = 0.0;
     for (size_t j = 1; j < cum_age_prop.size(); ++j) {
         const SimTime age = clock.from_ts(static_cast<int>(cum_age_prop.size() - j - 1));
@@ -191,7 +191,7 @@ void DemographyFit::calc_cum_age_prop(std::vector<double>& cum_age_prop, const C
 
 }
 
-AgeStructure::AgeStructure(const config::Demography& demography, const Clock& clock) {
+AgeStructure::AgeStructure(const config::Demography& demography, const TimeSettings& clock) {
     // this number of cells are needed:
     cum_age_prop.resize(clock.in_steps(clock.max_human_age()) + 1);
 

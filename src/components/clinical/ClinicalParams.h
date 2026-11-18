@@ -134,15 +134,15 @@ struct EventSchedulerHealthSystem {
 struct EventSchedulerParams {
     EventSchedulerParams() = default;
     EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                         const config::Clinical& clinical, const Clock& clock,
+                         const config::Clinical& clinical, const TimeSettings& clock,
                          const util::CommandLineOptions& command_line);
 
     EventSchedulerHealthSystem health_system(const config::EventScheduler& es_data,
                                              util::AgeGroupInterpolator& case_fatality_rate,
-                                             DecisionTreeLibrary& decision_trees, const Clock& clock,
+                                             DecisionTreeLibrary& decision_trees, const TimeSettings& clock,
                                              const util::CommandLineOptions& command_line) const;
     EventSchedulerHealthSystem parameters(const config::EventScheduler& es_data,
-                                          util::AgeGroupInterpolator& case_fatality_rate, const Clock& clock,
+                                          util::AgeGroupInterpolator& case_fatality_rate, const TimeSettings& clock,
                                           const util::CommandLineOptions& command_line) const;
 
     bool non_malaria_fevers = false;
@@ -167,7 +167,7 @@ struct ClinicalSetup {
     const util::CommandLineOptions* command_line = nullptr;
     const WithinHost::DiagnosticRegistry* diagnostics = nullptr;
     const config::Clinical* clinical = nullptr;
-    const Clock* clock = nullptr;
+    const TimeSettings* clock = nullptr;
 };
 
 struct HealthSystemParams {
@@ -192,7 +192,7 @@ struct ClinicalParams {
 
     void add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                            WithinHost::WithinHostModel& within_host,
-                           const interventions::InterventionManager& interventions, const Clock& clock,
+                           const interventions::InterventionManager& interventions, const TimeSettings& clock,
                            const util::CommandLineOptions& command_line);
 
     Kind kind = Kind::DecisionTree5Day;
@@ -218,10 +218,12 @@ struct ClinicalParams {
 private:
     void set_immediate_outcomes(HealthSystemParams& out, const config::ImmediateOutcomes& hs_description,
                                 WithinHost::WithinHostModel& within_host,
-                                const interventions::InterventionManager& interventions, const Clock& clock) const;
+                                const interventions::InterventionManager& interventions,
+                                const TimeSettings& clock) const;
     void set_decision_tree_5day(HealthSystemParams& out, const config::DecisionTree5Day& hs_description,
                                 DecisionTreeLibrary& decision_trees, WithinHost::WithinHostModel& within_host,
-                                const interventions::InterventionManager& interventions, const Clock& clock) const;
+                                const interventions::InterventionManager& interventions,
+                                const TimeSettings& clock) const;
 };
 
 class CurrentHealthSystem {

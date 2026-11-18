@@ -65,7 +65,7 @@ std::vector<config::AnophelesParams> sorted_anopheles(const config::Vector& vect
 
 PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to_mosquitoes,
                                    const config::Entomology& entomology, int population_size,
-                                   const util::ModelOptionFlags& options, const Clock& clock,
+                                   const util::ModelOptionFlags& options, const TimeSettings& clock,
                                    const util::CommandLineOptions& command_line) {
     std::vector<PerHostAnophParams> species;
     std::map<std::string, size_t> species_index;

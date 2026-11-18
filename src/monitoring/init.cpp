@@ -38,7 +38,7 @@ namespace {
 
 constexpr uint32_t MaxCohortNumber = uint32_t{1} << 21;
 
-void init_age_groups(Surveys& surveys, const config::MonitoringAgeGroups& age_groups, const Clock& clock) {
+void init_age_groups(Surveys& surveys, const config::MonitoringAgeGroups& age_groups, const TimeSettings& clock) {
     const std::vector<double>& upper_bounds = age_groups.upper_bounds;
     if (!(age_groups.lower_bound <= 0.0)) {
         throw util::XmlScenarioError("Expected survey age-group lowerbound of 0");
@@ -119,7 +119,7 @@ void init_reporting(Surveys& surveys, const config::SurveyOptions& survey_option
                                    .n_drugs = n_drugs};
 }
 
-SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const Clock& clock,
+SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const TimeSettings& clock,
                           const util::CommandLineOptions& command_line) {
     std::map<SimTime, bool> reported_by_date;
 

@@ -40,7 +40,7 @@ using namespace util;
 DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& parameters,
                                                        const util::ModelOptionFlags& options,
                                                        const util::CommandLineOptions& command_line,
-                                                       const Clock& clock) {
+                                                       const TimeSettings& clock) {
     // Error checks
     if (clock.one_ts() != 5) {
         // To support non-5-day time-step models, either different data would

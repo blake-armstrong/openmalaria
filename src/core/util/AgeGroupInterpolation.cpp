@@ -33,7 +33,7 @@ namespace OM::util {
 
 // ———  AgeGroupInterpolation derivatives  ———
 
-void AgeGroupInterpolation::output_samples(const std::string& name, const Clock& clock,
+void AgeGroupInterpolation::output_samples(const std::string& name, const TimeSettings& clock,
                                            const CommandLineOptions& command_line) {
     if (!command_line.option(util::CommandLine::SampleInterpolations)) {
         return;
@@ -63,7 +63,7 @@ AgeGroupDummy AgeGroupDummy::singleton;
     ********************************************/
 class AgeGroupPiecewiseConstant : public AgeGroupInterpolation {
 public:
-    AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+    AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock,
                               const CommandLineOptions& command_line) {
         if (age_groups.groups.empty()) {
             throw util::XmlScenarioError(std::string(elt_name) + ": at least one age group required");
@@ -124,7 +124,8 @@ protected:
      ********************************************/
 class AgeGroupInterpolationPoints : public AgeGroupInterpolation {
 public:
-    AgeGroupInterpolationPoints(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock) {
+    AgeGroupInterpolationPoints(const config::AgeGroupValues& age_groups, const char* elt_name,
+                                const TimeSettings& clock) {
         // Our read iterator
         auto it = age_groups.groups.begin();
 
@@ -175,7 +176,7 @@ protected:
      ********************************************/
 class AgeGroupPiecewiseLinear : public AgeGroupInterpolationPoints {
 public:
-    AgeGroupPiecewiseLinear(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
+    AgeGroupPiecewiseLinear(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock,
                             const CommandLineOptions& command_line)
         : AgeGroupInterpolationPoints(age_groups, elt_name, clock) {
         // Add first point at zero
@@ -227,8 +228,8 @@ AgeGroupInterpolator& AgeGroupInterpolator::operator=(AgeGroupInterpolator&& oth
     return *this;
 }
 
-void AgeGroupInterpolator::set(const config::AgeGroupValues& age_groups, const char* elt_name, const Clock& clock,
-                               const CommandLineOptions& command_line) {
+void AgeGroupInterpolator::set(const config::AgeGroupValues& age_groups, const char* elt_name,
+                               const TimeSettings& clock, const CommandLineOptions& command_line) {
     reset();
     const std::optional<std::string>& interp = age_groups.interpolation;
     if (!interp.has_value() || *interp == "linear") {

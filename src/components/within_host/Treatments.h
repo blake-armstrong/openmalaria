@@ -61,7 +61,7 @@ public:
 
 private:
     Treatments(const config::TreatmentOption& elt, const interventions::InterventionManager& interventions,
-               const Clock& clock);
+               const TimeSettings& clock);
 
     SimTime time_liver, time_blood;
 
@@ -73,7 +73,7 @@ public:
     /** Configure a new treatment option, and return the code used to select
      * that option later. */
     TreatmentId add(const config::TreatmentOption& desc, const interventions::InterventionManager& interventions,
-                    const Clock& clock);
+                    const TimeSettings& clock);
 
     /** Return the corresponding treatment description. */
     const Treatments& select(TreatmentId treat_id) const {
