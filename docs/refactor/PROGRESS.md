@@ -97,7 +97,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | H1c1 | split | H1c1a, H1c1b, H1c1c |
 | H1c1a | done | e2710f7b, bfceea2c, c5b8dcec, 0e491398, 74ec3eea, b102c18a, 7bae73ce, 3f6bacb8, d301723a, bdccab53, 20abb113, da3cd790, 639ab8ca, (this log entry) |
 | H1c1b | done | 33556bb5, a7058cf0, a6e853fc, 33f6fc83, ecce0ec5, bc090c5b, (this log entry) |
-| H1c1c | todo | |
+| H1c1c | done | 54f86d3f, 8b4c3e76, ab442f6d, 307ae032, da577f07, a5a03493, (this log entry) |
 | H1c2 | todo | |
 | H1d | todo | |
 | H1e | todo | |
@@ -3571,3 +3571,78 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H1c1c: `Model` holds `InterventionManager`, `PerHostParams` and `Surveys`; `Simulation` holds `DeploymentState`, the transmission model (applying the vector definitions) and the recorder (adding the condition stores). The setup structs' clocks (`WithinHostSetup`, `ClinicalSetup`, `PathogenesisSetup`, `TransmissionSetup`) and the remaining settings-only constructors become `TimeSettings`. `WithinHostSetup::recorder` should become the survey configuration, after which the recorder's whole layout can come from `Surveys` (and F146 could be settled with the user).
   - H3: F78 and F142 (the imported-infection cursor and the re-deploy need a checkpoint written later in a run).
 - Next: H1c1c (batch 2 continues; the base worktree stays at 69a6e727).
+
+### H1c1c: `Model` and `Simulation` (done, 2026-11-18)
+- Base: 7f413e39. Batch 2 continues (H1a, H1b, H1c1a, H1c1b, H1c1c, H1c2); the base worktree stays at the batch base 69a6e727.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,482 lines at the base, 36,654 after (+172). The new code is `Model`'s header (23 accessors and the `Parts` struct), the two `Simulation` constructors and the transmission probe. Less: the old constructor body and `NeonatalMortality`'s inline lookup.
+- Decision (the user, at the start): the `Model` builds one transmission model while it is built, as a probe, and discards it, so its input errors are raised at build. The alternatives were leaving those errors at `Simulation` construction for a later chunk, or splitting the anopheles and non-vector definitions now (F148).
+- Commits:
+  - 54f86d3f: `init_reporting` stores the reported measures and the `StoreDims` in `Surveys` instead of filling a `Recorder`.
+    - `mon::make_recorder(surveys)` builds the stores, then the condition stores, in the old order. It replaces `add_condition_stores`.
+    - Within-host reads `mon::measure_reported(surveys, …)` (reported measures only) while it is built: the patent-infected, by-genotype and `totalInfs` flags.
+    - `WithinHostSetup::recorder` becomes `surveys`. This was the only reason the Model would have needed a `Recorder`.
+    - The first try segfaulted: a Python replacement also matched `HumanParams`' `.recorder` line, because the indentation matched as a suffix, so humans got a null recorder. Fixed before the commit.
+  - 8b4c3e76: `WithinHostSetup`, `ClinicalSetup` and `PathogenesisSetup` carry a `const TimeSettings*`. The constructors and functions that the Model's build calls take `const TimeSettings&`:
+    - survey dates and age groups
+    - `AgeGroupInterpolator::set`
+    - per-host and infection-incidence params, age structure
+    - Mueller and Pyrogen params, event-scheduler params
+    - `add_health_system` and the treatments it builds
+    - descriptive-infection, falciparum, common within-host and vivax params
+    - infant and neonatal mortality
+
+    `Clock(const TimeSettings&)` is new. Its times stay `never()` until `reset_time()`, as before. `TransmissionSetup` keeps the run's `Clock`, because the transmission model reads `now()`. That differs from H1c1b's follow-up list.
+  - ab442f6d: `git mv` of `Simulation.{h,cpp}` to `src/simulation/`.
+    - A `simulation` layer in `util/layers.py` may use core, components, monitoring and io/checkpoint. io/checkpoint is added because the run writes its own checkpoint; PLAN § Target layering says so.
+    - Simulation's 16 allowlisted edges go, and `main.cpp`'s edge follows the file: 8 edges left (F120).
+  - 307ae032: `OM::Model(config::Scenario, CommandLineOptions)` and `OM::Simulation(std::shared_ptr<const Model>, seed)`.
+    - **Model.** Its constructor is the old constructor's body, in the old order. Its members, in one private `Parts` struct with a `const` accessor each:
+      - the options (until H1d, F131), the registries, `Surveys`, `TimeSettings`
+      - model options and parameters, the genotype and diagnostic registries
+      - the within-host, decision-tree and clinical params, with every health system
+      - the resolved neonatal diagnostic: `Host::neonatal_diagnostic`, split from `NeonatalMortality`'s constructor because an unknown name is an input error
+      - infection incidence, age structure, per-host params, `InterventionManager`
+      - the entomology and continuous config, population size, seed, `only_new_episode`
+      - the annual EIR and the human warmup length
+    - **Probe.** It sits where the old constructor built the run's transmission model, with a scratch `Clock`, `MasterRngs` and `CtsColumns`. Its intervention mode gives the warmup length.
+    - **`--print-EIR`.** The "Total annual EIR" line moved from `create_transmission_model` to the Model. `TransmissionSetup::print_annual_eir` replaces its `command_line` pointer and is set only for the probe, so each line prints once.
+    - **Simulation** holds the clock, RNGs, recorder, ctsout columns and `Continuous`, the current health system, infant and neonatal mortality, new infections, `DeploymentState`, the population and the transmission model. It builds them in the old run-side order: the "new infections" column, population, transmission, population columns, `apply_interventions`, `reset_time`. `seed` defaults to the scenario's `iseed`. The one-argument constructor takes the `shared_ptr` by `const&` (G-style).
+    - **Callers.** `main.cpp`, `two_sims.cpp` and `MemoryReporterTests.cpp` build a `Model` per run here.
+  - da577f07: `openMalaria-two-sims` builds one `Model` per distinct scenario, from that scenario's first options, and runs each of its simulations from it in all three modes. So TriggeredMSAT, VecTest and scenario 1 run twice from one Model, and two_sims_parallel does so on 4 threads under ThreadSanitizer.
+
+    New Catch2 cases (SimpleMPDTest and Cohort):
+    - two simulations from one Model match one with its own Model;
+    - the scenario seed given explicitly matches the default;
+    - another seed changes the results.
+
+    A third case checks that `Model` throws the non-vector "insufficient EIRDaily data" error while it is built.
+  - a5a03493: FINDINGS, PLAN as built, README.
+- End state: `Model.h` has no `mutable`, and every accessor is `const`. The Model is never copied or moved. `util/layers.py`: 8 allowlisted edges, all `main.cpp`.
+- Gates (fast tier, at da577f07: `util/gates.sh --style 7f413e39 --ab --cli --error-class --tsan`):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug`.
+  - A/B and G-cli:
+    - Raw: 165 of 504 variants differ, 211 within their exit-code class; G-cli: 21 of 34 differ, 2 within class (the same counts as H1c1b).
+    - `util/ab_expected.py h1c1a,h1b,h1a` at the content of 307ae032: 0 of 538 variants differ from the expected change (399 changed), and 0 of 34 in `cli` (23 changed). After step 1 (`monitoring`): 0 of 43. After step 2 (clinical, host, pathogenesis, falciparum-init, vivax, units, monitoring, loading): 0 of 217.
+  - ThreadSanitizer: 3 two-sims tests, 0 race reports.
+  - G-style: clean. The first run of step 4 flagged the `shared_ptr` copied by value into the delegating constructor; fixed before 307ae032.
+  - Planted bugs (`util/plant.py`; the A/B-only ones checked with `ab_expected.py`):
+    - `make_recorder` without the condition stores: **not caught by ctest**, because TriggeredMSAT's conditions are on reported measures. Caught by A/B `monitoring/condition_unreported_measure` and `condition_patent_unreported`.
+    - `Simulation(model, seed)` ignoring `seed`: caught by `unittest-catch2`.
+    - The probe swallowing the transmission model's input errors: caught by `unittest-catch2`.
+    - A run writing to the shared Model's `Surveys` in `step` (a volatile store; a plain self-assignment was optimised away and ran clean): caught by ThreadSanitizer `two_sims_parallel` (4 race reports).
+    - The runs' transmission models printing the annual EIR too: caught by A/B `transmission/vector_print_eir`, `annual_eir_tie` and `daily_values_two_species`.
+    - `measure_reported` also looking at the condition measures: changed nothing, because the conditions are added after within-host is built (note on F146). A/B `condition_patent_unreported` pins the behaviour itself.
+- Findings: F147 (changeEIR and VectorPop input checks still fire during the run), F148 (the transmission probe). Notes on F120 (8 edges left), F131 (the Model holds the options) and F146 (held by the build order).
+- Surprises and deviations:
+  - `NeonatalMortality`'s constructor resolved a diagnostic by name, which is an input error, so the lookup moved to the Model.
+  - The human warmup length needs the intervention mode, which only the transmission model knew; the probe provides it.
+  - The `simulation` layer uses io/checkpoint, which § Target layering did not list.
+  - `TransmissionSetup` keeps a `Clock` (see step 2).
+  - Two text replacements hit a second, more indented line, because the indentation matched as a suffix: the null-recorder crash in step 1, and a plant that did not compile. Match whole lines in such scripts.
+  - G-perf was not run (fast tier). The probe adds one transmission-model construction per Model (no fitting happens before `init2`); H1c2's full tier measures it.
+- Follow-ups:
+  - H1c2: the setup structs become references to the `Model`, or are deleted. `HumanParams` can take a `const Model&` plus the run's recorder, health system and clock.
+  - F148: replace the probe with Model-side transmission definitions (H1c2 or a chunk of its own). F147: validate changeEIR at build.
+  - H1d: the options leave the Model (F131), `annual_eir()` serves `--print-EIR`, and progress and verbose leave `Simulation`.
+  - F146: with the conditions known before within-host is built, the flags could read them; a fix changes `output.txt`, so it needs the user.
+- Next: H1c2 (batch 2's last chunk: the full tier against 69a6e727).
