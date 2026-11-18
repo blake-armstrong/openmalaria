@@ -98,7 +98,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | H1c1a | done | e2710f7b, bfceea2c, c5b8dcec, 0e491398, 74ec3eea, b102c18a, 7bae73ce, 3f6bacb8, d301723a, bdccab53, 20abb113, da3cd790, 639ab8ca, (this log entry) |
 | H1c1b | done | 33556bb5, a7058cf0, a6e853fc, 33f6fc83, ecce0ec5, bc090c5b, (this log entry) |
 | H1c1c | done | 54f86d3f, 8b4c3e76, ab442f6d, 307ae032, da577f07, a5a03493, (this log entry) |
-| H1c2 | todo | |
+| H1c2 | done | ef69cc8b, fc0cc6f0, 9c3cace5, 6e95f1d8, 481b3d9a, f7ef6f04, 5fb26580, dc801fb7, 9871fbf0, (this log entry) |
 | H1d | todo | |
 | H1e | todo | |
 | H2 | todo | |
@@ -3646,3 +3646,43 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H1d: the options leave the Model (F131), `annual_eir()` serves `--print-EIR`, and progress and verbose leave `Simulation`.
   - F146: with the conditions known before within-host is built, the flags could read them; a fix changes `output.txt`, so it needs the user.
 - Next: H1c2 (batch 2's last chunk: the full tier against 69a6e727).
+
+### H1c2: the setup structs collapse into the Model's parts (done, 2026-11-18)
+- Base: d55c3777. Batch 2's last chunk (H1a, H1b, H1c1a, H1c1b, H1c1c, H1c2): the fast tier per step, then the full tier against the batch base 69a6e727.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,654 lines at the base, 36,556 after (−98). 34 files changed in `src/`, `unittest/` and `test/`.
+- Deviation (approved with the plan at the start): the row says the structs collapse into "references to the `Model`", but components may not include `src/simulation/` (§ Target layering). So `Model::Parts` moved to the components layer as `ModelParts`, and the factories take `const ModelParts&`, a reference to the Model's state.
+- Commits:
+  - ef69cc8b: `Model::Parts` moves verbatim to `src/components/model_parts.h` as `OM::ModelParts`, next to `components/registries.h`. `Model` owns one and exposes `parts()`; `Simulation` reads it through a private `parts()`. The accessors left without a caller go; `surveys()` and `seed()` (used by `MemoryReporterTests.cpp`) and `annual_eir()` (H1d's `--print-EIR`) stay. The public `Simulation::model()` had no caller and goes.
+  - fc0cc6f0: `WithinHostSetup` and `PathogenesisSetup` go. The infection, pathogenesis and within-host registries are `Registry<Product, const ModelParts&>` keyed on `config::Scenario`; each factory reads the scenario and the parts. The within-host factories take the infection and pathogenesis registries and names from the parts and their options, so `WithinHostModelRegistry` loses its two registry arguments and `pathogenesis_setup()` goes. `nmf_params(const config::Clinical&, const ModelParts&)`. `Model.cpp`'s expanded model setup is renamed `expanded` so it no longer shadows the member.
+  - 9c3cace5: `ClinicalSetup` goes; `ClinicalParams(const config::Clinical&, const ModelParts&)`. `add_health_system` keeps its arguments: it writes the within-host model (treatments, vivax `p_het_no_pq`) and the decision-tree library, which a `const ModelParts&` would alias.
+  - 6e95f1d8: `TransmissionSetup` goes. `TransmissionModelRegistry` is keyed on `config::Entomology` and takes the parts, the run's `Clock` (the model reads `now()`), `print_annual_eir` (true only for the Model's probe), the RNG and the ctsout columns. `create_transmission_model` takes the registry, entomology, genotypes, options, population size and per-host params from the parts.
+  - 481b3d9a: `ComponentSetup` goes. `HumanComponentRegistry` takes the id, the parts and the decision-tree library (MDA trees are added to it); `create_human_component` finds the registry in the parts. `InterventionManager::init(interventions, const ModelParts&, DecisionTreeLibrary&, mon::Surveys&)` replaces 11 parameters. The first vaccine's deployment report was mutable state in the setup (`first_vaccine`, `std::exchange`); `init` now marks the first `VaccineComponent` it builds (`dynamic_cast`; G-style rejected `static_cast`), in the same order, and the constructor loses `report_deployments`. Catch2: the registry case for the flag becomes a manager case (a recruitment-only component and two vaccines; only the first vaccine records `nMassVaccinations`); the host test that relied on the flag sets it with `report_deployments()`.
+  - f7ef6f04: `HumanParams` keeps four pointers: the parts, the run's current health system, recorder and clock. `Human` reads per-host, infection incidence, options, within-host, interventions and surveys from the parts. `unittest/UnittestUtil.h`: the `unittest_options` globals become references into one `ModelParts`, so the CxxTest suites are unchanged.
+  - 5fb26580: stale comments of the old init chain (intEIR, Intervention, Survey, initIterate, inoculationsPerAgeGroup, endVectorInitPeriod, advanceStep; an orphaned "assumed below"; "must come after vaccines" over an unconditional throw; the component list "only used during initialisation"; an empty "Constructor.").
+  - dc801fb7: `Simulation::population()` and `transmission()` (no caller); the default constructors of `CurrentHealthSystem`, `InfantMortality` and `NeonatalMortality`, left from default-construct-then-assign.
+  - 9871fbf0: FINDINGS, PLAN as built, README.
+- Kept on purpose: `Simulation(model)` delegating to `(model, seed)` (the API's default seed, H1e's call); the two-phase `TimeSettings::init`/`set_end_date`, `InterventionManager` constructor/`init` and `Continuous::init` (real build steps, not old-caller shims); `set_step_hook` (two_sims); `SimulationMode::PreInit` (checkpointed, F150).
+- End state: `git grep -nP 'struct (WithinHost|Clinical|Transmission|Pathogenesis|Component)Setup\b' -- src` is empty. `util/layers.py`: 8 allowlisted edges, all `main.cpp` (unchanged).
+- Gates:
+  - Fast tier per step (`util/gates.sh --style d55c3777 --ab <groups>`): 71/71 in `build-rework` and `build-debug` at every step. `util/ab_expected.py h1c1a,h1b,h1a`, 0 unexpected at each: step 2 (falciparum-init, vivax, pathogenesis, units, registries, model_setup) 0 of 152; step 3 (clinical, decision-trees, registries) 0 of 119; step 4 (transmission, registries) 0 of 109; step 5 (interventions, monitoring, registries, decision-trees) 0 of 201; steps 5–6 (host, interventions, registries) 0 of 149. G-style flagged a reflowed line in step 4 and the vaccine `static_cast` in step 5, both fixed before their commits. Steps 5 and 6 were edited together and gated together, then committed separately.
+  - Full tier at dc801fb7 (`util/gates.sh --all 69a6e727 --error-class`):
+    - G-exact / G-unit / G-two-sims: 71/71 in both builds.
+    - A/B: 165 of 504 variants differ, 211 within their exit-code class; G-cli: 21 of 34, 2 within class (the same counts as H1c1b and H1c1c). `util/ab_expected.py h1c1a,h1b,h1a`: 0 of 538 differ from the expected change (399 changed), and 0 of 34 in `cli` (23 changed).
+    - G-stat: 53/53 (14 disabled). ThreadSanitizer: 3 two-sims tests, 0 race reports. G-style since 69a6e727: clean.
+    - G-perf: ok for the batch: median ratio 1.0179 (+1.79%), spreads 2.52%/8.70% (base/candidate), but with load 13.84 at the start; rerun at load 5.18 (`util/gates.sh --release-only --perf`): 1.0092 (+0.92%), spreads 3.94%/4.12%. Both within the 3% limit; this covers H1c1c's transmission probe too.
+  - Planted bugs (`util/plant.py`):
+    - every vaccine reports its deployments, not only the first: caught by `unittest-catch2` and ctest 5, 6 and VecFullTest.
+    - the within-host factory builds Molineaux whatever the options: caught by ctest EffectiveDrug, Empirical, Penny and two_sims_parallel.
+    - the runs' transmission models print the annual EIR too: not in ctest (`--no-ctest`); A/B `transmission`: 21 of 72 variants differ from the expected change (`ab_expected.py`).
+    - `Human`'s heterogeneity sample reads default model options instead of the parts': caught by ctest 11, 12, 12a, ModelNameModelOptionOverrides and ModelNameManyOverrides.
+- Findings: F149 (a factory reading a part not yet built gets a default, not an error), F150 (`PreInit` is unused but checkpointed). Notes on F131 (the options are `ModelParts::command_line`) and F148 (left to its own chunk).
+- Surprises and deviations:
+  - The layering rule rules out `const Model&` in components; `ModelParts` is the closest form (see Deviation).
+  - `add_health_system` writes the within-host model and the decision-tree library, so it keeps its own arguments.
+  - The first-vaccine flag was the only mutable state in a setup struct; it moved to `InterventionManager::init`.
+- Follow-ups:
+  - F148: Model-side transmission definitions instead of the probe, a chunk of its own; F147 with it.
+  - H1d: the options leave `ModelParts` (F131); `annual_eir()` serves `--print-EIR`; `print_annual_eir` leaves the transmission registry.
+  - H1e: `Model`'s public surface (`parts()` exposes the components' types).
+  - H3: F150.
+- Next: H1d (batch 3: H1d, H1e, H2; move the base worktree to HEAD at its start).
