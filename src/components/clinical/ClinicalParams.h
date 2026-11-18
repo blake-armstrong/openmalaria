@@ -221,7 +221,6 @@ private:
 
 class CurrentHealthSystem {
 public:
-    CurrentHealthSystem() = default;
     CurrentHealthSystem(const ClinicalParams& params, const Clock& clock) : clinical(&params), sim_clock(&clock) {}
 
     const ClinicalParams& params() const { return *clinical; }

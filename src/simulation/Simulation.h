@@ -71,9 +71,6 @@ public:
     void set_step_hook(std::function<void()> hook) { step_hook = std::move(hook); }
     void add_reporter(mon::Reporter& reporter) { reporters.push_back(&reporter); }
 
-    Population& population() { return *population_model; }
-    Transmission::TransmissionModel& transmission() { return *transmission_model; }
-
 private:
     void start_new(const CheckpointOptions& checkpointing);
     void resume(const std::string& checkpoint_file);

@@ -152,7 +152,6 @@ private:
 /// Infant mortality reporting
 class InfantMortality {
 public:
-    InfantMortality() = default;
     InfantMortality(double non_malaria_mortality, const TimeSettings& clock);
 
     void pre_main_sim_init();
