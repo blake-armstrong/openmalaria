@@ -58,7 +58,8 @@ void checkpoint(std::istream& stream, const util::CommandLineOptions& command_li
                 Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
                 std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
                 SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
-                interventions::InterventionManager& intervention_manager) {
+                const interventions::InterventionManager& intervention_manager,
+                interventions::DeploymentState& deployment_state, Clinical::CurrentHealthSystem& health_system) {
     try {
         util::checkpoint::header(stream);
         command_line.checkpoint(stream);
@@ -74,8 +75,11 @@ void checkpoint(std::istream& stream, const util::CommandLineOptions& command_li
         est_end_time & stream;
         transmission & stream;
         population.checkpoint(stream);
-        intervention_manager.checkpoint(stream);
-        intervention_manager.load_from_checkpoint(population.humans, transmission);
+        deployment_state.checkpoint(stream);
+        intervention_manager.redeploy_after_resume(deployment_state, {.population = &population.humans,
+                                                                      .transmission = &transmission,
+                                                                      .clock = &clock,
+                                                                      .health_system = &health_system});
 
         // read last, because other loads may use random numbers or expect time
         // to be negative
@@ -100,7 +104,7 @@ void checkpoint(std::ostream& stream, const util::CommandLineOptions& command_li
                 Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
                 std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
                 SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
-                interventions::InterventionManager& intervention_manager) {
+                interventions::DeploymentState& deployment_state) {
     util::checkpoint::header(stream);
     if (!stream.good())
         throw util::CheckpointError("Unable to write to file");
@@ -118,7 +122,7 @@ void checkpoint(std::ostream& stream, const util::CommandLineOptions& command_li
     est_end_time & stream;
     transmission & stream;
     population.checkpoint(stream);
-    intervention_manager.checkpoint(stream);
+    deployment_state.checkpoint(stream);
 
     clock.checkpoint_step_times(stream);
     master_rngs.checkpoint(stream);
@@ -132,8 +136,7 @@ void write_checkpoint(const bool started_from_checkpoint, const std::string& che
                       Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
                       Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
                       mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                      Transmission::TransmissionModel& transmission,
-                      interventions::InterventionManager& intervention_manager) {
+                      Transmission::TransmissionModel& transmission, interventions::DeploymentState& deployment_state) {
     // We alternate between two checkpoints, in case program is closed while writing.
     const int num_checkpoints = 2;
 
@@ -147,7 +150,7 @@ void write_checkpoint(const bool started_from_checkpoint, const std::string& che
         const std::string name = std::format("{}{}.gz", checkpoint_file_name, checkpoint_num);
         ogzstream out(name.c_str(), std::ios::out | std::ios::binary);
         checkpoint(out, command_line, clock, master_rngs, neonatal_mortality, new_infections, infant_mortality,
-                   reporters, recorder, end_time, est_end_time, population, transmission, intervention_manager);
+                   reporters, recorder, end_time, est_end_time, population, transmission, deployment_state);
         out.close();
     }
 
@@ -173,7 +176,8 @@ void read_checkpoint(const std::string& checkpoint_file_name, const util::Comman
                      Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
                      std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
                      SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
-                     interventions::InterventionManager& intervention_manager) {
+                     const interventions::InterventionManager& intervention_manager,
+                     interventions::DeploymentState& deployment_state, Clinical::CurrentHealthSystem& health_system) {
     const int checkpoint_num = read_checkpoint_num(checkpoint_file_name);
 
     // Open the latest file
@@ -183,7 +187,8 @@ void read_checkpoint(const std::string& checkpoint_file_name, const util::Comman
     if (!(in.good() && in.rdbuf()->is_open()))
         throw util::CheckpointError("Unable to read file");
     checkpoint(in, command_line, clock, master_rngs, neonatal_mortality, new_infections, infant_mortality, reporters,
-               recorder, end_time, est_end_time, population, transmission, intervention_manager);
+               recorder, end_time, est_end_time, population, transmission, intervention_manager, deployment_state,
+               health_system);
     in.close();
 
     logging::info("{}t loaded checkpoint", clock.in_steps(clock.now()));

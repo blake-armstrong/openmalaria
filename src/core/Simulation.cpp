@@ -178,9 +178,9 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // Depends on transmission model (for species indexes):
     // MDA1D may depend on health system (too complex to verify)
     const config::Interventions& interventions = scenario.interventions;
-    const std::vector<const config::HealthSystem*> health_system_changes = intervention_manager.init(
-        interventions, registries.human_components, per_host_params, diagnostics, genotypes, within_host_model,
-        current_health_system, decision_trees, model_options, command_line, clock, surveys);
+    const std::vector<const config::HealthSystem*> health_system_changes =
+        intervention_manager.init(interventions, registries.human_components, per_host_params, diagnostics, genotypes,
+                                  within_host_model, decision_trees, model_options, command_line, clock, surveys);
     mon::add_condition_stores(recorder, surveys);
     if (auto* vector_model = dynamic_cast<Transmission::VectorModel*>(transmission_model.get()))
         vector_model->apply_interventions(intervention_manager.vector_interventions_to_apply());
@@ -240,7 +240,7 @@ void Simulation::resume(const std::string& checkpoint_file) {
     begin_reports(true);
     read_checkpoint(checkpoint_file, command_line, clock, master_rngs, neonatal_mortality, new_infections,
                     infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
-                    *transmission_model, intervention_manager);
+                    *transmission_model, intervention_manager, deployment_state, current_health_system);
     mon::update_survey_numbers(surveys, recorder);
 }
 
@@ -286,7 +286,7 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
     if (checkpointing.enabled) {
         write_checkpoint(false, checkpointing.file_name, command_line, clock, master_rngs, neonatal_mortality,
                          new_infections, infant_mortality, reporters, recorder, end_time, est_end_time,
-                         *population_model, *transmission_model, intervention_manager);
+                         *population_model, *transmission_model, deployment_state);
         if (checkpointing.stop_after_write)
             throw util::CmdException("Checkpoint test: checkpoint written", util::error::None);
     }
@@ -341,7 +341,10 @@ void Simulation::step() {
     }
 
     // Deploy interventions, at time clock.now().
-    intervention_manager.deploy(population.humans, transmission);
+    intervention_manager.deploy(deployment_state, {.population = &population.humans,
+                                                   .transmission = &transmission,
+                                                   .clock = &clock,
+                                                   .health_system = &current_health_system});
 
     // Time step updates. Time steps are mid-day to mid-day.
     // clock.ts0() gives the date at the start of the step, clock.ts1() the date at the end.

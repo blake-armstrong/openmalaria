@@ -32,7 +32,7 @@
 namespace OM::interventions {
 
 IRSComponent::IRSComponent(ComponentId id, const config::Irs& elt,
-                           const std::map<std::string, size_t>& species_name_map, const Clock& clock)
+                           const std::map<std::string, size_t>& species_name_map, const TimeSettings& clock)
     : Transmission::HumanVectorInterventionComponent(id) {
     initial_insecticide.set_params(elt.initial_insecticide);
     const double max_prop = 0.999; //NOTE: this could be exposed in XML, but probably doesn't need to be

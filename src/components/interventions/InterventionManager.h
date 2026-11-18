@@ -56,6 +56,20 @@ namespace interventions {
 class ContinuousHumanDeployment;
 class TimedDeployment;
 
+struct DeployContext {
+    std::vector<Host::Human>* population;
+    Transmission::TransmissionModel* transmission;
+    const Clock* clock;
+    Clinical::CurrentHealthSystem* health_system;
+};
+
+struct DeploymentState {
+    uint32_t next_timed = 0;
+    uint32_t imported_index = 0;
+
+    template <class S> void checkpoint(S& stream) { imported_index & stream; }
+};
+
 /** Management of interventions deployed on a per-time-step basis. */
 class InterventionManager {
 public:
@@ -71,31 +85,12 @@ public:
     init(const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
          const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
          const WithinHost::GenotypeRegistry& genotypes, const WithinHost::WithinHostModel& within_host,
-         Clinical::CurrentHealthSystem& current_health_system, Clinical::DecisionTreeLibrary& decision_trees,
-         const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line, const Clock& clock,
-         mon::Surveys& surveys);
+         Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
+         const util::CommandLineOptions& command_line, const TimeSettings& clock, mon::Surveys& surveys);
 
-    /// Checkpointing
-    template <class S> void checkpoint(S& stream) {
-        using namespace OM::util::checkpoint;
-        // most members are only set from XML,
-        // nextTimed varies but is re-set by loadFromCheckpoint
-        imported_infections & stream;
-    }
+    void redeploy_after_resume(DeploymentState& state, const DeployContext& context) const;
 
-    /** Call after loading a checkpoint, passing the intervention-period time.
-     * 
-     * Serves to replace health-system and EIR where changeHS/changeEIR
-     * interventions have been used. */
-    void load_from_checkpoint(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
-
-    /** @brief Deploy interventions
-     *
-     * Timed interventions are deployed for this time step.
-     * 
-     * Continuous interventions are deployed as humans reach the target ages.
-     * Unlike with vaccines, missing one schedule doesn't preclude the next. */
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission);
+    void deploy(DeploymentState& state, const DeployContext& context) const;
 
     /** Get a constant reference to a component class with a certain index.
      * 
@@ -131,12 +126,8 @@ private:
     std::vector<ContinuousHumanDeployment> continuous;
     // List of all timed interventions. Should be sorted (time weakly increasing).
     std::vector<std::unique_ptr<TimedDeployment>> timed;
-    uint32_t next_timed = 0; // not chcekpointed (see loadFromCheckpoint)
     bool verbose = false;
     Transmission::VectorInterventions vector_interventions;
-    const Clock* sim_clock = nullptr;
-
-    const Clock& clock() const { return *sim_clock; }
 
     // imported infections are not really interventions, and handled by a separate class
     // (but are grouped here for convenience and due toassociation in schema)

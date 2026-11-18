@@ -142,7 +142,7 @@ std::vector<std::vector<double>> per_genotype_efficacy(const std::vector<config:
 
 VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine& vaccine, vaccines::Types type,
                                    bool report_deployments, const util::ModelOptionFlags& options,
-                                   const WithinHost::GenotypeRegistry& genotypes, const Clock& clock)
+                                   const WithinHost::GenotypeRegistry& genotypes, const TimeSettings& clock)
     : HumanInterventionComponent(component), type(type),
       decay_func(DecayFunction::make_object(vaccine.decay, "decay", clock)), n_genotypes(genotypes.count()),
       efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments) {

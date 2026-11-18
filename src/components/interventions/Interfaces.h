@@ -179,13 +179,13 @@ protected:
 class TriggeredDeployments {
 public:
     TriggeredDeployments(const std::vector<config::TriggeredDeploy>& deploy, const InterventionManager& manager,
-                         const Clock& clock);
+                         const TimeSettings& clock);
 
     void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const;
 
 private:
     struct SubList : protected HumanIntervention {
-        SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager, const Clock& clock);
+        SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager, const TimeSettings& clock);
 
         // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
         void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const;

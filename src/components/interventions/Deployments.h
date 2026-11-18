@@ -32,6 +32,7 @@
 #include "core/config/health_system.h"
 #include "core/config/interventions.h"
 #include "components/host/Population.h"
+#include "components/interventions/InterventionManager.h"
 #include "components/transmission/TransmissionModel.h"
 #include "components/transmission/VectorModel.h"
 #include "components/transmission/PerHost.h"
@@ -60,7 +61,7 @@ struct ByDeployTime; // forward decl for friend
 class TimedDeployment {
 public:
     /// Create, passing time of deployment
-    TimedDeployment(SimTime deploy_date, const Clock& clock) : date(deploy_date), sim_clock(&clock) {
+    TimedDeployment(SimTime deploy_date, const TimeSettings& clock) : date(deploy_date) {
         if (deploy_date < clock.start_date()) {
             throw util::XmlScenarioError("timed intervention deployment: may not be negative");
         } else if (deploy_date >= clock.end_date()) {
@@ -69,68 +70,53 @@ public:
     }
     virtual ~TimedDeployment() = default;
 
-    virtual void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) = 0;
+    virtual void deploy(const DeployContext& context) const = 0;
 
     virtual void print_details(std::ostream& out) const = 0;
 
     // Read access required in this file; don't really need protection:
     SimTime date = Sim::never();
-
-protected:
-    const Clock& clock() const { return *sim_clock; }
-
-private:
-    const Clock* sim_clock;
 };
 
 class DummyTimedDeployment : public TimedDeployment {
 public:
-    explicit DummyTimedDeployment(const Clock& clock) : TimedDeployment(clock.start_date() /* hack */, clock) {
+    explicit DummyTimedDeployment(const TimeSettings& clock) : TimedDeployment(clock.start_date() /* hack */, clock) {
         // TimedDeployment's ctor checks that the deployment time-step is
         // within the intervention period. We want this time to be after the
         // last time-step, so set the time here after TimedDeployment's ctor
         // check has been done (hacky).
         date = Sim::future();
     }
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {}
+    void deploy(const DeployContext& context) const override {}
     void print_details(std::ostream& out) const override { out << "Dummy"; }
 };
 
 class TimedChangeHSDeployment : public TimedDeployment {
 public:
-    TimedChangeHSDeployment(SimTime date, Clinical::CurrentHealthSystem& current, const Clock& clock)
-        : TimedDeployment(date, clock), current(&current) {}
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        current->select(health_system);
-    }
+    TimedChangeHSDeployment(SimTime date, const TimeSettings& clock) : TimedDeployment(date, clock) {}
+    void deploy(const DeployContext& context) const override { context.health_system->select(health_system); }
     void print_details(std::ostream& out) const override { out << "ChangeHS"; }
     void set_index(std::size_t index) { health_system = index; }
 
 private:
-    Clinical::CurrentHealthSystem* current;
     std::size_t health_system = 0;
 };
 
 class TimedChangeEIRDeployment : public TimedDeployment {
 public:
-    TimedChangeEIRDeployment(SimTime date, config::NonVector nv, const Clock& clock)
-        : TimedDeployment(date, clock), new_eir(std::make_unique<config::NonVector>(std::move(nv))) {}
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        transmission.change_eir_intervention(*new_eir);
-        new_eir.reset();
-    }
+    TimedChangeEIRDeployment(SimTime date, config::NonVector nv, const TimeSettings& clock)
+        : TimedDeployment(date, clock), new_eir(std::move(nv)) {}
+    void deploy(const DeployContext& context) const override { context.transmission->change_eir_intervention(new_eir); }
     void print_details(std::ostream& out) const override { out << "ChangeEIR"; }
 
 private:
-    std::unique_ptr<config::NonVector> new_eir;
+    config::NonVector new_eir;
 };
 
 class TimedUninfectVectorsDeployment : public TimedDeployment {
 public:
-    TimedUninfectVectorsDeployment(SimTime date, const Clock& clock) : TimedDeployment(date, clock) {}
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        transmission.uninfect_vectors();
-    }
+    TimedUninfectVectorsDeployment(SimTime date, const TimeSettings& clock) : TimedDeployment(date, clock) {}
+    void deploy(const DeployContext& context) const override { context.transmission->uninfect_vectors(); }
     void print_details(std::ostream& out) const override { out << "UninfectVectors"; }
 };
 
@@ -215,7 +201,7 @@ public:
      */
     TimedHumanDeployment(SimTime date, const config::MassDeployment& mass,
                          std::shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop, bool complement,
-                         const Transmission::PerHostParams& per_host_params, const Clock& clock)
+                         const Transmission::PerHostParams& per_host_params, const TimeSettings& clock)
         : TimedDeployment(date, clock),
           HumanDeploymentBase(mass, std::move(intervention), sub_pop, complement, per_host_params),
           min_age(clock.from_years_n(mass.min_age)), max_age(Sim::future()) {
@@ -235,9 +221,9 @@ public:
             throw util::XmlScenarioError("timed intervention must have 0 <= minAvailability <= maxAvailability <= 100");
     }
 
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        const SimTime now = clock().now();
-        for (Human& human : population) {
+    void deploy(const DeployContext& context) const override {
+        const SimTime now = context.clock->now();
+        for (Human& human : *context.population) {
             InterventionHost& host = human;
             const SimTime age = host.age(now);
             if (age >= min_age && age < max_age) {
@@ -343,16 +329,16 @@ public:
     TimedCumulativeHumanDeployment(SimTime date, const config::MassDeployment& mass,
                                    std::shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop,
                                    bool complement, ComponentId cum_cuv_id,
-                                   const Transmission::PerHostParams& per_host_params, const Clock& clock)
+                                   const Transmission::PerHostParams& per_host_params, const TimeSettings& clock)
         : TimedHumanDeployment(date, mass, std::move(intervention), sub_pop, complement, per_host_params, clock),
           cum_cov_ind(cum_cuv_id) {}
 
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
+    void deploy(const DeployContext& context) const override {
         // Cumulative case: bring target group's coverage up to target coverage
         std::vector<InterventionHost*> unprotected;
         size_t total = 0; // number of humans within age bound and optionally subPop
-        const SimTime now = clock().now();
-        for (Host::Human& human : population) {
+        const SimTime now = context.clock->now();
+        for (Host::Human& human : *context.population) {
             InterventionHost& host = human;
             const SimTime age = host.age(now);
             if (age >= min_age && age < max_age) {
@@ -395,10 +381,10 @@ protected:
 
 class TimedVectorDeployment : public TimedDeployment {
 public:
-    TimedVectorDeployment(SimTime date, size_t instance, const Clock& clock)
+    TimedVectorDeployment(SimTime date, size_t instance, const TimeSettings& clock)
         : TimedDeployment(date, clock), inst(instance) {}
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
+    void deploy(const DeployContext& context) const override {
+        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(context.transmission);
         if (vector_model)
             vector_model->deploy_vector_pop_interv(inst);
     }
@@ -410,12 +396,12 @@ private:
 
 class TimedTrapDeployment : public TimedDeployment {
 public:
-    TimedTrapDeployment(SimTime date, size_t instance, double ratio, SimTime lifespan, const Clock& clock)
+    TimedTrapDeployment(SimTime date, size_t instance, double ratio, SimTime lifespan, const TimeSettings& clock)
         : TimedDeployment(date, clock), inst(instance), ratio(ratio), lifespan(lifespan) {}
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
+    void deploy(const DeployContext& context) const override {
+        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(context.transmission);
         if (vector_model) {
-            const double number = static_cast<double>(population.size()) * ratio;
+            const double number = static_cast<double>(context.population->size()) * ratio;
             vector_model->deploy_vector_trap(inst, number, lifespan);
         }
     }
@@ -432,12 +418,13 @@ private:
 
 class TimedNonHumanHostsDeployment : public TimedDeployment {
 public:
-    TimedNonHumanHostsDeployment(SimTime date, size_t instance, const std::string& interv_name, const Clock& clock)
+    TimedNonHumanHostsDeployment(SimTime date, size_t instance, const std::string& interv_name,
+                                 const TimeSettings& clock)
         : TimedDeployment(date, clock), instance(instance), interv_name(interv_name) {}
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
+    void deploy(const DeployContext& context) const override {
+        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(context.transmission);
         if (vector_model) {
-            const SimTime now = clock().now();
+            const SimTime now = context.clock->now();
             for (size_t i = 0; i < vector_model->species_index.size(); ++i) {
                 Transmission::Anopheles::AnophelesModel* anoph_model = vector_model->species[i].get();
 
@@ -467,7 +454,7 @@ class TimedAddNonHumanHostsDeployment : public TimedDeployment {
 public:
     TimedAddNonHumanHostsDeployment(SimTime date, const std::string& interv_name, SimTime lifespan,
                                     const std::vector<config::NonHumanHostsSpecies>& list,
-                                    const Transmission::PerHostParams& per_host_params, const Clock& clock)
+                                    const Transmission::PerHostParams& per_host_params, const TimeSettings& clock)
         : TimedDeployment(date, clock), interv_name(interv_name), lifespan(lifespan),
           per_host_params(&per_host_params) {
         util::SpeciesIndexChecker checker(interv_name, per_host_params.species_index());
@@ -486,10 +473,10 @@ public:
         checker.check_none_missed();
     }
 
-    void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
+    void deploy(const DeployContext& context) const override {
+        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(context.transmission);
         if (vector_model) {
-            const auto pop_size = static_cast<double>(population.size());
+            const auto pop_size = static_cast<double>(context.population->size());
             if (vector_model->intervention_mode != Transmission::SimulationMode::DynamicEir) {
                 throw util::XmlScenarioError(VecModeErr);
             }
@@ -511,7 +498,7 @@ public:
                 nhh.p_c_i = p.mosq_prob_finding_rest_site;
                 nhh.p_d_i = p.mosq_prob_resting;
                 nhh.rel_fecundity = p.host_fecundity_factor;
-                nhh.expiry = clock().now() + lifespan;
+                nhh.expiry = context.clock->now() + lifespan;
 
                 // add the nhh to the active nhh instances
                 anoph_model->nhh_instances[interv_name] = nhh;
@@ -545,9 +532,10 @@ public:
     /// Create, passing deployment age
     ContinuousHumanDeployment(SimTime begin, SimTime end, const config::ContinuousDeployment& elt,
                               std::shared_ptr<const HumanIntervention> intervention, ComponentId sub_pop,
-                              bool complement, const Transmission::PerHostParams& per_host_params, const Clock& clock)
+                              bool complement, const Transmission::PerHostParams& per_host_params,
+                              const TimeSettings& clock)
         : HumanDeploymentBase(elt, std::move(intervention), sub_pop, complement, per_host_params), begin(begin),
-          end(end), deploy_age(clock.from_years_n(elt.target_age_yrs)), sim_clock(&clock) {
+          end(end), deploy_age(clock.from_years_n(elt.target_age_yrs)) {
         if (begin < clock.start_date() || end < begin) {
             throw util::XmlScenarioError("continuous intervention must have startDate <= begin <= end");
         }
@@ -577,8 +565,8 @@ public:
      * 
      * @returns false iff this deployment (and thus all later ones in the
      *  ordered list) happens in the future. */
-    bool filter_and_deploy(InterventionHost& host) const {
-        const SimTime age = host.age(clock().now());
+    bool filter_and_deploy(InterventionHost& host, const Clock& clock) const {
+        const SimTime age = host.age(clock.now());
         if (deploy_age > age) {
             // stop processing continuous deployments for this
             // human for now because remaining ones happen in the future
@@ -591,7 +579,7 @@ public:
 
             if (availability >= per_host_params().ento_availability_percentile(min_availability) &&
                 availability <= per_host_params().ento_availability_percentile(max_availability)) {
-                auto now = clock().interv_date();
+                auto now = clock.interv_date();
                 if (begin <= now && now < end &&
                     (sub_pop == ComponentId::whole_pop() || (host.is_in_sub_pop(sub_pop) != complement)) &&
                     host.rng().uniform_01() < coverage) // RNG call should be last test
@@ -625,11 +613,6 @@ protected:
     SimTime min_availability{0}, max_availability{100};
 
     friend ByDeployTime;
-
-private:
-    const Clock& clock() const { return *sim_clock; }
-
-    const Clock* sim_clock;
 };
 
 struct ByDeployTime {

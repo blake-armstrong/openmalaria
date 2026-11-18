@@ -42,7 +42,7 @@ using util::NormalSampler;
 class IRSComponent : public Transmission::HumanVectorInterventionComponent {
 public:
     IRSComponent(ComponentId id, const config::Irs& elt, const std::map<std::string, size_t>& species_name_map,
-                 const Clock& clock);
+                 const TimeSettings& clock);
 
     void deploy(interventions::InterventionHost& host, mon::DeployMethod method, VaccineLimits) const override;
 

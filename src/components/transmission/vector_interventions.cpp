@@ -26,7 +26,7 @@
 
 #include <format>
 
-namespace OM::Transmission {
+namespace OM::Transmission { // NOLINT(readability-identifier-naming)
 
 namespace {
 

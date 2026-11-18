@@ -44,8 +44,7 @@ public:
          * @param imported The description of rates
          * @returns True if any infections are imported
          */
-    void init(const config::ImportedInfections& imported, const Clock& clock) {
-        sim_clock = &clock;
+    void init(const config::ImportedInfections& imported, const TimeSettings& clock) {
         period = clock.to_steps(imported.period);
         if (period < Sim::zero())
             throw util::XmlScenarioError("interventions/importedInfections/timed/period: cannot be negative");
@@ -81,10 +80,10 @@ public:
          *  person.
          * 
          * @param pop The Population class encapsulating all humans */
-    void import(std::vector<Human>& population) {
+    void import(std::vector<Human>& population, const Clock& clock, uint32_t& last_index) const {
         if (rate.empty())
             return; // no imported infections
-        SimTime now = sim_clock->interv_time();
+        SimTime now = clock.interv_time();
         assert(now >= Sim::zero());
         if (period > Sim::zero()) {
             now = mod_nn(now, period);
@@ -112,17 +111,8 @@ public:
         }
     }
 
-    /// Checkpointing
-    template <class S> void operator&(S& stream) {
-        using namespace OM::util::checkpoint;
-        // period and rate are set from XML and not changed
-        last_index & stream;
-    }
-
 private:
     SimTime period = Sim::zero();
-    uint32_t last_index{0};
-    const Clock* sim_clock = nullptr;
     struct Rate {
         Rate(SimTime t, double v) : time(t), value(v) {}
         SimTime time = Sim::never();

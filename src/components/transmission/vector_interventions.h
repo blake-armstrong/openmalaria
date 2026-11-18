@@ -37,7 +37,7 @@
 #include <utility>
 #include <vector>
 
-namespace OM::Transmission {
+namespace OM::Transmission { // NOLINT(readability-identifier-naming)
 
 using SpeciesIndex = std::map<std::string, size_t>;
 

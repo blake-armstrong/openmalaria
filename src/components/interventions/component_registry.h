@@ -59,7 +59,7 @@ struct ComponentSetup {
     const pk_pd::PkPdParams* pk_pd = nullptr;
     Clinical::DecisionTreeLibrary* decision_trees = nullptr;
     const util::ModelOptionFlags* options = nullptr;
-    const Clock* clock = nullptr;
+    const TimeSettings* clock = nullptr;
     const std::map<std::string, std::size_t>* species_index_map = nullptr;
     bool first_vaccine = true;
 };

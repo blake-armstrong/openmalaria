@@ -140,7 +140,7 @@ void HumanIntervention::print_details(std::ostream& out) const {
 // ———  Utilities  ———
 
 TriggeredDeployments::TriggeredDeployments(const std::vector<config::TriggeredDeploy>& deploy,
-                                           const InterventionManager& manager, const Clock& clock) {
+                                           const InterventionManager& manager, const TimeSettings& clock) {
     lists.reserve(deploy.size());
     for (const auto& it : deploy) {
         lists.emplace_back(it, manager, clock);
@@ -153,7 +153,7 @@ void TriggeredDeployments::deploy(InterventionHost& host, mon::DeployMethod meth
 }
 
 TriggeredDeployments::SubList::SubList(const config::TriggeredDeploy& elt, const InterventionManager& manager,
-                                       const Clock& clock)
+                                       const TimeSettings& clock)
     : HumanIntervention(elt.components, manager), min_age(clock.from_years_n(elt.min_age)), max_age(Sim::future()),
       coverage(elt.p) {
     if (elt.max_age.has_value())
@@ -195,18 +195,15 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
     const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
     const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
     const WithinHost::GenotypeRegistry& genotypes, const WithinHost::WithinHostModel& within_host,
-    Clinical::CurrentHealthSystem& current_health_system, Clinical::DecisionTreeLibrary& decision_trees,
-    const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line, const Clock& clock,
-    mon::Surveys& surveys) {
-    sim_clock = &clock;
-    next_timed = 0;
+    Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
+    const util::CommandLineOptions& command_line, const TimeSettings& clock, mon::Surveys& surveys) {
     verbose = command_line.option(util::CommandLine::Verbose);
 
     std::vector<std::pair<TimedChangeHSDeployment*, const config::HealthSystem*>> health_system_changes;
     for (const config::TimedChangeHealthSystem& change : interventions.change_hs) {
         try {
             const SimTime date = clock.to_date(change.time);
-            auto deployment = std::make_unique<TimedChangeHSDeployment>(date, current_health_system, clock);
+            auto deployment = std::make_unique<TimedChangeHSDeployment>(date, clock);
             health_system_changes.emplace_back(deployment.get(), &change.health_system);
             timed.push_back(std::move(deployment));
         } catch (const util::FormatError& e) {
@@ -493,46 +490,45 @@ ComponentId InterventionManager::get_component_id(const std::string& text_id) co
     return it->second;
 }
 
-void InterventionManager::load_from_checkpoint(std::vector<Host::Human>& population,
-                                               Transmission::TransmissionModel& transmission) {
-    const SimTime date = clock().interv_date();
+void InterventionManager::redeploy_after_resume(DeploymentState& state, const DeployContext& context) const {
+    const SimTime date = context.clock->interv_date();
     // We need to re-deploy changeHS and changeEIR interventions, but nothing
     // else. nextTimed should be zero so we can go through all past interventions.
     // Only redeploy those which happened before this time step.
-    assert(next_timed == 0);
-    while (timed[next_timed]->date < date) {
-        TimedDeployment* deployment = &*timed[next_timed];
-        if (dynamic_cast<TimedChangeHSDeployment*>(deployment) != nullptr ||
-            dynamic_cast<TimedChangeEIRDeployment*>(deployment) != nullptr) {
+    assert(state.next_timed == 0);
+    while (timed[state.next_timed]->date < date) {
+        const TimedDeployment* deployment = &*timed[state.next_timed];
+        if (dynamic_cast<const TimedChangeHSDeployment*>(deployment) != nullptr ||
+            dynamic_cast<const TimedChangeEIRDeployment*>(deployment) != nullptr) {
             // Note: neither changeHS nor changeEIR interventions care what the
             // current time step is when they are deployed, so we don't need to
             // tell them the deployment date.
-            deployment->deploy(population, transmission);
+            deployment->deploy(context);
         }
-        next_timed += 1;
+        state.next_timed += 1;
     }
 }
 
-void InterventionManager::deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) {
-    if (clock().interv_time() < Sim::zero())
+void InterventionManager::deploy(DeploymentState& state, const DeployContext& context) const {
+    if (context.clock->interv_time() < Sim::zero())
         return;
 
     // deploy imported infections (not strictly speaking an intervention)
-    imported_infections.import(population);
+    imported_infections.import(*context.population, *context.clock, state.imported_index);
 
     // deploy timed interventions
-    const SimTime now = clock().interv_date();
-    while (timed[next_timed]->date <= now) {
+    const SimTime now = context.clock->interv_date();
+    while (timed[state.next_timed]->date <= now) {
         if (verbose) {
-            logging::info("deploy::{}::Timed{}", now, details(*timed[next_timed]));
+            logging::info("deploy::{}::Timed{}", now, details(*timed[state.next_timed]));
         }
 
-        timed[next_timed]->deploy(population, transmission);
-        next_timed += 1;
+        timed[state.next_timed]->deploy(context);
+        state.next_timed += 1;
     }
 
     // deploy continuous interventions
-    for (Host::Human& human : population) {
+    for (Host::Human& human : *context.population) {
         InterventionHost& host = human;
         uint32_t next_cts_dist = host.next_continuous_deployment();
         // deploy continuous interventions
@@ -540,7 +536,7 @@ void InterventionManager::deploy(std::vector<Host::Human>& population, Transmiss
             if (verbose) {
                 logging::info("deploy::{}::Continuous{}", now, details(continuous[next_cts_dist]));
             }
-            if (!continuous[next_cts_dist].filter_and_deploy(host))
+            if (!continuous[next_cts_dist].filter_and_deploy(host, *context.clock))
                 break; // deployment (and all remaining) happens in the future
             next_cts_dist = ++host.next_continuous_deployment();
         }

@@ -31,7 +31,7 @@
 namespace OM::interventions {
 
 GVIComponent::GVIComponent(ComponentId id, const config::Gvi& elt,
-                           const std::map<std::string, size_t>& species_name_map, const Clock& clock)
+                           const std::map<std::string, size_t>& species_name_map, const TimeSettings& clock)
     : Transmission::HumanVectorInterventionComponent(id) {
     decay = DecayFunction::make_object(elt.decay, "interventions.human.vector.decay", clock);
     const double prop_use = elt.usage.value_or(1.0);

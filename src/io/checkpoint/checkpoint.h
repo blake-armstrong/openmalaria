@@ -49,15 +49,15 @@ void write_checkpoint(const bool started_from_checkpoint, const std::string& che
                       Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
                       Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
                       mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                      Transmission::TransmissionModel& transmission,
-                      interventions::InterventionManager& intervention_manager);
+                      Transmission::TransmissionModel& transmission, interventions::DeploymentState& deployment_state);
 
 void read_checkpoint(const std::string& checkpoint_file_name, const util::CommandLineOptions& command_line,
                      Clock& clock, util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
                      Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
                      std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
                      SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
-                     interventions::InterventionManager& intervention_manager);
+                     const interventions::InterventionManager& intervention_manager,
+                     interventions::DeploymentState& deployment_state, Clinical::CurrentHealthSystem& health_system);
 }
 
 #endif
