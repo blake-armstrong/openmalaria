@@ -23,27 +23,11 @@
 #ifndef H_OM_SIMULATION_MODEL
 #define H_OM_SIMULATION_MODEL
 
-#include "components/clinical/CMDecisionTree.h"
-#include "components/clinical/ClinicalParams.h"
-#include "components/host/InfectionIncidenceModel.h"
-#include "components/host/PopulationAgeStructure.h"
-#include "components/interventions/InterventionManager.h"
-#include "components/registries.h"
-#include "components/transmission/PerHost.h"
-#include "components/within_host/Diagnostic.h"
-#include "components/within_host/Genotypes.h"
-#include "components/within_host/WithinHostModel.h"
-#include "core/Clock.h"
-#include "core/Global.h"
-#include "core/Parameters.h"
+#include "components/model_parts.h"
 #include "core/config/scenario.h"
-#include "core/monitoring/surveys.h"
 #include "core/util/CommandLine.h"
-#include "core/util/ModelOptions.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <optional>
 
 namespace OM {
 
@@ -56,58 +40,13 @@ public:
     Model& operator=(Model&&) = delete;
     ~Model();
 
-    const util::CommandLineOptions& command_line() const { return parts.command_line; }
-    const ComponentRegistries& registries() const { return parts.registries; }
-    const mon::Surveys& surveys() const { return parts.surveys; }
-    const TimeSettings& time_settings() const { return parts.time_settings; }
-    const util::ModelOptionFlags& options() const { return parts.options; }
-    const Parameters& parameters() const { return parts.parameters; }
-    const WithinHost::GenotypeRegistry& genotypes() const { return parts.genotypes; }
-    const WithinHost::DiagnosticRegistry& diagnostics() const { return parts.diagnostics; }
-    const WithinHost::WithinHostModel& within_host() const { return parts.within_host; }
-    const Clinical::DecisionTreeLibrary& decision_trees() const { return parts.decision_trees; }
-    const Clinical::ClinicalParams& clinical() const { return parts.clinical; }
-    const WithinHost::Diagnostic& neonatal_diagnostic() const { return *parts.neonatal_diagnostic; }
-    const Host::InfectionIncidenceParams& infection_incidence() const { return parts.infection_incidence; }
-    const AgeStructure& age_structure() const { return parts.age_structure; }
-    const Transmission::PerHostParams& per_host_params() const { return parts.per_host_params; }
-    const interventions::InterventionManager& interventions() const { return parts.interventions; }
-    const config::Entomology& entomology() const { return parts.entomology; }
-    const std::optional<config::Continuous>& continuous() const { return parts.continuous; }
-    size_t population_size() const { return parts.population_size; }
-    uint64_t seed() const { return parts.seed; }
-    bool survey_only_new_episode() const { return parts.only_new_episode; }
-    double annual_eir() const { return parts.annual_eir; }
-    SimTime human_warmup_length() const { return parts.warmup_length; }
+    const ModelParts& parts() const { return model; }
+    const mon::Surveys& surveys() const { return model.surveys; }
+    uint64_t seed() const { return model.seed; }
+    double annual_eir() const { return model.annual_eir; }
 
 private:
-    struct Parts {
-        util::CommandLineOptions command_line;
-        ComponentRegistries registries;
-        mon::Surveys surveys;
-        TimeSettings time_settings;
-        util::ModelOptionFlags options;
-        Parameters parameters;
-        WithinHost::GenotypeRegistry genotypes;
-        WithinHost::DiagnosticRegistry diagnostics;
-        WithinHost::WithinHostModel within_host;
-        Clinical::DecisionTreeLibrary decision_trees;
-        Clinical::ClinicalParams clinical;
-        const WithinHost::Diagnostic* neonatal_diagnostic = nullptr;
-        Host::InfectionIncidenceParams infection_incidence;
-        AgeStructure age_structure;
-        Transmission::PerHostParams per_host_params;
-        interventions::InterventionManager interventions;
-        config::Entomology entomology;
-        std::optional<config::Continuous> continuous;
-        size_t population_size = 0;
-        uint64_t seed = 0;
-        bool only_new_episode = false;
-        double annual_eir = 0.0;
-        SimTime warmup_length = 0;
-    };
-
-    Parts parts;
+    ModelParts model;
 };
 
 }

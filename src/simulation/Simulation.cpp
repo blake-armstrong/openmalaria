@@ -63,37 +63,37 @@ void print_errno(SimTime now) {
 Simulation::Simulation(const std::shared_ptr<const Model>& model) : Simulation(model, model->seed()) {}
 
 Simulation::Simulation(std::shared_ptr<const Model> model, uint64_t seed)
-    : shared_model(std::move(model)), recorder(mon::make_recorder(shared_model->surveys())),
-      clock(shared_model->time_settings()), master_rngs(seed), current_health_system(shared_model->clinical(), clock),
-      infant_mortality(shared_model->clinical().non_malaria_infant_mortality, clock),
-      neonatal_mortality(shared_model->neonatal_diagnostic(), clock) {
-    const Model& m = *shared_model;
+    : shared_model(std::move(model)), recorder(mon::make_recorder(parts().surveys)), clock(parts().time_settings),
+      master_rngs(seed), current_health_system(parts().clinical, clock),
+      infant_mortality(parts().clinical.non_malaria_infant_mortality, clock),
+      neonatal_mortality(*parts().neonatal_diagnostic, clock) {
+    const ModelParts& m = parts();
     cts_columns.add_column("new infections",
                            [this](mon::CtsValues& row) { row.emplace_back(new_infections.take_count()); });
-    population_model = std::make_unique<Population>(m.population_size(), m.age_structure(),
-                                                    Host::HumanParams{.per_host = &m.per_host_params(),
-                                                                      .infection_incidence = &m.infection_incidence(),
-                                                                      .options = &m.options(),
-                                                                      .within_host = &m.within_host(),
+    population_model = std::make_unique<Population>(m.population_size, m.age_structure,
+                                                    Host::HumanParams{.per_host = &m.per_host_params,
+                                                                      .infection_incidence = &m.infection_incidence,
+                                                                      .options = &m.options,
+                                                                      .within_host = &m.within_host,
                                                                       .clinical = &current_health_system,
-                                                                      .interventions = &m.interventions(),
-                                                                      .surveys = &m.surveys(),
+                                                                      .interventions = &m.interventions,
+                                                                      .surveys = &m.surveys,
                                                                       .recorder = &recorder,
                                                                       .clock = &clock},
                                                     master_rngs.population);
     transmission_model = Transmission::create_transmission_model(
-        m.registries().transmission,
-        Transmission::TransmissionSetup{.entomology = &m.entomology(),
-                                        .population_size = static_cast<int>(m.population_size()),
-                                        .genotypes = &m.genotypes(),
-                                        .options = &m.options(),
+        m.registries.transmission,
+        Transmission::TransmissionSetup{.entomology = &m.entomology,
+                                        .population_size = static_cast<int>(m.population_size),
+                                        .genotypes = &m.genotypes,
+                                        .options = &m.options,
                                         .clock = &clock},
-        m.per_host_params(), master_rngs.transmission, cts_columns);
+        m.per_host_params, master_rngs.transmission, cts_columns);
 
-    register_continuous_population_callbacks(cts_columns, *population_model, m.diagnostics());
+    register_continuous_population_callbacks(cts_columns, *population_model, m.diagnostics);
     transmission_model->register_population_columns(cts_columns, population_model->humans);
     if (auto* vector_model = dynamic_cast<Transmission::VectorModel*>(transmission_model.get()))
-        vector_model->apply_interventions(m.interventions().vector_interventions_to_apply());
+        vector_model->apply_interventions(m.interventions.vector_interventions_to_apply());
 
     clock.reset_time();
 }
@@ -109,7 +109,7 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
             errno = 0; // Cleanup errno if file doesn't exist
     }
 
-    est_end_time = shared_model->human_warmup_length() + (clock.end_date() - clock.start_date()) + clock.one_ts();
+    est_end_time = parts().warmup_length + (clock.end_date() - clock.start_date()) + clock.one_ts();
     assert(est_end_time + Sim::never() < Sim::zero());
 
     if (started_from_checkpoint)
@@ -124,18 +124,18 @@ void Simulation::run(const CheckpointOptions& checkpointing) {
 }
 
 void Simulation::begin_reports(bool resumed) {
-    continuous.init(shared_model->continuous(), cts_columns, clock);
-    const mon::ReportLayout layout{.surveys = &shared_model->surveys(), .ctsout = continuous.layout()};
+    continuous.init(parts().continuous, cts_columns, clock);
+    const mon::ReportLayout layout{.surveys = &parts().surveys, .ctsout = continuous.layout()};
     for (mon::Reporter* reporter : reporters)
         reporter->begin(layout, resumed);
 }
 
 void Simulation::resume(const std::string& checkpoint_file) {
     begin_reports(true);
-    read_checkpoint(checkpoint_file, shared_model->command_line(), clock, master_rngs, neonatal_mortality,
-                    new_infections, infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
-                    *transmission_model, shared_model->interventions(), deployment_state, current_health_system);
-    mon::update_survey_numbers(shared_model->surveys(), recorder);
+    read_checkpoint(checkpoint_file, parts().command_line, clock, master_rngs, neonatal_mortality, new_infections,
+                    infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
+                    *transmission_model, parts().interventions, deployment_state, current_health_system);
+    mon::update_survey_numbers(parts().surveys, recorder);
 }
 
 void Simulation::start_new(const CheckpointOptions& checkpointing) {
@@ -147,7 +147,7 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
      * Run the simulation using the equilibrium inoculation rates over one
      * complete lifespan (clock.max_human_age()) to reach immunological
      * equilibrium in all age classes. Don't report any events. */
-    end_time = shared_model->human_warmup_length();
+    end_time = parts().warmup_length;
     run_phase("Warmup", end_time);
 
     /** Transmission init phase:
@@ -175,12 +175,12 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
     infant_mortality.pre_main_sim_init();
     population_model->reset_recent_births();
     transmission_model->summarize(recorder); // Only to reset TransmissionModel::inoculationsPerAgeGroup
-    mon::init_main_sim(shared_model->surveys(), recorder);
+    mon::init_main_sim(parts().surveys, recorder);
 
     if (checkpointing.enabled) {
-        write_checkpoint(false, checkpointing.file_name, shared_model->command_line(), clock, master_rngs,
-                         neonatal_mortality, new_infections, infant_mortality, reporters, recorder, end_time,
-                         est_end_time, *population_model, *transmission_model, deployment_state);
+        write_checkpoint(false, checkpointing.file_name, parts().command_line, clock, master_rngs, neonatal_mortality,
+                         new_infections, infant_mortality, reporters, recorder, end_time, est_end_time,
+                         *population_model, *transmission_model, deployment_state);
         if (checkpointing.stop_after_write)
             throw util::CmdException("Checkpoint test: checkpoint written", util::error::None);
     }
@@ -193,18 +193,18 @@ void Simulation::finish() {
         human.clinical_model->flush_reports();
 
     const mon::SurveyResults results{
-        .surveys = &shared_model->surveys(), .recorder = &recorder, .all_cause_imr = infant_mortality.all_cause()};
+        .surveys = &parts().surveys, .recorder = &recorder, .all_cause_imr = infant_mortality.all_cause()};
     for (mon::Reporter* reporter : reporters)
         reporter->end(results);
 }
 
 void Simulation::run_phase(const std::string& phase, SimTime end) {
-    if (shared_model->command_line().option(util::CommandLine::Verbose))
+    if (parts().command_line.option(util::CommandLine::Verbose))
         logging::info("Starting {}...", phase);
 
     run_until(end);
 
-    if (shared_model->command_line().option(util::CommandLine::Verbose))
+    if (parts().command_line.option(util::CommandLine::Verbose))
         logging::info("Finishing {}...", phase);
 }
 
@@ -220,25 +220,25 @@ void Simulation::step() {
     Population& population = *population_model;
     Transmission::TransmissionModel& transmission = *transmission_model;
 
-    if (shared_model->command_line().option(util::CommandLine::Verbose) && clock.interv_date() > 0)
+    if (parts().command_line.option(util::CommandLine::Verbose) && clock.interv_date() > 0)
         logging::info("Time step: {}, internal days: {} | {}, Intervention Date: {}", clock.now() / clock.one_ts(),
                       clock.now(), est_end_time, clock.interv_date());
 
     // Monitoring. clock.now() gives time of end of last step,
     // and is when reporting happens in our time-series.
     continuous.update(reporters);
-    if (clock.interv_date() == mon::next_survey_date(shared_model->surveys(), recorder)) {
+    if (clock.interv_date() == mon::next_survey_date(parts().surveys, recorder)) {
         for (Host::Human& human : population.humans)
-            Host::summarize(human, shared_model->survey_only_new_episode());
+            Host::summarize(human, parts().only_new_episode);
         transmission.summarize(recorder);
-        mon::conclude_survey(shared_model->surveys(), recorder);
+        mon::conclude_survey(parts().surveys, recorder);
     }
 
     // Deploy interventions, at time clock.now().
-    shared_model->interventions().deploy(deployment_state, {.population = &population.humans,
-                                                            .transmission = &transmission,
-                                                            .clock = &clock,
-                                                            .health_system = &current_health_system});
+    parts().interventions.deploy(deployment_state, {.population = &population.humans,
+                                                    .transmission = &transmission,
+                                                    .clock = &clock,
+                                                    .health_system = &current_health_system});
 
     // Time step updates. Time steps are mid-day to mid-day.
     // clock.ts0() gives the date at the start of the step, clock.ts1() the date at the end.
@@ -253,8 +253,7 @@ void Simulation::step() {
     neonatal_mortality.update(population.humans, clock);
 
     for (Host::Human& human : population.humans) {
-        if (human.get_dob() + clock.max_human_age() >=
-            shared_model->human_warmup_length()) // this is last time of possible update
+        if (human.get_dob() + clock.max_human_age() >= parts().warmup_length) // this is last time of possible update
             Host::update(human, transmission, neonatal_mortality, infant_mortality, new_infections);
     }
 
@@ -267,7 +266,7 @@ void Simulation::step() {
 
     clock.end_update();
 
-    if (shared_model->command_line().option(util::CommandLine::Progress))
+    if (parts().command_line.option(util::CommandLine::Progress))
         print_progress(last_percent, clock.now(), est_end_time);
     print_errno(clock.now());
 }

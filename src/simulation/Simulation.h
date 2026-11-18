@@ -71,7 +71,6 @@ public:
     void set_step_hook(std::function<void()> hook) { step_hook = std::move(hook); }
     void add_reporter(mon::Reporter& reporter) { reporters.push_back(&reporter); }
 
-    const Model& model() const { return *shared_model; }
     Population& population() { return *population_model; }
     Transmission::TransmissionModel& transmission() { return *transmission_model; }
 
@@ -80,6 +79,7 @@ private:
     void resume(const std::string& checkpoint_file);
     void finish();
     void begin_reports(bool resumed);
+    const ModelParts& parts() const { return shared_model->parts(); }
 
     std::shared_ptr<const Model> shared_model;
     std::function<void()> step_hook;
