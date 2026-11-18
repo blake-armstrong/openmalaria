@@ -32,7 +32,7 @@ void update_conditions(const Surveys& surveys, Recorder& recorder) {
         return;
     for (size_t i = 0; i < surveys.conditions.size(); ++i) {
         const Condition& cond = surveys.conditions[i];
-        const double val = survey_sum(recorder, cond.measure, survey);
+        const double val = survey_sum(recorder, cond.output.measure, survey);
         recorder.condition_values[i] = (val >= cond.min && val <= cond.max);
     }
 }

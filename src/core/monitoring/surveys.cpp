@@ -25,8 +25,8 @@
 
 namespace OM::mon {
 
-size_t add_condition(Surveys& surveys, Recorder& recorder, const std::string& measure_name, double min_value,
-                     double max_value, bool initial_state) {
+size_t add_condition(Surveys& surveys, const std::string& measure_name, double min_value, double max_value,
+                     bool initial_state) {
     const OutMeasure om = find_out_measure(measure_name);
     if (om.measure == InvalidMeasure) {
         throw util::XmlScenarioError("unrecognised measure: " + measure_name);
@@ -35,11 +35,15 @@ size_t add_condition(Surveys& surveys, Recorder& recorder, const std::string& me
     if (!is_valid_condition(om.measure)) {
         throw util::XmlScenarioError("cannot use measure " + measure_name + " as condition of deployment");
     }
-    ensure_condition_store(recorder, om);
-
-    surveys.conditions.push_back({.measure = om.measure, .min = min_value, .max = max_value});
-    recorder.condition_values.push_back(initial_state);
+    surveys.conditions.push_back({.output = om, .min = min_value, .max = max_value, .initial_state = initial_state});
     return surveys.conditions.size() - 1;
+}
+
+void add_condition_stores(Recorder& recorder, const Surveys& surveys) {
+    for (const Condition& condition : surveys.conditions) {
+        ensure_condition_store(recorder, condition.output);
+        recorder.condition_values.push_back(condition.initial_state);
+    }
 }
 
 void update_age_group(const Surveys& surveys, size_t& index, SimTime age) {

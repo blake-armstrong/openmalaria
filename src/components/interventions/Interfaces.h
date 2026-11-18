@@ -156,7 +156,7 @@ public:
      * conditions of deployment. **/
     HumanIntervention(const std::vector<std::string>& component_ids,
                       const std::vector<config::DeploymentCondition>& condition_list,
-                      const InterventionManager& manager, mon::Surveys& surveys, mon::Recorder& recorder);
+                      const InterventionManager& manager, mon::Surveys& surveys);
     /** Create from a list of XML elements: list of intervention components
      * with unconditional deployment (for triggered deployments). **/
     HumanIntervention(const std::vector<config::dt::Deploy>& component_list, const InterventionManager& manager);

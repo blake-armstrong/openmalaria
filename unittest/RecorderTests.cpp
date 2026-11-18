@@ -37,7 +37,8 @@ mon::Recorder recorder_with_conditions(const std::vector<bool>& initial_states) 
     mon::Surveys surveys;
     mon::init_stores(recorder, {}, mon::StoreDims{.n_surveys = 2});
     for (const bool initial_state : initial_states)
-        mon::add_condition(surveys, recorder, "nTreatments1", 0.0, 1.0, initial_state);
+        mon::add_condition(surveys, "nTreatments1", 0.0, 1.0, initial_state);
+    mon::add_condition_stores(recorder, surveys);
     return recorder;
 }
 

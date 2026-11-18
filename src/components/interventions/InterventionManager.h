@@ -72,8 +72,7 @@ public:
          const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
          const WithinHost::WithinHostModel& within_host, Clinical::CurrentHealthSystem& current_health_system,
          Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-         const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys,
-         mon::Recorder& recorder);
+         const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys);
 
     /// Checkpointing
     template <class S> void checkpoint(S& stream) {

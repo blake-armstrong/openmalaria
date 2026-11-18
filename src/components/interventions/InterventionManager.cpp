@@ -56,8 +56,7 @@ bool component_cmp(const HumanInterventionComponent* a, const HumanInterventionC
 }
 HumanIntervention::HumanIntervention(const std::vector<std::string>& component_ids,
                                      const std::vector<config::DeploymentCondition>& condition_list,
-                                     const InterventionManager& manager, mon::Surveys& surveys,
-                                     mon::Recorder& recorder) {
+                                     const InterventionManager& manager, mon::Surveys& surveys) {
     components.reserve(component_ids.size());
     for (const std::string& component_id : component_ids) {
         const ComponentId id = manager.get_component_id(component_id);
@@ -80,7 +79,7 @@ HumanIntervention::HumanIntervention(const std::vector<std::string>& component_i
     for (const auto& it : condition_list) {
         const double min = it.min_value.value_or(-std::numeric_limits<double>::infinity());
         const double max = it.max_value.value_or(std::numeric_limits<double>::infinity());
-        conditions.push_back(mon::add_condition(surveys, recorder, it.measure, min, max, it.initial_state));
+        conditions.push_back(mon::add_condition(surveys, it.measure, min, max, it.initial_state));
     }
 }
 HumanIntervention::HumanIntervention(const std::vector<config::dt::Deploy>& component_list,
@@ -198,7 +197,7 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
     const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
     const WithinHost::WithinHostModel& within_host, Clinical::CurrentHealthSystem& current_health_system,
     Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-    const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys, mon::Recorder& recorder) {
+    const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys) {
     sim_clock = &clock;
     next_timed = 0;
     verbose = command_line.option(util::CommandLine::Verbose);
@@ -281,7 +280,7 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
     for (const config::HumanDeployment& deployment : interventions.human.deployments) {
         // 2.a intervention components
         auto intervention =
-            std::make_shared<HumanIntervention>(deployment.components, deployment.conditions, *this, surveys, recorder);
+            std::make_shared<HumanIntervention>(deployment.components, deployment.conditions, *this, surveys);
 
         // 2.b intervention deployments
         for (const config::ContinuousList& cts_list : deployment.continuous) {

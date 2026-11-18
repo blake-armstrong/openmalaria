@@ -42,8 +42,9 @@ struct SurveyDate {
 };
 
 struct Condition {
-    Measure measure;
+    OutMeasure output;
     double min, max;
+    bool initial_state;
 };
 
 struct Surveys {
@@ -57,8 +58,9 @@ struct Surveys {
     std::vector<Condition> conditions;
 };
 
-size_t add_condition(Surveys& surveys, Recorder& recorder, const std::string& measure_name, double min_value,
-                     double max_value, bool initial_state);
+size_t add_condition(Surveys& surveys, const std::string& measure_name, double min_value, double max_value,
+                     bool initial_state);
+void add_condition_stores(Recorder& recorder, const Surveys& surveys);
 void update_age_group(const Surveys& surveys, size_t& index, SimTime age);
 uint32_t update_cohort_set(const Surveys& surveys, uint32_t old, size_t sub_pop, bool is_member);
 
