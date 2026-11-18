@@ -26,6 +26,8 @@
 #include "core/util/logging.h"
 #include "components/interventions/HumanInterventionComponents.h"
 #include "components/interventions/Deployments.h"
+#include "components/interventions/Vaccine.h"
+#include "components/model_parts.h"
 #include "components/within_host/Diagnostic.h"
 #include "components/transmission/VectorModel.h"
 #include "components/clinical/ClinicalParams.h"
@@ -191,13 +193,13 @@ InterventionManager::InterventionManager() = default;
 
 InterventionManager::~InterventionManager() = default;
 
-std::vector<const config::HealthSystem*> InterventionManager::init(
-    const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
-    const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
-    const WithinHost::GenotypeRegistry& genotypes, const WithinHost::WithinHostModel& within_host,
-    Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-    const util::CommandLineOptions& command_line, const TimeSettings& clock, mon::Surveys& surveys) {
-    verbose = command_line.option(util::CommandLine::Verbose);
+std::vector<const config::HealthSystem*> InterventionManager::init(const config::Interventions& interventions,
+                                                                   const ModelParts& model,
+                                                                   Clinical::DecisionTreeLibrary& decision_trees,
+                                                                   mon::Surveys& surveys) {
+    verbose = model.command_line.option(util::CommandLine::Verbose);
+    const TimeSettings& clock = model.time_settings;
+    const Transmission::PerHostParams& per_host_params = model.per_host_params;
 
     std::vector<std::pair<TimedChangeHSDeployment*, const config::HealthSystem*>> health_system_changes;
     for (const config::TimedChangeHealthSystem& change : interventions.change_hs) {
@@ -225,14 +227,7 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
     constexpr const char* NonVectorError = "vector model interventions can not be used with the non-vector model";
     vector_interventions = {};
 
-    ComponentSetup component_setup{.manager = this,
-                                   .diagnostics = &diagnostics,
-                                   .genotypes = &genotypes,
-                                   .pk_pd = &within_host.common.pk_pd,
-                                   .decision_trees = &decision_trees,
-                                   .options = &options,
-                                   .clock = &clock,
-                                   .species_index_map = &species_index_map};
+    bool vaccine_reports_deployments = false;
 
     // 1. Read components
     for (const config::HumanComponent& component : interventions.human.components) {
@@ -263,7 +258,12 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
         }
 
         std::unique_ptr<HumanInterventionComponent> hi_component =
-            create_human_component(human_components_registry, component.kind, id, component_setup);
+            create_human_component(component.kind, id, model, decision_trees);
+        if (auto* vaccine = dynamic_cast<VaccineComponent*>(hi_component.get());
+            vaccine != nullptr && !vaccine_reports_deployments) {
+            vaccine->report_deployments();
+            vaccine_reports_deployments = true;
+        }
         hi_component->set_expire_after(expire_after);
         human_components.push_back(std::move(hi_component));
     }
@@ -463,7 +463,7 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
         deployment->set_index(in_deployment_order.size());
     }
 
-    if (command_line.option(util::CommandLine::PrintInterventions)) {
+    if (model.command_line.option(util::CommandLine::PrintInterventions)) {
         logging::info("Continuous deployments:");
         logging::info("begin\tend\tage\tsub pop\tcompl\tcoverag\tcomponents");
         for (auto& deployment : continuous)

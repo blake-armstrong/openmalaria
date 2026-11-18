@@ -27,52 +27,27 @@
 #include "core/config/interventions.h"
 #include "core/registry.h"
 
-#include <cstddef>
-#include <map>
 #include <memory>
-#include <string>
 #include <string_view>
 
 namespace OM { // NOLINT(readability-identifier-naming)
-namespace util {
-class ModelOptionFlags;
-}
-namespace WithinHost { // NOLINT(readability-identifier-naming)
-class DiagnosticRegistry;
-class GenotypeRegistry;
-}
-namespace pk_pd {
-struct PkPdParams;
-}
+struct ModelParts;
 namespace Clinical {
 class DecisionTreeLibrary;
 }
 
 namespace interventions {
 
-class InterventionManager;
-
-struct ComponentSetup {
-    const InterventionManager* manager = nullptr;
-    const WithinHost::DiagnosticRegistry* diagnostics = nullptr;
-    const WithinHost::GenotypeRegistry* genotypes = nullptr;
-    const pk_pd::PkPdParams* pk_pd = nullptr;
-    Clinical::DecisionTreeLibrary* decision_trees = nullptr;
-    const util::ModelOptionFlags* options = nullptr;
-    const TimeSettings* clock = nullptr;
-    const std::map<std::string, std::size_t>* species_index_map = nullptr;
-    bool first_vaccine = true;
-};
-
-using HumanComponentRegistry = Registry<HumanInterventionComponent, ComponentId, ComponentSetup&>;
+using HumanComponentRegistry =
+    Registry<HumanInterventionComponent, ComponentId, const ModelParts&, Clinical::DecisionTreeLibrary&>;
 
 std::string_view component_name(const config::HumanComponent::Kind& kind);
 
 void register_human_components(HumanComponentRegistry& registry);
 
-std::unique_ptr<HumanInterventionComponent> create_human_component(const HumanComponentRegistry& registry,
-                                                                   const config::HumanComponent::Kind& kind,
-                                                                   ComponentId id, ComponentSetup& setup);
+std::unique_ptr<HumanInterventionComponent> create_human_component(const config::HumanComponent::Kind& kind,
+                                                                   ComponentId id, const ModelParts& model,
+                                                                   Clinical::DecisionTreeLibrary& decision_trees);
 
 }
 

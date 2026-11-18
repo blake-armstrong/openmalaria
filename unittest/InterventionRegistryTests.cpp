@@ -20,8 +20,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
+#include "components/model_parts.h"
 #include "components/registries.h"
-#include "core/Clock.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 
@@ -39,7 +39,6 @@ namespace {
 
 using Catch::Matchers::ContainsSubstring;
 using interventions::ComponentId;
-using interventions::ComponentSetup;
 using interventions::HumanInterventionComponent;
 
 ComponentRegistries default_registries() {
@@ -93,54 +92,31 @@ TEST_CASE("a component without a kind is a scenario error", "[registry][interven
 }
 
 TEST_CASE("components without parameters are built with the given id", "[registry][interventions]") {
-    const ComponentRegistries registries = default_registries();
-    ComponentSetup setup;
-    const std::unique_ptr<HumanInterventionComponent> recruitment = interventions::create_human_component(
-        registries.human_components, config::RecruitmentOnly{}, ComponentId(3), setup);
+    ModelParts model;
+    register_default_components(model.registries);
+    const std::unique_ptr<HumanInterventionComponent> recruitment =
+        interventions::create_human_component(config::RecruitmentOnly{}, ComponentId(3), model, model.decision_trees);
     CHECK(recruitment->id() == ComponentId(3));
     CHECK(recruitment->component_type() == interventions::component_types::RecruitOnly);
-    const std::unique_ptr<HumanInterventionComponent> clear = interventions::create_human_component(
-        registries.human_components, config::ClearImmunity{}, ComponentId(4), setup);
+    const std::unique_ptr<HumanInterventionComponent> clear =
+        interventions::create_human_component(config::ClearImmunity{}, ComponentId(4), model, model.decision_trees);
     CHECK(clear->id() == ComponentId(4));
     CHECK(clear->component_type() == interventions::component_types::ClearImmunity);
 }
 
-TEST_CASE("the first vaccine built takes the deployment report", "[registry][interventions]") {
-    const ComponentRegistries registries = default_registries();
-    const util::ModelOptionFlags options;
-    const WithinHost::GenotypeRegistry genotypes;
-    const Clock clock;
-    ComponentSetup setup{.genotypes = &genotypes, .options = &options, .clock = &clock};
-    config::Bsv bsv;
-    bsv.decay.function = "constant";
-    bsv.initial_efficacy = {0.5};
-    config::Pev pev;
-    pev.decay.function = "constant";
-    pev.initial_efficacy = {0.5};
-
-    REQUIRE(setup.first_vaccine);
-    const std::unique_ptr<HumanInterventionComponent> first =
-        interventions::create_human_component(registries.human_components, bsv, ComponentId(0), setup);
-    CHECK(first->component_type() == interventions::component_types::BSV);
-    CHECK_FALSE(setup.first_vaccine);
-    const std::unique_ptr<HumanInterventionComponent> second =
-        interventions::create_human_component(registries.human_components, pev, ComponentId(1), setup);
-    CHECK(second->component_type() == interventions::component_types::PEV);
-    CHECK_FALSE(setup.first_vaccine);
-}
-
 TEST_CASE("a component config of another kind is rejected", "[registry][interventions]") {
-    const ComponentRegistries registries = default_registries();
-    ComponentSetup setup;
-    CHECK_THROWS_AS(registries.human_components.create("pev", config::Bsv{}, ComponentId(0), setup),
-                    util::TracedException);
-    CHECK(setup.first_vaccine);
+    ModelParts model;
+    register_default_components(model.registries);
+    CHECK_THROWS_AS(
+        model.registries.human_components.create("pev", config::Bsv{}, ComponentId(0), model, model.decision_trees),
+        util::TracedException);
 }
 
 TEST_CASE("an unknown component name lists the registered components", "[registry][interventions]") {
-    const ComponentRegistries registries = default_registries();
-    ComponentSetup setup;
-    CHECK_THROWS_WITH(registries.human_components.create("nope", config::RecruitmentOnly{}, ComponentId(0), setup),
+    ModelParts model;
+    register_default_components(model.registries);
+    CHECK_THROWS_WITH(model.registries.human_components.create("nope", config::RecruitmentOnly{}, ComponentId(0), model,
+                                                               model.decision_trees),
                       ContainsSubstring(R"(unknown intervention component "nope"; registered: screen, treat_simple, )"
                                         R"(treat_pkpd, decision_tree, pev, bsv, tbv, itn, irs, gvi, )"
                                         R"(recruitment_only, clear_immunity)"));

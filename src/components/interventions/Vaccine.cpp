@@ -141,11 +141,11 @@ std::vector<std::vector<double>> per_genotype_efficacy(const std::vector<config:
 }
 
 VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine& vaccine, vaccines::Types type,
-                                   bool report_deployments, const util::ModelOptionFlags& options,
-                                   const WithinHost::GenotypeRegistry& genotypes, const TimeSettings& clock)
+                                   const util::ModelOptionFlags& options, const WithinHost::GenotypeRegistry& genotypes,
+                                   const TimeSettings& clock)
     : HumanInterventionComponent(component), type(type),
       decay_func(DecayFunction::make_object(vaccine.decay, "decay", clock)), n_genotypes(genotypes.count()),
-      efficacy_b(vaccine.efficacy_b), report_deployments(report_deployments) {
+      efficacy_b(vaccine.efficacy_b) {
     if (type == vaccines::BSV && options.option(util::VivaxSimpleModel))
         throw util::UnimplementedException("blood stage vaccines (BSV) cannot be used with vivax model");
 
@@ -178,7 +178,7 @@ VaccineComponent::VaccineComponent(ComponentId component, const config::Vaccine&
 
 void VaccineComponent::deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const {
     const bool administered = host.per_human_vaccine().possibly_vaccinate(host, *this, vacc_limits);
-    if (administered && report_deployments) {
+    if (administered && reports_deployments) {
         host.record_deploy(mon::measure("nMassVaccinations"), mon::measure("nEPIVaccinations"), method);
     }
     assert(type == vaccines::PEV || type == vaccines::BSV || type == vaccines::TBV);

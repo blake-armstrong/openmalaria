@@ -42,14 +42,6 @@ namespace Clinical {
 class CurrentHealthSystem;
 class DecisionTreeLibrary;
 }
-namespace WithinHost {
-class DiagnosticRegistry;
-class GenotypeRegistry;
-struct WithinHostModel;
-}
-namespace Transmission {
-class PerHostParams;
-}
 
 namespace interventions {
 
@@ -81,12 +73,8 @@ public:
     ~InterventionManager();
 
     /** Set up from the scenario's interventions. */
-    std::vector<const config::HealthSystem*>
-    init(const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
-         const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
-         const WithinHost::GenotypeRegistry& genotypes, const WithinHost::WithinHostModel& within_host,
-         Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-         const util::CommandLineOptions& command_line, const TimeSettings& clock, mon::Surveys& surveys);
+    std::vector<const config::HealthSystem*> init(const config::Interventions& interventions, const ModelParts& model,
+                                                  Clinical::DecisionTreeLibrary& decision_trees, mon::Surveys& surveys);
 
     void redeploy_after_resume(DeploymentState& state, const DeployContext& context) const;
 

@@ -49,9 +49,11 @@ using util::LocalRng;
  * All parameters (inc. non-static) are only set by initParameters(). */
 class VaccineComponent : public HumanInterventionComponent {
 public:
-    VaccineComponent(ComponentId id, const config::Vaccine& vaccine, vaccines::Types type, bool report_deployments,
+    VaccineComponent(ComponentId id, const config::Vaccine& vaccine, vaccines::Types type,
                      const util::ModelOptionFlags& options, const WithinHost::GenotypeRegistry& genotypes,
                      const TimeSettings& clock);
+
+    void report_deployments() { reports_deployments = true; }
 
     void deploy(InterventionHost& host, mon::DeployMethod method, VaccineLimits vacc_limits) const override;
 
@@ -86,7 +88,7 @@ private:
     //TODO(monitoring):
     /** Until the monitoring system is updated, only one type of vaccination
      * delivery can be reported. This is whichever is first configured. */
-    bool report_deployments;
+    bool reports_deployments = false;
 
     friend class PerHumanVaccine;
     friend class PerEffectPerHumanVaccine;

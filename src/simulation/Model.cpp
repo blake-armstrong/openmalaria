@@ -118,9 +118,8 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
         p.warmup_length = Sim::from_years_i(static_cast<int>(std::ceil(Sim::in_years(warmup))));
     }
 
-    const std::vector<const config::HealthSystem*> health_system_changes = p.interventions.init(
-        scenario.interventions, p.registries.human_components, p.per_host_params, p.diagnostics, p.genotypes,
-        p.within_host, p.decision_trees, p.options, p.command_line, p.time_settings, p.surveys);
+    const std::vector<const config::HealthSystem*> health_system_changes =
+        p.interventions.init(scenario.interventions, p, p.decision_trees, p.surveys);
     p.clinical.add_health_system(initial_health_system, p.decision_trees, p.within_host, p.interventions,
                                  p.time_settings, p.command_line);
     for (const config::HealthSystem* change : health_system_changes)

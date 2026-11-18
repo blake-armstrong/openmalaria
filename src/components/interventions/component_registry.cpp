@@ -26,10 +26,10 @@
 #include "components/interventions/IRS.h"
 #include "components/interventions/ITN.h"
 #include "components/interventions/Vaccine.h"
+#include "components/model_parts.h"
 #include "core/util/errors.h"
 
 #include <type_traits>
-#include <utility>
 #include <variant>
 
 namespace OM::interventions {
@@ -70,50 +70,59 @@ template <class Config, class Factory> void add_component(HumanComponentRegistry
 }
 
 std::unique_ptr<HumanInterventionComponent> make_screen(const config::Screen& config, ComponentId id,
-                                                        ComponentSetup& setup) {
-    return std::make_unique<ScreenComponent>(id, config, *setup.manager, *setup.diagnostics);
+                                                        const ModelParts& model,
+                                                        Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<ScreenComponent>(id, config, model.interventions, model.diagnostics);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_treat_simple(const config::dt::TreatSimple& config, ComponentId id,
-                                                              ComponentSetup& setup) {
-    return std::make_unique<TreatSimpleComponent>(id, config, *setup.options, *setup.clock);
+                                                              const ModelParts& model,
+                                                              Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<TreatSimpleComponent>(id, config, model.options, model.time_settings);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_treat_pkpd(const config::dt::TreatPkpd& config, ComponentId id,
-                                                            ComponentSetup& setup) {
-    return std::make_unique<TreatPKPDComponent>(id, config, *setup.pk_pd);
+                                                            const ModelParts& model,
+                                                            Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<TreatPKPDComponent>(id, config, model.within_host.common.pk_pd);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_decision_tree(const config::DecisionTree& config, ComponentId id,
-                                                               ComponentSetup& setup) {
-    return std::make_unique<DecisionTreeComponent>(id, config, *setup.decision_trees);
+                                                               const ModelParts& model,
+                                                               Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<DecisionTreeComponent>(id, config, decision_trees);
 }
 
 template <class Vaccine, vaccines::Types Type>
-std::unique_ptr<HumanInterventionComponent> make_vaccine(const Vaccine& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<VaccineComponent>(id, config, Type, std::exchange(setup.first_vaccine, false),
-                                              *setup.options, *setup.genotypes, *setup.clock);
+std::unique_ptr<HumanInterventionComponent> make_vaccine(const Vaccine& config, ComponentId id, const ModelParts& model,
+                                                         Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<VaccineComponent>(id, config, Type, model.options, model.genotypes, model.time_settings);
 }
 
-std::unique_ptr<HumanInterventionComponent> make_itn(const config::Itn& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<ITNComponent>(id, config, *setup.species_index_map, *setup.clock);
+std::unique_ptr<HumanInterventionComponent> make_itn(const config::Itn& config, ComponentId id, const ModelParts& model,
+                                                     Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<ITNComponent>(id, config, model.per_host_params.species_index(), model.time_settings);
 }
 
-std::unique_ptr<HumanInterventionComponent> make_irs(const config::Irs& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<IRSComponent>(id, config, *setup.species_index_map, *setup.clock);
+std::unique_ptr<HumanInterventionComponent> make_irs(const config::Irs& config, ComponentId id, const ModelParts& model,
+                                                     Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<IRSComponent>(id, config, model.per_host_params.species_index(), model.time_settings);
 }
 
-std::unique_ptr<HumanInterventionComponent> make_gvi(const config::Gvi& config, ComponentId id, ComponentSetup& setup) {
-    return std::make_unique<GVIComponent>(id, config, *setup.species_index_map, *setup.clock);
+std::unique_ptr<HumanInterventionComponent> make_gvi(const config::Gvi& config, ComponentId id, const ModelParts& model,
+                                                     Clinical::DecisionTreeLibrary& decision_trees) {
+    return std::make_unique<GVIComponent>(id, config, model.per_host_params.species_index(), model.time_settings);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_recruitment_only(const config::RecruitmentOnly& /*config*/,
-                                                                  ComponentId id, ComponentSetup& /*setup*/) {
+                                                                  ComponentId id, const ModelParts& /*model*/,
+                                                                  Clinical::DecisionTreeLibrary& /*decision_trees*/) {
     return std::make_unique<RecruitmentOnlyComponent>(id);
 }
 
 std::unique_ptr<HumanInterventionComponent> make_clear_immunity(const config::ClearImmunity& /*config*/, ComponentId id,
-                                                                ComponentSetup& /*setup*/) {
+                                                                const ModelParts& /*model*/,
+                                                                Clinical::DecisionTreeLibrary& /*decision_trees*/) {
     return std::make_unique<ClearImmunityComponent>(id);
 }
 
@@ -147,11 +156,15 @@ void register_human_components(HumanComponentRegistry& registry) {
     add_component<config::ClearImmunity>(registry, make_clear_immunity);
 }
 
-std::unique_ptr<HumanInterventionComponent> create_human_component(const HumanComponentRegistry& registry,
-                                                                   const config::HumanComponent::Kind& kind,
-                                                                   ComponentId id, ComponentSetup& setup) {
+std::unique_ptr<HumanInterventionComponent> create_human_component(const config::HumanComponent::Kind& kind,
+                                                                   ComponentId id, const ModelParts& model,
+                                                                   Clinical::DecisionTreeLibrary& decision_trees) {
     const std::string_view name = component_name(kind);
-    return std::visit([&](const auto& config) { return registry.create(name, config, id, setup); }, kind);
+    return std::visit(
+        [&](const auto& config) {
+            return model.registries.human_components.create(name, config, id, model, decision_trees);
+        },
+        kind);
 }
 
 }

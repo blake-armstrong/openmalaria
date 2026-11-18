@@ -22,6 +22,9 @@
 
 #include "components/clinical/CMDecisionTree.h"
 #include "components/interventions/HumanComponents.h"
+#include "components/interventions/InterventionManager.h"
+#include "components/interventions/Vaccine.h"
+#include "components/model_parts.h"
 #include "components/interventions/intervention_host.h"
 #include "components/registries.h"
 #include "core/Clock.h"
@@ -33,6 +36,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -45,7 +50,6 @@ namespace OM { // NOLINT(readability-identifier-naming)
 namespace {
 
 using interventions::ComponentId;
-using interventions::ComponentSetup;
 using interventions::HumanInterventionComponent;
 using interventions::InterventionHost;
 using interventions::VaccineLimits;
@@ -114,18 +118,17 @@ Clock five_day_clock() {
     return clock;
 }
 
-ComponentRegistries default_registries() {
-    ComponentRegistries registries;
-    register_default_components(registries);
-    return registries;
+void set_up(ModelParts& model, const TimeSettings& clock) {
+    register_default_components(model.registries);
+    model.time_settings = clock;
 }
 
 TEST_CASE("recruitment-only reports one deployment to the host", "[interventions][host]") {
-    const ComponentRegistries registries = default_registries();
-    ComponentSetup setup;
-    const std::unique_ptr<HumanInterventionComponent> component = interventions::create_human_component(
-        registries.human_components, config::RecruitmentOnly{}, ComponentId(0), setup);
     const Clock clock = five_day_clock();
+    ModelParts model;
+    set_up(model, clock);
+    const std::unique_ptr<HumanInterventionComponent> component =
+        interventions::create_human_component(config::RecruitmentOnly{}, ComponentId(0), model, model.decision_trees);
     HostLog log;
     FakeHost host(clock, log);
 
@@ -138,11 +141,11 @@ TEST_CASE("recruitment-only reports one deployment to the host", "[interventions
 }
 
 TEST_CASE("clear-immunity clears the host's immunity and reports nothing", "[interventions][host]") {
-    const ComponentRegistries registries = default_registries();
-    ComponentSetup setup;
-    const std::unique_ptr<HumanInterventionComponent> component = interventions::create_human_component(
-        registries.human_components, config::ClearImmunity{}, ComponentId(0), setup);
     const Clock clock = five_day_clock();
+    ModelParts model;
+    set_up(model, clock);
+    const std::unique_ptr<HumanInterventionComponent> component =
+        interventions::create_human_component(config::ClearImmunity{}, ComponentId(0), model, model.decision_trees);
     HostLog log;
     FakeHost host(clock, log);
 
@@ -153,13 +156,12 @@ TEST_CASE("clear-immunity clears the host's immunity and reports nothing", "[int
 }
 
 TEST_CASE("treat-simple reports an MDA and passes its durations to the host", "[interventions][host]") {
-    const ComponentRegistries registries = default_registries();
     const Clock clock = five_day_clock();
-    const util::ModelOptionFlags options;
-    ComponentSetup setup{.options = &options, .clock = &clock};
+    ModelParts model;
+    set_up(model, clock);
     const std::unique_ptr<HumanInterventionComponent> component = interventions::create_human_component(
-        registries.human_components,
-        config::dt::TreatSimple{.duration_liver = in_steps(1), .duration_blood = in_steps(-1)}, ComponentId(0), setup);
+        config::dt::TreatSimple{.duration_liver = in_steps(1), .duration_blood = in_steps(-1)}, ComponentId(0), model,
+        model.decision_trees);
     HostLog log;
     FakeHost host(clock, log);
 
@@ -172,17 +174,16 @@ TEST_CASE("treat-simple reports an MDA and passes its durations to the host", "[
 }
 
 TEST_CASE("a vaccine doses the host's vaccine state within the dose limits", "[interventions][host]") {
-    const ComponentRegistries registries = default_registries();
     Clock clock = five_day_clock();
     clock.start_update();
-    const util::ModelOptionFlags options;
-    const WithinHost::GenotypeRegistry genotypes;
-    ComponentSetup setup{.genotypes = &genotypes, .options = &options, .clock = &clock};
+    ModelParts model;
+    set_up(model, clock);
     config::Bsv bsv;
     bsv.decay.function = "constant";
     bsv.initial_efficacy = {1.0};
     const std::unique_ptr<HumanInterventionComponent> component =
-        interventions::create_human_component(registries.human_components, bsv, ComponentId(0), setup);
+        interventions::create_human_component(bsv, ComponentId(0), model, model.decision_trees);
+    dynamic_cast<interventions::VaccineComponent&>(*component).report_deployments();
     HostLog log;
     FakeHost host(clock, log);
     VaccineLimits one_dose;
@@ -201,6 +202,35 @@ TEST_CASE("a vaccine doses the host's vaccine state within the dose limits", "[i
     CHECK(log.deployments == std::vector<Deployment>{vaccination});
     CHECK(log.events ==
           std::vector<mon::Measure>{mon::measure("nTreatDeployments"), mon::measure("nTreatDeployments")});
+}
+
+TEST_CASE("the first vaccine the manager builds reports its deployments", "[interventions][host]") {
+    Clock clock = five_day_clock();
+    clock.start_update();
+    ModelParts model;
+    set_up(model, clock);
+    config::Bsv bsv;
+    bsv.decay.function = "constant";
+    bsv.initial_efficacy = {1.0};
+    config::Pev pev;
+    pev.decay.function = "constant";
+    pev.initial_efficacy = {1.0};
+    config::Interventions interventions;
+    interventions.human.components = {
+        {.id = "recruit", .kind = config::RecruitmentOnly{}}, {.id = "bsv", .kind = bsv}, {.id = "pev", .kind = pev}};
+    model.interventions.init(interventions, model, model.decision_trees, model.surveys);
+
+    std::vector<std::size_t> reported;
+    for (std::size_t index = 0; index < 3; ++index) {
+        HostLog log;
+        FakeHost host(clock, log);
+        model.interventions.get_component(ComponentId(index)).deploy(host, mon::DeployMethod::Treat, VaccineLimits());
+        if (std::ranges::any_of(log.deployments, [](const Deployment& deployment) {
+                return deployment.timed == mon::measure("nMassVaccinations");
+            }))
+            reported.push_back(index);
+    }
+    CHECK(reported == std::vector<std::size_t>{1});
 }
 
 }
