@@ -27,7 +27,9 @@
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 #include "core/util/AgeGroupInterpolation.h"
+#include "components/model_parts.h"
 #include "core/Parameters.h"
+#include "core/config/scenario.h"
 #include "core/config/health_system.h"
 
 #include <cmath>
@@ -37,23 +39,24 @@ namespace OM::WithinHost::Pathogenesis {
 
 using namespace OM::util;
 
-PathogenesisParams nmf_params(const PathogenesisSetup& setup) {
+PathogenesisParams nmf_params(const config::Clinical& clinical, const ModelParts& model) {
     PathogenesisParams params;
-    if (setup.options->option(util::NonMalariaFevers)) {
-        if (!setup.clinical->non_malaria_fevers) {
+    if (model.options.option(util::NonMalariaFevers)) {
+        if (!clinical.non_malaria_fevers) {
             throw util::XmlScenarioError("NonMalariaFevers element of model->clinical required");
         }
-        params.nmf_incidence.set(setup.clinical->non_malaria_fevers->incidence, "incidence", *setup.clock,
-                                 *setup.command_line);
+        params.nmf_incidence.set(clinical.non_malaria_fevers->incidence, "incidence", model.time_settings,
+                                 model.command_line);
     }
     return params;
 }
 
 namespace {
 
-std::unique_ptr<PathogenesisParams> falciparum_params(const PathogenesisSetup& setup, PathogenesisParams::Kind kind) {
-    auto params = std::make_unique<PathogenesisParams>(nmf_params(setup));
-    const OM::Parameters& parameters = *setup.parameters;
+std::unique_ptr<PathogenesisParams> falciparum_params(const config::Scenario& scenario, const ModelParts& model,
+                                                      PathogenesisParams::Kind kind) {
+    auto params = std::make_unique<PathogenesisParams>(nmf_params(scenario.clinical, model));
+    const OM::Parameters& parameters = model.parameters;
     params->indir_risk_co_factor = 1 - exp(-parameters[Parameter::IndirectRiskCofactor]);
     params->severe_mal_threshold = parameters[Parameter::SevereMalariaThreshhold] + 1;
     params->comorb_intercept = 1 - exp(-parameters[Parameter::ComorbidityIntercept]);
@@ -62,21 +65,21 @@ std::unique_ptr<PathogenesisParams> falciparum_params(const PathogenesisSetup& s
     return params;
 }
 
-std::unique_ptr<PathogenesisParams> make_pyrogen(const PathogenesisSetup& setup) {
-    auto params = falciparum_params(setup, PathogenesisParams::Kind::Pyrogen);
-    params->pyrogen = PyrogenParams(*setup.parameters, *setup.clock);
+std::unique_ptr<PathogenesisParams> make_pyrogen(const config::Scenario& scenario, const ModelParts& model) {
+    auto params = falciparum_params(scenario, model, PathogenesisParams::Kind::Pyrogen);
+    params->pyrogen = PyrogenParams(model.parameters, model.time_settings);
     return params;
 }
 
-std::unique_ptr<PathogenesisParams> make_mueller(const PathogenesisSetup& setup) {
-    auto params = falciparum_params(setup, PathogenesisParams::Kind::Mueller);
-    params->mueller = MuellerParams(*setup.parameters, *setup.clock);
+std::unique_ptr<PathogenesisParams> make_mueller(const config::Scenario& scenario, const ModelParts& model) {
+    auto params = falciparum_params(scenario, model, PathogenesisParams::Kind::Mueller);
+    params->mueller = MuellerParams(model.parameters, model.time_settings);
     return params;
 }
 
-std::unique_ptr<PathogenesisParams> make_predetermined(const PathogenesisSetup& setup) {
-    auto params = falciparum_params(setup, PathogenesisParams::Kind::Predetermined);
-    params->pyrogen = PyrogenParams(*setup.parameters, *setup.clock);
+std::unique_ptr<PathogenesisParams> make_predetermined(const config::Scenario& scenario, const ModelParts& model) {
+    auto params = falciparum_params(scenario, model, PathogenesisParams::Kind::Predetermined);
+    params->pyrogen = PyrogenParams(model.parameters, model.time_settings);
     return params;
 }
 
@@ -93,9 +96,9 @@ std::string_view model_name(const util::ModelOptionFlags& options) {
 }
 
 void register_pathogenesis_models(PathogenesisModelRegistry& registry) {
-    registry.add<PathogenesisSetup>("pyrogen", make_pyrogen);
-    registry.add<PathogenesisSetup>("mueller", make_mueller);
-    registry.add<PathogenesisSetup>("predetermined", make_predetermined);
+    registry.add<config::Scenario>("pyrogen", make_pyrogen);
+    registry.add<config::Scenario>("mueller", make_mueller);
+    registry.add<config::Scenario>("predetermined", make_predetermined);
 }
 
 std::unique_ptr<PathogenesisModel> PathogenesisParams::create(double comorbidity_factor) const {

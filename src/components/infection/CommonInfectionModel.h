@@ -35,6 +35,10 @@
 #include <istream>
 #include <memory>
 
+namespace OM {
+struct ModelParts;
+}
+
 namespace OM::WithinHost {
 
 struct CommonInfectionModel {
@@ -50,7 +54,7 @@ struct CommonInfectionModel {
     PennyInfectionParams penny;
 };
 
-using InfectionModelRegistry = Registry<CommonInfectionModel>;
+using InfectionModelRegistry = Registry<CommonInfectionModel, const ModelParts&>;
 
 void register_infection_models(InfectionModelRegistry& registry);
 

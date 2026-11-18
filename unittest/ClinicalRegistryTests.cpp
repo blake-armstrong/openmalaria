@@ -20,7 +20,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
+#include "components/model_parts.h"
 #include "components/registries.h"
+#include "core/config/scenario.h"
 #include "core/config/health_system.h"
 #include "core/config/model_setup.h"
 #include "core/util/CommandLine.h"
@@ -116,7 +118,7 @@ TEST_CASE("the event scheduler flag, then the health system, choose the clinical
 TEST_CASE("unknown pathogenesis and clinical model names list the registered models", "[registry][clinical]") {
     const ComponentRegistries registries = default_registries();
     CHECK_THROWS_WITH(
-        registries.pathogenesis.create("nope", WithinHost::Pathogenesis::PathogenesisSetup{}),
+        registries.pathogenesis.create("nope", config::Scenario{}, ModelParts{}),
         ContainsSubstring(R"(unknown pathogenesis model "nope"; registered: pyrogen, mueller, predetermined)"));
     CHECK_THROWS_WITH(
         registries.clinical.create("nope", Clinical::ClinicalSetup{}),

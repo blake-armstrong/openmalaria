@@ -26,8 +26,10 @@
 #include "components/infection/CommonInfectionModel.h"
 #include "components/infection/DescriptiveInfection.h"
 #include "components/clinical/pathogenesis/PathogenesisModel.h"
+#include "components/model_parts.h"
 #include "components/pkpd/PkPdParams.h"
 #include "core/config/health_system.h"
+#include "core/config/scenario.h"
 #include "core/config/within_host.h"
 #include "core/monitoring/surveys.h"
 #include "core/util/errors.h"
@@ -53,54 +55,46 @@ bool any_patent_infected_measure_used(const mon::Surveys& surveys) {
            mon::measure_reported(surveys, mon::measure("totalPatentInf_Indigenous"));
 }
 
-Pathogenesis::PathogenesisSetup pathogenesis_setup(const WithinHostSetup& setup) {
-    return {.parameters = setup.parameters,
-            .options = setup.options,
-            .clinical = setup.clinical,
-            .clock = setup.clock,
-            .command_line = setup.command_line};
+void set_falciparum_params(WithinHostModel& within_host, const config::Scenario& scenario, const ModelParts& model) {
+    within_host.falciparum = FalciparumParams(model.parameters, model.options, model.genotypes, model.diagnostics,
+                                              model.surveys, model.time_settings);
+    within_host.pathogenesis =
+        std::move(*model.registries.pathogenesis.create(Pathogenesis::model_name(model.options), scenario, model));
+    within_host.falciparum.latent_p = read_latent_p(scenario.model_setup.parameters, model.time_settings);
 }
 
-void set_falciparum_params(WithinHostModel& model, const WithinHostSetup& setup,
-                           const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
-    model.falciparum = FalciparumParams(*setup.parameters, *setup.options, *setup.genotypes, *setup.diagnostics,
-                                        *setup.surveys, *setup.clock);
-    model.pathogenesis = std::move(*pathogenesis.create(setup.pathogenesis, pathogenesis_setup(setup)));
-    model.falciparum.latent_p = read_latent_p(*setup.model_parameters, *setup.clock);
+std::unique_ptr<WithinHostModel> make_vivax(const config::Scenario& scenario, const ModelParts& model) {
+    assert(model.genotypes.count() == 1);
+    auto within_host = std::make_unique<WithinHostModel>();
+    within_host->kind = WithinHostModel::Kind::Vivax;
+    within_host->vivax =
+        VivaxParams(scenario.within_host.vivax, read_latent_p(scenario.model_setup.parameters, model.time_settings),
+                    model.time_settings);
+    within_host->pathogenesis = Pathogenesis::nmf_params(scenario.clinical, model);
+    return within_host;
 }
 
-std::unique_ptr<WithinHostModel> make_vivax(const WithinHostSetup& setup, const InfectionModelRegistry& /*infections*/,
-                                            const Pathogenesis::PathogenesisModelRegistry& /*pathogenesis*/) {
-    assert(setup.genotypes->count() == 1);
-    auto model = std::make_unique<WithinHostModel>();
-    model->kind = WithinHostModel::Kind::Vivax;
-    model->vivax =
-        VivaxParams(setup.within_host->vivax, read_latent_p(*setup.model_parameters, *setup.clock), *setup.clock);
-    model->pathogenesis = Pathogenesis::nmf_params(pathogenesis_setup(setup));
-    return model;
+std::unique_ptr<WithinHostModel> make_descriptive(const config::Scenario& scenario, const ModelParts& model) {
+    auto within_host = std::make_unique<WithinHostModel>();
+    set_falciparum_params(*within_host, scenario, model);
+    within_host->kind = WithinHostModel::Kind::Descriptive;
+    within_host->descriptive.infection =
+        DescriptiveInfectionParams(model.parameters, model.options, model.command_line, model.time_settings);
+    within_host->descriptive.report_patent_infected = any_patent_infected_measure_used(model.surveys);
+    return within_host;
 }
 
-std::unique_ptr<WithinHostModel> make_descriptive(const WithinHostSetup& setup,
-                                                  const InfectionModelRegistry& /*infections*/,
-                                                  const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
-    auto model = std::make_unique<WithinHostModel>();
-    set_falciparum_params(*model, setup, pathogenesis);
-    model->kind = WithinHostModel::Kind::Descriptive;
-    model->descriptive.infection =
-        DescriptiveInfectionParams(*setup.parameters, *setup.options, *setup.command_line, *setup.clock);
-    model->descriptive.report_patent_infected = any_patent_infected_measure_used(*setup.surveys);
-    return model;
-}
-
-std::unique_ptr<WithinHostModel> make_common(const WithinHostSetup& setup, const InfectionModelRegistry& infections,
-                                             const Pathogenesis::PathogenesisModelRegistry& pathogenesis) {
-    auto model = std::make_unique<WithinHostModel>();
-    set_falciparum_params(*model, setup, pathogenesis);
-    model->kind = WithinHostModel::Kind::Common;
-    model->common = CommonWithinHostParams(setup.within_host->weight, *infections.create(setup.infection, setup),
-                                           *setup.surveys, *setup.clock, *setup.command_line);
-    model->common.pk_pd = pk_pd::PkPdParams(setup.within_host->pharmacology, *setup.genotypes, *setup.command_line);
-    return model;
+std::unique_ptr<WithinHostModel> make_common(const config::Scenario& scenario, const ModelParts& model) {
+    auto within_host = std::make_unique<WithinHostModel>();
+    set_falciparum_params(*within_host, scenario, model);
+    within_host->kind = WithinHostModel::Kind::Common;
+    within_host->common = CommonWithinHostParams(
+        scenario.within_host.weight,
+        *model.registries.infections.create(model_names(model.options).infection, scenario, model), model.surveys,
+        model.time_settings, model.command_line);
+    within_host->common.pk_pd =
+        pk_pd::PkPdParams(scenario.within_host.pharmacology, model.genotypes, model.command_line);
+    return within_host;
 }
 
 }
@@ -125,9 +119,9 @@ WithinHostModelNames model_names(const util::ModelOptionFlags& options) {
 }
 
 void register_within_host_models(WithinHostModelRegistry& registry) {
-    registry.add<WithinHostSetup>("descriptive", make_descriptive);
-    registry.add<WithinHostSetup>("common", make_common);
-    registry.add<WithinHostSetup>("vivax", make_vivax);
+    registry.add<config::Scenario>("descriptive", make_descriptive);
+    registry.add<config::Scenario>("common", make_common);
+    registry.add<config::Scenario>("vivax", make_vivax);
 }
 
 std::unique_ptr<WHInterface> WithinHostModel::create(util::LocalRng& rng, double comorbidity_factor) const {

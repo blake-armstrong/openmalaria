@@ -37,8 +37,10 @@
 #include <string_view>
 
 namespace OM {
+struct ModelParts;
 namespace config {
 struct Clinical;
+struct Scenario;
 }
 namespace Host {
 class Human;
@@ -77,14 +79,6 @@ struct PyrogenParams {
     PyrogenParams(const OM::Parameters& parameters, const TimeSettings& clock);
 };
 
-struct PathogenesisSetup {
-    const OM::Parameters* parameters = nullptr;
-    const util::ModelOptionFlags* options = nullptr;
-    const config::Clinical* clinical = nullptr;
-    const TimeSettings* clock = nullptr;
-    const util::CommandLineOptions* command_line = nullptr;
-};
-
 struct PathogenesisParams {
     enum class Kind : std::uint8_t { Pyrogen, Mueller, Predetermined };
 
@@ -111,11 +105,11 @@ struct PathogenesisParams {
     PyrogenParams pyrogen;
 };
 
-PathogenesisParams nmf_params(const PathogenesisSetup& setup);
+PathogenesisParams nmf_params(const config::Clinical& clinical, const ModelParts& model);
 
 std::string_view model_name(const util::ModelOptionFlags& options);
 
-using PathogenesisModelRegistry = Registry<PathogenesisParams>;
+using PathogenesisModelRegistry = Registry<PathogenesisParams, const ModelParts&>;
 
 void register_pathogenesis_models(PathogenesisModelRegistry& registry);
 

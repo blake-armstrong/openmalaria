@@ -66,15 +66,15 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
     const config::Entomology& entomology = scenario.entomology;
     p.genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology, p.command_line);
     const config::ModelSetup& model_setup = scenario.model_setup;
-    const config::ExpandedModelSetup model = config::expand_named_model(model_setup);
+    const config::ExpandedModelSetup expanded = config::expand_named_model(model_setup);
     const config::Demography& demography = scenario.demography;
     const config::Monitoring& monitoring_config = scenario.monitoring;
 
-    p.time_settings.init(monitoring_config, model.interval, demography);
+    p.time_settings.init(monitoring_config, expanded.interval, demography);
     p.time_settings.set_end_date(mon::read_survey_dates(p.surveys, monitoring_config, p.time_settings, p.command_line));
 
-    p.parameters = Parameters(model.preset_parameters, model_setup.parameters);
-    p.options = util::ModelOptionFlags(model.options, p.command_line, p.time_settings.one_ts());
+    p.parameters = Parameters(expanded.preset_parameters, model_setup.parameters);
+    p.options = util::ModelOptionFlags(expanded.options, p.command_line, p.time_settings.one_ts());
 
     p.diagnostics = WithinHost::DiagnosticRegistry(p.parameters, p.options, scenario.diagnostics,
                                                    monitoring_config.surveys.diagnostic, scenario.analysis_no);
@@ -93,24 +93,8 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
                                                            population_size, p.options, p.time_settings, p.command_line);
     p.infection_incidence = Host::InfectionIncidenceParams(p.parameters, p.options, p.time_settings);
     const config::Clinical& clinical_config = scenario.clinical;
-    const WithinHost::WithinHostModelNames within_host_names = WithinHost::model_names(p.options);
     p.within_host =
-        std::move(*p.registries.within_host.create(within_host_names.within_host,
-                                                   WithinHost::WithinHostSetup{
-                                                       .parameters = &p.parameters,
-                                                       .options = &p.options,
-                                                       .command_line = &p.command_line,
-                                                       .genotypes = &p.genotypes,
-                                                       .diagnostics = &p.diagnostics,
-                                                       .surveys = &p.surveys,
-                                                       .within_host = &within_host_config,
-                                                       .model_parameters = &model_setup.parameters,
-                                                       .clinical = &clinical_config,
-                                                       .clock = &p.time_settings,
-                                                       .infection = within_host_names.infection,
-                                                       .pathogenesis = WithinHost::Pathogenesis::model_name(p.options),
-                                                   },
-                                                   p.registries.infections, p.registries.pathogenesis));
+        std::move(*p.registries.within_host.create(WithinHost::model_names(p.options).within_host, scenario, p));
     const config::HealthSystem& initial_health_system = scenario.health_system;
     const Clinical::ClinicalSetup clinical_setup{.parameters = &p.parameters,
                                                  .options = &p.options,

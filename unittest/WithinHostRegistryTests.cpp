@@ -20,7 +20,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
+#include "components/model_parts.h"
 #include "components/registries.h"
+#include "core/config/scenario.h"
 #include "core/config/model_setup.h"
 #include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
@@ -94,7 +96,7 @@ TEST_CASE("the model options choose the within-host and infection model names", 
 TEST_CASE("an unknown infection model name lists the registered infection models", "[registry][within_host]") {
     const ComponentRegistries registries = default_registries();
     CHECK_THROWS_WITH(
-        registries.infections.create("nope", WithinHostSetup{}),
+        registries.infections.create("nope", config::Scenario{}, ModelParts{}),
         ContainsSubstring(R"(unknown infection model "nope"; registered: dummy, empirical, molineaux, penny)"));
 }
 

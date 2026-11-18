@@ -46,26 +46,11 @@
 #include <string_view>
 
 namespace OM {
+struct ModelParts;
 namespace config {
-struct Clinical;
-struct WithinHost;
+struct Scenario;
 }
 namespace WithinHost {
-
-struct WithinHostSetup {
-    const OM::Parameters* parameters = nullptr;
-    const util::ModelOptionFlags* options = nullptr;
-    const util::CommandLineOptions* command_line = nullptr;
-    const GenotypeRegistry* genotypes = nullptr;
-    const DiagnosticRegistry* diagnostics = nullptr;
-    const mon::Surveys* surveys = nullptr;
-    const config::WithinHost* within_host = nullptr;
-    const std::optional<config::ModelParameters>* model_parameters = nullptr;
-    const config::Clinical* clinical = nullptr;
-    const TimeSettings* clock = nullptr;
-    std::string_view infection;
-    std::string_view pathogenesis;
-};
 
 struct WithinHostModelNames {
     std::string_view within_host;
@@ -90,8 +75,7 @@ struct WithinHostModel {
     TreatmentRegistry treatments;
 };
 
-using WithinHostModelRegistry =
-    Registry<WithinHostModel, const InfectionModelRegistry&, const Pathogenesis::PathogenesisModelRegistry&>;
+using WithinHostModelRegistry = Registry<WithinHostModel, const ModelParts&>;
 
 void register_within_host_models(WithinHostModelRegistry& registry);
 

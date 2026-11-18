@@ -23,7 +23,8 @@
 #include "components/infection/CommonInfectionModel.h"
 
 #include "components/infection/DummyInfection.h"
-#include "components/within_host/WithinHostModel.h"
+#include "components/model_parts.h"
+#include "core/config/scenario.h"
 #include "core/util/errors.h"
 
 namespace OM::WithinHost {
@@ -69,22 +70,23 @@ std::unique_ptr<CommonInfectionModel> make_infection_model(CommonInfectionModel:
 
 void register_infection_models(InfectionModelRegistry& registry) {
     using Kind = CommonInfectionModel::Kind;
-    registry.add<WithinHostSetup>("dummy",
-                                  [](const WithinHostSetup& /*setup*/) { return make_infection_model(Kind::Dummy); });
-    registry.add<WithinHostSetup>("empirical", [](const WithinHostSetup& setup) {
-        auto model = make_infection_model(Kind::Empirical);
-        model->empirical = EmpiricalInfectionParams(*setup.command_line);
-        return model;
+    registry.add<config::Scenario>("dummy", [](const config::Scenario& /*scenario*/, const ModelParts& /*model*/) {
+        return make_infection_model(Kind::Dummy);
     });
-    registry.add<WithinHostSetup>("molineaux", [](const WithinHostSetup& setup) {
-        auto model = make_infection_model(Kind::Molineaux);
-        model->molineaux = MolineauxInfectionParams(*setup.parameters, *setup.options);
-        return model;
+    registry.add<config::Scenario>("empirical", [](const config::Scenario& /*scenario*/, const ModelParts& model) {
+        auto infection = make_infection_model(Kind::Empirical);
+        infection->empirical = EmpiricalInfectionParams(model.command_line);
+        return infection;
     });
-    registry.add<WithinHostSetup>("penny", [](const WithinHostSetup& setup) {
-        auto model = make_infection_model(Kind::Penny);
-        model->penny = PennyInfectionParams(*setup.options);
-        return model;
+    registry.add<config::Scenario>("molineaux", [](const config::Scenario& /*scenario*/, const ModelParts& model) {
+        auto infection = make_infection_model(Kind::Molineaux);
+        infection->molineaux = MolineauxInfectionParams(model.parameters, model.options);
+        return infection;
+    });
+    registry.add<config::Scenario>("penny", [](const config::Scenario& /*scenario*/, const ModelParts& model) {
+        auto infection = make_infection_model(Kind::Penny);
+        infection->penny = PennyInfectionParams(model.options);
+        return infection;
     });
 }
 
