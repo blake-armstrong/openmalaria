@@ -179,9 +179,11 @@ Simulation::Simulation(const config::Scenario& scenario, util::CommandLineOption
     // MDA1D may depend on health system (too complex to verify)
     const config::Interventions& interventions = scenario.interventions;
     const std::vector<const config::HealthSystem*> health_system_changes = intervention_manager.init(
-        interventions, registries.human_components, *transmission_model, per_host_params, diagnostics, genotypes,
-        within_host_model, current_health_system, decision_trees, model_options, command_line, clock, surveys);
+        interventions, registries.human_components, per_host_params, diagnostics, genotypes, within_host_model,
+        current_health_system, decision_trees, model_options, command_line, clock, surveys);
     mon::add_condition_stores(recorder, surveys);
+    if (auto* vector_model = dynamic_cast<Transmission::VectorModel*>(transmission_model.get()))
+        vector_model->apply_interventions(intervention_manager.vector_interventions_to_apply());
     clinical.add_health_system(initial_health_system, decision_trees, within_host_model, intervention_manager, clock,
                                command_line);
     for (const config::HealthSystem* change : health_system_changes)

@@ -363,50 +363,39 @@ void AnophelesModel::init2(int n_humans, double mean_pop_avail, double sum_avail
 bool AnophelesModel::init_iterate() { return true; }
 //@}
 
-void AnophelesModel::init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance,
-                                        const Clock& clock) {
-    if (emergence_reduction.size() <= instance)
-        emergence_reduction.resize(instance + 1);
-
-    if (elt.emergence_reduction.has_value()) {
-        const config::VectorEffect& elt2 = *elt.emergence_reduction;
-        if (elt2.initial > 1.0)
-            throw util::XmlScenarioError("emergenceReduction intervention: initial effect must be ≤ 1");
-        emergence_reduction[instance].set(elt2.initial, elt2.decay, "emergenceReduction", clock);
-    }
-    if (prob_additional_death_sugar_feeding_intervs.size() <= instance)
-        prob_additional_death_sugar_feeding_intervs.resize(instance + 1);
-    if (seeking_death_rate_intervs.size() <= instance)
-        seeking_death_rate_intervs.resize(instance + 1);
-    if (prob_death_ovipositing_intervs.size() <= instance)
-        prob_death_ovipositing_intervs.resize(instance + 1);
-
-    if (elt.prob_additional_death_sugar_feeding.has_value()) {
-        const config::VectorEffect& elt2 = *elt.prob_additional_death_sugar_feeding;
-        if (elt2.initial < -1.0)
-            throw util::XmlScenarioError("probAdditionalDeathSugarFeeding intervention: initial effect must be ≥ -1");
-        prob_additional_death_sugar_feeding_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease",
-                                                                  clock);
-    }
-    if (elt.seeking_death_rate_increase.has_value()) {
-        const config::VectorEffect& elt2 = *elt.seeking_death_rate_increase;
-        if (elt2.initial < -1.0)
-            throw util::XmlScenarioError("seekingDeathRateIncrease intervention: initial effect must be ≥ -1");
-        seeking_death_rate_intervs[instance].set(elt2.initial, elt2.decay, "seekingDeathRateIncrease", clock);
-    }
-    if (elt.prob_death_ovipositing.has_value()) {
-        const config::VectorEffect& elt2 = *elt.prob_death_ovipositing;
-        if (elt2.initial < 0.0 || elt2.initial > 1.0)
-            throw util::XmlScenarioError("probDeathOvipositing intrevention: initial effect must be in range [0,1]");
-        prob_death_ovipositing_intervs[instance].set(elt2.initial, elt2.decay, "probDeathOvipositing", clock);
-    }
+void AnophelesModel::init_vector_interv(const VectorPopSpecies& effects, size_t instance) {
+    const auto set = [instance](std::vector<util::SimpleDecayingValue>& values,
+                                const std::optional<util::DecayingEffect>& effect) {
+        if (values.size() <= instance)
+            values.resize(instance + 1);
+        if (effect.has_value())
+            values[instance].set(*effect);
+    };
+    set(emergence_reduction, effects.emergence_reduction);
+    set(prob_additional_death_sugar_feeding_intervs, effects.prob_additional_death_sugar_feeding);
+    set(seeking_death_rate_intervs, effects.seeking_death_rate_increase);
+    set(prob_death_ovipositing_intervs, effects.prob_death_ovipositing);
 }
-void AnophelesModel::init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock) {
+
+void AnophelesModel::init_vector_trap(const TrapParams& params, size_t instance) {
     assert(trap_params.size() == instance); // if triggered, this is a code error not XML
-    TrapParams params;
-    params.rel_avail = desc.relative_availability;
-    params.avail_decay = DecayFunction::make_object(desc.decay_of_availability, "decayOfAvailability", clock);
-    trap_params.push_back(std::move(params));
+    trap_params.push_back(params);
+}
+
+void AnophelesModel::init_nhh_modification(const std::string& name, size_t instance,
+                                           const NhhModificationSpecies& effects) {
+    const auto set = [instance](std::vector<util::SimpleDecayingValue>& values,
+                                const std::optional<util::DecayingEffect>& effect) {
+        if (values.size() <= instance)
+            values.resize(instance + 1);
+        if (effect.has_value())
+            values[instance].set(*effect);
+    };
+    set(reduce_nhh_availability[name], effects.availability_reduction);
+    set(reduce_p_b_i[name], effects.preprandial_killing);
+    set(reduce_p_c_i[name], effects.postprandial_killing);
+    set(reduce_p_d_i[name], effects.resting_killing);
+    set(reduce_fecundity[name], effects.fecundity_reduction);
 }
 
 void AnophelesModel::deploy_vector_pop_interv(LocalRng& rng, size_t instance) {

@@ -26,7 +26,6 @@
 #include "core/monitoring/cts_columns.h"
 #include "core/util/vectors.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/SpeciesIndexChecker.h"
 #include "components/transmission/anopheles/SimpleMPDAnophelesModel.h"
 
 #include <fstream>
@@ -152,26 +151,19 @@ void VectorModel::init2(const std::vector<Host::Human>& population) {
     simulation_mode = ForcedEir; // now we should be ready to start
 }
 
-void VectorModel::init_vector_interv(const config::VectorIntervention& intervention, size_t instance,
-                                     const Clock& clock) {
-    SpeciesIndexChecker checker(intervention.name, species_index);
-    for (const config::VectorSpeciesIntervention& anoph : intervention.anopheles) {
-        species[checker.get_index(anoph.mosquito)]->init_vector_interv(anoph, instance, clock);
+void VectorModel::apply_interventions(const VectorInterventions& interventions) {
+    for (size_t instance = 0; instance < interventions.vector_pop.size(); ++instance) {
+        for (const auto& [index, effects] : interventions.vector_pop[instance])
+            species[index]->init_vector_interv(effects, instance);
     }
-    checker.check_none_missed();
-}
-void VectorModel::init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock) {
-    std::stringstream name_ss;
-    if (trap.name.has_value())
-        name_ss << *trap.name;
-    else
-        name_ss << "vector trap intervention " << (instance + 1);
-    const std::string name = name_ss.str();
-    SpeciesIndexChecker checker(name, species_index);
-    for (const config::VectorTrapSpecies& anoph : trap.description) {
-        species[checker.get_index(anoph.mosquito)]->init_vector_trap(anoph, instance, clock);
+    for (const NhhModification& modification : interventions.nhh_modifications) {
+        for (const auto& [index, effects] : modification.species)
+            species[index]->init_nhh_modification(modification.name, modification.instance, effects);
     }
-    checker.check_none_missed();
+    for (size_t instance = 0; instance < interventions.traps.size(); ++instance) {
+        for (const auto& [index, params] : interventions.traps[instance])
+            species[index]->init_vector_trap(params, instance);
+    }
 }
 void VectorModel::scale_eir(double factor) {
     for (size_t i = 0; i < species_index.size(); ++i)

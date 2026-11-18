@@ -77,6 +77,7 @@ set (OM_COMPONENTS_CPP
   components/pkpd/LSTMTreatments.cpp
 
   components/transmission/VectorModel.cpp
+  components/transmission/vector_interventions.cpp
   components/transmission/PerHost.cpp
   components/transmission/transmission.cpp
   components/transmission/anopheles/AnophelesModel.cpp

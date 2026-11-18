@@ -26,65 +26,42 @@
 #include "core/Global.h"
 #include "core/util/DecayFunction.h"
 
+#include <memory>
+#include <utility>
+
 namespace OM::util {
 
-/** Parameters to for a decaying intervention whose effect can be described
- * by a single scalar output.
- * 
- * This class outputs a scalar which defaults to and decays to 0, but
- * immediately after deployment will be the set _initial value_.
- *****************************************************************************/
+struct DecayingEffect {
+    double initial = 0.0;
+    std::shared_ptr<const DecayFunction> decay;
+};
+
 class SimpleDecayingValue {
 public:
-    /** Default construction: always return 0. */
-    SimpleDecayingValue() : deploy_t(Sim::never()) {}
+    void set(DecayingEffect value) { effect = std::move(value); }
 
-    /** Configure from a decay function's configuration. */
-    inline void set(double initial_value, const config::DecayFunction& elt, const char* name, const Clock& clock) {
-        decay = DecayFunction::make_object(elt, name, clock);
-        initial = initial_value;
-    }
-
-    /** Configure from an XML element. */
-    inline void set(double initial_value) { initial = initial_value; }
-
-    /** Trigger a deployment, if decay function was set. */
-    inline void deploy(LocalRng& rng, SimTime time) {
-        if (decay.get() == nullptr)
-            return; // cannot deploy
+    void deploy(LocalRng& rng, SimTime time) {
+        if (!effect.decay)
+            return;
         deploy_t = time;
-        het = decay->het_sample(rng);
+        het = effect.decay->het_sample(rng);
     }
 
-    /** Get the value (0 if before any deployment or after complete decay,
-     * also 0 if no decay function or initial value was set,
-     * otherwise between zero and the inital value). */
-    inline double current_value(SimTime time) const {
-        if (decay.get() == nullptr || het == nullptr)
-            return 0.0; // decay wasn't set: the always return 0
-        else
-            return initial * het->eval(time - deploy_t);
+    double current_value(SimTime time) const {
+        if (!effect.decay || het == nullptr)
+            return 0.0;
+        return effect.initial * het->eval(time - deploy_t);
     }
 
-    /** Checkpointing: only checkpoint parameters which change after initial
-     * set-up. */
     template <class S> void operator&(S& stream) {
-        if (decay)
-            decay->checkpoint_sample(het, stream);
+        if (effect.decay)
+            effect.decay->checkpoint_sample(het, stream);
         deploy_t & stream;
     }
 
 private:
-    /** Description of decay of effects on emergence. */
-    std::unique_ptr<util::DecayFunction> decay;
-
-    /** Initial value. Is initialised to 0. */
-    double initial{0.0};
-
-    /** Description of larviciding decay. */
-    std::unique_ptr<util::DecayFunction> het;
-
-    /** Time of larviciding deployment. */
+    DecayingEffect effect;
+    std::unique_ptr<DecayFunction> het;
     SimTime deploy_t = Sim::never();
 };
 

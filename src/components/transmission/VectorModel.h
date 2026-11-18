@@ -40,9 +40,6 @@ namespace Transmission {
  * code is in the Anopheles directory and namespace. */
 class VectorModel : public TransmissionModel {
 public:
-    /// Get the map of species names to indicies.
-    const std::map<std::string, size_t>& get_species_index_map() { return species_index; }
-
     VectorModel(std::vector<double> init_eir, int intervention_mode,
                 std::vector<std::unique_ptr<Anopheles::AnophelesModel>> species_list,
                 std::vector<std::unique_ptr<Anopheles::EmergenceRateEstimator>> emergence_rate_estimators_list,
@@ -57,9 +54,7 @@ public:
     void init2(const std::vector<Host::Human>& population) override;
     void register_population_columns(mon::CtsColumns& columns, const std::vector<Host::Human>& population) override;
 
-    virtual void init_vector_interv(const config::VectorIntervention& intervention, size_t instance,
-                                    const Clock& clock);
-    virtual void init_vector_trap(const config::VectorTrap& trap, size_t instance, const Clock& clock);
+    void apply_interventions(const VectorInterventions& interventions);
 
     void scale_eir(double factor) override;
 

@@ -28,6 +28,7 @@
 #include "core/config/vector_intervention.h"
 #include "components/within_host/Genotypes.h"
 #include "components/transmission/PerHost.h"
+#include "components/transmission/vector_interventions.h"
 #include "core/util/SimpleDecayingValue.h"
 #include "core/util/vectors.h"
 #include "core/util/CommandLine.h"
@@ -172,12 +173,6 @@ struct Nhh {
     SimTime expiry = Sim::never();
 };
 
-struct TrapParams {
-    double rel_avail =
-        std::numeric_limits<double>::signaling_NaN(); // Initial availability of a trap relative to an adult
-    std::unique_ptr<util::DecayFunction> avail_decay; // Decay of availability
-};
-
 struct TrapData {
     size_t instance{};                        // index in trapParams
     double initial_avail{};                   // initial availability (avail per trap * num traps)
@@ -273,11 +268,9 @@ public:
     virtual void init2(int n_humans, double mean_pop_avail, double sum_avail, double sigma_f, double sigma_df,
                        double sigma_dff);
 
-    /** Set up the non-host-specific interventions. */
-    void init_vector_interv(const config::VectorSpeciesIntervention& elt, size_t instance, const Clock& clock);
-
-    /** Set up trap parameters. */
-    void init_vector_trap(const config::VectorTrapSpecies& desc, size_t instance, const Clock& clock);
+    void init_vector_interv(const VectorPopSpecies& effects, size_t instance);
+    void init_vector_trap(const TrapParams& params, size_t instance);
+    void init_nhh_modification(const std::string& name, size_t instance, const NhhModificationSpecies& effects);
 
     /** Work out whether another interation is needed for initialisation and if
      * so, make necessary changes.

@@ -432,71 +432,8 @@ private:
 
 class TimedNonHumanHostsDeployment : public TimedDeployment {
 public:
-    TimedNonHumanHostsDeployment(SimTime date, size_t instance, const std::string& interv_name,
-                                 const std::vector<config::NonHumanHostsSpeciesModification>& list,
-                                 const config::DecayFunction& decay_config,
-                                 Transmission::TransmissionModel& transmission, const Clock& clock)
-        : TimedDeployment(date, clock), instance(instance), interv_name(interv_name) {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model) {
-            util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
-            for (const config::NonHumanHostsSpeciesModification& anoph : list) {
-                const std::string& mosq_name = anoph.mosquito;
-                const size_t i = checker.get_index(mosq_name);
-
-                Transmission::Anopheles::AnophelesModel* anoph_model = vector_model->species[i].get();
-
-                if (anoph_model->reduce_nhh_availability[interv_name].size() <= instance)
-                    anoph_model->reduce_nhh_availability[interv_name].resize(instance + 1);
-                if (anoph_model->reduce_p_b_i[interv_name].size() <= instance)
-                    anoph_model->reduce_p_b_i[interv_name].resize(instance + 1);
-                if (anoph_model->reduce_p_c_i[interv_name].size() <= instance)
-                    anoph_model->reduce_p_c_i[interv_name].resize(instance + 1);
-                if (anoph_model->reduce_p_d_i[interv_name].size() <= instance)
-                    anoph_model->reduce_p_d_i[interv_name].resize(instance + 1);
-                if (anoph_model->reduce_fecundity[interv_name].size() <= instance)
-                    anoph_model->reduce_fecundity[interv_name].resize(instance + 1);
-
-                if (anoph.availability_reduction.has_value()) {
-                    const double initial = *anoph.availability_reduction;
-                    if (initial > 1.0)
-                        throw util::XmlScenarioError("availabilityReduction intervention: initial effect must be <= 1");
-                    anoph_model->reduce_nhh_availability[interv_name][instance].set(initial, decay_config,
-                                                                                    "availabilityReduction", clock);
-                }
-                if (anoph.preprandial_killing_effect.has_value()) {
-                    const double initial = *anoph.preprandial_killing_effect;
-                    if (initial < 0 || initial > 1)
-                        throw util::XmlScenarioError(
-                            "PreprandialKillingEffect intervention: initial effect must be between 0 and 1");
-                    anoph_model->reduce_p_b_i[interv_name][instance].set(initial, decay_config, "reduceP_B_I", clock);
-                }
-                if (anoph.postprandial_killing_effect.has_value()) {
-                    const double initial = *anoph.postprandial_killing_effect;
-                    if (initial < 0 || initial > 1)
-                        throw util::XmlScenarioError(
-                            "PostprandialKillingEffect intervention: initial effect must be between 0 and 1");
-                    anoph_model->reduce_p_c_i[interv_name][instance].set(initial, decay_config, "reduceP_C_I", clock);
-                }
-                if (anoph.resting_killing_effect.has_value()) {
-                    const double initial = *anoph.resting_killing_effect;
-                    if (initial < 0 || initial > 1)
-                        throw util::XmlScenarioError(
-                            "RestingKillingEffect intervention: initial effect must be be between 0 and 1");
-                    anoph_model->reduce_p_d_i[interv_name][instance].set(initial, decay_config, "reduceP_D_I", clock);
-                }
-                if (anoph.fecundity_reduction.has_value()) {
-                    const double initial = *anoph.fecundity_reduction;
-                    if (initial < 0 || initial > 1)
-                        throw util::XmlScenarioError(
-                            "FecundityReduction intervention: initial effect must be be between 0 and 1");
-                    anoph_model->reduce_fecundity[interv_name][instance].set(initial, decay_config, "reduceFecundity",
-                                                                             clock);
-                }
-            }
-            checker.check_none_missed();
-        }
-    }
+    TimedNonHumanHostsDeployment(SimTime date, size_t instance, const std::string& interv_name, const Clock& clock)
+        : TimedDeployment(date, clock), instance(instance), interv_name(interv_name) {}
     void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
         auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
         if (vector_model) {
@@ -530,27 +467,23 @@ class TimedAddNonHumanHostsDeployment : public TimedDeployment {
 public:
     TimedAddNonHumanHostsDeployment(SimTime date, const std::string& interv_name, SimTime lifespan,
                                     const std::vector<config::NonHumanHostsSpecies>& list,
-                                    Transmission::TransmissionModel& transmission,
                                     const Transmission::PerHostParams& per_host_params, const Clock& clock)
         : TimedDeployment(date, clock), interv_name(interv_name), lifespan(lifespan),
           per_host_params(&per_host_params) {
-        Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model) {
-            util::SpeciesIndexChecker checker(interv_name, vector_model->species_index);
-            for (const config::NonHumanHostsSpecies& anoph : list) {
-                const std::string& mosq_name = anoph.mosquito;
-                checker.get_index(mosq_name);
+        util::SpeciesIndexChecker checker(interv_name, per_host_params.species_index());
+        for (const config::NonHumanHostsSpecies& anoph : list) {
+            const std::string& mosq_name = anoph.mosquito;
+            checker.get_index(mosq_name);
 
-                NhhParamsInterv nhh{};
-                nhh.mosq_relative_availability_human = anoph.mosq_relative_availability_human;
-                nhh.mosq_prob_biting = anoph.mosq_prob_biting;
-                nhh.mosq_prob_finding_rest_site = anoph.mosq_prob_find_rest_site;
-                nhh.mosq_prob_resting = anoph.mosq_prob_resting;
-                nhh.host_fecundity_factor = anoph.host_fecundity_factor;
-                nhh_params[mosq_name] = nhh;
-            }
-            checker.check_none_missed();
+            NhhParamsInterv nhh{};
+            nhh.mosq_relative_availability_human = anoph.mosq_relative_availability_human;
+            nhh.mosq_prob_biting = anoph.mosq_prob_biting;
+            nhh.mosq_prob_finding_rest_site = anoph.mosq_prob_find_rest_site;
+            nhh.mosq_prob_resting = anoph.mosq_prob_resting;
+            nhh.host_fecundity_factor = anoph.host_fecundity_factor;
+            nhh_params[mosq_name] = nhh;
         }
+        checker.check_none_missed();
     }
 
     void deploy(std::vector<Host::Human>& population, Transmission::TransmissionModel& transmission) override {
@@ -567,7 +500,7 @@ public:
                     throw util::XmlScenarioError("non human hosts type " + interv_name +
                                                  " already deployed during non human hosts deployment");
 
-                const NhhParamsInterv& p = nhh_params[anoph_model->mosq.name];
+                const NhhParamsInterv& p = nhh_params.at(anoph_model->mosq.name);
                 const double adult_avail = per_host_params->get(i).ento_availability->mean();
                 const double avail_i = per_host_params->get(i).ento_availability_factor * pop_size * adult_avail *
                                        p.mosq_relative_availability_human;

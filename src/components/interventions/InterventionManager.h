@@ -29,6 +29,7 @@
 #include "components/interventions/component_registry.h"
 #include "components/host/ImportedInfections.h"
 #include "components/transmission/TransmissionModel.h"
+#include "components/transmission/vector_interventions.h"
 #include "core/config/interventions.h"
 
 #include <array>
@@ -68,11 +69,11 @@ public:
     /** Set up from the scenario's interventions. */
     std::vector<const config::HealthSystem*>
     init(const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
-         Transmission::TransmissionModel& transmission, const Transmission::PerHostParams& per_host_params,
-         const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
-         const WithinHost::WithinHostModel& within_host, Clinical::CurrentHealthSystem& current_health_system,
-         Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-         const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys);
+         const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
+         const WithinHost::GenotypeRegistry& genotypes, const WithinHost::WithinHostModel& within_host,
+         Clinical::CurrentHealthSystem& current_health_system, Clinical::DecisionTreeLibrary& decision_trees,
+         const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line, const Clock& clock,
+         mon::Surveys& surveys);
 
     /// Checkpointing
     template <class S> void checkpoint(S& stream) {
@@ -115,6 +116,8 @@ public:
         return remove_at_lists[code];
     }
 
+    const Transmission::VectorInterventions& vector_interventions_to_apply() const { return vector_interventions; }
+
 private:
     // Map of textual identifiers to numeric identifiers for components
     std::map<std::string, ComponentId> identifier_map;
@@ -130,6 +133,7 @@ private:
     std::vector<std::unique_ptr<TimedDeployment>> timed;
     uint32_t next_timed = 0; // not chcekpointed (see loadFromCheckpoint)
     bool verbose = false;
+    Transmission::VectorInterventions vector_interventions;
     const Clock* sim_clock = nullptr;
 
     const Clock& clock() const { return *sim_clock; }

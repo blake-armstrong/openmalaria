@@ -193,11 +193,11 @@ InterventionManager::~InterventionManager() = default;
 
 std::vector<const config::HealthSystem*> InterventionManager::init(
     const config::Interventions& interventions, const HumanComponentRegistry& human_components_registry,
-    Transmission::TransmissionModel& transmission, const Transmission::PerHostParams& per_host_params,
-    const WithinHost::DiagnosticRegistry& diagnostics, const WithinHost::GenotypeRegistry& genotypes,
-    const WithinHost::WithinHostModel& within_host, Clinical::CurrentHealthSystem& current_health_system,
-    Clinical::DecisionTreeLibrary& decision_trees, const util::ModelOptionFlags& options,
-    const util::CommandLineOptions& command_line, const Clock& clock, mon::Surveys& surveys) {
+    const Transmission::PerHostParams& per_host_params, const WithinHost::DiagnosticRegistry& diagnostics,
+    const WithinHost::GenotypeRegistry& genotypes, const WithinHost::WithinHostModel& within_host,
+    Clinical::CurrentHealthSystem& current_health_system, Clinical::DecisionTreeLibrary& decision_trees,
+    const util::ModelOptionFlags& options, const util::CommandLineOptions& command_line, const Clock& clock,
+    mon::Surveys& surveys) {
     sim_clock = &clock;
     next_timed = 0;
     verbose = command_line.option(util::CommandLine::Verbose);
@@ -223,15 +223,10 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
                 std::string("interventions/changeEIR/timedDeployment/time: ").append(e.message()));
         }
     }
-    // species_index_map is not available with the non-vector model or
-    // non-dynamic mode, so setting it (lazily) also checks sim mode:
-    std::map<std::string, size_t> species_index_map;
-
-    {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model != nullptr)
-            species_index_map = vector_model->get_species_index_map();
-    }
+    const std::map<std::string, size_t>& species_index_map = per_host_params.species_index();
+    const bool vector_model = !species_index_map.empty();
+    constexpr const char* NonVectorError = "vector model interventions can not be used with the non-vector model";
+    vector_interventions = {};
 
     ComponentSetup component_setup{.manager = this,
                                    .diagnostics = &diagnostics,
@@ -392,70 +387,67 @@ std::vector<const config::HealthSystem*> InterventionManager::init(
         timed.push_back(std::make_unique<TimedUninfectVectorsDeployment>(date, clock));
     }
     if (interventions.vector_pop.has_value()) {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model) {
-            size_t instance = 0;
-            for (const config::VectorPopIntervention& elt : *interventions.vector_pop) {
-                if (elt.timed.has_value()) {
-                    vector_model->init_vector_interv(elt.intervention, instance, clock);
+        if (!vector_model)
+            throw util::XmlScenarioError(NonVectorError);
+        size_t instance = 0;
+        for (const config::VectorPopIntervention& elt : *interventions.vector_pop) {
+            if (elt.timed.has_value()) {
+                vector_interventions.vector_pop.push_back(
+                    Transmission::make_vector_pop(elt.intervention, species_index_map, clock));
 
-                    for (const config::TimePoint& time : *elt.timed) {
-                        const SimTime date = clock.to_date(time);
-                        timed.push_back(std::make_unique<TimedVectorDeployment>(date, instance, clock));
-                    }
-                    instance++;
+                for (const config::TimePoint& time : *elt.timed) {
+                    const SimTime date = clock.to_date(time);
+                    timed.push_back(std::make_unique<TimedVectorDeployment>(date, instance, clock));
                 }
+                instance++;
             }
-        } else
-            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
+        }
     }
     if (interventions.add_non_human_hosts.has_value()) {
-        Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model) {
-            for (const config::NonHumanHosts& elt : *interventions.add_non_human_hosts) {
-                for (const config::NonHumanHostsDeploy& deploy : elt.timed) {
-                    const SimTime date = clock.to_date(deploy.time);
-                    const SimTime lifespan = clock.to_steps(deploy.lifespan);
-                    timed.push_back(std::make_unique<TimedAddNonHumanHostsDeployment>(
-                        date, elt.name, lifespan, elt.anopheles, transmission, per_host_params, clock));
-                }
+        if (!vector_model)
+            throw util::XmlScenarioError(NonVectorError);
+        for (const config::NonHumanHosts& elt : *interventions.add_non_human_hosts) {
+            for (const config::NonHumanHostsDeploy& deploy : elt.timed) {
+                const SimTime date = clock.to_date(deploy.time);
+                const SimTime lifespan = clock.to_steps(deploy.lifespan);
+                timed.push_back(std::make_unique<TimedAddNonHumanHostsDeployment>(
+                    date, elt.name, lifespan, elt.anopheles, per_host_params, clock));
             }
-        } else
-            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
+        }
     }
     if (interventions.non_human_hosts_modifications.has_value()) {
-        Transmission::VectorModel const* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model) {
-            size_t instance = 0;
-            for (const config::NonHumanHostsModification& elt : *interventions.non_human_hosts_modifications) {
-                if (elt.timed.has_value()) {
-                    for (const config::TimePoint& time : *elt.timed) {
-                        const SimTime date = clock.to_date(time);
-                        timed.push_back(std::make_unique<TimedNonHumanHostsDeployment>(
-                            date, instance, elt.non_human_hosts_name, elt.anopheles, elt.decay, transmission, clock));
-                    }
-                    instance++;
+        if (!vector_model)
+            throw util::XmlScenarioError(NonVectorError);
+        size_t instance = 0;
+        for (const config::NonHumanHostsModification& elt : *interventions.non_human_hosts_modifications) {
+            if (elt.timed.has_value()) {
+                for (const config::TimePoint& time : *elt.timed) {
+                    const SimTime date = clock.to_date(time);
+                    timed.push_back(std::make_unique<TimedNonHumanHostsDeployment>(date, instance,
+                                                                                   elt.non_human_hosts_name, clock));
                 }
+                if (!elt.timed->empty())
+                    vector_interventions.nhh_modifications.push_back(
+                        Transmission::make_nhh_modification(elt, instance, species_index_map, clock));
+                instance++;
             }
-        } else
-            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
+        }
     }
     if (interventions.vector_trap.has_value()) {
-        auto* vector_model = dynamic_cast<Transmission::VectorModel*>(&transmission);
-        if (vector_model) {
-            size_t instance = 0;
-            for (const config::VectorTrapIntervention& trap : *interventions.vector_trap) {
-                vector_model->init_vector_trap(trap.trap, instance, clock);
-                for (const config::VectorTrapDeploy& deploy : trap.timed) {
-                    const SimTime date = clock.to_date(deploy.time);
-                    const double ratio = deploy.ratio_to_humans;
-                    const SimTime lifespan = clock.to_steps(deploy.lifespan);
-                    timed.push_back(std::make_unique<TimedTrapDeployment>(date, instance, ratio, lifespan, clock));
-                }
-                instance += 1;
+        if (!vector_model)
+            throw util::XmlScenarioError(NonVectorError);
+        size_t instance = 0;
+        for (const config::VectorTrapIntervention& trap : *interventions.vector_trap) {
+            vector_interventions.traps.push_back(
+                Transmission::make_trap(trap.trap, instance, species_index_map, clock));
+            for (const config::VectorTrapDeploy& deploy : trap.timed) {
+                const SimTime date = clock.to_date(deploy.time);
+                const double ratio = deploy.ratio_to_humans;
+                const SimTime lifespan = clock.to_steps(deploy.lifespan);
+                timed.push_back(std::make_unique<TimedTrapDeployment>(date, instance, ratio, lifespan, clock));
             }
-        } else
-            throw util::XmlScenarioError("vector model interventions can not be used with the non-vector model");
+            instance += 1;
+        }
     }
 
     // lists must be sorted, increasing
