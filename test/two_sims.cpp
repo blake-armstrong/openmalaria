@@ -20,6 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
+#include "simulation/Model.h"
 #include "simulation/Simulation.h"
 #include "core/util/CommandLine.h"
 #include "io/xml/scenario.h"
@@ -77,7 +78,7 @@ OM::mon::SurveyFileReporter survey_reporter(const OM::util::CommandLineOptions& 
 struct Run {
     explicit Run(LoadedRun loaded)
         : surveys(survey_reporter(loaded.command_line)), ctsout(loaded.command_line.ctsout_name()),
-          simulation(loaded.scenario, std::move(loaded.command_line)) {
+          simulation(std::make_shared<const OM::Model>(loaded.scenario, std::move(loaded.command_line))) {
         simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
     }

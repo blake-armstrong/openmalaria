@@ -20,6 +20,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
+#include "simulation/Model.h"
 #include "simulation/Simulation.h"
 #include "core/monitoring/OutMeasures.h"
 #include "core/util/CommandLine.h"
@@ -38,6 +39,7 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -101,7 +103,7 @@ public:
              const CheckpointOptions& checkpointing = {}) const {
         const config::Scenario& config = small_scenario(scenario);
         const WorkingDirectory cwd(dir.path());
-        Simulation simulation(config, command_line(scenario));
+        Simulation simulation(std::make_shared<const Model>(config, command_line(scenario)));
         for (mon::Reporter* reporter : reporters)
             simulation.add_reporter(*reporter);
         simulation.run(checkpointing);

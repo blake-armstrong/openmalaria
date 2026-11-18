@@ -46,16 +46,17 @@ const double PBirthPrim = 0.3;
 const double Y = PBirthPrim * GEst;
 const double Z = -1.0 / CritPrev2025;
 
-NeonatalMortality::NeonatalMortality(const config::Clinical& clinical,
-                                     const WithinHost::DiagnosticRegistry& diagnostics, const TimeSettings& clock) {
+const WithinHost::Diagnostic& neonatal_diagnostic(const config::Clinical& clinical,
+                                                  const WithinHost::DiagnosticRegistry& diagnostics) {
+    if (clinical.neonatal_mortality_diagnostic.has_value())
+        return diagnostics.get(*clinical.neonatal_mortality_diagnostic);
+    return diagnostics.monitoring_diagnostic();
+}
+
+NeonatalMortality::NeonatalMortality(const WithinHost::Diagnostic& diagnostic, const TimeSettings& clock)
+    : neonatal_diagnostic(&diagnostic) {
     const SimTime five_months = Sim::from_days(5 * 30);
     prev_by_gestational_age.assign(clock.in_steps(five_months), 0.0);
-
-    if (clinical.neonatal_mortality_diagnostic.has_value()) {
-        neonatal_diagnostic = &diagnostics.get(*clinical.neonatal_mortality_diagnostic);
-    } else {
-        neonatal_diagnostic = &diagnostics.monitoring_diagnostic();
-    }
 }
 
 void NeonatalMortality::checkpoint(std::istream& stream) {

@@ -116,6 +116,7 @@ set (OM_COMPONENTS_CPP
 )
 
 set (OM_SIMULATION_CPP
+  simulation/Model.cpp
   simulation/Simulation.cpp
   io/checkpoint/checkpoint.cpp
 )

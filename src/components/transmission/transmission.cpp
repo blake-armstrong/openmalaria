@@ -47,7 +47,7 @@ std::unique_ptr<TransmissionModel> make_non_vector(const TransmissionSetup& setu
 std::unique_ptr<TransmissionModel> make_vector(const TransmissionSetup& setup, const PerHostParams& per_host_params,
                                                util::MasterRng& transmission_rng, mon::CtsColumns& continuous) {
     return create_vector_model(*setup.entomology, setup.population_size, per_host_params, transmission_rng,
-                               *setup.genotypes, *setup.options, *setup.clock, *setup.command_line, continuous);
+                               *setup.genotypes, *setup.options, *setup.clock, setup.print_annual_eir, continuous);
 }
 
 }
@@ -104,10 +104,6 @@ std::unique_ptr<TransmissionModel> create_transmission_model(const TransmissionM
     if (entomology.scaled_annual_eir.has_value()) {
         model->scale_eir(*entomology.scaled_annual_eir / model->annual_eir);
         assert(util::vectors::approx_equal(model->annual_eir, *entomology.scaled_annual_eir));
-    }
-
-    if (setup.command_line->option(util::CommandLine::PrintAnnualEir)) {
-        logging::info("Total annual EIR: {:g}", model->annual_eir);
     }
 
     return model;

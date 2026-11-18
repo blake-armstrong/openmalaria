@@ -23,35 +23,25 @@
 #ifndef HMOD_SIMULATION
 #define HMOD_SIMULATION
 
-#include "components/clinical/CMDecisionTree.h"
 #include "components/clinical/ClinicalModel.h"
 #include "components/clinical/ClinicalParams.h"
-#include "core/Global.h"
-#include "components/host/InfectionIncidenceModel.h"
 #include "components/clinical/NeonatalMortality.h"
-#include "components/within_host/Diagnostic.h"
-#include "components/within_host/Genotypes.h"
-#include "components/within_host/WithinHostModel.h"
-#include "components/registries.h"
-#include "core/Parameters.h"
+#include "components/host/InfectionIncidenceModel.h"
 #include "components/host/Population.h"
-#include "components/host/PopulationAgeStructure.h"
-#include "components/transmission/transmission.h"
 #include "components/interventions/InterventionManager.h"
+#include "components/transmission/TransmissionModel.h"
+#include "core/Clock.h"
+#include "core/Global.h"
+#include "core/monitoring/continuous.h"
 #include "core/monitoring/cts_columns.h"
 #include "core/monitoring/recorder.h"
 #include "core/monitoring/reporter.h"
-#include "core/monitoring/surveys.h"
-#include "core/monitoring/continuous.h"
-#include "core/util/CommandLine.h"
-#include "core/util/ModelOptions.h"
 #include "core/util/random.h"
+#include "simulation/Model.h"
 
-#include "core/config/scenario.h"
-
+#include <cstdint>
 #include <functional>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -66,7 +56,8 @@ struct CheckpointOptions {
 
 class Simulation {
 public:
-    Simulation(const config::Scenario& scenario, util::CommandLineOptions options);
+    explicit Simulation(const std::shared_ptr<const Model>& model);
+    Simulation(std::shared_ptr<const Model> model, uint64_t seed);
     Simulation(const Simulation&) = delete;
     Simulation& operator=(const Simulation&) = delete;
     Simulation(Simulation&&) = delete;
@@ -80,10 +71,9 @@ public:
     void set_step_hook(std::function<void()> hook) { step_hook = std::move(hook); }
     void add_reporter(mon::Reporter& reporter) { reporters.push_back(&reporter); }
 
+    const Model& model() const { return *shared_model; }
     Population& population() { return *population_model; }
     Transmission::TransmissionModel& transmission() { return *transmission_model; }
-    SimTime human_warmup_length() const { return warmup_length; }
-    bool survey_only_new_ep() const { return only_new_episode; }
 
 private:
     void start_new(const CheckpointOptions& checkpointing);
@@ -91,40 +81,24 @@ private:
     void finish();
     void begin_reports(bool resumed);
 
-    util::CommandLineOptions command_line;
-    ComponentRegistries registries;
+    std::shared_ptr<const Model> shared_model;
     std::function<void()> step_hook;
     std::vector<mon::Reporter*> reporters;
-    mon::Surveys surveys;
     mon::Recorder recorder;
     mon::CtsColumns cts_columns;
     mon::Continuous continuous;
     Clock clock;
     util::MasterRngs master_rngs;
-    util::ModelOptionFlags model_options;
-    Parameters parameters;
-    WithinHost::GenotypeRegistry genotypes;
-    WithinHost::DiagnosticRegistry diagnostics;
-    WithinHost::WithinHostModel within_host_model;
-    Clinical::DecisionTreeLibrary decision_trees;
-    Clinical::ClinicalParams clinical;
-    Clinical::CurrentHealthSystem current_health_system{clinical, clock};
+    Clinical::CurrentHealthSystem current_health_system;
     Clinical::InfantMortality infant_mortality;
     Host::NeonatalMortality neonatal_mortality;
-    Host::InfectionIncidenceParams infection_incidence;
     Host::NewInfections new_infections;
-    AgeStructure age_structure;
-    Transmission::PerHostParams per_host_params;
-    interventions::InterventionManager intervention_manager;
     interventions::DeploymentState deployment_state;
-    std::optional<config::Continuous> continuous_config;
     std::unique_ptr<Population> population_model;
     std::unique_ptr<Transmission::TransmissionModel> transmission_model;
-    SimTime warmup_length = 0;
     SimTime end_time = 0;
     SimTime est_end_time = 0;
     int last_percent = -1;
-    bool only_new_episode;
 };
 
 }

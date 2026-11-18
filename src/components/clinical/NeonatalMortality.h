@@ -43,11 +43,13 @@ namespace Host {
 
 using util::LocalRng;
 
+const WithinHost::Diagnostic& neonatal_diagnostic(const config::Clinical& clinical,
+                                                  const WithinHost::DiagnosticRegistry& diagnostics);
+
 class NeonatalMortality {
 public:
     NeonatalMortality() = default;
-    NeonatalMortality(const config::Clinical& clinical, const WithinHost::DiagnosticRegistry& diagnostics,
-                      const TimeSettings& clock);
+    NeonatalMortality(const WithinHost::Diagnostic& diagnostic, const TimeSettings& clock);
 
     void checkpoint(std::istream& stream);
     void checkpoint(std::ostream& stream);

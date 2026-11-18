@@ -84,7 +84,8 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         mon::CtsoutFileReporter ctsout(command_line.ctsout_name());
         const io::xml::LoadOptions load_options{.deprecation_warnings =
                                                     command_line.option(util::CommandLine::DeprecationWarnings)};
-        Simulation simulation(io::xml::load_scenario(scenario_file, load_options), std::move(command_line));
+        Simulation simulation(std::make_shared<const Model>(io::xml::load_scenario(scenario_file, load_options),
+                                                            std::move(command_line)));
         simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
         simulation.run(checkpointing);
