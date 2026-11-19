@@ -22,7 +22,6 @@
 
 #include "components/interventions/InterventionManager.h"
 #include "components/host/Population.h"
-#include "core/util/CommandLine.h"
 #include "core/util/logging.h"
 #include "components/interventions/HumanInterventionComponents.h"
 #include "components/interventions/Deployments.h"
@@ -461,20 +460,21 @@ std::vector<const config::HealthSystem*> InterventionManager::init(const config:
         deployment->set_index(in_deployment_order.size());
     }
 
-    if (model.command_line.option(util::CommandLine::PrintInterventions)) {
-        logging::info("Continuous deployments:");
-        logging::info("begin\tend\tage\tsub pop\tcompl\tcoverag\tcomponents");
-        for (auto& deployment : continuous)
-            logging::info("{}", details(deployment));
-        logging::info("Timed deployments:");
-        logging::info("time\tmin age\tmax age\tsub pop\tcompl\tcoverag\tcomponents");
-        for (auto& deploy : timed)
-            logging::info("{}", details(*deploy));
-        logging::info("Human components:");
-        for (auto& component : human_components)
-            logging::info("{}", details(*component));
-    }
     return in_deployment_order;
+}
+
+std::vector<std::string> InterventionManager::description() const {
+    std::vector<std::string> lines{"Continuous deployments:", "begin\tend\tage\tsub pop\tcompl\tcoverag\tcomponents"};
+    for (const auto& deployment : continuous)
+        lines.push_back(details(deployment));
+    lines.emplace_back("Timed deployments:");
+    lines.emplace_back("time\tmin age\tmax age\tsub pop\tcompl\tcoverag\tcomponents");
+    for (const auto& deploy : timed)
+        lines.push_back(details(*deploy));
+    lines.emplace_back("Human components:");
+    for (const auto& component : human_components)
+        lines.push_back(details(*component));
+    return lines;
 }
 
 ComponentId InterventionManager::get_component_id(const std::string& text_id) const {

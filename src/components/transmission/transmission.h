@@ -124,7 +124,7 @@ inline std::unique_ptr<Anopheles::AnophelesModel>
 create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vector<double>& initialisation_eir,
                        int population_size, int intervention_mode, const PerHostParams& per_host_params,
                        const WithinHost::GenotypeRegistry& genotypes, const util::ModelOptionFlags& options,
-                       const Clock& clock, bool print_annual_eir) {
+                       const Clock& clock) {
     std::unique_ptr<Anopheles::AnophelesModel> anoph_model;
 
     if (options.option(util::VectorLifeCycleModel)) {
@@ -295,7 +295,7 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vect
 
     anoph_model->initialise(i, mosq_params, per_host_params, genotypes);
     anoph_model->init_availability(nhhs, Anopheles::availability_rates(mosq_params, nhhs), population_size);
-    anoph_model->init_eir(init_eir365, fs_coeffic, eir_rotate_angle, prop_infectious, prop_infected, print_annual_eir);
+    anoph_model->init_eir(init_eir365, fs_coeffic, eir_rotate_angle, prop_infectious, prop_infected);
 
     for (SimTime i = Sim::zero(); i < Sim::one_year(); i = i + Sim::one_day())
         initialisation_eir[clock.modulo_year_steps(i)] += init_eir365[i];
@@ -303,12 +303,10 @@ create_anopheles_model(size_t i, const config::AnophelesParams& anoph, std::vect
     return anoph_model;
 }
 
-inline std::unique_ptr<VectorModel> create_vector_model(const config::Entomology& ento_data, int population_size,
-                                                        const PerHostParams& per_host_params,
-                                                        util::MasterRng& transmission_rng,
-                                                        const WithinHost::GenotypeRegistry& genotypes,
-                                                        const util::ModelOptionFlags& options, const Clock& clock,
-                                                        bool print_annual_eir, mon::CtsColumns& continuous) {
+inline std::unique_ptr<VectorModel>
+create_vector_model(const config::Entomology& ento_data, int population_size, const PerHostParams& per_host_params,
+                    util::MasterRng& transmission_rng, const WithinHost::GenotypeRegistry& genotypes,
+                    const util::ModelOptionFlags& options, const Clock& clock, mon::CtsColumns& continuous) {
     const std::vector<config::AnophelesParams> anopheles_list =
         sorted_anopheles(std::get<config::Vector>(ento_data.data));
 
@@ -325,7 +323,7 @@ inline std::unique_ptr<VectorModel> create_vector_model(const config::Entomology
 
         std::unique_ptr<Anopheles::AnophelesModel> anoph_model =
             create_anopheles_model(i, anoph, initialisation_eir, population_size, intervention_mode, per_host_params,
-                                   genotypes, options, clock, print_annual_eir);
+                                   genotypes, options, clock);
         std::unique_ptr<Anopheles::EmergenceRateEstimator> estimator;
         if (options.option(util::UseExactNv0Solver))
             estimator = std::make_unique<Anopheles::EmergenceRateSolver>(*anoph_model, population_size);
@@ -350,7 +348,7 @@ inline std::unique_ptr<VectorModel> create_vector_model(const config::Entomology
 }
 
 using TransmissionModelRegistry =
-    Registry<TransmissionModel, const ModelParts&, const Clock&, bool, util::MasterRng&, mon::CtsColumns&>;
+    Registry<TransmissionModel, const ModelParts&, const Clock&, util::MasterRng&, mon::CtsColumns&>;
 
 PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to_mosquitoes,
                                    const config::Entomology& entomology, int population_size,
@@ -361,8 +359,13 @@ std::string_view model_name(const config::Entomology& entomology);
 
 void register_transmission_models(TransmissionModelRegistry& registry);
 
+std::unique_ptr<TransmissionModel> create_unscaled_transmission_model(const ModelParts& model, const Clock& clock,
+                                                                      util::MasterRng& transmission_rng,
+                                                                      mon::CtsColumns& continuous);
+std::vector<SpeciesEir> species_annual_eir(const TransmissionModel& transmission);
+void scale_eir_to_config(TransmissionModel& transmission, const config::Entomology& entomology);
 std::unique_ptr<TransmissionModel> create_transmission_model(const ModelParts& model, const Clock& clock,
-                                                             bool print_annual_eir, util::MasterRng& transmission_rng,
+                                                             util::MasterRng& transmission_rng,
                                                              mon::CtsColumns& continuous);
 } // namespace OM::Transmission
 

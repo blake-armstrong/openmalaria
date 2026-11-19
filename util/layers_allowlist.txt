@@ -6,3 +6,6 @@ apps/cli/main.cpp -> core/util/logging.h
 apps/cli/main.cpp -> io/xml/scenario.h
 apps/cli/main.cpp -> monitoring/file_reporters.h
 apps/cli/main.cpp -> simulation/Simulation.h
+apps/cli/print.cpp -> core/util/CommandLine.h
+apps/cli/print.cpp -> core/util/logging.h
+apps/cli/print.cpp -> simulation/Model.h

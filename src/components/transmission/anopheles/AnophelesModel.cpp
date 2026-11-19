@@ -28,7 +28,6 @@
 #include "components/within_host/Genotypes.h"
 #include "core/util/vectors.h"
 #include "core/util/errors.h"
-#include "core/util/logging.h"
 #include "core/util/ModelOptions.h"
 
 #include <cmath>
@@ -265,8 +264,7 @@ mosquito surviving biting, finding a resting site, resting and ovipositing.");
  * @param EIPDuration parameter from MosqTransmission (used for an estimation)
  */
 void AnophelesModel::init_eir(const std::vector<double>& init_eir365, std::vector<double> fs_coeffic_init,
-                              double eir_rotate_angle_init, double prop_infectious, double prop_infected,
-                              bool print_annual_eir) {
+                              double eir_rotate_angle_init, double prop_infectious, double prop_infected) {
     fs_coeffic = std::move(fs_coeffic_init);
     eir_rotate_angle = eir_rotate_angle_init;
     species_eir = init_eir365;
@@ -278,9 +276,6 @@ void AnophelesModel::init_eir(const std::vector<double>& init_eir365, std::vecto
     for (SimTime i = Sim::zero(); i < Sim::one_year(); i = i + Sim::one_day()) {
         partial_init_eir[clock().modulo_year_steps(i)] += init_eir365[i];
     }
-
-    if (print_annual_eir)
-        logging::info("Annual EIR for {}: {:g}", mosq.name, vectors::sum(species_eir));
 
     // Set other data used for mosqEmergeRate calculation:
     init_nv_from_sv = 1.0 / prop_infectious;

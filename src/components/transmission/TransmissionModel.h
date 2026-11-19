@@ -108,6 +108,11 @@ enum SimulationMode {
 };
 
 /// Abstract base class, defines behaviour of transmission models
+struct SpeciesEir {
+    std::string name;
+    double annual_eir;
+};
+
 class TransmissionModel {
 protected:
     /// Reads all entomological parameters from the input datafile.

@@ -28,6 +28,8 @@
 #include "core/util/CommandLine.h"
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace OM {
 
@@ -42,11 +44,21 @@ public:
 
     const ModelParts& parts() const { return model; }
     const mon::Surveys& surveys() const { return model.surveys; }
+    const TimeSettings& time_settings() const { return model.time_settings; }
+    const util::ModelOptionFlags& options() const { return model.options; }
     uint64_t seed() const { return model.seed; }
-    double annual_eir() const { return model.annual_eir; }
+    double annual_eir() const { return total_annual_eir; }
+    const std::vector<Transmission::SpeciesEir>& species_annual_eir() const { return species_eir; }
+    std::vector<std::string> genotype_table() const { return model.genotypes.table(); }
+    std::vector<std::string> phenotype_mappings() const {
+        return model.within_host.common.pk_pd.drugs.phenotype_mappings();
+    }
+    std::vector<std::string> intervention_description() const { return model.interventions.description(); }
 
 private:
     ModelParts model;
+    double total_annual_eir = 0.0;
+    std::vector<Transmission::SpeciesEir> species_eir;
 };
 
 }

@@ -234,7 +234,7 @@ public:
     void init_availability(const std::vector<NhhParams>& nhhs, const AvailabilityRates& rates, int population_size);
 
     void init_eir(const std::vector<double>& init_eir365, std::vector<double> fs_coeffic_init,
-                  double eir_rotate_angle_init, double prop_infectious, double prop_infected, bool print_annual_eir);
+                  double eir_rotate_angle_init, double prop_infectious, double prop_infected);
 
     /** Scale the internal EIR representation by factor; used as part of
      * initialisation. */

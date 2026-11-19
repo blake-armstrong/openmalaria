@@ -69,7 +69,6 @@ struct ModelParts {
     size_t population_size = 0;
     uint64_t seed = 0;
     bool only_new_episode = false;
-    double annual_eir = 0.0;
     SimTime warmup_length = 0;
 };
 

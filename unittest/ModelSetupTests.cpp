@@ -102,7 +102,7 @@ TEST_CASE("The scenario's parameters override the base model's", "[model_setup]"
 
 TEST_CASE("The base model turns every model option off", "[model_setup]") {
     const ExpandedModelSetup expanded = expand_named_model(ModelSetup{.name = "base"});
-    const util::ModelOptionFlags flags(expanded.options, util::CommandLineOptions{}, Sim::from_days(5));
+    const util::ModelOptionFlags flags(expanded.options, Sim::from_days(5));
     for (int code = 0; code < util::NumOptions; ++code)
         CHECK_FALSE(flags.option(static_cast<util::OptionCodes>(code)));
 }

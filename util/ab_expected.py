@@ -52,6 +52,14 @@ class Context:
             self.reruns[key] = ab.run(self.base, self.variant, text, os.path.join(self.work, key))
         return self.reruns[key]
 
+    def without_all(self, flags):
+        key = "without" + ",".join(sorted(flags))
+        if key not in self.reruns:
+            v = copy.copy(self.variant)
+            v.args = [a for a in v.args if a not in flags]
+            self.reruns[key] = ab.run(self.base, v, self.text, os.path.join(self.work, key))
+        return self.reruns[key]
+
     def stopped_at_checkpoint(self):
         if "stop" not in self.reruns:
             v = copy.copy(self.variant)
@@ -75,6 +83,24 @@ def f95_no_stray_return(ctx, index, code, stdout, stderr):
     if "--progress" in ctx.variant.args:
         return code, stdout, stderr
     return code, stdout, stderr.replace("\r", "", 1)
+
+
+QUERY_FLAGS = {"--validate-only", "--print-model", "-m", "--print-EIR", "--print-interventions",
+               "--print-survey-times", "--print-genotypes", "--sample-interpolations"}
+
+
+def f41_queries_exit(ctx, index, code, stdout, stderr):
+    if not QUERY_FLAGS & set(ctx.variant.args):
+        return code, stdout, stderr
+    if code != 0:
+        runs, files = ctx.without_all(QUERY_FLAGS)
+        if runs[index][0] != code:
+            raise ValueError(f"{ctx.variant.name}: the base fails only with its query flags")
+        ctx.files = files
+        return runs[index]
+    files = ctx.base_files if ctx.files is None else ctx.files
+    ctx.files = {k: v for k, v in files.items() if k.endswith(".csv")}
+    return code, LOADED_CHECKPOINT.sub("", stdout), stderr.replace("\r", "", 1)
 
 
 def drop_stale_perror(ctx, index, code, stdout, stderr):
@@ -326,6 +352,9 @@ TRANSFORMS = {
                                            "a missing annualEIR is reported"),
     "f95": (f95_no_stray_return, "F95: the CLI clears the progress line with '\\r' after a run only with --progress; "
                                  "the library writes none"),
+    "f41": (f41_queries_exit, "F41: --validate-only, --print-* and --sample-interpolations exit after building "
+                              "the model and printing, without simulating: no output, ctsout or checkpoint files, no "
+                              "run output; a variant the base rejects shows the base's run without those flags"),
     "f2": (drop_stale_perror, "F2: no trailing perror; Command-line error ends its line"),
     "f111": (f111_element_names, "F111: the ITN and IRS usage and propActive, IRS fecundity, timed age and ITN "
                                   "two-stage entering messages name their own element; the Gaussian-copula input "

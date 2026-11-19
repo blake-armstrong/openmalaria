@@ -47,7 +47,7 @@ util::ModelOptionFlags flags_with(const std::vector<std::string>& names, int int
     options.reserve(names.size());
     for (const std::string& name : names)
         options.push_back(config::ModelOption{.name = name});
-    return {options, util::CommandLineOptions{}, Sim::from_days(interval_days)};
+    return {options, Sim::from_days(interval_days)};
 }
 
 ComponentRegistries default_registries() {

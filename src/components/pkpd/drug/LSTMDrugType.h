@@ -40,9 +40,7 @@ namespace WithinHost {
 class CommonInfection;
 class GenotypeRegistry;
 }
-namespace util {
-class CommandLineOptions;
-}
+namespace util {}
 namespace pk_pd {
 using util::LocalRng;
 using util::LognormalSampler;
@@ -102,10 +100,9 @@ public:
      * @param drugData Scenario data for this drug (PK params, PD params per phenotype)
      * @param registry The registry being built, which already holds any metabolite
      * @param genotypes Parasite genotypes, mapped to phenotypes
-     * @param print_genotypes Print the genotype to phenotype mapping
      */
     LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, DrugRegistry& registry,
-                 const WithinHost::GenotypeRegistry& genotypes, bool print_genotypes);
+                 const WithinHost::GenotypeRegistry& genotypes);
     ~LSTMDrugType();
 
     LSTMDrugType(const LSTMDrugType&) = delete;
@@ -145,6 +142,7 @@ private:
 
     /** A mapping from genotype codes to phenotypes for this drug. */
     std::vector<uint32_t> genotype_mapping;
+    std::vector<std::string> phenotype_mapping;
 
     // TODO: at the moment we're storing all PK & PD data regardless of which
     // model is used. Evaluate whether this is sensible or not.
@@ -191,8 +189,7 @@ class DrugRegistry {
 public:
     DrugRegistry() = default;
     /** Load the drug types from the scenario. */
-    DrugRegistry(const std::vector<config::pkpd::Drug>& data, const WithinHost::GenotypeRegistry& genotypes,
-                 const util::CommandLineOptions& command_line);
+    DrugRegistry(const std::vector<config::pkpd::Drug>& data, const WithinHost::GenotypeRegistry& genotypes);
 
     /** Find a DrugType by its abbreviation, and returns its index.
      *
@@ -204,6 +201,8 @@ public:
     const LSTMDrugType& get(size_t index) const { return drug_types.at(index); }
 
     size_t size() const { return drug_types.size(); }
+
+    std::vector<std::string> phenotype_mappings() const;
 
     /** Get a list of all drug types which are (possibly) being used. */
     const std::vector<size_t>& drugs_in_use() const { return in_use; }

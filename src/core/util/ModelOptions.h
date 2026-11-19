@@ -27,13 +27,14 @@
 #include "core/config/model_setup.h"
 #include <bitset>
 #include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 class UnittestUtil;
 
 namespace OM {
 namespace util {
-class CommandLineOptions;
 
 /** Flags signalling which versions of some models to use. */
 enum OptionCodes {
@@ -293,11 +294,12 @@ public:
     /*
     * Initialize the set of model options to use, based on input XML contents.
     */
-    ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides, const CommandLineOptions& command_line,
-                     SimTime one_ts);
+    ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides, SimTime one_ts);
 
     /** Return true if given option (from OptionCodes) is active. */
     bool option(OptionCodes code) const { return options.test(code); }
+
+    std::vector<std::pair<std::string, bool>> non_default() const;
 
 private:
     static std::bitset<NumOptions> get_legacy_default_model_options();

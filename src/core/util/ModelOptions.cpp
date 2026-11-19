@@ -21,9 +21,7 @@
  */
 
 #include "core/util/ModelOptions.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
-#include "core/util/logging.h"
 
 #include <array>
 #include <format>
@@ -125,8 +123,7 @@ std::bitset<NumOptions> ModelOptionFlags::get_legacy_default_model_options() {
     return default_opt_set;
 }
 
-ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides,
-                                   const CommandLineOptions& command_line, SimTime one_ts) {
+ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& option_overrides, SimTime one_ts) {
     OptionCodeMap code_map;
 
     // Set options to legacy defaults, then override any given in the XML file:
@@ -137,17 +134,6 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
         const OptionCodes opt = code_map[it.name];
         if (opt != Ignore)
             options[opt] = it.value;
-    }
-
-    // Print non-default model options:
-    if (command_line.option(CommandLine::PrintModelOptions)) {
-        const std::bitset<NumOptions> default_opt_set = get_legacy_default_model_options();
-        std::string line = "Non-default model options:";
-        for (int i = 0; i < NumOptions; ++i) {
-            if (options[i] != default_opt_set[i])
-                line += std::format("\t{}={:d}", code_map.to_string(OptionCodes(i)), options.test(i));
-        }
-        logging::info("{}", line);
     }
 
     // Test for incompatible options
@@ -255,4 +241,14 @@ ModelOptionFlags::ModelOptionFlags(const std::vector<config::ModelOption>& optio
     }
 }
 
+std::vector<std::pair<std::string, bool>> ModelOptionFlags::non_default() const {
+    OptionCodeMap code_map;
+    const std::bitset<NumOptions> default_opt_set = get_legacy_default_model_options();
+    std::vector<std::pair<std::string, bool>> out;
+    for (int i = 0; i < NumOptions; ++i) {
+        if (options[i] != default_opt_set[i])
+            out.emplace_back(code_map.to_string(OptionCodes(i)), options.test(i));
+    }
+    return out;
+}
 }

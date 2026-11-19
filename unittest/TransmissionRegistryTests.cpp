@@ -77,7 +77,7 @@ TEST_CASE("an unknown transmission model name lists the registered models", "[re
     util::MasterRng transmission_rng(0, 1);
     mon::CtsColumns continuous;
     CHECK_THROWS_WITH(
-        registries.transmission.create("nope", config::Entomology{}, model, clock, false, transmission_rng, continuous),
+        registries.transmission.create("nope", config::Entomology{}, model, clock, transmission_rng, continuous),
         ContainsSubstring(R"(unknown transmission model "nope"; registered: non_vector, vector)"));
 }
 

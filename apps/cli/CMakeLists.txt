@@ -22,7 +22,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 
-add_executable (openMalaria main.cpp)
+add_executable (openMalaria main.cpp print.cpp)
 target_include_directories (openMalaria SYSTEM PRIVATE ${XSD_INCLUDE_DIRS} ${XERCESC_INCLUDE_DIRS})
 set_target_properties (openMalaria PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 

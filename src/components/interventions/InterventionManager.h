@@ -94,6 +94,8 @@ public:
      * If textId is unknown, an XmlScenarioError is thrown. */
     ComponentId get_component_id(const std::string& text_id) const;
 
+    std::vector<std::string> description() const;
+
     /** The sub-populations for which the given removal option is enabled. */
     const std::vector<ComponentId>& remove_at_ids(sub_pop_remove::RemoveAtCode code) const {
         return remove_at_lists[code];

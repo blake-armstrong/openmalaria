@@ -25,8 +25,6 @@
 #include "core/util/random.h"
 #include "core/util/errors.h"
 #include "core/util/vectors.h"
-#include "core/util/CommandLine.h"
-#include "core/util/logging.h"
 #include "core/config/entomology.h"
 #include "core/config/within_host.h"
 
@@ -84,7 +82,7 @@ Genotype Genotype::cross(const Genotype& that) const {
 }
 
 GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics,
-                                   const config::Entomology& entomology, const util::CommandLineOptions& command_line) {
+                                   const config::Entomology& entomology) {
     if (genetics) {
         initial_mode = SampleMode::Initial;
         if (genetics->sampling_mode == "initial") {
@@ -130,12 +128,9 @@ GenotypeRegistry::GenotypeRegistry(const std::optional<config::ParasiteGenetics>
         // last cum_p might be slightless less than 1 due to arithmetic errors; add a failsafe:
         cum_initial_freqs[1.0] = genotype_list.size() - 1;
     }
-
-    if (command_line.option(util::CommandLine::PrintGenotypes))
-        print_genotypes();
 }
 
-void GenotypeRegistry::print_genotypes() const {
+std::vector<std::string> GenotypeRegistry::table() const {
     // reorganise allele_codes so that we can look up codes, not names
     uint32_t n_allele_codes = 0;
     for (const Genotype& genotype : genotype_list)
@@ -181,17 +176,17 @@ void GenotypeRegistry::print_genotypes() const {
     }
 
     const int id_width = genotype_id_width(genotype_list.size());
-    logging::info("");
+    std::vector<std::string> lines{""};
 
     std::string header = std::format("|{:>{}}", "Genotype", id_width);
     for (const auto& locus : loci)
         header += std::format("|{:>{}}", locus, longest[locus]);
-    logging::info("{}|{:>9}|{:>7}|", header, "init freq", "fitness");
+    lines.push_back(std::format("{}|{:>9}|{:>7}|", header, "init freq", "fitness"));
 
     std::string rule = "|" + std::string(id_width, '-');
     for (const auto& locus : loci)
         rule += "|" + std::string(longest[locus], '-');
-    logging::info("{}|{}|{}|", rule, std::string(9, '-'), std::string(7, '-'));
+    lines.push_back(std::format("{}|{}|{}|", rule, std::string(9, '-'), std::string(7, '-')));
 
     for (size_t i = 0; i < genotype_list.size(); ++i) {
         const Genotype& genotype = genotype_list[i];
@@ -207,8 +202,9 @@ void GenotypeRegistry::print_genotypes() const {
             assert(la != locus_allele.end());
             row += std::format("|{:>{}}", la->second, longest[locus]);
         }
-        logging::info("{}|{:>9.3f}|{:>7.3f}|", row, genotype.init_freq, genotype.fitness);
+        lines.push_back(std::format("{}|{:>9.3f}|{:>7.3f}|", row, genotype.init_freq, genotype.fitness));
     }
+    return lines;
 }
 
 uint32_t GenotypeRegistry::find_allele_code(const std::string& locus, const std::string& allele) const {

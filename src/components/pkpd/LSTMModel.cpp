@@ -36,9 +36,9 @@
 namespace OM::pk_pd {
 
 PkPdParams::PkPdParams(const std::optional<config::Pharmacology>& pharmacology,
-                       const WithinHost::GenotypeRegistry& genotypes, const util::CommandLineOptions& command_line) {
+                       const WithinHost::GenotypeRegistry& genotypes) {
     if (pharmacology) {
-        drugs = DrugRegistry(pharmacology->drugs, genotypes, command_line);
+        drugs = DrugRegistry(pharmacology->drugs, genotypes);
         courses = CourseRegistry(*pharmacology, drugs);
     }
 }

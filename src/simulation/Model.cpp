@@ -26,7 +26,6 @@
 #include "components/transmission/transmission.h"
 #include "core/monitoring/cts_columns.h"
 #include "core/util/errors.h"
-#include "core/util/logging.h"
 #include "core/util/random.h"
 #include "monitoring/init.h"
 
@@ -64,17 +63,17 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
     register_default_components(p.registries);
 
     const config::Entomology& entomology = scenario.entomology;
-    p.genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology, p.command_line);
+    p.genotypes = WithinHost::GenotypeRegistry(scenario.parasite_genetics, entomology);
     const config::ModelSetup& model_setup = scenario.model_setup;
     const config::ExpandedModelSetup expanded = config::expand_named_model(model_setup);
     const config::Demography& demography = scenario.demography;
     const config::Monitoring& monitoring_config = scenario.monitoring;
 
     p.time_settings.init(monitoring_config, expanded.interval, demography);
-    p.time_settings.set_end_date(mon::read_survey_dates(p.surveys, monitoring_config, p.time_settings, p.command_line));
+    p.time_settings.set_end_date(mon::read_survey_dates(p.surveys, monitoring_config, p.time_settings));
 
     p.parameters = Parameters(expanded.preset_parameters, model_setup.parameters);
-    p.options = util::ModelOptionFlags(expanded.options, p.command_line, p.time_settings.one_ts());
+    p.options = util::ModelOptionFlags(expanded.options, p.time_settings.one_ts());
 
     p.diagnostics = WithinHost::DiagnosticRegistry(p.parameters, p.options, scenario.diagnostics,
                                                    monitoring_config.surveys.diagnostic, scenario.analysis_no);
@@ -106,11 +105,11 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
         const Clock clock(p.time_settings);
         util::MasterRngs rngs(p.seed);
         mon::CtsColumns columns;
-        const std::unique_ptr<Transmission::TransmissionModel> transmission = Transmission::create_transmission_model(
-            p, clock, p.command_line.option(util::CommandLine::PrintAnnualEir), rngs.transmission, columns);
-        p.annual_eir = transmission->annual_eir;
-        if (p.command_line.option(util::CommandLine::PrintAnnualEir))
-            logging::info("Total annual EIR: {:g}", p.annual_eir);
+        const std::unique_ptr<Transmission::TransmissionModel> transmission =
+            Transmission::create_unscaled_transmission_model(p, clock, rngs.transmission, columns);
+        species_eir = Transmission::species_annual_eir(*transmission);
+        Transmission::scale_eir_to_config(*transmission, p.entomology);
+        total_annual_eir = transmission->annual_eir;
 
         SimTime warmup = p.time_settings.max_human_age();
         if (transmission->intervention_mode != Transmission::ForcedEir)

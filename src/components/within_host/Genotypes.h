@@ -40,9 +40,6 @@ namespace config {
 struct Entomology;
 struct ParasiteGenetics;
 }
-namespace util {
-class CommandLineOptions;
-}
 namespace WithinHost {
 
 using util::LocalRng;
@@ -69,8 +66,7 @@ struct Genotype {
 class GenotypeRegistry {
 public:
     GenotypeRegistry() = default;
-    GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics, const config::Entomology& entomology,
-                     const util::CommandLineOptions& command_line);
+    GenotypeRegistry(const std::optional<config::ParasiteGenetics>& genetics, const config::Entomology& entomology);
 
     /** Map a locus name and allele name to an allele code.
      * 
@@ -81,6 +77,8 @@ public:
     uint32_t find_allele_code(const std::string& locus, const std::string& allele) const;
 
     const std::vector<Genotype>& genotypes() const { return genotype_list; }
+
+    std::vector<std::string> table() const;
 
     /** Sample the genotype using the configured approach.
      * 
@@ -103,8 +101,6 @@ private:
         Initial, // sample from initial probabilities
         Tracking // sample from tracked success at genotype level (no recombination)
     };
-
-    void print_genotypes() const;
 
     // keys are cumulative probabilities; last entry should equal 1; values are genotype codes
     std::map<double, uint32_t> cum_initial_freqs;

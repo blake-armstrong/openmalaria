@@ -219,8 +219,7 @@ public:
             .surveys = {.times = {{.time = config::Duration{.value = 1, .unit = config::DurationUnit::Steps}}}}};
         Clock& clock = UnittestUtil::clock();
         clock.init(monitoring, daysPerStep, config::Demography{.maximum_age_years = 90.0});
-        clock.set_end_date(
-            mon::read_survey_dates(unittest_options::surveys, monitoring, clock, unittest_options::command_line));
+        clock.set_end_date(mon::read_survey_dates(unittest_options::surveys, monitoring, clock));
 
         // we could just use zero, but we may spot more errors by using some weird number
         clock.t0 = clock.from_years_n(83.2591);
@@ -320,7 +319,7 @@ public:
                              PD(3.45 /* vmax */, 0.020831339 /* IC50 */, 6.0 /* slope */)));
 
         pk_pd::PkPdParams& params = pk_pd_params();
-        params.drugs = pk_pd::DrugRegistry(drugs, unittest_options::genotypes, unittest_options::command_line);
+        params.drugs = pk_pd::DrugRegistry(drugs, unittest_options::genotypes);
 
         // Treatments
         pharmacology.schedules = {

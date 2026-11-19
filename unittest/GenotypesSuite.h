@@ -29,10 +29,7 @@
 #include "core/config/within_host.h"
 #include "components/within_host/Genotypes.h"
 #include "components/pkpd/drug/LSTMDrugType.h"
-#include "core/util/CommandLine.h"
-#include "core/util/logging.h"
 
-#include <array>
 #include <set>
 #include <string>
 #include <utility>
@@ -59,25 +56,20 @@ public:
     }
 
     void test_print_phenotype_mapping() {
-        const GenotypeRegistry genotypes(genetics_with({mdr_locus()}), config::Entomology{}, options(false));
+        const GenotypeRegistry genotypes(genetics_with({mdr_locus()}), config::Entomology{});
         const std::vector<config::pkpd::Drug> drugs{drug_with_phenotypes("CQ")};
-        std::string out;
-        {
-            const LogCapture capture(out);
-            const pk_pd::DrugRegistry registry(drugs, genotypes, options(true));
-        }
-        TS_ASSERT_EQUALS(out, "\n"
-                              "Phenotype mapping for drug CQ:\n"
-                              "------------------------------\n"
-                              "|genotype|              phenotype|\n"
-                              "|--------|-----------------------|\n"
-                              "|       0|              sensitive|\n"
-                              "| 1000000|resistant to everything|\n");
+        const pk_pd::DrugRegistry registry(drugs, genotypes);
+        TS_ASSERT_EQUALS(joined(registry.phenotype_mappings()), "\n"
+                                                                "Phenotype mapping for drug CQ:\n"
+                                                                "------------------------------\n"
+                                                                "|genotype|              phenotype|\n"
+                                                                "|--------|-----------------------|\n"
+                                                                "|       0|              sensitive|\n"
+                                                                "| 1000000|resistant to everything|\n");
     }
 
     void test_one_allele_locus_genotypes() {
-        const GenotypeRegistry genotypes(genetics_with({first_locus(), mdr_locus()}), config::Entomology{},
-                                         options(false));
+        const GenotypeRegistry genotypes(genetics_with({first_locus(), mdr_locus()}), config::Entomology{});
         const uint32_t only = genotypes.find_allele_code("first", "only");
         TS_ASSERT_EQUALS(genotypes.count(), 2U);
         TS_ASSERT(genotypes.genotypes()[0].alleles ==
@@ -87,22 +79,12 @@ public:
     }
 
 private:
-    class LogCapture {
-    public:
-        explicit LogCapture(std::string& out) {
-            OM::logging::set_console(false);
-            OM::logging::register_log_callback(
-                [&out](OM::logging::Level, const std::string& message) { out += message + "\n"; });
-        }
-        LogCapture(const LogCapture&) = delete;
-        LogCapture& operator=(const LogCapture&) = delete;
-        LogCapture(LogCapture&&) = delete;
-        LogCapture& operator=(LogCapture&&) = delete;
-        ~LogCapture() {
-            OM::logging::clear_log_callbacks();
-            OM::logging::set_console(true);
-        }
-    };
+    static std::string joined(const std::vector<std::string>& lines) {
+        std::string out;
+        for (const std::string& line : lines)
+            out += line + "\n";
+        return out;
+    }
 
     static config::ParasiteLocus first_locus() {
         return {.name = "first", .alleles = {{.name = "only", .initial_frequency = 1.0, .fitness = 1.0}}};
@@ -130,20 +112,8 @@ private:
         return {.sampling_mode = "initial", .loci = loci};
     }
 
-    static util::CommandLineOptions options(bool print_genotypes) {
-        std::string program = "openMalaria";
-        std::string flag = print_genotypes ? "--print-genotypes" : "--verbose";
-        const std::array<char*, 2> args{program.data(), flag.data()};
-        return util::CommandLine::parse(args);
-    }
-
     static std::string printed(const std::vector<config::ParasiteLocus>& loci) {
-        const config::ParasiteGenetics genetics = genetics_with(loci);
-        const util::CommandLineOptions command_line = options(true);
-        std::string out;
-        const LogCapture capture(out);
-        const GenotypeRegistry genotypes(genetics, config::Entomology{}, command_line);
-        return out;
+        return joined(GenotypeRegistry(genetics_with(loci), config::Entomology{}).table());
     }
 };
 

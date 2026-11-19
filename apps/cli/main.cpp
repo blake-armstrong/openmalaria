@@ -26,6 +26,7 @@
 #include "core/util/CommandLine.h"
 #include "core/util/logging.h"
 
+#include "print.h"
 #include "simulation/Simulation.h"
 #include "io/xml/scenario.h"
 #include "monitoring/file_reporters.h"
@@ -88,18 +89,22 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
     try {
         util::set_gsl_handler();
 
-        util::CommandLineOptions command_line = util::CommandLine::parse({argv, static_cast<size_t>(argc)});
+        const util::CommandLineOptions command_line = util::CommandLine::parse({argv, static_cast<size_t>(argc)});
         scenario_file = command_line.scenario_path();
         if (command_line.option(util::CommandLine::Verbose))
             logging::set_level(logging::Level::Debug);
+        const io::xml::LoadOptions load_options{.deprecation_warnings =
+                                                    command_line.option(util::CommandLine::DeprecationWarnings)};
+        auto model = std::make_shared<const Model>(io::xml::load_scenario(scenario_file, load_options), command_line);
+        if (cli::only_queries(command_line)) {
+            cli::print_queries(*model, command_line);
+            return exit_status;
+        }
         const bool progress = command_line.option(util::CommandLine::Progress);
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
         mon::SurveyFileReporter surveys = survey_reporter(command_line);
         mon::CtsoutFileReporter ctsout(command_line.ctsout_name());
-        const io::xml::LoadOptions load_options{.deprecation_warnings =
-                                                    command_line.option(util::CommandLine::DeprecationWarnings)};
-        Simulation simulation(std::make_shared<const Model>(io::xml::load_scenario(scenario_file, load_options),
-                                                            std::move(command_line)));
+        Simulation simulation(model);
         simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
         if (progress)

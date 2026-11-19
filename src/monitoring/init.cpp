@@ -23,7 +23,6 @@
 #include "monitoring/init.h"
 
 #include "monitoring/Monitoring.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 
@@ -119,8 +118,7 @@ void init_reporting(Surveys& surveys, const config::SurveyOptions& survey_option
                                    .n_drugs = n_drugs};
 }
 
-SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const TimeSettings& clock,
-                          const util::CommandLineOptions& command_line) {
+SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring, const TimeSettings& clock) {
     std::map<SimTime, bool> reported_by_date;
 
     auto add_survey = [&reported_by_date](SimTime date, bool reporting) {
@@ -168,16 +166,6 @@ SimTime read_survey_dates(Surveys& surveys, const config::Monitoring& monitoring
     if (!surveys.survey_dates.back().is_reported()) {
         logging::warn("Warning: the last survey is unreported. Having surveys beyond the last reported survey is "
                       "pointless.");
-    }
-
-    if (command_line.option(util::CommandLine::PrintSurveyTimes)) {
-        logging::info("Survey\tsteps\tdate");
-        for (const SurveyDate& survey_date : surveys.survey_dates) {
-            if (!survey_date.is_reported())
-                continue;
-            logging::info("{}\t{}\t{}", survey_date.num + 1, clock.in_steps(survey_date.date - clock.start_date()),
-                          survey_date.date);
-        }
     }
 
     surveys.n_cohorts = 1;

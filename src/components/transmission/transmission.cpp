@@ -36,8 +36,8 @@ namespace OM::Transmission {
 namespace {
 
 std::unique_ptr<TransmissionModel> make_non_vector(const config::Entomology& entomology, const ModelParts& model,
-                                                   const Clock& clock, bool /*print_annual_eir*/,
-                                                   util::MasterRng& /*transmission_rng*/, mon::CtsColumns& continuous) {
+                                                   const Clock& clock, util::MasterRng& /*transmission_rng*/,
+                                                   mon::CtsColumns& continuous) {
     const util::ModelOptionFlags& options = model.options;
     if (options.option(util::VectorLifeCycleModel) || options.option(util::VectorSimpleMpdModel))
         throw util::XmlScenarioError(
@@ -47,10 +47,10 @@ std::unique_ptr<TransmissionModel> make_non_vector(const config::Entomology& ent
 }
 
 std::unique_ptr<TransmissionModel> make_vector(const config::Entomology& entomology, const ModelParts& model,
-                                               const Clock& clock, bool print_annual_eir,
-                                               util::MasterRng& transmission_rng, mon::CtsColumns& continuous) {
+                                               const Clock& clock, util::MasterRng& transmission_rng,
+                                               mon::CtsColumns& continuous) {
     return create_vector_model(entomology, static_cast<int>(model.population_size), model.per_host_params,
-                               transmission_rng, model.genotypes, model.options, clock, print_annual_eir, continuous);
+                               transmission_rng, model.genotypes, model.options, clock, continuous);
 }
 
 }
@@ -95,18 +95,36 @@ void register_transmission_models(TransmissionModelRegistry& registry) {
     registry.add<config::Entomology>("vector", make_vector);
 }
 
-std::unique_ptr<TransmissionModel> create_transmission_model(const ModelParts& model, const Clock& clock,
-                                                             bool print_annual_eir, util::MasterRng& transmission_rng,
-                                                             mon::CtsColumns& continuous) {
+std::unique_ptr<TransmissionModel> create_unscaled_transmission_model(const ModelParts& model, const Clock& clock,
+                                                                      util::MasterRng& transmission_rng,
+                                                                      mon::CtsColumns& continuous) {
     const config::Entomology& entomology = model.entomology;
-    std::unique_ptr<TransmissionModel> transmission = model.registries.transmission.create(
-        model_name(entomology), entomology, model, clock, print_annual_eir, transmission_rng, continuous);
+    return model.registries.transmission.create(model_name(entomology), entomology, model, clock, transmission_rng,
+                                                continuous);
+}
 
-    if (entomology.scaled_annual_eir.has_value()) {
-        transmission->scale_eir(*entomology.scaled_annual_eir / transmission->annual_eir);
-        assert(util::vectors::approx_equal(transmission->annual_eir, *entomology.scaled_annual_eir));
+std::vector<SpeciesEir> species_annual_eir(const TransmissionModel& transmission) {
+    std::vector<SpeciesEir> out;
+    if (const auto* vector = dynamic_cast<const VectorModel*>(&transmission)) {
+        for (const auto& species : vector->species)
+            out.push_back({.name = species->mosq.name, .annual_eir = util::vectors::sum(species->species_eir)});
     }
+    return out;
+}
 
+void scale_eir_to_config(TransmissionModel& transmission, const config::Entomology& entomology) {
+    if (entomology.scaled_annual_eir.has_value()) {
+        transmission.scale_eir(*entomology.scaled_annual_eir / transmission.annual_eir);
+        assert(util::vectors::approx_equal(transmission.annual_eir, *entomology.scaled_annual_eir));
+    }
+}
+
+std::unique_ptr<TransmissionModel> create_transmission_model(const ModelParts& model, const Clock& clock,
+                                                             util::MasterRng& transmission_rng,
+                                                             mon::CtsColumns& continuous) {
+    std::unique_ptr<TransmissionModel> transmission =
+        create_unscaled_transmission_model(model, clock, transmission_rng, continuous);
+    scale_eir_to_config(*transmission, model.entomology);
     return transmission;
 }
 

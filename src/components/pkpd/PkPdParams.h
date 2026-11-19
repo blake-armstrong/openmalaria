@@ -32,17 +32,14 @@ namespace OM {
 namespace WithinHost {
 class GenotypeRegistry;
 }
-namespace util {
-class CommandLineOptions;
-}
+namespace util {}
 namespace pk_pd {
 
 /** PK/PD data of a simulation: drug types and treatment courses. Empty when
  * the scenario has no pharmacology element. */
 struct PkPdParams {
     PkPdParams() = default;
-    PkPdParams(const std::optional<config::Pharmacology>& pharmacology, const WithinHost::GenotypeRegistry& genotypes,
-               const util::CommandLineOptions& command_line);
+    PkPdParams(const std::optional<config::Pharmacology>& pharmacology, const WithinHost::GenotypeRegistry& genotypes);
 
     DrugRegistry drugs;
     CourseRegistry courses;

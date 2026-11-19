@@ -24,8 +24,6 @@
 #include "components/within_host/Genotypes.h"
 #include "components/infection/CommonInfection.h"
 #include "core/util/errors.h"
-#include "core/util/CommandLine.h"
-#include "core/util/logging.h"
 #include "components/pkpd/drug/LSTMDrugOneComp.h"
 #include "components/pkpd/drug/LSTMDrugThreeComp.h"
 #include "components/pkpd/drug/LSTMDrugConversion.h"
@@ -69,9 +67,7 @@ double LSTMDrugPD::ic50_pow_slope(LocalRng& rng, size_t index, WithinHost::Commo
 }
 
 DrugRegistry::DrugRegistry(const std::vector<config::pkpd::Drug>& drug_data,
-                           const WithinHost::GenotypeRegistry& genotypes,
-                           const util::CommandLineOptions& command_line) {
-    const bool print_genotypes = command_line.option(util::CommandLine::PrintGenotypes);
+                           const WithinHost::GenotypeRegistry& genotypes) {
     drug_types.reserve(drug_data.size());
     for (const config::pkpd::Drug& drug : drug_data) {
         const string& abbrev = drug.abbrev;
@@ -80,9 +76,16 @@ DrugRegistry::DrugRegistry(const std::vector<config::pkpd::Drug>& drug_data,
             throw util::XmlScenarioError("Drug added twice: " + abbrev);
 
         const size_t i = drug_types.size();
-        drug_types.emplace_back(i, drug, *this, genotypes, print_genotypes);
+        drug_types.emplace_back(i, drug, *this, genotypes);
         drug_type_names[abbrev] = i;
     }
+}
+
+std::vector<std::string> DrugRegistry::phenotype_mappings() const {
+    std::vector<std::string> lines;
+    for (const LSTMDrugType& drug : drug_types)
+        lines.insert(lines.end(), drug.phenotype_mapping.begin(), drug.phenotype_mapping.end());
+    return lines;
 }
 
 // Add index to drugsInUse if not already present. Not fast but doesn't need to be.
@@ -126,7 +129,7 @@ unique_ptr<LSTMDrug> DrugRegistry::create_instance(LocalRng& rng, size_t index) 
 // -----  Non-static LSTMDrugType functions  -----
 
 LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, DrugRegistry& registry,
-                           const WithinHost::GenotypeRegistry& genotypes, bool print_genotypes)
+                           const WithinHost::GenotypeRegistry& genotypes)
     : index(index), negligible_concentration(numeric_limits<double>::quiet_NaN()),
       neg_m_exp(numeric_limits<double>::quiet_NaN()), mwr(numeric_limits<double>::quiet_NaN()),
       ic50_log_corr(numeric_limits<double>::quiet_NaN()), ic50_corr_factor(numeric_limits<double>::quiet_NaN()) {
@@ -322,28 +325,22 @@ LSTMDrugType::LSTMDrugType(size_t index, const config::pkpd::Drug& drug_data, Dr
             genotype_mapping[j] = phenotype;
         }
 
-        if (print_genotypes) {
-            // Debug output to see which genotypes correspond to phenotypes
-            vector<string> phenotype_names;
-            phenotype_names.reserve(genotype_mapping.size());
-            size_t name_width = 14;
-            for (const uint32_t phen : genotype_mapping) {
-                const std::optional<string>& name = pd[phen].name;
-                phenotype_names.push_back(name ? *name : std::format("no: {}", phen));
-                name_width = std::max(name_width, phenotype_names.back().size());
-            }
-            const int id_width = WithinHost::genotype_id_width(genotype_mapping.size());
-            const string title = "Phenotype mapping for drug " + drug_data.abbrev + ":";
-
-            logging::info("");
-            logging::info("{}", title);
-            logging::info("{}", string(title.size(), '-'));
-            logging::info("|{:>{}}|{:>{}}|", "genotype", id_width, "phenotype", name_width);
-            logging::info("|{}|{}|", string(id_width, '-'), string(name_width, '-'));
-            for (size_t genotype = 0; genotype < phenotype_names.size(); ++genotype) {
-                logging::info("|{:>{}}|{:>{}}|", genotype * WithinHost::GenotypeOutputIdStep, id_width,
-                              phenotype_names[genotype], name_width);
-            }
+        vector<string> mapped_phenotype_names;
+        mapped_phenotype_names.reserve(genotype_mapping.size());
+        size_t name_width = 14;
+        for (const uint32_t phen : genotype_mapping) {
+            const std::optional<string>& name = pd[phen].name;
+            mapped_phenotype_names.push_back(name ? *name : std::format("no: {}", phen));
+            name_width = std::max(name_width, mapped_phenotype_names.back().size());
+        }
+        const int id_width = WithinHost::genotype_id_width(genotype_mapping.size());
+        const string title = "Phenotype mapping for drug " + drug_data.abbrev + ":";
+        phenotype_mapping = {"", title, string(title.size(), '-'),
+                             std::format("|{:>{}}|{:>{}}|", "genotype", id_width, "phenotype", name_width),
+                             std::format("|{}|{}|", string(id_width, '-'), string(name_width, '-'))};
+        for (size_t genotype = 0; genotype < mapped_phenotype_names.size(); ++genotype) {
+            phenotype_mapping.push_back(std::format("|{:>{}}|{:>{}}|", genotype * WithinHost::GenotypeOutputIdStep,
+                                                    id_width, mapped_phenotype_names[genotype], name_width));
         }
     }
 }
