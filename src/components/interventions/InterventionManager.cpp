@@ -517,7 +517,8 @@ void InterventionManager::deploy(DeploymentState& state, const DeployContext& co
     // deploy timed interventions
     const SimTime now = context.clock->interv_date();
     while (timed[state.next_timed]->date <= now) {
-        logging::debug("deploy::{}::Timed{}", now, details(*timed[state.next_timed]));
+        if (logging::enabled(logging::Level::Debug))
+            logging::debug("deploy::{}::Timed{}", now, details(*timed[state.next_timed]));
 
         timed[state.next_timed]->deploy(context);
         state.next_timed += 1;
@@ -529,7 +530,8 @@ void InterventionManager::deploy(DeploymentState& state, const DeployContext& co
         uint32_t next_cts_dist = host.next_continuous_deployment();
         // deploy continuous interventions
         while (next_cts_dist < continuous.size()) {
-            logging::debug("deploy::{}::Continuous{}", now, details(continuous[next_cts_dist]));
+            if (logging::enabled(logging::Level::Debug))
+                logging::debug("deploy::{}::Continuous{}", now, details(continuous[next_cts_dist]));
             if (!continuous[next_cts_dist].filter_and_deploy(host, *context.clock))
                 break; // deployment (and all remaining) happens in the future
             next_cts_dist = ++host.next_continuous_deployment();
