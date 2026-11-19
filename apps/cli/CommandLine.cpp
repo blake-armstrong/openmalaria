@@ -156,7 +156,7 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
             } else if (clo == "help") {
                 clo_help = true;
             } else {
-                std::cerr << "Unrecognised command-line option: --" << clo << std::endl;
+                std::cerr << "Unrecognised command-line option: --" << clo << '\n';
                 clo_error = true;
             }
         } else if (clo.starts_with('-')) { // single - (not --)
@@ -199,89 +199,86 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
                 } else if (clo[j] == 'h') {
                     clo_help = true;
                 } else {
-                    std::cerr << "Unrecognised command-line option: -" << clo[j] << std::endl;
+                    std::cerr << "Unrecognised command-line option: -" << clo[j] << '\n';
                     clo_error = true;
                 }
             }
         } else {
-            std::cerr << "Unexpected parameter: " << clo << std::endl << std::endl;
+            std::cerr << "Unexpected parameter: " << clo << '\n' << '\n';
             clo_error = true;
         }
     }
 
     if (clo_version || clo_help) {
-        std::cerr << "OpenMalaria simulator of malaria epidemiology and control." << std::endl
-                  << std::endl
-                  << "For more information, see https://github.com/OpenMalaria-Org/openmalaria/wiki" << std::endl
-                  << std::endl
-                  << "\tschema version: \t" << SCHEMA_VERSION << std::endl
-                  << "\tprogram version:\t" << util::semantic_version << std::endl
-                  << std::endl
-                  << "\tCopyright © 2005-2026 Swiss Tropical and Public Health Institute" << std::endl
-                  << "\tCopyright © 2005-2015 Liverpool School Of Tropical Medicine" << std::endl
-                  << "\tCopyright © 2020-2026 University of Basel" << std::endl
-                  << "\tCopyright © 2025-2026 The Kids Research Institute Australia" << std::endl
-                  << std::endl
-                  << "OpenMalaria comes with ABSOLUTELY NO WARRANTY. This is free software, and you" << std::endl
-                  << std::endl
-                  << "are welcome to redistribute it under certain conditions. See the file COPYING" << std::endl
-                  << "or http://www.gnu.org/licenses/gpl-2.0.html for details of warranty or terms of" << std::endl
-                  << "redistribution." << std::endl
-                  << std::endl;
+        std::cerr << "OpenMalaria simulator of malaria epidemiology and control." << '\n'
+                  << '\n'
+                  << "For more information, see https://github.com/OpenMalaria-Org/openmalaria/wiki" << '\n'
+                  << '\n'
+                  << "\tschema version: \t" << SCHEMA_VERSION << '\n'
+                  << "\tprogram version:\t" << util::semantic_version << '\n'
+                  << '\n'
+                  << "\tCopyright © 2005-2026 Swiss Tropical and Public Health Institute" << '\n'
+                  << "\tCopyright © 2005-2015 Liverpool School Of Tropical Medicine" << '\n'
+                  << "\tCopyright © 2020-2026 University of Basel" << '\n'
+                  << "\tCopyright © 2025-2026 The Kids Research Institute Australia" << '\n'
+                  << '\n'
+                  << "OpenMalaria comes with ABSOLUTELY NO WARRANTY. This is free software, and you" << '\n'
+                  << '\n'
+                  << "are welcome to redistribute it under certain conditions. See the file COPYING" << '\n'
+                  << "or http://www.gnu.org/licenses/gpl-2.0.html for details of warranty or terms of" << '\n'
+                  << "redistribution." << '\n'
+                  << '\n';
     }
 
     if (clo_help || clo_error) {
         std::cerr
-            << "Usage: " << args[0] << " [options]" << std::endl // NOLINT(performance-avoid-endl)
-            << std::endl
-            << "Options:" << std::endl
-            << " -V --verbose		Verbose output" << std::endl
-            << " -p --resource-path	Path to look up input resources with relative URLs (defaults to" << std::endl
-            << "			working directory). Not used for output files." << std::endl
-            << " -s --scenario file.xml	Uses file.xml as the scenario. If not given, scenario.xml is used." << std::endl
-            << "			If path is relative (doesn't start '/'), --resource-path is used." << std::endl
+            << "Usage: " << args[0] << " [options]" << '\n'
+            << '\n'
+            << "Options:" << '\n'
+            << " -V --verbose		Verbose output" << '\n'
+            << " -p --resource-path	Path to look up input resources with relative URLs (defaults to" << '\n'
+            << "			working directory). Not used for output files." << '\n'
+            << " -s --scenario file.xml	Uses file.xml as the scenario. If not given, scenario.xml is used." << '\n'
+            << "			If path is relative (doesn't start '/'), --resource-path is used." << '\n'
             << " -o --output file	Uses file as output file name. The selected extension is added if omitted."
-            << std::endl
-            << "			An explicit extension must match the format and compression options."
-            << std::endl
-            << "    --output-format txt|bin" << std::endl
-            << "			Select main survey output format." << std::endl
-            << "    --ctsout file.txt	Uses file.txt as ctsout file name. If not given, ctsout.txt is used."
-            << std::endl
-            << " -n --name NAME		Equivalent to --scenario scenarioNAME.xml --output outputNAME \\" << std::endl
-            << "			--ctsout ctsoutNAME.txt" << std::endl
-            << " -z --compress-output	Compress output with gzip and use a .gz extension." << std::endl
-            << "    --validate-only	Initialise and validate scenario, but don't run simulation." << std::endl
-            << "    --no-deprecation-warnings" << std::endl
-            << "			OpenMalaria warn about the use of features deemed error-prone and where"
-            << std::endl
+            << '\n'
+            << "			An explicit extension must match the format and compression options." << '\n'
+            << "    --output-format txt|bin" << '\n'
+            << "			Select main survey output format." << '\n'
+            << "    --ctsout file.txt	Uses file.txt as ctsout file name. If not given, ctsout.txt is used." << '\n'
+            << " -n --name NAME		Equivalent to --scenario scenarioNAME.xml --output outputNAME \\" << '\n'
+            << "			--ctsout ctsoutNAME.txt" << '\n'
+            << " -z --compress-output	Compress output with gzip and use a .gz extension." << '\n'
+            << "    --validate-only	Initialise and validate scenario, but don't run simulation." << '\n'
+            << "    --no-deprecation-warnings" << '\n'
+            << "			OpenMalaria warn about the use of features deemed error-prone and where" << '\n'
             << "			more flexible alternatives are available. Use this option to silence it."
-            << std::endl
-            << std::endl
-            << "Debugging options:" << std::endl
-            << " -m --print-model	Print all model options with a non-default value and exit." << std::endl
-            << "    --print-EIR		Print the annual EIR (of each species in vector mode) and exit." << std::endl
-            << "    --print-interventions" << std::endl
-            << "			Print intervention deployment details and exit." << std::endl
-            << "    --print-survey-times" << std::endl
-            << "			Print out the times of all surveys and exit." << std::endl
-            << "    --print-genotypes" << std::endl
-            << "                        Print out genotype ids and exit." << std::endl
-            << "    --sample-interpolations" << std::endl
-            << "			Output samples of all used age-group data according to active" << std::endl
-            << "			interpolation method and exit." << std::endl
-            << " -c --checkpoint	Write a checkpoint just before starting the main phase." << std::endl
-            << "			This may be used to skip redundant computation when multiple" << std::endl
-            << "			simulations differ only during the intervention phase." << std::endl
+            << '\n'
+            << '\n'
+            << "Debugging options:" << '\n'
+            << " -m --print-model	Print all model options with a non-default value and exit." << '\n'
+            << "    --print-EIR		Print the annual EIR (of each species in vector mode) and exit." << '\n'
+            << "    --print-interventions" << '\n'
+            << "			Print intervention deployment details and exit." << '\n'
+            << "    --print-survey-times" << '\n'
+            << "			Print out the times of all surveys and exit." << '\n'
+            << "    --print-genotypes" << '\n'
+            << "                        Print out genotype ids and exit." << '\n'
+            << "    --sample-interpolations" << '\n'
+            << "			Output samples of all used age-group data according to active" << '\n'
+            << "			interpolation method and exit." << '\n'
+            << " -c --checkpoint	Write a checkpoint just before starting the main phase." << '\n'
+            << "			This may be used to skip redundant computation when multiple" << '\n'
+            << "			simulations differ only during the intervention phase." << '\n'
             << "    --checkpoint-file file	Checkpoint as above. Uses file as checkpoint file name. If not given, "
                "checkpoint is used."
-            << std::endl
+            << '\n'
             << "    --checkpoint-stop	Checkpoint as above, then stop immediately afterwards. Can be used with "
                "--checkpoint-file."
-            << std::endl
-            << " -v --version           Display the current schema version of OpenMalaria." << std::endl
-            << " -h --help              Print this message." << std::endl
-            << std::endl;
+            << '\n'
+            << " -v --version           Display the current schema version of OpenMalaria." << '\n'
+            << " -h --help              Print this message." << '\n'
+            << '\n';
         if (clo_error)
             throw CmdException("bad argument");
     }

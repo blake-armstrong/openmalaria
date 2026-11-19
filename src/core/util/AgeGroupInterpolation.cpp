@@ -237,8 +237,11 @@ std::vector<std::pair<double, double>> AgeGroupInterpolator::samples(const TimeS
     as_set.set(source, element_name.c_str(), clock);
     std::vector<std::pair<double, double>> out;
     const double max = Sim::in_years(clock.max_human_age());
-    for (double age = 0.0; age < max; age += 0.1)
+    double age = 0.0;
+    while (age < max) {
         out.emplace_back(age, as_set.eval(age));
+        age += 0.1;
+    }
     return out;
 }
 }

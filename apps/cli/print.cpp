@@ -68,7 +68,7 @@ void write_interpolation_samples(const Model& model) {
     for (const InterpolationSamples& interpolation : model.interpolation_samples()) {
         std::ofstream file(interpolation.name + ".csv");
         for (const auto& [age, value] : interpolation.samples)
-            file << age << "," << value << std::endl;
+            file << age << "," << value << '\n';
     }
 }
 

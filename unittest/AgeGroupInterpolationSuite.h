@@ -74,7 +74,7 @@ public:
         }
     }
 
-    void testSamplesAreOfTheValuesAsSet() {
+    void test_samples_are_of_the_values_as_set() {
         age_groups.interpolation = "linear";
         AgeGroupInterpolator o;
         o.set(age_groups, "testSamples", UnittestUtil::clock());

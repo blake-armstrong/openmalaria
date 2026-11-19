@@ -24,21 +24,21 @@
 #define HMOD_UTIL_COMMAND_LINE
 
 #include "core/Global.h"
+#include <cstdint>
 #include <string>
 #include <set>
 #include <bitset>
 #include <limits>
 #include <span>
 
-namespace OM {
-namespace util {
+namespace OM::util {
 class CommandLineOptions;
 
 /// Command line options and processing
 class CommandLine {
 public:
     /// Boolean command-line options
-    enum Options {
+    enum Options : std::uint8_t { // NOLINT(cppcoreguidelines-use-enum-class)
         /** Outputs non-default "ModelOptions" values in a human-readable form. */
         PrintModelOptions = 0,
         /// Verbose output
@@ -69,7 +69,7 @@ public:
         NumOptions
     };
 
-    enum class OutputFormat { Txt, Bin };
+    enum class OutputFormat : std::uint8_t { Txt, Bin };
 
     /** Looks through all command line options.
 	*
@@ -104,5 +104,4 @@ private:
 };
 }
 
-}
 #endif

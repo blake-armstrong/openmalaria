@@ -23,11 +23,11 @@
 #ifndef H_OM_CLI_PRINT
 #define H_OM_CLI_PRINT
 
-namespace OM {
+namespace OM { // NOLINT(readability-identifier-naming)
 class Model;
-namespace util {
-class CommandLineOptions;
 }
+namespace OM::util {
+class CommandLineOptions;
 }
 
 namespace OM::cli {
