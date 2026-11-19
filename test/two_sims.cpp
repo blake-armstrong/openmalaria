@@ -22,7 +22,7 @@
 
 #include "simulation/Model.h"
 #include "simulation/Simulation.h"
-#include "core/util/CommandLine.h"
+#include "cli/CommandLine.h"
 #include "io/xml/scenario.h"
 #include "monitoring/file_reporters.h"
 #include "core/util/errors.h"

@@ -39,7 +39,6 @@ set (OM_CORE_CPP
   core/util/errors.cpp
   core/util/checkpoint.cpp
   core/util/ModelOptions.cpp
-  core/util/CommandLine.cpp
   core/util/AgeGroupInterpolation.cpp
   core/util/sampler.cpp
   core/util/SpeciesIndexChecker.cpp

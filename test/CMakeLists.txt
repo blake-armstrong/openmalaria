@@ -148,6 +148,7 @@ add_test (NAME layers COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/util/laye
 
 add_executable (openMalaria-two-sims two_sims.cpp)
 target_link_libraries (openMalaria-two-sims
+  om_cli
   om_simulation
   om_io_xml
   contrib

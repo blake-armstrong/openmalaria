@@ -23,10 +23,10 @@
 #include "core/Global.h"
 
 #include "core/util/errors.h"
-#include "core/util/CommandLine.h"
+#include "cli/CommandLine.h"
 #include "core/util/logging.h"
 
-#include "print.h"
+#include "cli/print.h"
 #include "simulation/Simulation.h"
 #include "io/xml/scenario.h"
 #include "monitoring/file_reporters.h"

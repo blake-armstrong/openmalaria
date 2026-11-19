@@ -1,11 +1,13 @@
+apps/cli/CommandLine.cpp -> core/Global.h
+apps/cli/CommandLine.cpp -> core/util/errors.h
+apps/cli/CommandLine.cpp -> core/util/version.h
+apps/cli/CommandLine.h -> core/Global.h
 apps/cli/main.cpp -> <xsd/cxx/tree/exceptions.hxx>
 apps/cli/main.cpp -> core/Global.h
-apps/cli/main.cpp -> core/util/CommandLine.h
 apps/cli/main.cpp -> core/util/errors.h
 apps/cli/main.cpp -> core/util/logging.h
 apps/cli/main.cpp -> io/xml/scenario.h
 apps/cli/main.cpp -> monitoring/file_reporters.h
 apps/cli/main.cpp -> simulation/Simulation.h
-apps/cli/print.cpp -> core/util/CommandLine.h
 apps/cli/print.cpp -> core/util/logging.h
 apps/cli/print.cpp -> simulation/Model.h

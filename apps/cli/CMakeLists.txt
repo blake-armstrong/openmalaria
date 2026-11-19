@@ -22,11 +22,16 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 
 
-add_executable (openMalaria main.cpp print.cpp)
+add_library (om_cli CommandLine.cpp print.cpp)
+target_include_directories (om_cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries (om_cli PUBLIC om_simulation)
+
+add_executable (openMalaria main.cpp)
 target_include_directories (openMalaria SYSTEM PRIVATE ${XSD_INCLUDE_DIRS} ${XERCESC_INCLUDE_DIRS})
 set_target_properties (openMalaria PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
 target_link_libraries (openMalaria
+  om_cli
   om_simulation
   om_io_xml
   contrib

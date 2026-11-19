@@ -70,7 +70,7 @@ def target_layer(includer, delimiter, name):
     if name in GENERATED:
         return GENERATED[name]
     for candidate in (os.path.join(os.path.dirname(includer), name), os.path.join("src", name),
-                      os.path.join("include", name)):
+                      os.path.join("apps", name), os.path.join("include", name)):
         candidate = os.path.normpath(candidate)
         if os.path.isfile(os.path.join(ROOT, candidate)):
             return layer_of(candidate)

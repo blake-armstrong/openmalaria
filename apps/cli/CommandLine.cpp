@@ -21,7 +21,7 @@
  */
 
 #include "core/Global.h"
-#include "core/util/CommandLine.h"
+#include "cli/CommandLine.h"
 #include "core/util/errors.h"
 /* if you get compile errors like "version.h not found", run CMake first */
 #include "core/util/version.h"
