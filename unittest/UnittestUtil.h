@@ -28,7 +28,6 @@
 #include "core/Global.h"
 #include "core/config/pharmacology.h"
 #include "core/config/within_host.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 
 #include <cxxtest/TestSuite.h>
@@ -194,7 +193,6 @@ inline config::pkpd::Drug drug(const char* abbrev, PK3C pk, PD pd) {
 namespace unittest_options {
 // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables,bugprone-throwing-static-initialization)
 ModelParts model;
-util::CommandLineOptions& command_line = model.command_line;
 mon::Surveys& surveys = model.surveys;
 mon::Recorder recorder;
 util::ModelOptionFlags& model_options = model.options;

@@ -38,7 +38,6 @@
 #include "core/Parameters.h"
 #include "core/config/scenario.h"
 #include "core/monitoring/surveys.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 
 #include <cstddef>
@@ -48,7 +47,6 @@
 namespace OM { // NOLINT(readability-identifier-naming)
 
 struct ModelParts {
-    util::CommandLineOptions command_line;
     ComponentRegistries registries;
     mon::Surveys surveys;
     TimeSettings time_settings;

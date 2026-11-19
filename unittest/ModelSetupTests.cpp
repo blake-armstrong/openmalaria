@@ -22,7 +22,6 @@
 
 #include "core/Parameters.h"
 #include "core/config/model_setup.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 

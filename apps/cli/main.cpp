@@ -96,7 +96,7 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         const io::xml::LoadOptions load_options{.deprecation_warnings =
                                                     command_line.option(util::CommandLine::DeprecationWarnings),
                                                 .resource_path = command_line.resource_directory()};
-        auto model = std::make_shared<const Model>(io::xml::load_scenario(scenario_file, load_options), command_line);
+        auto model = std::make_shared<const Model>(io::xml::load_scenario(scenario_file, load_options));
         if (cli::only_queries(command_line)) {
             if (command_line.option(util::CommandLine::SampleInterpolations))
                 cli::write_interpolation_samples(*model);

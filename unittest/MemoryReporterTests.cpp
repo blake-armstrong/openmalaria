@@ -23,7 +23,6 @@
 #include "simulation/Model.h"
 #include "simulation/Simulation.h"
 #include "core/monitoring/OutMeasures.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "io/xml/scenario.h"
 #include "monitoring/file_reporters.h"
@@ -70,17 +69,6 @@ private:
     std::filesystem::path previous;
 };
 
-util::CommandLineOptions command_line(const std::string& scenario) {
-    std::vector<std::string> args{"openMalaria", "--resource-path",
-                                  OM_TEST_DIR,   "--no-deprecation-warnings",
-                                  "--scenario",  "scenario" + scenario + ".xml"};
-    std::vector<char*> argv;
-    argv.reserve(args.size());
-    for (std::string& arg : args)
-        argv.push_back(arg.data());
-    return util::CommandLine::parse(argv);
-}
-
 const config::Scenario& small_scenario(const std::string& scenario) {
     static std::map<std::string, config::Scenario> loaded;
     if (const auto found = loaded.find(scenario); found != loaded.end())
@@ -89,9 +77,9 @@ const config::Scenario& small_scenario(const std::string& scenario) {
     std::filesystem::create_symlink(std::filesystem::path(OM_SCHEMA_DIR) / "scenario_current.xsd",
                                     dir.path() / "scenario_current.xsd");
     const WorkingDirectory cwd(dir.path());
-    const util::CommandLineOptions options = command_line(scenario);
-    config::Scenario config = io::xml::load_scenario(
-        options.scenario_path(), {.deprecation_warnings = false, .resource_path = options.resource_directory()});
+    const std::string resources = std::string(OM_TEST_DIR) + "/";
+    config::Scenario config = io::xml::load_scenario(resources + "scenario" + scenario + ".xml",
+                                                     {.deprecation_warnings = false, .resource_path = resources});
     config.demography.pop_size = std::min(config.demography.pop_size, SmallPopulation);
     return loaded.emplace(scenario, std::move(config)).first->second;
 }
@@ -108,7 +96,7 @@ public:
     std::shared_ptr<const Model> model(const std::string& scenario) const {
         const config::Scenario& config = small_scenario(scenario);
         const WorkingDirectory cwd(dir.path());
-        return std::make_shared<const Model>(config, command_line(scenario));
+        return std::make_shared<const Model>(config);
     }
 
     void run(const std::shared_ptr<const Model>& model, const std::vector<mon::Reporter*>& reporters,
@@ -373,5 +361,5 @@ TEST_CASE("the Model raises the transmission model's input errors", "[simulation
     config::Scenario config = small_scenario("1");
     auto& non_vector = std::get<config::NonVector>(config.entomology.data);
     non_vector.eir_daily.resize(10);
-    CHECK_THROWS_AS(Model(config, command_line("1")), util::XmlScenarioError);
+    CHECK_THROWS_AS(Model(config), util::XmlScenarioError);
 }

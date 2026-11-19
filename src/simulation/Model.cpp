@@ -53,9 +53,8 @@ size_t drug_count(const config::WithinHost& within_host) {
 
 }
 
-Model::Model(const config::Scenario& scenario, util::CommandLineOptions options) {
+Model::Model(const config::Scenario& scenario) {
     ModelParts& p = model;
-    p.command_line = std::move(options);
     p.entomology = scenario.entomology;
     p.continuous = scenario.monitoring.continuous;
     p.seed = static_cast<uint64_t>(scenario.model_setup.iseed);

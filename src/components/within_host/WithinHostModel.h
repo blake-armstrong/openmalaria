@@ -36,7 +36,6 @@
 #include "components/within_host/WHVivax.h"
 #include "core/Parameters.h"
 #include "core/registry.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/random.h"
 

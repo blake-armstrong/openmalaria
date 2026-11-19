@@ -31,7 +31,6 @@
 #include "components/transmission/vector_interventions.h"
 #include "core/util/SimpleDecayingValue.h"
 #include "core/util/vectors.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 
 #include <vector>

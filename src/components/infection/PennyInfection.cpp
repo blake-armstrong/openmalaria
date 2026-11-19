@@ -23,7 +23,6 @@
 #include "components/infection/PennyInfection.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 
 #include <iostream>

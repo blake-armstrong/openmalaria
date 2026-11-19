@@ -25,7 +25,6 @@
 
 #include "components/model_parts.h"
 #include "core/config/scenario.h"
-#include "core/util/CommandLine.h"
 
 #include <cstdint>
 #include <string>
@@ -41,7 +40,7 @@ struct InterpolationSamples {
 
 class Model {
 public:
-    Model(const config::Scenario& scenario, util::CommandLineOptions options);
+    explicit Model(const config::Scenario& scenario);
     Model(const Model&) = delete;
     Model& operator=(const Model&) = delete;
     Model(Model&&) = delete;

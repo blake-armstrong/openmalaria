@@ -74,8 +74,7 @@ std::vector<RunSpec> load_runs(const std::vector<std::vector<char*>>& runs) {
                 OM::io::xml::load_scenario(
                     command_line.scenario_path(),
                     {.deprecation_warnings = command_line.option(OM::util::CommandLine::DeprecationWarnings),
-                     .resource_path = command_line.resource_directory()}),
-                command_line);
+                     .resource_path = command_line.resource_directory()}));
         }
         specs.push_back({.command_line = std::move(command_line), .model = model});
     }

@@ -36,7 +36,6 @@
 #include "components/within_host/Genotypes.h"
 #include "core/monitoring/cts_columns.h"
 #include "core/monitoring/recorder.h"
-#include "core/util/CommandLine.h"
 #include "core/util/vectors.h"
 #include "core/util/ModelOptions.h"
 

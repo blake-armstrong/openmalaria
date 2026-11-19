@@ -23,7 +23,6 @@
 #include "components/infection/MolineauxInfection.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/checkpoint_containers.h"
 
