@@ -157,7 +157,7 @@ void run_interleaved(const std::vector<RunSpec>& runs) {
             turns.wait(index);
             try {
                 auto run = std::make_unique<Run>(runs[index]);
-                run->simulation.set_step_hook([&] { turns.pass(index); });
+                run->simulation.set_step_hook([&](OM::SimTime, OM::SimTime) { turns.pass(index); });
                 run->simulation.run(OM::CheckpointOptions{});
             } catch (...) {
                 errors[index] = std::current_exception();

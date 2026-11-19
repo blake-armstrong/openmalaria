@@ -32,6 +32,7 @@
 
 #include <xsd/cxx/tree/exceptions.hxx>
 
+#include <iostream>
 #include <sstream>
 #include <string>
 
@@ -55,6 +56,16 @@ mon::SurveyFileReporter survey_reporter(const util::CommandLineOptions& command_
     const bool binary = command_line.output_format() == util::CommandLine::OutputFormat::Bin;
     return {command_line.output_name(), binary ? mon::SurveyFormat::Binary : mon::SurveyFormat::Text,
             command_line.option(util::CommandLine::CompressOutput)};
+}
+
+void show_progress(Simulation& simulation) {
+    simulation.set_step_hook([last_percent = -1](SimTime now, SimTime estimated_end) mutable {
+        const int percent = (now * 100) / estimated_end;
+        if (percent != last_percent) {
+            last_percent = percent;
+            std::cerr << "\r" << percent << "%\t" << std::flush;
+        }
+    });
 }
 
 CheckpointOptions checkpoint_options(const util::CommandLineOptions& command_line) {
@@ -81,6 +92,7 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
         scenario_file = command_line.scenario_path();
         if (command_line.option(util::CommandLine::Verbose))
             logging::set_level(logging::Level::Debug);
+        const bool progress = command_line.option(util::CommandLine::Progress);
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
         mon::SurveyFileReporter surveys = survey_reporter(command_line);
         mon::CtsoutFileReporter ctsout(command_line.ctsout_name());
@@ -90,7 +102,11 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
                                                             std::move(command_line)));
         simulation.add_reporter(surveys);
         simulation.add_reporter(ctsout);
+        if (progress)
+            show_progress(simulation);
         simulation.run(checkpointing);
+        if (progress)
+            std::cerr << '\r' << std::flush;
     } catch (const OM::util::CmdException& e) {
         if (e.get_code() == 0) {
             // this is not an error, but exiting due to command line

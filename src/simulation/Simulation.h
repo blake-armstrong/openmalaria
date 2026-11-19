@@ -68,7 +68,7 @@ public:
     void run_phase(const std::string& phase, SimTime end);
     void run_until(SimTime end);
     void step();
-    void set_step_hook(std::function<void()> hook) { step_hook = std::move(hook); }
+    void set_step_hook(std::function<void(SimTime now, SimTime estimated_end)> hook) { step_hook = std::move(hook); }
     void add_reporter(mon::Reporter& reporter) { reporters.push_back(&reporter); }
 
 private:
@@ -79,7 +79,7 @@ private:
     const ModelParts& parts() const { return shared_model->parts(); }
 
     std::shared_ptr<const Model> shared_model;
-    std::function<void()> step_hook;
+    std::function<void(SimTime now, SimTime estimated_end)> step_hook;
     std::vector<mon::Reporter*> reporters;
     mon::Recorder recorder;
     mon::CtsColumns cts_columns;
@@ -95,7 +95,6 @@ private:
     std::unique_ptr<Transmission::TransmissionModel> transmission_model;
     SimTime end_time = 0;
     SimTime est_end_time = 0;
-    int last_percent = -1;
 };
 
 }

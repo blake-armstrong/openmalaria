@@ -71,6 +71,12 @@ def collapse_progress(ctx, index, code, stdout, stderr):
     return code, stdout, "".join(out)
 
 
+def f95_no_stray_return(ctx, index, code, stdout, stderr):
+    if "--progress" in ctx.variant.args:
+        return code, stdout, stderr
+    return code, stdout, stderr.replace("\r", "", 1)
+
+
 def drop_stale_perror(ctx, index, code, stdout, stderr):
     line_start = stderr.rfind("\n", 0, len(stderr) - 1) + 1
     if stderr.startswith("Command-line error: ", line_start):
@@ -318,6 +324,8 @@ TRANSFORMS = {
     "progress": (collapse_progress, "F1: one progress segment per percent, not per step"),
     "f103": (f103_no_species_before_error, "F103: no species is initialised (nor prints its annual EIR) before "
                                            "a missing annualEIR is reported"),
+    "f95": (f95_no_stray_return, "F95: the CLI clears the progress line with '\\r' after a run only with --progress; "
+                                 "the library writes none"),
     "f2": (drop_stale_perror, "F2: no trailing perror; Command-line error ends its line"),
     "f111": (f111_element_names, "F111: the ITN and IRS usage and propActive, IRS fecundity, timed age and ITN "
                                   "two-stage entering messages name their own element; the Gaussian-copula input "

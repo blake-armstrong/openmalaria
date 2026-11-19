@@ -33,7 +33,6 @@
 #include <cerrno>
 #include <cstring>
 #include <fstream>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <utility>
@@ -42,14 +41,6 @@
 namespace OM {
 
 namespace {
-
-void print_progress(int& last_percent, SimTime now, SimTime est_end_time) {
-    const int percent = (now * 100) / est_end_time;
-    if (percent != last_percent) { // avoid huge amounts of output for performance/log-file size reasons
-        last_percent = percent;
-        std::cerr << "\r" << percent << "%\t" << std::flush;
-    }
-}
 
 void print_errno(SimTime now) {
     if (errno != 0) {
@@ -166,8 +157,6 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
 }
 
 void Simulation::finish() {
-    std::cerr << '\r' << std::flush; // clean last line of progress-output
-
     for (Host::Human& human : population_model->humans)
         human.clinical_model->flush_reports();
 
@@ -186,11 +175,8 @@ void Simulation::run_phase(const std::string& phase, SimTime end) {
 }
 
 void Simulation::run_until(SimTime end) {
-    while (clock.now() < end) {
+    while (clock.now() < end)
         step();
-        if (step_hook)
-            step_hook();
-    }
 }
 
 void Simulation::step() {
@@ -243,8 +229,8 @@ void Simulation::step() {
 
     clock.end_update();
 
-    if (parts().command_line.option(util::CommandLine::Progress))
-        print_progress(last_percent, clock.now(), est_end_time);
+    if (step_hook)
+        step_hook(clock.now(), est_end_time);
     print_errno(clock.now());
 }
 
