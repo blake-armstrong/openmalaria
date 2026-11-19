@@ -99,7 +99,7 @@ See `PLAN.md` for the session protocol, chunks and gates. Append one log entry p
 | H1c1b | done | 33556bb5, a7058cf0, a6e853fc, 33f6fc83, ecce0ec5, bc090c5b, (this log entry) |
 | H1c1c | done | 54f86d3f, 8b4c3e76, ab442f6d, 307ae032, da577f07, a5a03493, (this log entry) |
 | H1c2 | done | ef69cc8b, fc0cc6f0, 9c3cace5, 6e95f1d8, 481b3d9a, f7ef6f04, 5fb26580, dc801fb7, 9871fbf0, (this log entry) |
-| H1d | todo | |
+| H1d | done | b1cd4b0c, fa881b3f, 49270e55, 45967338, 4a1a3132, 73f06ae4, 8e1bb516, 83a1cf13, eddfdc35, bd448dd2, a29eb396, (this log entry) |
 | H1e | todo | |
 | H2 | todo | |
 | H3 | todo | |
@@ -3686,3 +3686,44 @@ The user asked to reject `PREDETERMINED_EPISODES` with `MUELLER_PRESENTATION_MOD
   - H1e: `Model`'s public surface (`parts()` exposes the components' types).
   - H3: F150.
 - Next: H1d (batch 3: H1d, H1e, H2; move the base worktree to HEAD at its start).
+
+### H1d: command-line options out of the model (done, 2026-11-19)
+- Base: 3004b968. Batch 3's first chunk (H1d, H1e, H2): the base worktree moved to 3004b968 and was rebuilt; fast tier.
+- Size of `.h`/`.cpp` in `src/` and `apps/`: 36,556 lines at the base, 36,686 after (+130: `apps/cli/print.{h,cpp}`, the Model queries, the samples and resource-file plumbing, against the dropped parameters). 70 files changed in `src/`, `apps/`, `unittest/` and `test/`, most of them a dropped parameter.
+- Decisions (the user, 2026-11-19, asked at the plan): `--verbose` maps to Debug and the two old debug lines become trace (recommended); the CLI writes F95's `\r` only with `--progress` (the user's choice over the recommended "always", so every variant without `--progress` changes, `f95`).
+- Deviation from the approved plan: the loader reads `densities.csv` and `autoRegressionParameters.csv` whenever they exist, rather than only when `WithinHost::model_names` picks their model. `om_io_xml` links only `om_core`, the files are 58 KB together, and keeping the "missing file" error in the infection parameters leaves its timing and message exactly as before; a scenario that does not use a file still runs without it (`monitoring/descriptive_no_densities`, `monitoring/empirical_no_autoregression` unchanged).
+- Commits:
+  - b1cd4b0c: verbose is a log level. `SPDLOG_ACTIVE_LEVEL` is 1 (Debug) in Release and 0 (Trace) in Debug builds; the logger starts at Info; `--verbose` sets Debug. The phase, time-step and deployment lines are `logging::debug`; "TSMD hit limit" and "cum deployment" (F94's debug lines) are `logging::trace`, so Release output with `--verbose` is unchanged. `InterventionManager::verbose` is gone.
+  - fa881b3f: progress is a step callback (F95). `Simulation::set_step_hook(std::function<void(SimTime now, SimTime estimated_end)>)`, called in `step()` where the progress line was printed (same order against `print_errno`); `print_progress`, `last_percent` and `finish`'s `\r` leave `Simulation`. The CLI prints the percentages from the hook and writes `\r` after a run that returned, with `--progress` only. Transform `f95`.
+  - 49270e55: a fix to b1cd4b0c: the deployment debug lines' `details()` argument was built for every deployment check of every human whatever the level; they are guarded by `logging::enabled(Debug)`.
+  - 45967338: the `--print-*` flags are Model queries and exit (F41). `GenotypeRegistry::table()`, `DrugRegistry::phenotype_mappings()` (each drug keeps its mapping lines, built where it was printed), `InterventionManager::description()` and `ModelOptionFlags::non_default()` return values or lines; `GenotypeRegistry`, `DrugRegistry`, `PkPdParams`, `ModelOptionFlags` and `mon::read_survey_dates` no longer take the options. The transmission factory is split into `create_unscaled_transmission_model`, `species_annual_eir` and `scale_eir_to_config` (`create_transmission_model` does all three for the runs); the probe reads the species EIR before scaling, as `AnophelesModel::init_eir` printed it (F151). `Model` gets `options()`, `time_settings()`, `annual_eir()`, `species_annual_eir()`, `genotype_table()`, `phenotype_mappings()`, `intervention_description()`; the annual EIR moves from `ModelParts` to `Model`. `apps/cli/print.cpp` prints them in the order the build printed them (genotype table, survey times, model options, phenotype mappings, species then total EIR, interventions), so combined flags print as before. `main` builds the Model and, when a query flag or `--validate-only` is set, prints and returns 0 before any reporter or `Simulation` exists. Transform `f41`; `ab_expected.Context.without_all`.
+  - 4a1a3132: `--sample-interpolations` is a Model query. `AgeGroupInterpolator` keeps its element name and the `config::AgeGroupValues` it was set from; `samples(clock)` evaluates a fresh interpolator from them, so the event scheduler's `scale(alpha)` on the CFR does not show (the base sampled at `set`). `Model::interpolation_samples()` walks the parts in build order (availability, NMF incidence, weight, prNeedTreatmentNMF/MF, then per health system CFR, pSequelaeInpatient and the ES severe-NMF CFR), so a later `CFR.csv` overwrites an earlier one as before; the CLI writes them. `set` and its callers (`PerHostParams`, `CommonWithinHostParams`, `EventSchedulerParams` and its `health_system`/`parameters`, `ClinicalParams::add_health_system`, `nmf_params`) drop the options. A/B `units`: `sample_interpolations_weight` (Molineaux), `_vivax_change_hs`, `_nmf` (VecFullTest, incidence). CxxTest `test_samples_are_of_the_values_as_set`.
+  - 73f06ae4: `io::xml::LoadOptions::resource_path`; `load_scenario` reads the two data files into `config::WithinHost::descriptive_densities` and `empirical_auto_regression` (`config::ResourceFile`: path, optional text). `DescriptiveInfectionParams` and `EmpiricalInfectionParams` parse the text and throw the old "Cannot read …" and "file not found: …" errors (same codes) when it is missing. `CommandLineOptions::resource_directory()` for the CLI and `two_sims`.
+  - 8e1bb516: the checkpoint no longer stores the flags and the resource path (F131); `CommandLineOptions::checkpoint` is gone. Transform `f131`.
+  - 83a1cf13: `ModelParts::command_line` goes; `explicit Model(const config::Scenario&)`; stale `CommandLine.h` includes dropped (7 files). `MemoryReporterTests` loads its scenarios with paths, not the CLI parser.
+  - eddfdc35: mechanical: `CommandLine.{h,cpp}` to `apps/cli/`, built with `print.cpp` as `om_cli` (include root `apps/`, `cli/…`), linked by `openMalaria` and `openMalaria-two-sims`. `util/layers.py` resolves `apps/`-rooted includes.
+  - bd448dd2: G-style on the moved file, which counts as all new lines: `'\n'` for `std::endl` (stderr is unbuffered; the help text is byte-identical), one-byte enums (`Options` stays unscoped, NOLINT, as bitset indices), concatenated namespaces; the sample ages in a `while` loop that still accumulates 0.1.
+  - a29eb396: FINDINGS, PLAN as built, README.
+- End state: `git grep -n CommandLineOptions -- src` is empty. `util/layers.py`: 13 allowlisted edges, all in `apps/cli/` (H1e).
+- Gates (fast tier):
+  - G-exact / G-unit / G-two-sims: 71/71 in `build-rework` and `build-debug` at every step and at bd448dd2 (`util/gates.sh --style 3004b968`). G-style since 3004b968: clean.
+  - A/B and G-cli: strict `ab_scenarios.py` is not the measure here, since `f95` changes every variant without `--progress`. `util/ab_expected.py <base> build-rework/openMalaria f95,f41,f131` over every group and `cli` at eddfdc35: 0 of 541 variants differ from the expected change (248 changed as expected). Per step: `f95` on `cli`, `interventions` (0 of 123); `f95,f41` on all groups after 45967338 (0 of 538); `units`, `clinical` after 4a1a3132 (0 of 82); `monitoring`, `cli` after 73f06ae4 (0 of 77); `f95,f41,f131` on `cli`, `transmission` after 8e1bb516 (0 of 106); and `cli`, `units`, `loading` at bd448dd2 (0 of 69). Before b1cd4b0c's commit, strict `--ab interventions cli` and G-cli: 0 of 123 and 0 of 34.
+  - Planted bugs (`util/plant.py`, A/B against a copy of the bd448dd2 build, so only the plant differs):
+    - the samples walk skips the ES severe-NMF CFR: A/B `clinical/es_changehs_sample_interpolations`.
+    - the phenotype mappings printed where the genotype table goes: A/B `pkpd/conversion_three_comp_print`, `pkpd/print_two_loci`.
+    - `--verbose` leaves the level at Info: 7 `cli` variants.
+    - the step hook never called: 6 `cli` variants.
+    - the species EIR read after scaling: A/B `transmission/vector_print_eir`, `transmission/annual_eir_tie`.
+    - the loader ignores the resource path: 48 of 71 ctest tests and 22 `monitoring` variants.
+- Findings: F151 (`--print-EIR`'s species lines are before scaling, the total after), F152 (`--checkpoint-stop` ends the library's run with a `CmdException`). F41, F95 and F131 closed. Notes on F120 (13 edges, all `apps/cli/`) and F148 (the probe's split factory).
+- Surprises:
+  - Release compiled debug logging out, so "verbose as a log level" needed the compiled level lowered, and the old debug lines one level further down to keep `--verbose` output unchanged.
+  - Dropping the `verbose` guard left `details()` evaluated per human per step (49270e55); `logging::debug` formats only when enabled, but its arguments are built first.
+  - The event scheduler scales the health system's CFR after it is set, so a samples query after the build needs the values as set, not the interpolator as it is.
+  - A base run of a query flag that fails while the Model is built has printed part of its output (e.g. a species EIR before a later species errs); `f41` compares those with the base run without the query flags, which is what the candidate prints.
+- Follow-ups:
+  - H1e, H2: `util/gates.sh --ab` and `--cli` are strict, and every variant without `--progress` differs from the batch base by `f95`'s `\r`; run `util/ab_expected.py ../om-bench-base/build-rework/openMalaria build-rework/openMalaria f95,f41,f131` (all groups and `cli`) instead, and `plant.py --base` against a copy of the candidate build.
+  - Batch 3's full tier: G-perf (Release now compiles debug-level checks in; the deployment and step debug lines are guarded or cheap).
+  - H1e: F152 with the error types; `Model`'s query surface and `parts()`; the 13 `apps/cli/` edges.
+  - I2: F151.
+- Next: H1e (it starts with its question to the user).
