@@ -46,10 +46,9 @@ PerHostAnophParams::PerHostAnophParams(const config::Mosq& mosq, const util::Mod
 }
 
 PerHostParams::PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const TimeSettings& clock,
-                             const util::CommandLineOptions& command_line, std::vector<PerHostAnophParams> species,
-                             std::map<std::string, size_t> species_index)
+                             std::vector<PerHostAnophParams> species, std::map<std::string, size_t> species_index)
     : species(std::move(species)), species_indices(std::move(species_index)) {
-    rel_avail_age.set(availability_to_mosquitoes, "availabilityToMosquitoes", clock, command_line);
+    rel_avail_age.set(availability_to_mosquitoes, "availabilityToMosquitoes", clock);
     const int n_samples = 100000;
     std::vector<double> samples(n_samples, 0.0);
 

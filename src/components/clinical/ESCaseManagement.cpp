@@ -38,11 +38,10 @@ using namespace OM::util;
 EventSchedulerHealthSystem EventSchedulerParams::health_system(const config::EventScheduler& es_data,
                                                                util::AgeGroupInterpolator& case_fatality_rate,
                                                                DecisionTreeLibrary& decision_trees,
-                                                               const TimeSettings& clock,
-                                                               const util::CommandLineOptions& command_line) const {
+                                                               const TimeSettings& clock) const {
     const CMDecisionTree& uncomplicated = decision_trees.create(es_data.uncomplicated, true);
     const CMDecisionTree& complicated = decision_trees.create(es_data.complicated, false);
-    EventSchedulerHealthSystem out = parameters(es_data, case_fatality_rate, clock, command_line);
+    EventSchedulerHealthSystem out = parameters(es_data, case_fatality_rate, clock);
     out.uncomplicated_tree = &uncomplicated;
     out.complicated_tree = &complicated;
     return out;

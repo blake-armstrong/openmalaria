@@ -24,14 +24,15 @@
 #define HMOD_AGE_DISTRIBUTION
 
 #include "core/Global.h"
+#include "core/config/age_group_values.h"
+
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace OM {
 class TimeSettings;
-namespace config {
-struct AgeGroupValues;
-}
 namespace util {
-class CommandLineOptions;
 
 /** This struct is not for external use. Use AgeGroupInterpolator instead.
  * 
@@ -42,11 +43,6 @@ struct AgeGroupInterpolation {
     virtual double eval(double age_years) const = 0;
     virtual void scale(double factor) = 0;
     virtual double first_global_maximum() = 0;
-
-protected:
-    /** Sample interpolator between 0 and max age, outputting to a csv file
-     * called name.csv. */
-    void output_samples(const std::string& name, const TimeSettings& clock, const CommandLineOptions& command_line);
 };
 
 /** A class representing deterministic interpolation of data collected
@@ -69,8 +65,7 @@ struct AgeGroupInterpolator {
      * @param age_groups per-age-group values
      * @param elt_name Name of the XML element (for reasonable error reporting)
      */
-    void set(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock,
-             const CommandLineOptions& command_line);
+    void set(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock);
 
     /** Set back to initial state. */
     void reset();
@@ -89,8 +84,16 @@ struct AgeGroupInterpolator {
      * same value). */
     inline double first_global_maximum() const { return obj->first_global_maximum(); }
 
+    const std::string& name() const { return element_name; }
+
+    /** (age in years, value) every 0.1 years from 0 to the maximum human age,
+     * as set, before any scale(). */
+    std::vector<std::pair<double, double>> samples(const TimeSettings& clock) const;
+
 private:
     AgeGroupInterpolation* obj;
+    std::string element_name;
+    config::AgeGroupValues source;
 };
 
 }

@@ -28,7 +28,6 @@
 #include "core/config/age_group_values.h"
 #include "core/config/health_system.h"
 #include "core/util/AgeGroupInterpolation.h"
-#include "core/util/CommandLine.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -102,26 +101,22 @@ OM::config::EventScheduler event_scheduler(std::initializer_list<double> daily_p
                                   .daily_pr_imm_ucts = daily_pr_imm_ucts}};
 }
 
-OM::util::AgeGroupInterpolator case_fatality_rate(const OM::Clock& clock,
-                                                  const OM::util::CommandLineOptions& command_line) {
+OM::util::AgeGroupInterpolator case_fatality_rate(const OM::Clock& clock) {
     const OM::config::AgeGroupValues values{.interpolation = "none", .groups = {{.lower_bound = 0.0, .value = 0.1}}};
     OM::util::AgeGroupInterpolator cfr;
-    cfr.set(values, "CFR", clock, command_line);
+    cfr.set(values, "CFR", clock);
     return cfr;
 }
 
 TEST_CASE("each health system has its own event scheduler dailyPrImmUCTS", "[clinical][F59]") {
-    const OM::util::CommandLineOptions command_line;
     const OM::Clock clock;
-    OM::util::AgeGroupInterpolator cfr = case_fatality_rate(clock, command_line);
+    OM::util::AgeGroupInterpolator cfr = case_fatality_rate(clock);
     const OM::Clinical::EventSchedulerParams params;
 
-    CHECK(params.parameters(event_scheduler({1.0}), cfr, clock, command_line).cum_daily_pr_imm_ucts ==
-          std::vector<double>{1.0});
-    CHECK(params.parameters(event_scheduler({0.2, 0.8}), cfr, clock, command_line).cum_daily_pr_imm_ucts ==
+    CHECK(params.parameters(event_scheduler({1.0}), cfr, clock).cum_daily_pr_imm_ucts == std::vector<double>{1.0});
+    CHECK(params.parameters(event_scheduler({0.2, 0.8}), cfr, clock).cum_daily_pr_imm_ucts ==
           std::vector<double>{0.2, 1.0});
-    CHECK(params.parameters(event_scheduler({1.0}), cfr, clock, command_line).cum_daily_pr_imm_ucts ==
-          std::vector<double>{1.0});
+    CHECK(params.parameters(event_scheduler({1.0}), cfr, clock).cum_daily_pr_imm_ucts == std::vector<double>{1.0});
 }
 
 } // namespace

@@ -45,8 +45,7 @@ PathogenesisParams nmf_params(const config::Clinical& clinical, const ModelParts
         if (!clinical.non_malaria_fevers) {
             throw util::XmlScenarioError("NonMalariaFevers element of model->clinical required");
         }
-        params.nmf_incidence.set(clinical.non_malaria_fevers->incidence, "incidence", model.time_settings,
-                                 model.command_line);
+        params.nmf_incidence.set(clinical.non_malaria_fevers->incidence, "incidence", model.time_settings);
     }
     return params;
 }

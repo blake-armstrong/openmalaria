@@ -97,6 +97,8 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
                                                     command_line.option(util::CommandLine::DeprecationWarnings)};
         auto model = std::make_shared<const Model>(io::xml::load_scenario(scenario_file, load_options), command_line);
         if (cli::only_queries(command_line)) {
+            if (command_line.option(util::CommandLine::SampleInterpolations))
+                cli::write_interpolation_samples(*model);
             cli::print_queries(*model, command_line);
             return exit_status;
         }

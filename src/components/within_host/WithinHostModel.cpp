@@ -91,7 +91,7 @@ std::unique_ptr<WithinHostModel> make_common(const config::Scenario& scenario, c
     within_host->common = CommonWithinHostParams(
         scenario.within_host.weight,
         *model.registries.infections.create(model_names(model.options).infection, scenario, model), model.surveys,
-        model.time_settings, model.command_line);
+        model.time_settings);
     within_host->common.pk_pd = pk_pd::PkPdParams(scenario.within_host.pharmacology, model.genotypes);
     return within_host;
 }

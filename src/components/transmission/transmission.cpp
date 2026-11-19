@@ -68,8 +68,7 @@ std::vector<config::AnophelesParams> sorted_anopheles(const config::Vector& vect
 
 PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to_mosquitoes,
                                    const config::Entomology& entomology, int population_size,
-                                   const util::ModelOptionFlags& options, const TimeSettings& clock,
-                                   const util::CommandLineOptions& command_line) {
+                                   const util::ModelOptionFlags& options, const TimeSettings& clock) {
     std::vector<PerHostAnophParams> species;
     std::map<std::string, size_t> species_index;
     if (const auto* vector = std::get_if<config::Vector>(&entomology.data)) {
@@ -80,7 +79,7 @@ PerHostParams make_per_host_params(const config::AgeGroupValues& availability_to
                 Anopheles::availability_rates(mosquito_params(anoph), nhh_params(anoph)).human_factor(population_size);
         }
     }
-    return {availability_to_mosquitoes, clock, command_line, std::move(species), std::move(species_index)};
+    return {availability_to_mosquitoes, clock, std::move(species), std::move(species_index)};
 }
 
 std::string_view model_name(const config::Entomology& entomology) {

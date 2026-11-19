@@ -27,6 +27,7 @@
 #include "simulation/Model.h"
 
 #include <format>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -61,6 +62,14 @@ void print_annual_eir(const Model& model) {
     logging::info("Total annual EIR: {:g}", model.annual_eir());
 }
 
+}
+
+void write_interpolation_samples(const Model& model) {
+    for (const InterpolationSamples& interpolation : model.interpolation_samples()) {
+        std::ofstream file(interpolation.name + ".csv");
+        for (const auto& [age, value] : interpolation.samples)
+            file << age << "," << value << std::endl;
+    }
 }
 
 bool only_queries(const util::CommandLineOptions& command_line) {

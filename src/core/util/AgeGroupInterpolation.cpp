@@ -20,31 +20,16 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include <fstream>
 #include <utility>
 
 #include "core/Clock.h"
 #include "core/util/AgeGroupInterpolation.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "core/config/age_group_values.h"
 
 namespace OM::util {
 
 // ———  AgeGroupInterpolation derivatives  ———
-
-void AgeGroupInterpolation::output_samples(const std::string& name, const TimeSettings& clock,
-                                           const CommandLineOptions& command_line) {
-    if (!command_line.option(util::CommandLine::SampleInterpolations)) {
-        return;
-    }
-    std::ofstream fstream((name + ".csv").c_str());
-
-    const double max = Sim::in_years(clock.max_human_age());
-    for (double age = 0.0; age < max; age += 0.1) {
-        fstream << age << "," << this->eval(age) << std::endl;
-    }
-}
 
 /** Dummy object, for initialization. Potentially makes code safer.
      ********************************************/
@@ -63,8 +48,7 @@ AgeGroupDummy AgeGroupDummy::singleton;
     ********************************************/
 class AgeGroupPiecewiseConstant : public AgeGroupInterpolation {
 public:
-    AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock,
-                              const CommandLineOptions& command_line) {
+    AgeGroupPiecewiseConstant(const config::AgeGroupValues& age_groups, const char* elt_name) {
         if (age_groups.groups.empty()) {
             throw util::XmlScenarioError(std::string(elt_name) + ": at least one age group required");
         }
@@ -86,8 +70,6 @@ public:
         // first lower-bound must be 0
         if (data_groups.begin()->first != 0.0)
             throw util::XmlScenarioError(std::string(elt_name) + ": first lower-bound must be 0");
-
-        output_samples(elt_name, clock, command_line);
     }
 
     double eval(double age_years) const override {
@@ -176,15 +158,12 @@ protected:
      ********************************************/
 class AgeGroupPiecewiseLinear : public AgeGroupInterpolationPoints {
 public:
-    AgeGroupPiecewiseLinear(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock,
-                            const CommandLineOptions& command_line)
+    AgeGroupPiecewiseLinear(const config::AgeGroupValues& age_groups, const char* elt_name, const TimeSettings& clock)
         : AgeGroupInterpolationPoints(age_groups, elt_name, clock) {
         // Add first point at zero
         data_points[0.0] = data_points.begin()->second;
         // add a point at infinity to catch remaining values
         data_points[std::numeric_limits<double>::infinity()] = data_points.rbegin()->second;
-
-        output_samples(elt_name, clock, command_line);
     }
 
     double eval(double age_years) const override {
@@ -218,24 +197,29 @@ public:
 AgeGroupInterpolator::AgeGroupInterpolator() : obj(&AgeGroupDummy::singleton) {}
 
 AgeGroupInterpolator::AgeGroupInterpolator(AgeGroupInterpolator&& other) noexcept
-    : obj(std::exchange(other.obj, &AgeGroupDummy::singleton)) {}
+    : obj(std::exchange(other.obj, &AgeGroupDummy::singleton)), element_name(std::move(other.element_name)),
+      source(std::move(other.source)) {}
 
 AgeGroupInterpolator& AgeGroupInterpolator::operator=(AgeGroupInterpolator&& other) noexcept {
     if (this != &other) {
         reset();
         obj = std::exchange(other.obj, &AgeGroupDummy::singleton);
+        element_name = std::move(other.element_name);
+        source = std::move(other.source);
     }
     return *this;
 }
 
 void AgeGroupInterpolator::set(const config::AgeGroupValues& age_groups, const char* elt_name,
-                               const TimeSettings& clock, const CommandLineOptions& command_line) {
+                               const TimeSettings& clock) {
     reset();
+    element_name = elt_name;
+    source = age_groups;
     const std::optional<std::string>& interp = age_groups.interpolation;
     if (!interp.has_value() || *interp == "linear") {
-        obj = new AgeGroupPiecewiseLinear(age_groups, elt_name, clock, command_line);
+        obj = new AgeGroupPiecewiseLinear(age_groups, elt_name, clock);
     } else if (*interp == "none") {
-        obj = new AgeGroupPiecewiseConstant(age_groups, elt_name, clock, command_line);
+        obj = new AgeGroupPiecewiseConstant(age_groups, elt_name);
     } else
         throw util::XmlScenarioError(std::string("age group interpolation ") + *interp + " not implemented");
 }
@@ -247,4 +231,14 @@ void AgeGroupInterpolator::reset() {
     }
 }
 bool AgeGroupInterpolator::isSet() const { return obj != &AgeGroupDummy::singleton; }
+
+std::vector<std::pair<double, double>> AgeGroupInterpolator::samples(const TimeSettings& clock) const {
+    AgeGroupInterpolator as_set;
+    as_set.set(source, element_name.c_str(), clock);
+    std::vector<std::pair<double, double>> out;
+    const double max = Sim::in_years(clock.max_human_age());
+    for (double age = 0.0; age < max; age += 0.1)
+        out.emplace_back(age, as_set.eval(age));
+    return out;
+}
 }

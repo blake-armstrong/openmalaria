@@ -34,6 +34,7 @@ namespace OM::cli {
 
 bool only_queries(const util::CommandLineOptions& command_line);
 void print_queries(const Model& model, const util::CommandLineOptions& command_line);
+void write_interpolation_samples(const Model& model);
 
 }
 

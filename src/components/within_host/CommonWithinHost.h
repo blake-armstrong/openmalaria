@@ -52,8 +52,7 @@ struct CommonWithinHostParams {
 
     CommonWithinHostParams() = default;
     CommonWithinHostParams(const std::optional<config::HumanWeight>& weight, const CommonInfectionModel& infection,
-                           const mon::Surveys& surveys, const TimeSettings& clock,
-                           const util::CommandLineOptions& command_line);
+                           const mon::Surveys& surveys, const TimeSettings& clock);
 };
 
 /** Common within-host model functionality.

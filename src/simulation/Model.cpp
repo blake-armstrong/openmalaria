@@ -87,9 +87,8 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
         throw util::XmlScenarioError("demography.popSize must be at least 1");
     p.population_size = static_cast<size_t>(demography.pop_size);
 
-    p.per_host_params =
-        Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology, demography.pop_size,
-                                           p.options, p.time_settings, p.command_line);
+    p.per_host_params = Transmission::make_per_host_params(scenario.availability_to_mosquitoes, entomology,
+                                                           demography.pop_size, p.options, p.time_settings);
     p.infection_incidence = Host::InfectionIncidenceParams(p.parameters, p.options, p.time_settings);
     p.within_host =
         std::move(*p.registries.within_host.create(WithinHost::model_names(p.options).within_host, scenario, p));
@@ -120,14 +119,32 @@ Model::Model(const config::Scenario& scenario, util::CommandLineOptions options)
     const std::vector<const config::HealthSystem*> health_system_changes =
         p.interventions.init(scenario.interventions, p, p.decision_trees, p.surveys);
     p.clinical.add_health_system(initial_health_system, p.decision_trees, p.within_host, p.interventions,
-                                 p.time_settings, p.command_line);
+                                 p.time_settings);
     for (const config::HealthSystem* change : health_system_changes)
-        p.clinical.add_health_system(*change, p.decision_trees, p.within_host, p.interventions, p.time_settings,
-                                     p.command_line);
+        p.clinical.add_health_system(*change, p.decision_trees, p.within_host, p.interventions, p.time_settings);
     mon::init_cohorts(p.surveys, monitoring_config,
                       [&p](const std::string& name) { return p.interventions.get_component_id(name).id; });
 }
 
 Model::~Model() = default;
+
+std::vector<InterpolationSamples> Model::interpolation_samples() const {
+    const ModelParts& p = model;
+    std::vector<const util::AgeGroupInterpolator*> in_build_order{
+        &p.per_host_params.availability_by_age(), &p.within_host.pathogenesis.nmf_incidence,
+        &p.within_host.common.mass_by_age, &p.clinical.event_scheduler.nmf_need_antibiotic,
+        &p.clinical.event_scheduler.mf_need_antibiotic};
+    for (const Clinical::HealthSystemParams& health_system : p.clinical.health_systems) {
+        in_build_order.push_back(&health_system.case_fatality_rate);
+        in_build_order.push_back(&health_system.p_sequelae_inpatient);
+        in_build_order.push_back(&health_system.event_scheduler.severe_nmf_mortality);
+    }
+    std::vector<InterpolationSamples> out;
+    for (const util::AgeGroupInterpolator* interpolator : in_build_order) {
+        if (interpolator->isSet())
+            out.push_back({.name = interpolator->name(), .samples = interpolator->samples(p.time_settings)});
+    }
+    return out;
+}
 
 }

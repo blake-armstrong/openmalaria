@@ -29,9 +29,15 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace OM {
+
+struct InterpolationSamples {
+    std::string name;
+    std::vector<std::pair<double, double>> samples;
+};
 
 class Model {
 public:
@@ -54,6 +60,7 @@ public:
         return model.within_host.common.pk_pd.drugs.phenotype_mappings();
     }
     std::vector<std::string> intervention_description() const { return model.interventions.description(); }
+    std::vector<InterpolationSamples> interpolation_samples() const;
 
 private:
     ModelParts model;

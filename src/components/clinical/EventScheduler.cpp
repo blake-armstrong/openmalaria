@@ -36,8 +36,7 @@ using namespace OM::util;
 // -----  simulation-wide parameters  -----
 
 EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                                           const config::Clinical& clinical, const TimeSettings& clock,
-                                           const util::CommandLineOptions& command_line) {
+                                           const config::Clinical& clinical, const TimeSettings& clock) {
     if (clock.one_ts() != Sim::one_day())
         throw util::XmlScenarioError("ClinicalEventScheduler is only designed for a 1-day time step.");
 
@@ -59,15 +58,14 @@ EventSchedulerParams::EventSchedulerParams(const OM::Parameters& parameters, con
                                          "prNeedTreatmentNMF elements required in model->clinical->"
                                          "NonMalariaFevers");
         }
-        nmf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_nmf, "prNeedTreatmentNMF", clock, command_line);
-        mf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_mf, "prNeedTreatmentMF", clock, command_line);
+        nmf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_nmf, "prNeedTreatmentNMF", clock);
+        mf_need_antibiotic.set(*nmf_desc2.pr_need_treatment_mf, "prNeedTreatmentMF", clock);
     }
 }
 
 EventSchedulerHealthSystem EventSchedulerParams::parameters(const config::EventScheduler& es_data,
                                                             util::AgeGroupInterpolator& case_fatality_rate,
-                                                            const TimeSettings& clock,
-                                                            const util::CommandLineOptions& command_line) const {
+                                                            const TimeSettings& clock) const {
     const config::ClinicalOutcomes& co_data = es_data.clinical_outcomes;
     EventSchedulerHealthSystem out;
 
@@ -110,7 +108,7 @@ EventSchedulerHealthSystem EventSchedulerParams::parameters(const config::EventS
         out.log_odds_ab_need = log(nmf_desc.effect_need);
         out.log_odds_ab_informal = log(nmf_desc.effect_informal);
         out.one_minus_efficacy_ab = 1.0 - nmf_desc.treatment_efficacy;
-        out.severe_nmf_mortality.set(nmf_desc.cfr, "CFR", clock, command_line);
+        out.severe_nmf_mortality.set(nmf_desc.cfr, "CFR", clock);
     }
     return out;
 }

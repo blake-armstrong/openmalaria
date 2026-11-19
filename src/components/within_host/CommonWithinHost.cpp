@@ -42,14 +42,14 @@ namespace OM::WithinHost {
 
 CommonWithinHostParams::CommonWithinHostParams(const std::optional<config::HumanWeight>& weight,
                                                const CommonInfectionModel& infection, const mon::Surveys& surveys,
-                                               const TimeSettings& clock, const util::CommandLineOptions& command_line)
+                                               const TimeSettings& clock)
     : infection(infection) {
     assert(clock.one_ts() == Sim::from_days(1) || clock.one_ts() == Sim::from_days(5));
     if (!weight) {
         // Technically this is needed by the PK/PD and Molineaux models
         throw util::XmlScenarioError("model->human->weight element required by certain models");
     }
-    mass_by_age.set(*weight, "weight", clock, command_line);
+    mass_by_age.set(*weight, "weight", clock);
     het_mass_mult_std_dev = weight->mult_std_dev;
     // hetWeightMult must be large enough that birth weight is at least 0.5 kg:
     min_het_mass_mult = 0.5 / mass_by_age.eval(0.0);

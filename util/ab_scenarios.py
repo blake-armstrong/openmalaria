@@ -1500,6 +1500,10 @@ GROUPS = {
     "units": [
         Variant("sample_interpolations", "scenario5.xml", args=["--sample-interpolations"]),
         Variant("sample_interpolations_change_hs", "scenario4.xml", args=["--sample-interpolations"]),
+        Variant("sample_interpolations_weight", "scenarioMolineaux.xml", args=["--sample-interpolations"]),
+        Variant("sample_interpolations_vivax_change_hs", "scenarioVivaxChangeHS.xml",
+                args=["--sample-interpolations"]),
+        Variant("sample_interpolations_nmf", "scenarioVecFullTest.xml", args=["--sample-interpolations"]),
         Variant("change_hs_nodeprec", "scenario4.xml", args=["--no-deprecation-warnings"]),
         Variant("change_hs_late_date", "scenario4.xml",
                 lambda s: rep(s, '<timedDeployment time="0">', '<timedDeployment time="2600-01-01">')),

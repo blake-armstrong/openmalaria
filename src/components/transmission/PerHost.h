@@ -88,8 +88,7 @@ class PerHostParams {
 public:
     PerHostParams() = default;
     PerHostParams(const config::AgeGroupValues& availability_to_mosquitoes, const TimeSettings& clock,
-                  const util::CommandLineOptions& command_line, std::vector<PerHostAnophParams> species,
-                  std::map<std::string, size_t> species_index);
+                  std::vector<PerHostAnophParams> species, std::map<std::string, size_t> species_index);
 
     /// Get the number of vector species
     size_t num_species() const { return species.size(); }
@@ -102,6 +101,7 @@ public:
     double ento_availability_percentile(int p) const;
 
     double relative_availability_age(double age_years) const { return rel_avail_age.eval(age_years); }
+    const AgeGroupInterpolator& availability_by_age() const { return rel_avail_age; }
 
     /** Get the age at which individuals are considered adults (i.e. where
      * availability to mosquitoes reaches its maximum). */

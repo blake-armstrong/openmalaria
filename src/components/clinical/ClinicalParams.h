@@ -29,7 +29,6 @@
 #include "core/Parameters.h"
 #include "core/registry.h"
 #include "core/util/AgeGroupInterpolation.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 
 #include <array>
@@ -136,16 +135,14 @@ struct EventSchedulerHealthSystem {
 struct EventSchedulerParams {
     EventSchedulerParams() = default;
     EventSchedulerParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                         const config::Clinical& clinical, const TimeSettings& clock,
-                         const util::CommandLineOptions& command_line);
+                         const config::Clinical& clinical, const TimeSettings& clock);
 
     EventSchedulerHealthSystem health_system(const config::EventScheduler& es_data,
                                              util::AgeGroupInterpolator& case_fatality_rate,
-                                             DecisionTreeLibrary& decision_trees, const TimeSettings& clock,
-                                             const util::CommandLineOptions& command_line) const;
+                                             DecisionTreeLibrary& decision_trees, const TimeSettings& clock) const;
     EventSchedulerHealthSystem parameters(const config::EventScheduler& es_data,
-                                          util::AgeGroupInterpolator& case_fatality_rate, const TimeSettings& clock,
-                                          const util::CommandLineOptions& command_line) const;
+                                          util::AgeGroupInterpolator& case_fatality_rate,
+                                          const TimeSettings& clock) const;
 
     bool non_malaria_fevers = false;
 
@@ -185,8 +182,7 @@ struct ClinicalParams {
 
     void add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                            WithinHost::WithinHostModel& within_host,
-                           const interventions::InterventionManager& interventions, const TimeSettings& clock,
-                           const util::CommandLineOptions& command_line);
+                           const interventions::InterventionManager& interventions, const TimeSettings& clock);
 
     Kind kind = Kind::DecisionTree5Day;
     bool indirect_mort_bugfix = false;

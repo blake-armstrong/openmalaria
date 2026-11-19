@@ -36,7 +36,6 @@
 #include "components/clinical/NeonatalMortality.h"
 #include "core/monitoring/recorder.h"
 #include "core/util/ModelOptions.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 
@@ -76,8 +75,8 @@ std::unique_ptr<ClinicalParams> make_immediate_outcomes(const config::Scenario& 
 std::unique_ptr<ClinicalParams> make_event_scheduler(const config::Scenario& scenario, const ModelParts& model) {
     auto params = std::make_unique<ClinicalParams>(scenario.clinical, model);
     params->kind = ClinicalParams::Kind::EventScheduler;
-    params->event_scheduler = EventSchedulerParams(model.parameters, model.options, scenario.clinical,
-                                                   model.time_settings, model.command_line);
+    params->event_scheduler =
+        EventSchedulerParams(model.parameters, model.options, scenario.clinical, model.time_settings);
     return params;
 }
 
@@ -102,18 +101,17 @@ void register_clinical_models(ClinicalModelRegistry& registry) {
 void ClinicalParams::add_health_system(const config::HealthSystem& health_system, DecisionTreeLibrary& decision_trees,
                                        WithinHost::WithinHostModel& within_host,
                                        const interventions::InterventionManager& interventions,
-                                       const TimeSettings& clock, const util::CommandLineOptions& command_line) {
+                                       const TimeSettings& clock) {
     HealthSystemParams out;
-    out.case_fatality_rate.set(health_system.cfr, "CFR", clock, command_line);
-    out.p_sequelae_inpatient.set(health_system.p_sequelae_inpatient, "pSequelaeInpatient", clock, command_line);
+    out.case_fatality_rate.set(health_system.cfr, "CFR", clock);
+    out.p_sequelae_inpatient.set(health_system.p_sequelae_inpatient, "pSequelaeInpatient", clock);
     if (kind == Kind::EventScheduler) {
         const auto* section = std::get_if<config::EventScheduler>(&health_system.model);
         if (section == nullptr) {
             throw util::XmlScenarioError("Expected EventScheduler "
                                          "section in healthSystem data (initial or intervention)");
         }
-        out.event_scheduler =
-            event_scheduler.health_system(*section, out.case_fatality_rate, decision_trees, clock, command_line);
+        out.event_scheduler = event_scheduler.health_system(*section, out.case_fatality_rate, decision_trees, clock);
     } else if (kind == Kind::ImmediateOutcomes) {
         const auto* section = std::get_if<config::ImmediateOutcomes>(&health_system.model);
         if (section == nullptr) {

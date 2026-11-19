@@ -59,7 +59,7 @@ public:
     void testPiecewiseConst() {
         age_groups.interpolation = "none";
         AgeGroupInterpolator o;
-        o.set(age_groups, "testPiecewiseConst", UnittestUtil::clock(), unittest_options::command_line);
+        o.set(age_groups, "testPiecewiseConst", UnittestUtil::clock());
         for (size_t i = 0; i < testLen; ++i) {
             TS_ASSERT_APPROX(o.eval(testAges[i]), piecewiseConstValues[i]);
         }
@@ -68,10 +68,23 @@ public:
     void testLinearInterp() {
         age_groups.interpolation = "linear";
         AgeGroupInterpolator o;
-        o.set(age_groups, "testLinearInterp", UnittestUtil::clock(), unittest_options::command_line);
+        o.set(age_groups, "testLinearInterp", UnittestUtil::clock());
         for (size_t i = 0; i < testLen; ++i) {
             TS_ASSERT_APPROX(o.eval(testAges[i]), linearInterpValues[i]);
         }
+    }
+
+    void testSamplesAreOfTheValuesAsSet() {
+        age_groups.interpolation = "linear";
+        AgeGroupInterpolator o;
+        o.set(age_groups, "testSamples", UnittestUtil::clock());
+        const std::vector<std::pair<double, double>> as_set = o.samples(UnittestUtil::clock());
+        o.scale(2.0);
+        TS_ASSERT_EQUALS(o.name(), "testSamples");
+        TS_ASSERT(o.samples(UnittestUtil::clock()) == as_set);
+        TS_ASSERT_EQUALS(as_set.front().first, 0.0);
+        TS_ASSERT_APPROX(as_set.front().second, o.eval(0.0) / 2.0);
+        TS_ASSERT_LESS_THAN(as_set.back().first, Sim::in_years(UnittestUtil::clock().max_human_age()));
     }
 
 private:
