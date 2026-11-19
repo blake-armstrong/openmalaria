@@ -43,7 +43,7 @@ struct CapturedLog {
     CapturedLog& operator=(CapturedLog&&) = delete;
     ~CapturedLog() {
         OM::logging::clear_log_callbacks();
-        OM::logging::set_level(OM::logging::CompiledLevel);
+        OM::logging::set_level(OM::logging::Level::Info);
         OM::logging::set_console(true);
     }
 

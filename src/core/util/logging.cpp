@@ -88,7 +88,7 @@ struct State {
 
     State() {
         logger.set_formatter(std::make_unique<spdlog::pattern_formatter>("%v", spdlog::pattern_time_type::local, "\n"));
-        logger.set_level(to_spdlog(CompiledLevel));
+        logger.set_level(to_spdlog(Level::Info));
     }
 };
 

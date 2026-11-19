@@ -178,13 +178,11 @@ void Simulation::finish() {
 }
 
 void Simulation::run_phase(const std::string& phase, SimTime end) {
-    if (parts().command_line.option(util::CommandLine::Verbose))
-        logging::info("Starting {}...", phase);
+    logging::debug("Starting {}...", phase);
 
     run_until(end);
 
-    if (parts().command_line.option(util::CommandLine::Verbose))
-        logging::info("Finishing {}...", phase);
+    logging::debug("Finishing {}...", phase);
 }
 
 void Simulation::run_until(SimTime end) {
@@ -199,9 +197,9 @@ void Simulation::step() {
     Population& population = *population_model;
     Transmission::TransmissionModel& transmission = *transmission_model;
 
-    if (parts().command_line.option(util::CommandLine::Verbose) && clock.interv_date() > 0)
-        logging::info("Time step: {}, internal days: {} | {}, Intervention Date: {}", clock.now() / clock.one_ts(),
-                      clock.now(), est_end_time, clock.interv_date());
+    if (clock.interv_date() > 0)
+        logging::debug("Time step: {}, internal days: {} | {}, Intervention Date: {}", clock.now() / clock.one_ts(),
+                       clock.now(), est_end_time, clock.interv_date());
 
     // Monitoring. clock.now() gives time of end of last step,
     // and is when reporting happens in our time-series.

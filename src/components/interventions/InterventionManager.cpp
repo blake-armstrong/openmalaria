@@ -197,7 +197,6 @@ std::vector<const config::HealthSystem*> InterventionManager::init(const config:
                                                                    const ModelParts& model,
                                                                    Clinical::DecisionTreeLibrary& decision_trees,
                                                                    mon::Surveys& surveys) {
-    verbose = model.command_line.option(util::CommandLine::Verbose);
     const TimeSettings& clock = model.time_settings;
     const Transmission::PerHostParams& per_host_params = model.per_host_params;
 
@@ -518,9 +517,7 @@ void InterventionManager::deploy(DeploymentState& state, const DeployContext& co
     // deploy timed interventions
     const SimTime now = context.clock->interv_date();
     while (timed[state.next_timed]->date <= now) {
-        if (verbose) {
-            logging::info("deploy::{}::Timed{}", now, details(*timed[state.next_timed]));
-        }
+        logging::debug("deploy::{}::Timed{}", now, details(*timed[state.next_timed]));
 
         timed[state.next_timed]->deploy(context);
         state.next_timed += 1;
@@ -532,9 +529,7 @@ void InterventionManager::deploy(DeploymentState& state, const DeployContext& co
         uint32_t next_cts_dist = host.next_continuous_deployment();
         // deploy continuous interventions
         while (next_cts_dist < continuous.size()) {
-            if (verbose) {
-                logging::info("deploy::{}::Continuous{}", now, details(continuous[next_cts_dist]));
-            }
+            logging::debug("deploy::{}::Continuous{}", now, details(continuous[next_cts_dist]));
             if (!continuous[next_cts_dist].filter_and_deploy(host, *context.clock))
                 break; // deployment (and all remaining) happens in the future
             next_cts_dist = ++host.next_continuous_deployment();

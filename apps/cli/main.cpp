@@ -79,6 +79,8 @@ int main(int argc, char* argv[]) { // NOLINT(bugprone-exception-escape)
 
         util::CommandLineOptions command_line = util::CommandLine::parse({argv, static_cast<size_t>(argc)});
         scenario_file = command_line.scenario_path();
+        if (command_line.option(util::CommandLine::Verbose))
+            logging::set_level(logging::Level::Debug);
         const CheckpointOptions checkpointing = checkpoint_options(command_line);
         mon::SurveyFileReporter surveys = survey_reporter(command_line);
         mon::CtsoutFileReporter ctsout(command_line.ctsout_name());

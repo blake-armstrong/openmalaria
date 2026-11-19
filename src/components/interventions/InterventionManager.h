@@ -113,7 +113,6 @@ private:
     std::vector<ContinuousHumanDeployment> continuous;
     // List of all timed interventions. Should be sorted (time weakly increasing).
     std::vector<std::unique_ptr<TimedDeployment>> timed;
-    bool verbose = false;
     Transmission::VectorInterventions vector_interventions;
 
     // imported infections are not really interventions, and handled by a separate class

@@ -170,7 +170,7 @@ add_library (om_core
 target_include_directories (om_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories (om_core SYSTEM PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ${GSL_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/contrib)
 target_link_libraries (om_core PUBLIC ${GSL_LIBRARIES} PRIVATE spdlog::spdlog)
-target_compile_definitions (om_core PUBLIC SPDLOG_ACTIVE_LEVEL=$<IF:$<CONFIG:Debug>,1,2>)
+target_compile_definitions (om_core PUBLIC SPDLOG_ACTIVE_LEVEL=$<IF:$<CONFIG:Debug>,0,1>)
 
 add_library (om_components ${OM_COMPONENTS_CPP} ${OM_COMPONENTS_H})
 target_include_directories (om_components SYSTEM PRIVATE ${Z_INCLUDE_DIRS})
