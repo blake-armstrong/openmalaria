@@ -30,7 +30,6 @@
 #include <span>
 #include <sstream>
 #include <iostream>
-#include <cassert>
 
 namespace OM::util {
 std::string parse_next_arg(std::span<char* const> args, size_t& i) {
@@ -300,21 +299,6 @@ CommandLineOptions CommandLine::parse(std::span<char* const> args) {
 
     result.scenario = result.lookup_resource(scenario_file);
     return result;
-}
-
-/* These check parameters are as expected. They only really serve to make
-     * sure important command-line parameters didn't change (and only in DEBUG mode)! */
-void CommandLineOptions::checkpoint(std::istream& stream) const {
-    std::string t_opt;
-    std::string t_res_path;
-    t_opt & stream;
-    t_res_path & stream;
-    assert(t_opt == flags.to_string());
-    assert(t_res_path == resource_path);
-}
-void CommandLineOptions::checkpoint(std::ostream& stream) const {
-    flags.to_string() & stream;
-    resource_path & stream;
 }
 
 }

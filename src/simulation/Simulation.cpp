@@ -23,7 +23,6 @@
 #include "simulation/Simulation.h"
 
 #include "io/checkpoint/checkpoint.h"
-#include "core/util/CommandLine.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
 #include "core/util/random.h"
@@ -109,9 +108,9 @@ void Simulation::begin_reports(bool resumed) {
 
 void Simulation::resume(const std::string& checkpoint_file) {
     begin_reports(true);
-    read_checkpoint(checkpoint_file, parts().command_line, clock, master_rngs, neonatal_mortality, new_infections,
-                    infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
-                    *transmission_model, parts().interventions, deployment_state, current_health_system);
+    read_checkpoint(checkpoint_file, clock, master_rngs, neonatal_mortality, new_infections, infant_mortality,
+                    reporters, recorder, end_time, est_end_time, *population_model, *transmission_model,
+                    parts().interventions, deployment_state, current_health_system);
     mon::update_survey_numbers(parts().surveys, recorder);
 }
 
@@ -147,9 +146,9 @@ void Simulation::start_new(const CheckpointOptions& checkpointing) {
     mon::init_main_sim(parts().surveys, recorder);
 
     if (checkpointing.enabled) {
-        write_checkpoint(false, checkpointing.file_name, parts().command_line, clock, master_rngs, neonatal_mortality,
-                         new_infections, infant_mortality, reporters, recorder, end_time, est_end_time,
-                         *population_model, *transmission_model, deployment_state);
+        write_checkpoint(false, checkpointing.file_name, clock, master_rngs, neonatal_mortality, new_infections,
+                         infant_mortality, reporters, recorder, end_time, est_end_time, *population_model,
+                         *transmission_model, deployment_state);
         if (checkpointing.stop_after_write)
             throw util::CmdException("Checkpoint test: checkpoint written", util::error::None);
     }

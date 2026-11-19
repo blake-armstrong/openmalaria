@@ -27,7 +27,6 @@
 #include <string>
 #include <set>
 #include <bitset>
-#include <iosfwd>
 #include <limits>
 #include <span>
 
@@ -91,9 +90,6 @@ public:
     CommandLine::OutputFormat output_format() const { return format; }
     const std::string& ctsout_name() const { return ctsout; }
     const std::string& checkpoint_name() const { return checkpoint_file; }
-
-    void checkpoint(std::istream& stream) const;
-    void checkpoint(std::ostream& stream) const;
 
 private:
     friend class CommandLine;

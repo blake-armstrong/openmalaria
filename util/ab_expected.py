@@ -294,6 +294,20 @@ def h1c1a_no_genotype_mode(ctx, index, code, stdout, stderr):
     return code, stdout, stderr
 
 
+def f131_without_options(checkpoint):
+    if checkpoint == TRUNCATED_GZIP:
+        return checkpoint
+    pos = CHECKPOINT_HEADER_BYTES
+    for _ in range(2):
+        pos += 8 + int.from_bytes(checkpoint[pos:pos + 8], "little")
+    return checkpoint[:CHECKPOINT_HEADER_BYTES] + checkpoint[pos:]
+
+
+def f131_no_options(ctx, index, code, stdout, stderr):
+    checkpoints_once(ctx, "f131", f131_without_options)
+    return code, stdout, stderr
+
+
 CHECKPOINT_STOP_LINE = "Checkpoint test: checkpoint written; exiting...\n"
 F101_FAILS_AT_DEPLOY = {"io_changehs_bad_timesteps", "io_changehs_bad_cfr", "io_changehs_two_bad_out_of_order",
                         "io_changehs_unknown_component", "io_changehs_wrong_section", "es_changehs_wrong_section",
@@ -355,6 +369,7 @@ TRANSFORMS = {
     "f41": (f41_queries_exit, "F41: --validate-only, --print-* and --sample-interpolations exit after building "
                               "the model and printing, without simulating: no output, ctsout or checkpoint files, no "
                               "run output; a variant the base rejects shows the base's run without those flags"),
+    "f131": (f131_no_options, "F131: the checkpoint no longer stores the command-line flags and the resource path"),
     "f2": (drop_stale_perror, "F2: no trailing perror; Command-line error ends its line"),
     "f111": (f111_element_names, "F111: the ITN and IRS usage and propActive, IRS fecundity, timed age and ITN "
                                   "two-stage entering messages name their own element; the Gaussian-copula input "

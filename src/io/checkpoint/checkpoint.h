@@ -29,7 +29,6 @@
 #include "components/host/Population.h"
 #include "components/transmission/transmission.h"
 #include "components/interventions/InterventionManager.h"
-#include "core/util/CommandLine.h"
 #include "core/util/random.h"
 
 #include <span>
@@ -44,18 +43,18 @@ struct Recorder;
     *
     * readCheckpoint/writeCheckpoint prepare to read/write the file,
     * and read/write read and write the actual data. */
-void write_checkpoint(const bool started_from_checkpoint, const std::string& checkpoint_file_name,
-                      const util::CommandLineOptions& command_line, Clock& clock, util::MasterRngs& master_rngs,
-                      Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
-                      Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
-                      mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
-                      Transmission::TransmissionModel& transmission, interventions::DeploymentState& deployment_state);
+void write_checkpoint(const bool started_from_checkpoint, const std::string& checkpoint_file_name, Clock& clock,
+                      util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
+                      Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
+                      std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
+                      SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
+                      interventions::DeploymentState& deployment_state);
 
-void read_checkpoint(const std::string& checkpoint_file_name, const util::CommandLineOptions& command_line,
-                     Clock& clock, util::MasterRngs& master_rngs, Host::NeonatalMortality& neonatal_mortality,
-                     Host::NewInfections& new_infections, Clinical::InfantMortality& infant_mortality,
-                     std::span<mon::Reporter* const> reporters, mon::Recorder& recorder, SimTime& end_time,
-                     SimTime& est_end_time, Population& population, Transmission::TransmissionModel& transmission,
+void read_checkpoint(const std::string& checkpoint_file_name, Clock& clock, util::MasterRngs& master_rngs,
+                     Host::NeonatalMortality& neonatal_mortality, Host::NewInfections& new_infections,
+                     Clinical::InfantMortality& infant_mortality, std::span<mon::Reporter* const> reporters,
+                     mon::Recorder& recorder, SimTime& end_time, SimTime& est_end_time, Population& population,
+                     Transmission::TransmissionModel& transmission,
                      const interventions::InterventionManager& intervention_manager,
                      interventions::DeploymentState& deployment_state, Clinical::CurrentHealthSystem& health_system);
 }
