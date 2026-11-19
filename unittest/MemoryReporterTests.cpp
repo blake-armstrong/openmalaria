@@ -89,8 +89,9 @@ const config::Scenario& small_scenario(const std::string& scenario) {
     std::filesystem::create_symlink(std::filesystem::path(OM_SCHEMA_DIR) / "scenario_current.xsd",
                                     dir.path() / "scenario_current.xsd");
     const WorkingDirectory cwd(dir.path());
-    config::Scenario config =
-        io::xml::load_scenario(command_line(scenario).scenario_path(), {.deprecation_warnings = false});
+    const util::CommandLineOptions options = command_line(scenario);
+    config::Scenario config = io::xml::load_scenario(
+        options.scenario_path(), {.deprecation_warnings = false, .resource_path = options.resource_directory()});
     config.demography.pop_size = std::min(config.demography.pop_size, SmallPopulation);
     return loaded.emplace(scenario, std::move(config)).first->second;
 }

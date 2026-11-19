@@ -29,8 +29,11 @@
 #include "components/infection/EmpiricalInfection.h"
 #include "components/within_host/CommonWithinHost.h"
 #include "core/util/random.h"
+#include <fstream>
 #include <iomanip>
 #include <limits>
+#include <sstream>
+#include <string>
 
 using namespace OM::WithinHost;
 
@@ -38,12 +41,19 @@ const bool dump_emprical = false;
 
 class EmpiricalInfectionSuite : public CxxTest::TestSuite {
 public:
+    static OM::config::ResourceFile file(const std::string& path) {
+        std::ifstream stream(path);
+        std::ostringstream text;
+        text << stream.rdbuf();
+        return {.path = path, .text = text.str()};
+    }
+
     EmpiricalInfectionSuite() : m_rng(0, 0) {}
 
     void setUp() {
         m_rng.seed(3978236241, 721347520444481703);
         UnittestUtil::initTime(1);
-        params = EmpiricalInfectionParams(unittest_options::command_line);
+        params = EmpiricalInfectionParams(file("autoRegressionParameters.csv"));
         // pkpdID (1st value) isn't important since we're not using drug model here:
         infection =
             new EmpiricalInfection(params, UnittestUtil::clock().now_or_ts0(), UnittestUtil::infection_latent_p(),

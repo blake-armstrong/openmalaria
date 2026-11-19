@@ -23,10 +23,13 @@
 #ifndef HMOD_IO_XML_LOAD_OPTIONS
 #define HMOD_IO_XML_LOAD_OPTIONS
 
+#include <string>
+
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
 struct LoadOptions {
     bool deprecation_warnings = true;
+    std::string resource_path;
 };
 
 }

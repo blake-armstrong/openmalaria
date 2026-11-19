@@ -73,9 +73,9 @@ void register_infection_models(InfectionModelRegistry& registry) {
     registry.add<config::Scenario>("dummy", [](const config::Scenario& /*scenario*/, const ModelParts& /*model*/) {
         return make_infection_model(Kind::Dummy);
     });
-    registry.add<config::Scenario>("empirical", [](const config::Scenario& /*scenario*/, const ModelParts& model) {
+    registry.add<config::Scenario>("empirical", [](const config::Scenario& scenario, const ModelParts& /*model*/) {
         auto infection = make_infection_model(Kind::Empirical);
-        infection->empirical = EmpiricalInfectionParams(model.command_line);
+        infection->empirical = EmpiricalInfectionParams(scenario.within_host.empirical_auto_regression);
         return infection;
     });
     registry.add<config::Scenario>("molineaux", [](const config::Scenario& /*scenario*/, const ModelParts& model) {

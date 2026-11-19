@@ -23,11 +23,9 @@
 #include "components/infection/EmpiricalInfection.h"
 #include "core/util/random.h"
 #include "core/util/errors.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 
 #include <sstream>
-#include <fstream>
 #include <string>
 #include <cmath>
 
@@ -36,7 +34,7 @@ using namespace ::OM::util;
 
 // -----  parameters  -----
 
-EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOptions& command_line)
+EmpiricalInfectionParams::EmpiricalInfectionParams(const config::ResourceFile& auto_regression)
     : maximum_permitted_amplification_per_cycle(1000.0),
       // alpha1 corresponds to 1 day before first patent, alpha2 2 days before first patent etc.
       alpha1(0.2647), alpha2(2.976), alpha3(0.9181), mu1(6.08e-04), mu2(0.624), mu3(0.3064), sigma0_res(0.9998),
@@ -45,10 +43,9 @@ EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOption
        */
       inflation_mean(1.09635), inflation_variance(0.172029), extinction_level(0.0100976), overall_multiplier(0.697581) {
     sub_patent_limit = 10.0 / overall_multiplier;
-    const std::string fname = command_line.lookup_resource("autoRegressionParameters.csv");
-    std::fstream f_auto_regression_parameters(fname.c_str(), std::ios::in);
-    if (!f_auto_regression_parameters.is_open())
-        throw BaseException(std::string("file not found: ").append(fname), util::error::FileIO);
+    if (!auto_regression.text)
+        throw BaseException(std::string("file not found: ").append(auto_regression.path), util::error::FileIO);
+    std::istringstream f_auto_regression_parameters(*auto_regression.text);
 
     //read header of file (unused)
     std::string csv_line;
@@ -87,7 +84,6 @@ EmpiricalInfectionParams::EmpiricalInfectionParams(const util::CommandLineOption
         csv_num6 >> mu_beta3[day];
         csv_num7 >> sigma_beta3[day];
     }
-    f_auto_regression_parameters.close();
 }
 
 // -----  non-static class members (Construction and destruction, checkpointing)  -----

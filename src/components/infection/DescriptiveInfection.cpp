@@ -22,7 +22,6 @@
 
 #include "components/infection/DescriptiveInfection.h"
 #include "core/util/random.h"
-#include "core/util/CommandLine.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/errors.h"
 #include "core/util/logging.h"
@@ -30,7 +29,6 @@
 #include <sstream>
 #include <string>
 #include <cmath>
-#include <fstream>
 
 namespace OM::WithinHost {
 using namespace util;
@@ -39,7 +37,7 @@ using namespace util;
 
 DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& parameters,
                                                        const util::ModelOptionFlags& options,
-                                                       const util::CommandLineOptions& command_line,
+                                                       const config::ResourceFile& densities,
                                                        const TimeSettings& clock) {
     // Error checks
     if (clock.one_ts() != 5) {
@@ -60,11 +58,11 @@ DescriptiveInfectionParams::DescriptiveInfectionParams(const Parameters& paramet
     x_nu_star = parameters[Parameter::XNuStar];
 
     // Read file empirical parasite densities
-    const std::string densities_filename = command_line.lookup_resource("densities.csv");
-    std::ifstream f_m_therapy_densities(densities_filename.c_str());
-    if (!f_m_therapy_densities.good()) {
+    const std::string& densities_filename = densities.path;
+    if (!densities.text) {
         throw util::BaseException(std::string("Cannot read ").append(densities_filename), util::error::FileIO);
     }
+    std::istringstream f_m_therapy_densities(*densities.text);
 
     //read header of file (unused)
     std::string csv_line;

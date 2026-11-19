@@ -24,7 +24,7 @@
 #define HMOD_EMPIRICAL_INFECTION
 
 #include "components/infection/CommonInfection.h"
-#include "core/util/CommandLine.h"
+#include "core/config/within_host.h"
 
 #include <array>
 
@@ -94,7 +94,7 @@ struct EmpiricalInfectionParams {
     double overall_multiplier = 0.0;
 
     EmpiricalInfectionParams() = default;
-    explicit EmpiricalInfectionParams(const util::CommandLineOptions& command_line);
+    explicit EmpiricalInfectionParams(const config::ResourceFile& auto_regression);
 
     /// only for parameterisation?
     void override_inflation_factors(double inflation_mean, double inflation_variance, double extinction_level,

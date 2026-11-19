@@ -122,10 +122,18 @@ struct HumanWeight : AgeGroupValues {
     bool operator==(const HumanWeight&) const = default;
 };
 
+struct ResourceFile {
+    std::string path;
+    std::optional<std::string> text;
+    bool operator==(const ResourceFile&) const = default;
+};
+
 struct WithinHost {
     std::optional<Vivax> vivax;
     std::optional<HumanWeight> weight;
     std::optional<Pharmacology> pharmacology;
+    ResourceFile descriptive_densities;
+    ResourceFile empirical_auto_regression;
     bool operator==(const WithinHost&) const = default;
 };
 

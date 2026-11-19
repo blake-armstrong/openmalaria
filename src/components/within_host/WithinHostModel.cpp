@@ -78,8 +78,8 @@ std::unique_ptr<WithinHostModel> make_descriptive(const config::Scenario& scenar
     auto within_host = std::make_unique<WithinHostModel>();
     set_falciparum_params(*within_host, scenario, model);
     within_host->kind = WithinHostModel::Kind::Descriptive;
-    within_host->descriptive.infection =
-        DescriptiveInfectionParams(model.parameters, model.options, model.command_line, model.time_settings);
+    within_host->descriptive.infection = DescriptiveInfectionParams(
+        model.parameters, model.options, scenario.within_host.descriptive_densities, model.time_settings);
     within_host->descriptive.report_patent_infected = any_patent_infected_measure_used(model.surveys);
     return within_host;
 }

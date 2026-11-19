@@ -24,7 +24,7 @@
 #define HMOD_DESCRIPTIVE_INFECTION
 
 #include "components/infection/Infection.h"
-#include "core/util/CommandLine.h"
+#include "core/config/within_host.h"
 #include "core/util/ModelOptions.h"
 #include "core/util/random.h"
 
@@ -67,7 +67,7 @@ struct DescriptiveInfectionParams {
      * those models documented in the referenced publication).
      */
     DescriptiveInfectionParams(const OM::Parameters& parameters, const util::ModelOptionFlags& options,
-                               const util::CommandLineOptions& command_line, const TimeSettings& clock);
+                               const config::ResourceFile& densities, const TimeSettings& clock);
 };
 
 /** A model of Plasmodium Falciparum infections. Described in AJTMH 75(2)

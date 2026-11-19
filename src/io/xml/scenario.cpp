@@ -44,6 +44,7 @@
 #include <memory>
 #include <optional>
 #include <regex>
+#include <sstream>
 
 namespace OM::io::xml { // NOLINT(readability-identifier-naming)
 
@@ -163,6 +164,17 @@ void check_model_options_and_params(const scnXml::Model& model) {
     }
 }
 
+config::ResourceFile read_resource(const std::string& resource_path, const std::string& name) {
+    config::ResourceFile file{.path = resource_path + name, .text = {}};
+    const std::ifstream stream(file.path, std::ios::binary);
+    if (stream.good()) {
+        std::ostringstream text;
+        text << stream.rdbuf();
+        file.text = std::move(text).str();
+    }
+    return file;
+}
+
 }
 
 config::Scenario to_config(const scnXml::Scenario& scenario, const LoadOptions& options) {
@@ -191,7 +203,10 @@ config::Scenario to_config(const scnXml::Scenario& scenario, const LoadOptions& 
 config::Scenario load_scenario(const std::string& path, const LoadOptions& options) {
     const std::unique_ptr<scnXml::Scenario> scenario = parse_scenario(path);
     check_model_options_and_params(scenario->getModel());
-    return to_config(*scenario, options);
+    config::Scenario out = to_config(*scenario, options);
+    out.within_host.descriptive_densities = read_resource(options.resource_path, "densities.csv");
+    out.within_host.empirical_auto_regression = read_resource(options.resource_path, "autoRegressionParameters.csv");
+    return out;
 }
 
 }

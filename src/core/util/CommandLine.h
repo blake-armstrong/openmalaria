@@ -85,6 +85,7 @@ class CommandLineOptions {
 public:
     bool option(size_t code) const { return flags.test(code); }
     std::string lookup_resource(const std::string& path) const;
+    const std::string& resource_directory() const { return resource_path; }
     const std::string& scenario_path() const { return scenario; }
     const std::string& output_name() const { return output; }
     CommandLine::OutputFormat output_format() const { return format; }
